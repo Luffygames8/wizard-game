@@ -6,7 +6,7 @@
 import { z } from 'zod';
 import type { CheckDef, Modifier } from '../../data/schemas';
 import {
-  REG, find, get, all, applyEffects, evalCond, rollCheck, oddsView, log, startEvent, chance, rint, pick,
+  REG, find, get, all, applyEffects, evalCond, rollCheck, log, startEvent, chance, rint, pick,
   registerAction, registerCondition, registerEffect, registerSeasonHook, registerPostAction, registerDeckProvider,
   registerModProvider, registerMeterHook, setMeter, getMeter, type RunState, type Ctx,
 } from '../../core';
@@ -334,5 +334,4 @@ export function installGuilds() {
     if (next === 0) { st(s).guild = undefined; log(s, `You are no longer a member of ${find('guild', key)?.name ?? key}.`, 'bad'); }
     else if (next > prev) { m.progress = 0; m.contracts = 0; }
   });
-  void oddsView;
 }

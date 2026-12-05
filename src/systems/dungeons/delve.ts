@@ -5,7 +5,7 @@
  */
 import type { Capability, Choice, Cond, Effect, Outcome } from '../../data/schemas';
 import {
-  REG, all, afterChange, applyEffect, applyEffects, bump, canAfford, chance, drawEvent, evalCond, find, log, newCtx, noteActivity,
+  REG, all, afterChange, applyEffect, applyEffects, bump, canAfford, drawEvent, evalCond, find, log, newCtx, noteActivity,
   oddsView, relTierOf, relation, requirementOptions, rint, rollCheck, startEvent, tierIndex, weighted,
   type CapabilityOption, type CheckTier, type Ctx, type RunState,
 } from '../../core';
@@ -208,7 +208,7 @@ export interface RoomView {
   id: string; kind: RoomDef['kind']; title: string; text: string; floor: number; floors: number;
   enemy?: { id: string; name: string; level: number };
   requirement?: { label: string; options: CapabilityOption[] };
-  upkeep: string[]; choices: RoomChoiceView[]; result?: RoomResult; waiting?: boolean;
+  upkeep: string[]; choices: RoomChoiceView[]; result?: RoomResult;
 }
 const FIGHT_KINDS = new Set(['combat', 'elite', 'boss']);
 const SKIPPABLE = new Set(['puzzle', 'treasure', 'shrine', 'secret', 'merchant', 'rest']);
@@ -219,8 +219,7 @@ function contentChoices(room: RoomDef) { return room.choices.map((c, i) => ({ c,
 export function roomView(s: RunState): RoomView | undefined {
   cleanupIfDead(s);
   const d = delveOf(s); if (!d?.pending) return undefined;
-  pollFight(s);
-  const p = d.pending; if (!p) return undefined;
+  const p = d.pending;
   const room = roomDef(p.room)!;
   const def = find('dungeon', d.dungeon)!;
   const en = p.enemy ? find('enemy', p.enemy) : undefined;
@@ -228,10 +227,10 @@ export function roomView(s: RunState): RoomView | undefined {
   const v: RoomView = {
     id: room.id, kind: room.kind, title: room.title, text: room.text, floor: d.floor + 1, floors: d.floors.length,
     enemy: p.enemy ? { id: p.enemy, name: en?.name ?? p.enemy, level: en?.level ?? def.tier * 3 } : undefined,
-    upkeep: p.upkeep, choices: [], result: p.result, waiting: p.fight === 'waiting',
+    upkeep: p.upkeep, choices: [], result: p.result,
   };
   if (room.requirement) v.requirement = { label: room.requirement.label, options: requirementOptions(s, room.requirement.anyOf) };
-  if (p.result || p.fight) return v;
+  if (p.result) return v;
   const sysC = (key: string, text: string, enabled = true, why?: string, badge?: string) => v.choices.push({ key, text, enabled, why, badge, system: true });
   if (FIGHT_KINDS.has(room.kind)) {
     sysC('fight', `Fight ${v.enemy?.name ?? 'them'}`);
@@ -283,11 +282,17 @@ function finishFight(s: RunState, d: Delve, outcome: string, ctx: Ctx): RoomResu
   const en = p.enemy ? find('enemy', p.enemy) : undefined;
   if (outcome === 'win') {
     lootOp(s, { table: '$dungeon', rolls: ROOM_LOOT[p.kind] ?? 1 }, ctx);
-    if (en?.loot && find('lootTable', en.loot)) lootOp(s, { table: en.loot }, ctx);
+    // the enemy's own loot table is rolled by the combat system (via the `loot` op, so it is carried too)
     bump(s, 'dungeonFightsWon');
     return { text: `${en?.name ?? 'The foe'} falls.`, notes: ctx.notes, tone: 'good' };
   }
-  if ((s.res.health?.cur ?? 1) > 0) {
+  if (outcome === 'fled' && s.status === 'active') {
+    const r: RoomResult = { text: `You break away from ${en?.name ?? 'the foe'} and run for the exit.`, notes: ctx.notes, tone: 'bad' };
+    d.pending = { ...p, result: r };
+    panicFlight(s, ctx, 30, 50);
+    return r;
+  }
+  if ((s.res.health?.cur ?? 1) > 0 && s.status === 'active') {
     const r: RoomResult = { text: `Beaten by ${en?.name ?? 'the foe'}, you drag yourself out of the dungeon.`, notes: ctx.notes, tone: 'bad' };
     d.pending = { ...p, result: r };
     panicFlight(s, ctx, 40, 60);
@@ -302,16 +307,6 @@ function fallbackFight(s: RunState, d: Delve, ctx: Ctx): 'win' | 'lose' {
   if (r.tier === 'fail') applyEffect(s, { op: 'res', id: 'health', amount: -(4 + lvl) }, ctx);
   else if (r.tier === 'partial') applyEffect(s, { op: 'res', id: 'health', amount: -Math.ceil((4 + lvl) / 2) }, ctx);
   return r.tier === 'fail' ? 'lose' : 'win';
-}
-/** If an interactive combat finished since the last call, resolve the waiting room. */
-export function pollFight(s: RunState) {
-  const d = delveOf(s); const p = d?.pending;
-  if (!d || !p || p.fight !== 'waiting') return;
-  const f = s.flags[FIGHT_FLAG]; if (typeof f !== 'string') return;
-  delete s.flags[FIGHT_FLAG]; p.fight = undefined;
-  const r = finishFight(s, d, f, newCtx({ source: 'dungeon' }));
-  if (delveOf(s)?.pending) delveOf(s)!.pending!.result = r;
-  afterChange(s); cleanupIfDead(s);
 }
 
 /** Choose a room option (see RoomChoiceView.key). Returns the result shown to the player. */
@@ -335,8 +330,8 @@ export function chooseRoom(s: RunState, key: number | string): RoomResult {
         onWin: [{ op: 'flag', id: FIGHT_FLAG, value: 'win' }], onLose: [{ op: 'flag', id: FIGHT_FLAG, value: 'lose' }],
       }, ctx);
       const f = s.flags[FIGHT_FLAG]; delete s.flags[FIGHT_FLAG];
-      if (typeof f !== 'string') { p.fight = 'waiting'; return { text: 'Battle is joined…', notes: ctx.notes, tone: 'info' }; }
-      outcome = f;
+      // the combat op applies onWin / onLose; neither means the hero escaped ("fled")
+      outcome = typeof f === 'string' ? f : 'fled';
     } else outcome = fallbackFight(s, d, ctx);
     r = finishFight(s, d, outcome, ctx);
   } else if (key === 'flee') {
@@ -414,4 +409,3 @@ export function delveView(s: RunState) {
     clears: ds(s).clears[def.id] ?? 0,
   };
 }
-export { chance };

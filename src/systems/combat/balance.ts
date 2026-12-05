@@ -23,7 +23,7 @@ export const EXHAUSTED_ATK_MULT = 0.8;
 // ---------------------------------------------------------------- enemy scaling (guide for Phase 3 content)
 /** Reference stats for an enemy of a given level. Content should stay within ±25% of these. */
 export function enemyStatsForLevel(level: number) {
-  return { hp: 20 + 12 * level, atk: 6 + 3 * level, def: 3 + 1.5 * level, spd: 6 + level };
+  return { hp: 14 + 12 * level, atk: 5 + 3 * level, def: 3 + 1.5 * level, spd: 6 + level };
 }
 /** Levels per tier. "Two tiers above" = 2 × TIER_LEVELS levels above the hero's combat level. */
 export const TIER_LEVELS = 2;

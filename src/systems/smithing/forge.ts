@@ -27,8 +27,9 @@ export const FORGE_LEVELS = [
 ];
 export const forgeUpkeep = (s: RunState) => Math.round(modded(s, 'upkeep:forge', modded(s, 'upkeep', 4 * forgeLevel(s))));
 const MAT_QTY: Record<string, number> = { weapon: 2, armor: 3, tool: 1 };
-export const SELL_RATE = 0.5;
-export const GLUT_STEP = 0.75;
+export const SELL_RATE = 0.4;
+export const GLUT_STEP = 0.7;
+export const GLUT_DECAY = 0.5;
 export const BUY_STOCK = 6;
 
 const xp = (s: RunState, amount: number, source: string, scale = 1) => { ensureTrack(s); return gainXp(s, TRACK, amount, source, scale); };
@@ -329,7 +330,7 @@ export function installForge() {
   // ------------------------------------------------------------------ season hooks
   registerSeasonHook('smithing:upkeep', 520, s => {
     const S = st(s);
-    for (const k of Object.keys(S.glut)) { S.glut[k] = Math.max(0, S.glut[k] - 1); if (!S.glut[k]) delete S.glut[k]; }
+    for (const k of Object.keys(S.glut)) { S.glut[k] = Math.max(0, S.glut[k] - GLUT_DECAY); if (!S.glut[k]) delete S.glut[k]; }
     syncForge(s);
     const lvl = forgeLevel(s);
     if (lvl <= 0) return;

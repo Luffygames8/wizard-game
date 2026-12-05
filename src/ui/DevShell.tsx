@@ -4,9 +4,10 @@
  */
 import { useMemo, useReducer, useState } from 'react';
 import {
-  boot, newRun, listActions, doAction, choiceViews, choose, closeEvent, get, find, seasonName, year, ageYears,
+  newRun, listActions, doAction, choiceViews, choose, closeEvent, get, find, seasonName, year, ageYears,
   browserStorage, loadMeta, saveMeta, recordRun, saveRun, type RunState,
 } from '../core';
+import { boot } from '../core/boot';
 
 const issues = boot();
 const store = browserStorage();

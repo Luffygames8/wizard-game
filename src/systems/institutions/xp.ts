@@ -4,14 +4,15 @@
  *   school:<schoolId>   → schoolXp { school }
  *   martial             → martialXp
  *   style:<styleId>     → styleXp { style }
- *   alchemy             → alchemyXp
- *   smithing            → smithXp
+ *   spell:<spellId>     → schoolXp { school: spell.school }
+ *   alchemy[:…]         → alchemyXp        (alchemy registers 'alchemy:rank')
+ *   smith | smithing    → smithXp          (smithing registers 'smith')
  *   beast:<instanceId>  → beastBond { beast: instanceId }   (bond points, not XP: amount is divided by 10)
- * Anything else (item:*, potion:*, ally:*, spell:*, weapon:*) earns no XP.
+ * Anything else (item:*, potion:*, ally:*, tech:*, weapon:*) earns no XP.
  * Ops are only called if registered (REG.effects.has), so a missing system is skipped silently.
  */
 import type { Effect } from '../../data/schemas';
-import { REG, applyEffects, newCtx, type RunState } from '../../core';
+import { REG, find, applyEffects, newCtx, type RunState } from '../../core';
 
 export function xpEffectFor(id: string, amount: number, source: string): Effect | undefined {
   const [kind, ...rest] = id.split(':');
@@ -21,8 +22,9 @@ export function xpEffectFor(id: string, amount: number, source: string): Effect 
     case 'school': return arg ? { op: 'schoolXp', school: arg, amount, source } : undefined;
     case 'martial': return { op: 'martialXp', amount, source };
     case 'style': return arg ? { op: 'styleXp', style: arg, amount, source } : undefined;
-    case 'alchemy': return { op: 'alchemyXp', amount, source };
-    case 'smithing': return { op: 'smithXp', amount, source };
+    case 'spell': { const sp = find('spell', arg); return sp ? { op: 'schoolXp', school: sp.school, amount, source } : undefined; }
+    case 'alchemy': return { op: 'alchemyXp', amount, source };   // 'alchemy' or 'alchemy:rank'
+    case 'smith': case 'smithing': return { op: 'smithXp', amount, source };
     case 'beast': { const b = Math.floor(amount / 10); return b > 0 ? { op: 'beastBond', amount: b, beast: arg || '*' } : undefined; }
     default: return undefined;
   }

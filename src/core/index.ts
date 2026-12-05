@@ -1,3 +1,4 @@
+/** Core barrel. NOTE: boot() is NOT exported here (it loads every system); import it from './boot'. */
 export * from './state';
 export * from './rng';
 export * from './registry';
@@ -18,4 +19,3 @@ export * from './capabilities';
 export * from './combat';
 export * from './progress';
 export { installCore } from './builtins';
-export { boot } from './boot';

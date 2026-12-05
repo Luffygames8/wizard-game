@@ -110,7 +110,7 @@ export function debtsAndCompanions(s: RunState) {
     const n = s.npcs[id];
     if (!n?.alive) { st.companions = st.companions.filter(c => c !== id); continue; }
     if (s.gold >= COMPANION_UPKEEP) s.gold -= COMPANION_UPKEEP;
-    else { relation(s, id).value -= 4; log(s, `${n.name} goes hungry on the road with you.`, 'bad'); }
+    else { const r = relation(s, id); r.value = Math.max(-100, r.value - 4); log(s, `${n.name} goes hungry on the road with you.`, 'bad'); }
   }
 }
 

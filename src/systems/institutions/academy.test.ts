@@ -1,0 +1,129 @@
+import { it, expect, beforeEach } from 'vitest';
+import { doAction, evalCond, getMeter, spendTime, applyEffects, newCtx, activeDecks } from '../../core';
+import { world, hero, calls } from './testkit';
+import { st } from './state';
+import { seasonTuition } from './academy';
+import { get } from '../../core';
+
+beforeEach(world);
+const smart = (o = {}) => { const s = hero(o); s.hero.attrs.intellect = 30; return s; };
+
+it('entrance exam admits a strong candidate, charges fee + first tuition, and enrolled condition holds', () => {
+  const s = smart();
+  expect(evalCond(s, { enrolled: false })).toBe(true);
+  const r = doAction(s, 'academy_apply', { academy: 'arcanum' });
+  expect(r.ok).toBe(true);
+  expect(evalCond(s, { enrolled: true })).toBe(true);
+  expect(evalCond(s, { enrolled: 'arcanum' })).toBe(true);
+  expect(evalCond(s, { enrolled: 'other' })).toBe(false);
+  expect(s.gold).toBeLessThan(1000 - 10);
+});
+
+it('a weak candidate is rejected and must wait before re-applying', () => {
+  const s = hero(); s.hero.attrs.intellect = 1;
+  get('academy', 'arcanum').examDc = 40;
+  doAction(s, 'academy_apply', { academy: 'arcanum' });
+  expect(st(s).academy).toBeUndefined();
+  expect(doAction(s, 'academy_apply', { academy: 'arcanum' }).msg).toMatch(/Rejected recently/);
+  spendTime(s, 16);
+  expect(doAction(s, 'academy_apply', { academy: 'arcanum' }).ok).toBe(true);
+  get('academy', 'arcanum').examDc = 12;
+});
+
+it('sponsors grant scholarships; older students pay more tuition but study with focus', () => {
+  const s = smart(); s.flags.sponsor = true;
+  doAction(s, 'academy_apply', { academy: 'arcanum' });
+  expect(st(s).academy!.scholarship).toBeGreaterThanOrEqual(0.5);
+  expect(s.flags.sponsor).toBeUndefined();
+  const young = smart(), old = smart();
+  old.hero.ageSeasons = 40 * 4;
+  const a = get('academy', 'arcanum');
+  expect(seasonTuition(old, a, 0)).toBeGreaterThan(seasonTuition(young, a, 0));
+  for (const x of [young, old]) { applyEffects(x, [{ op: 'enroll', academy: 'arcanum' }]); doAction(x, 'academy_course', { course: 'theory' }); }
+  expect(getMeter(old, 'fame')).toBeGreaterThan(getMeter(young, 'fame'));
+});
+
+it('courses award credits once; graduation needs credits + capstone and grants Prestige, feat and flag', () => {
+  const s = smart();
+  applyEffects(s, [{ op: 'enroll', academy: 'arcanum' }]);
+  doAction(s, 'academy_course', { course: 'theory' });
+  expect(st(s).academy!.credits).toBe(3);
+  doAction(s, 'academy_course', { course: 'theory' }); // retake: no new credits
+  expect(st(s).academy!.credits).toBe(3);
+  doAction(s, 'academy_course', { course: 'practicum' });
+  expect(st(s).academy!.credits).toBe(6);
+  expect(st(s).academy).toBeDefined(); // capstone still missing
+  const p0 = getMeter(s, 'prestige');
+  expect(doAction(s, 'academy_capstone').ok).toBe(true);
+  expect(st(s).academy).toBeUndefined();
+  expect(s.flags['graduated:arcanum']).toBe(true);
+  expect(getMeter(s, 'prestige')).toBeGreaterThan(p0);
+  expect(calls.some(c => c.op === 'feat' && c.e.id === 'graduate_arcanum')).toBe(true);
+  expect(doAction(s, 'academy_apply', { academy: 'arcanum' }).ok).toBe(false);
+});
+
+it('credits op and capstone flag from an event also graduate', () => {
+  const s = smart();
+  applyEffects(s, [{ op: 'enroll', academy: 'arcanum' }, { op: 'flag', id: 'capstone:arcanum' }, { op: 'credits', amount: 6 }]);
+  expect(s.flags['graduated:arcanum']).toBe(true);
+});
+
+it('misconduct: dueling → probation, a second offence → expulsion; forbidden magic expels at once', () => {
+  const s = smart();
+  applyEffects(s, [{ op: 'enroll', academy: 'arcanum' }]);
+  s.flags['misconduct:dueling'] = true;
+  doAction(s, 'rest');
+  expect(st(s).academy!.status).toBe('probation');
+  s.flags['misconduct:cheating'] = true;
+  doAction(s, 'rest');
+  expect(st(s).academy).toBeUndefined();
+  expect(s.flags['expelled:arcanum']).toBe(true);
+  const t = smart();
+  applyEffects(t, [{ op: 'enroll', academy: 'arcanum' }]);
+  t.flags['misconduct:forbidden_magic'] = true;
+  spendTime(t, 4);
+  expect(st(t).expelled).toContain('arcanum');
+});
+
+it('unpaid tuition puts you on probation, then expels', () => {
+  const s = smart();
+  applyEffects(s, [{ op: 'enroll', academy: 'arcanum' }]);
+  s.gold = 0;
+  spendTime(s, 4);
+  expect(st(s).academy!.status).toBe('probation');
+  spendTime(s, 4);
+  expect(st(s).academy).toBeUndefined();
+});
+
+it('clubs add deck keys; older students have time for one club and no social deck', () => {
+  const s = smart();
+  applyEffects(s, [{ op: 'enroll', academy: 'arcanum' }]);
+  doAction(s, 'academy_join_club', { club: 'dueling' });
+  expect(doAction(s, 'academy_join_club', { club: 'secret_society' }).ok).toBe(true);
+  const d = activeDecks(s);
+  expect(d.has('club:dueling') && d.has('academy:arcanum') && d.has('academy:arcanum:social')).toBe(true);
+  const o = smart(); o.hero.ageSeasons = 160;
+  applyEffects(o, [{ op: 'enroll', academy: 'arcanum' }]);
+  doAction(o, 'academy_join_club', { club: 'dueling' });
+  expect(doAction(o, 'academy_join_club', { club: 'secret_society' }).ok).toBe(false);
+  expect(activeDecks(o).has('academy:arcanum:social')).toBe(false);
+});
+
+it('dropping out costs Prestige and sets the dropout flag', () => {
+  const s = smart();
+  s.meters.prestige = 50;
+  applyEffects(s, [{ op: 'enroll', academy: 'arcanum' }]);
+  doAction(s, 'academy_drop_out');
+  expect(s.flags.dropout).toBe(true);
+  expect(getMeter(s, 'prestige')).toBe(40);
+  expect(evalCond(s, { enrolled: true })).toBe(false);
+});
+
+it('course gains diminish with repetition (anti-grind)', () => {
+  const s = smart();
+  applyEffects(s, [{ op: 'enroll', academy: 'arcanum' }]);
+  const gains: number[] = [];
+  for (let i = 0; i < 5; i++) { const f = getMeter(s, 'fame'); s.clock.slot = 0; doAction(s, 'academy_course', { course: 'theory' }); gains.push(getMeter(s, 'fame') - f); }
+  expect(gains[4]).toBeLessThan(gains[0] / 4);
+  void newCtx;
+});

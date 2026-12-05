@@ -1,7 +1,7 @@
 /** Player actions for beasts (§9). All repeatable ones declare a fatigueKey and scale gains with ctx.scale. */
-import { registerAction, REG, find, chance, applyEffects, canAfford, bump, log, type RunState } from '../../core';
+import { registerAction, REG, find, chance, applyEffects, bump, type RunState } from '../../core';
 import {
-  st, findBeast, addBondXp, addLoyalty, tamerXp, tamerRank, removeBeast, checkCap, hasRoom, hasAbility, slotCap, beastDef,
+  st, findBeast, addBondXp, addLoyalty, tamerXp, tamerRank, removeBeast, checkCap, hasRoom, hasAbility, slotCap,
   BREED_MIN_RANK, type BeastInst,
 } from './model';
 import { attemptTame, tamePlan } from './taming';
@@ -200,5 +200,3 @@ function pair(s: RunState, p?: { a?: string; b?: string }): [BeastInst | undefin
   const elig = party.filter(x => x.bond >= 3);
   return [elig[0], elig[1]];
 }
-// keep imports used for future tuning
-void canAfford; void log; void beastDef;

@@ -19,8 +19,6 @@ export interface RoomPending {
   room: string; kind: RoomDef['kind'];
   /** enemy picked for combat / elite / boss rooms */
   enemy?: string;
-  /** the `combat` op deferred its result (interactive fight); resolved by the post-action hook */
-  fight?: 'waiting';
   /** notes from supply consumption / modifiers when this room was entered */
   upkeep: string[];
   result?: RoomResult;

@@ -54,10 +54,10 @@ describe('combat op', () => {
   it('wins easy fights, persists damage, drains stamina, records stats and flags', () => {
     world();
     const s = swordsman();
-    const hp = s.res.health.cur, st = s.res.stamina.cur;
+    const hp = s.res.health.cur, st = s.res.stamina.cur, gold = s.gold;
     const { last } = fight(s, 'bandit', { onWin: [{ op: 'gold', amount: 7 }] });
     expect(last.won).toBe(true);
-    expect(s.gold).toBe(7);
+    expect(s.gold).toBe(gold + 7);
     expect(s.res.health.cur).toBe(hp - last.damageTaken);
     expect(s.res.stamina.cur).toBeLessThan(st);
     expect(s.stats.fights).toBe(1);
@@ -276,10 +276,11 @@ describe('allies and fleeing', () => {
 
   it('flee options and auto-flee let you escape non-deadly fights', () => {
     world();
+    registerContent('enemy', [{ id: 'brute', name: 'Brute', desc: 'd', level: 5, stats: { hp: 300, atk: 8, def: 10, spd: 4 } }]);
     let fled = 0;
     for (let seed = 1; seed <= 20; seed++) {
       const s = run({ class: 'wizard', seed });
-      const { last } = fight(s, 'ogre', { onLose: [{ op: 'flag', id: 'beaten' }] });
+      const { last } = fight(s, 'brute', { onLose: [{ op: 'flag', id: 'beaten' }] });
       if (last.fled) { fled++; expect(s.flags['combat:last']).toBe('fled'); expect(s.flags.beaten).toBeUndefined(); }
     }
     expect(fled).toBeGreaterThan(0);
