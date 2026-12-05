@@ -14,5 +14,8 @@ export * from './events';
 export * from './run';
 export * from './meta';
 export * from './save';
+export * from './capabilities';
+export * from './combat';
+export * from './progress';
 export { installCore } from './builtins';
 export { boot } from './boot';

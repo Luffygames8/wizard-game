@@ -185,3 +185,8 @@ button { font: inherit; color: inherit; }
 @keyframes slideup { from { transform: translateY(40px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 @media (min-width: 560px) { .modal-back { align-items: center; } .modal { border-radius: 20px; } }
+
+/* v2 dev shell (temporary) */
+.dev { padding: 16px; max-width: 520px; margin: 0 auto; }
+.dev button { display: block; width: 100%; margin: 6px 0; padding: 10px; }
+.dev-err { color: #f77; } .dev-issue { font-size: 12px; color: #fb7; } .dev-log { font-size: 12px; opacity: .8; margin-top: 12px; }

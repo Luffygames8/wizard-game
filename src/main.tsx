@@ -1,9 +1,9 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import App from './legacy/App';
-import './legacy/styles.css';
+import DevShell from './ui/DevShell';
+import './ui/styles.css';
 
-ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><App /></React.StrictMode>);
+ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><DevShell /></React.StrictMode>);
 
 // Offline support: register the service worker when the page is served over http(s).
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && import.meta.env.PROD) {

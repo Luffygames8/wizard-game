@@ -23,6 +23,18 @@ const strOrArr = z.union([z.string(), z.array(z.string())]);
 const curLoc = (s: RunState) => find('location', s.location);
 const curRegion = (s: RunState) => find('region', curLoc(s)?.region ?? '');
 const npcOf = (id: string, ctx: Ctx) => (id === '$npc' ? ctx.npc : id);
+/**
+ * Realms: Undead races (realm "underworld") live in the Underworld. Reaching the surface needs a "veil"
+ * (item tag, spell utility tag or flag); the living need an "underworld_passage" (writ, guide, death-touched magic).
+ * Systems may grant either by setting the flag.
+ */
+export function canCrossRealm(s: RunState, to: string): boolean {
+  const key = to === 'surface' ? 'veil' : 'underworld_passage';
+  const undead = find('race', s.hero.race)?.realm === 'underworld';
+  if (to === 'underworld' && undead) return true;
+  if (to === 'surface' && !undead) return true;
+  return !!s.flags[key] || s.inventory.some(i => i.qty > 0 && find('item', i.id)?.tags.includes(key));
+}
 let installed = false;
 
 export function installCore() {
@@ -218,6 +230,8 @@ export function installCore() {
       if (!dest) return 'Unknown place';
       if (!s.discovered.includes(p.to)) return 'Undiscovered';
       if (dest.travelCond && !evalCond(s, dest.travelCond)) return 'The way is barred';
+      const fromRealm = curRegion(s)?.realm ?? 'surface', toRealm = find('region', dest.region)?.realm ?? 'surface';
+      if (fromRealm !== toRealm && !canCrossRealm(s, toRealm)) return toRealm === 'surface' ? 'The living world would burn you away. You need a veil.' : 'The living cannot pass the Gate without a writ or a guide.';
       return true;
     },
     run: (s, p) => {

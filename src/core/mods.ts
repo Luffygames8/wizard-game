@@ -27,8 +27,8 @@ export function collectMods(s: RunState): Modifier[] {
 }
 
 /** Sum of additive and product of multiplicative modifiers for a target (and its wildcard parent). */
-export function modTotals(s: RunState, target: string): { add: number; mul: number } {
-  const wild = target.includes(':') ? target.slice(0, target.indexOf(':')) + ':*' : undefined;
+export function modTotals(s: RunState, target: string, exact = false): { add: number; mul: number } {
+  const wild = !exact && target.includes(':') ? target.slice(0, target.indexOf(':')) + ':*' : undefined;
   let add = 0, mul = 1;
   const ctx: Ctx = { scale: 1, notes: [] };
   for (const m of collectMods(s)) {
@@ -40,6 +40,11 @@ export function modTotals(s: RunState, target: string): { add: number; mul: numb
 }
 export function modded(s: RunState, target: string, base: number): number {
   const { add, mul } = modTotals(s, target);
+  return (base + add) * mul;
+}
+/** Apply only modifiers whose target matches exactly (no wildcard parent). */
+export function moddedExact(s: RunState, target: string, base: number): number {
+  const { add, mul } = modTotals(s, target, true);
   return (base + add) * mul;
 }
 export function attr(s: RunState, id: Attr): number { return Math.max(1, Math.round(modded(s, `attr:${id}`, s.hero.attrs[id]))); }

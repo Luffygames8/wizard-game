@@ -4,7 +4,8 @@
 builder (human or agent) works from. Part 1 is the design, in plain language. Part 2 is the technical contract
 the build agents follow. Part 3 lists decisions I made where the spec was silent, plus open questions for you.*
 
-Source of truth: "ARCANE LIFE — ROGUELITE REDESIGN SPEC (v2)". Section marks like **§5** refer to that spec.
+Source of truth: "ARCANE LIFE — ROGUELITE REDESIGN SPEC (v2)" (copied to `docs/SPEC.md`), plus your answers recorded in
+Part 3. Section marks like **§5** refer to that spec. Where your answers differ from the spec, your answers win.
 
 ---
 
@@ -14,7 +15,7 @@ Source of truth: "ARCANE LIFE — ROGUELITE REDESIGN SPEC (v2)". Section marks l
 
 You live one fantasy life at a time. Each life (a **run**) starts with a character you build or roll, in a world
 threatened by a randomly chosen **Calamity** (a lich rising, a void rift, a dragon war…) whose **doom clock**
-ticks every season. You have a few decades at best to become someone who matters: an Archmage, a Sword
+ticks every season. You have a lifetime (often into your 50s, 60s or beyond) to become someone who matters: an Archmage, a Sword
 Saint, a monarch, a Dark Lord, or the person who stops the Calamity.
 
 Most early lives fail. That is the point: every life earns **Legacy**, which unlocks new classes, races,
@@ -58,7 +59,11 @@ backgrounds and starting advantages for the next one. Old characters come back a
    then multiplied by the ascension and random-mode bonuses.
 5. **Between runs**, spend Legacy on unlocks and choose the next life.
 
-Target: a full run takes about 45–90 minutes of play (§22).
+Target: **long lives.** A character who plays carefully usually reaches age 50+; reckless ones die young.
+A full life takes roughly 2–4 hours of play. To keep the long middle moving, systems offer *season-long*
+activities (study, train, work a post, run a business) alongside the short ones, and quiet seasons pass quickly.
+Calamity clocks are sized for this: roughly 120–200 seasons (30–50 years) at base difficulty, faster with Ascension
+and certain world events.
 
 ## 4. Classes (§2.2, §2.3)
 
@@ -85,10 +90,24 @@ Each race has stat modifiers, one innate trait, beast-slot and magic-affinity mo
 it is welcome or distrusted, and its own events.
 
 - **Launch (7):** Human, Elf, Dwarf, Orc, Halfling, Beastfolk (feline / lupine / ursine lineages), Dragonkin.
-- **Unlockable:** Clanborn, Gnome, Goblin, Giantkin, Tidefolk, Skyfolk, Fae-touched, Hellborn, Forged, Revenant,
-  Lizardfolk.
+- **Unlockable:** Clanborn, Gnome, Goblin, Giantkin, Tidefolk, Skyfolk, Fae-touched, Hellborn, Forged, Lizardfolk,
+  and the **Undead** races (below).
 - *Barbarian* is a class; *Clanborn* is the northern culture, so a Clanborn Wizard is possible.
 - No names owned by specific games are used.
+
+**Undead and the Underworld (unlock only).** The Undead are a family of unlockable races: **Revenant** (a returned
+warrior, martial-leaning), **Wight** (a cold, scholarly dead, magic-leaning) and **Ghoul** (a hungry survivor,
+alchemy- and beast-leaning).
+- **Where they live:** Undead start in the **Underworld**, a realm under the world with its own cities, laws,
+  economy, factions and guilds, including the Necromancers' Pale Court. The Underworld is ruled from the **Bone
+  Throne**, the "underworld throne" win path.
+- **Surface travel:** Undead may visit the surface only under a **veil** (an item, an Illusion spell or a pact).
+  Unveiled, the living world harms them and guards attack.
+- **Body rules:** they do not age normally (an enormous lifespan) and cannot use ordinary healing, needing grave
+  salts and necromantic rites instead. Holy places and the Holy Order of Dawn are hostile to them, and
+  Morality-good factions distrust them.
+- **What they get in exchange:** night bonuses, immunity to poison and disease, and Death-aligned magic.
+- **The living:** they can enter the Underworld through the Gate only with a writ, a guide, or death-touched magic.
 
 **Beast slots (§2.5):**
 - Beast Tamer has 6; everyone else has 1.
@@ -305,7 +324,7 @@ A headless simulator plays 1,000 seeded runs per bot. The targets:
 ## 14. Definition of done (§22)
 
 - The balance targets above are met.
-- Runs last 45–90 minutes, and early runs usually fail.
+- Careful characters commonly reach age 50+; a full life takes roughly 2–4 hours; early runs usually fail.
 - Two seeds clearly differ: Calamity, events, NPCs, beasts, dungeons, arena cards and contracts.
 - Two classes play differently from the first hour.
 - Every system is visible on mobile and affects at least two others.
@@ -325,7 +344,7 @@ src/data/schemas.ts         every content type (zod) + EffectOps / CondLeaves un
 src/data/**/*.content.ts    content files: export default content('<type>', [...])        [Phase 3]
 src/core/                   engine core                                                  [foundation-owned]
 src/systems/<name>/         one folder per Phase 2 agent, exports install()               [Phase 2]
-src/legacy/                 the v1 game, still playable until the v2 UI replaces it
+src/ui/                     temporary dev shell (Phase 5 builds the real UI; v1 art is on the `v1-classic` branch)
 ```
 
 ## 16. Core engine (built in Phase 1)
@@ -348,6 +367,10 @@ src/legacy/                 the v1 game, still playable until the v2 UI replaces
 | `meta.ts` | Meta state under its own storage key: Legacy, unlocks, run history (echo records), codex, ascension; `recordRun` credits each run exactly once. |
 | `save.ts` | Storage adapter (localStorage or in-memory), 3 slots + autosave, versioned save files with a migration table, export/import text codes. |
 
+| `capabilities.ts` | §17 capability matching. Each system registers providers that list every qualifying school, style, potion, beast, ally or item. Contracts and puzzles accept any of them. |
+| `progress.ts` | The shared power-system framework (§4): ranks, XP curve, per-source season caps, cross-training caps, breakthrough gating. Used by every power system. |
+| `combat.ts` | Combat API. Systems contribute stats, tactical options, allies (beasts, companions) and after-fight hooks; Agent L's resolver consumes them. |
+
 Core content shipped in Phase 1: the 12 standing meters (`src/data/meters/standing.content.ts`).
 
 ## 17. How a system plugs in (Phase 2)
@@ -369,7 +392,7 @@ Ownership by agent: see `src/systems/README.md`. Every system op and condition i
 
 ## 18. Tests and commands
 
-- `npm test`: unit tests. The Phase 1 core has 47, covering RNG determinism and replay, creation modes and budget,
+- `npm test`: unit tests. The Phase 1 core has 51, covering RNG determinism and replay, creation modes and budget,
   conditions, effects, modifiers, meters, clock, diminishing returns, caps, checks and odds, events (filters,
   once/cooldown, chains, scheduling), every loss condition, Legacy, meta, heirs, save round-trips and validator errors.
 - `npm run typecheck`, `npm run build`.
@@ -391,19 +414,15 @@ Ownership by agent: see `src/systems/README.md`. Every system op and condition i
 6. **Custom budget:** 10 points. Attributes cost 1 point each, at most +3 per attribute.
 7. **Echoes:** up to 2 past characters each run, each with a 60% chance to appear.
 8. **Corruption 100** marks you as a villain echo for future runs.
-9. **The v1 game is kept** as "Classic" in `src/legacy/` until the v2 UI ships, so `main` always has a playable build.
+9. **Odds are words**, your choice: "certain", "likely", "even", "risky", "long shot". With the right skill, ally or beast
+   (Divination, beast-sense, a friend in the fighter's camp) you see the exact percentage.
+10. **Classic mode is retired**, your choice. The v1 game is deleted from the v2 code. Its code and art stay on the
+   `v1-classic` branch so Phase 5 can reuse the art.
 
-## Questions for you
+## Your answers (recorded)
 
-1. **Undead and the Underworld.** Your first message was cut off mid-sentence ("Undead live only in the
-   Underworld: they start there, the Underworld has its own cities, society,…"). The v2 spec only mentions the
-   underworld throne, the Necromancers' Pale Court and the unlockable Revenant race. Should Undead be a
-   **launch race** that always starts in the Underworld, or the **Revenant meta-unlock** only? And what was the
-   rest of that sentence?
-2. **Classic mode.** Keep the v1 game reachable from the title screen once v2 ships, or retire it?
-3. **Run length.** I'm planning Calamity clocks of roughly 40–60 seasons (10–15 in-game years) to fit the
-   45–90 minute target. Does that pacing feel right, or do you want longer, generational lives?
-4. **Odds display.** Without an edge you see a word ("likely", "risky", "long shot"); with one you see an exact
-   percentage. Is that the feel you want, or would you rather see a numeric range (e.g. "40–60%")?
-5. **Phase 2 go-ahead.** Next I'd launch 12 system agents in parallel (A–L), each in its own folder with tests.
-   OK to proceed?
+1. **Undead:** unlock-only. I designed the Underworld myself (see §5 "Undead and the Underworld").
+2. **Classic mode:** removed.
+3. **Run length:** longer. Characters should be able to reach 50+; Calamity clocks are 120–200 seasons.
+4. **Odds:** shown as words.
+5. **Phase 2:** approved.

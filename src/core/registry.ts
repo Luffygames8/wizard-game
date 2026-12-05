@@ -6,6 +6,8 @@
 import type { ZodTypeAny } from 'zod';
 import type { CheckSource, Modifier, CheckDef, Effect } from '../data/schemas';
 import type { RunState } from './state';
+import { _resetCapabilities } from './capabilities';
+import { _resetCombat } from './combat';
 
 export interface Ctx {
   /** NPC bound to the current event ("$npc") */
@@ -80,8 +82,9 @@ export function registerDeckProvider(fn: (s: RunState) => string[]) { REG.deckPr
 export function registerMeterHook(meter: string, fn: (s: RunState, prev: number, next: number, key?: string) => void) { REG.meterHooks.push({ meter, fn }); }
 export function setNpcResolver(fn: (s: RunState, sel: any) => string | undefined) { REG.npcResolver = fn; }
 
-/** For tests: wipe everything except what `keep` says. */
+/** For tests: wipe all registrations (core, systems, capabilities, combat). */
 export function resetRegistry() {
+  _resetCapabilities(); _resetCombat();
   REG.conditions.clear(); REG.effects.clear(); REG.actions.clear(); REG.seasonHooks.length = 0; REG.postAction.length = 0;
   REG.checkProviders.clear(); REG.oddsRevealers.length = 0; REG.lossChecks.length = 0; REG.modProviders.length = 0;
   REG.runStart.length = 0; REG.deckProviders.length = 0; REG.meterHooks.length = 0; REG.npcResolver = undefined;

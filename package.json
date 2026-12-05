@@ -7,7 +7,6 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
     "typecheck": "tsc --noEmit",
-    "sim": "node scripts/run-sim.mjs",
     "test": "vitest run"
   },
   "license": "UNLICENSED",
