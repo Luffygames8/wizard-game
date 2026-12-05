@@ -57,15 +57,15 @@ export function members(s: RunState): NpcRuntime[] {
 }
 export function directApprentices(s: RunState): NpcRuntime[] { return members(s).filter(n => n.mentor === HERO); }
 export function lineageDepth(s: RunState): number { return members(s).reduce((a, n) => Math.max(a, n.generation ?? 0), 0); }
-export function childrenOf(s: RunState, id: string): NpcRuntime[] { return members(s).filter(n => n.mentor === id); }
+export function studentsOf(s: RunState, id: string): NpcRuntime[] { return members(s).filter(n => n.mentor === id); }
 
-export interface TreeNode { id: string; name: string; generation: number; skill: number; track: string; alive: boolean; status: string[]; children: TreeNode[] }
+export interface TreeNode { id: string; name: string; generation: number; skill: number; track: string; alive: boolean; status: string[]; students: TreeNode[] }
 /** Full lineage tree for the UI (includes the dead, excludes defectors' branches). */
 export function lineageTree(s: RunState, root = HERO): TreeNode[] {
   return Object.keys(soc(s).appr).map(id => s.npcs[id]).filter(n => n && n.mentor === root && !soc(s).appr[n.id].defected).map(n => {
     const r = soc(s).appr[n.id];
     const status = [r.placement, r.famous && 'famous', r.disgraced && 'disgraced', r.corrupted && 'corrupted', r.challenge !== undefined && 'challenging'].filter(Boolean) as string[];
-    return { id: n.id, name: n.name, generation: n.generation ?? 1, skill: n.skills[r.track] ?? 0, track: r.track, alive: n.alive, status, children: lineageTree(s, n.id) };
+    return { id: n.id, name: n.name, generation: n.generation ?? 1, skill: n.skills[r.track] ?? 0, track: r.track, alive: n.alive, status, students: lineageTree(s, n.id) };
   });
 }
 
@@ -240,7 +240,7 @@ export function lineageSeason(s: RunState) {
     const skill = n.skills[r.track] ?? 0;
     if (skill >= EXPERT_SKILL && !r.corrupted) {
       const room = 1 + Math.floor((skill - EXPERT_SKILL) / 2);
-      if (childrenOf(s, n.id).length < room && chance(s, isFounded ? 0.18 : 0.12)) {
+      if (studentsOf(s, n.id).length < room && chance(s, isFounded ? 0.18 : 0.12)) {
         const c = generateNpc(s, { role: 'apprentice', young: true, location: n.location, mentor: n.id, generation: (n.generation ?? 1) + 1 });
         c.skills[r.track] = Math.max(1, c.skills[r.track] ?? 0);
         st.appr[c.id] = { track: r.track, xp: 0, talent: rollTalent(s), affinities: [r.track], since: s.clock.turn, unpaid: 0 };
