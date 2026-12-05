@@ -31,7 +31,7 @@ export function world(opts: { stubs?: boolean } = {}) {
     { id: 'capital', name: 'Capital', desc: 'd', region: 'vale', kind: 'city', tier: 3, connections: {}, services: ['court', 'market', 'temple:moon'], danger: 0 },
   ]);
 }
-export function hero(o: Parameters<typeof run>[0] = {}): RunState { return run(o); }
+export function hero(o: Parameters<typeof run>[0] = {}): RunState { const s = run(o); s.location = 'town'; return s; }
 export function season(s: RunState, n = 1) {
   for (let i = 0; i < n; i++) { s.pending = undefined; s.queue = []; s.clock.slot = 0; spend(s); }
 }
