@@ -45,7 +45,7 @@ function world() {
     id, name: id, desc: 'd', rarity: 'common', element: 'none', stats: { hp: 20 + i * 10, atk: 4 + i * 2, def: 3 + i, spd: 5 + i },
     abilities: [], food: 1, tame: { dc: 10 },
   })));
-  registerContent('arenaEvent', [{ id: 'blood_moon', name: 'Blood Moon Duel', desc: 'd', type: 'duel', rewards: [{ op: 'flag', id: 'blood_moon_win' }] }]);
+  registerContent('arenaEvent', [{ id: 'blood_moon', name: 'Blood Moon Duel', desc: 'd', type: 'duel', rewards: [{ op: 'flag', id: 'blood_moon_win' }] }, { id: 'masked_gala', name: 'Masked Gala', desc: 'd', type: 'special' }]);
   registerContent('item', [{ id: 'nightshade', name: 'Nightshade', desc: 'd', kind: 'consumable', value: 5, tags: ['poison'] }]);
   combatCalls = []; combatWins = true;
   registerEffect('combat', (s, e, c) => { combatCalls.push(e); applyEffects(s, combatWins ? e.onWin : e.onLose, c); }, { override: true });
