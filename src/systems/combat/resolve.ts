@@ -72,7 +72,7 @@ export function heroLevel(s: RunState, st: HeroStats = heroStats(s)): number {
 export const tierOf = (level: number) => Math.max(1, Math.ceil(level / B.TIER_LEVELS));
 
 // ---------------------------------------------------------------- options & allies
-export interface OptionView extends CombatOption { eff: number; available: boolean; why?: string }
+export interface OptionView extends CombatOption { eff: number; available: boolean; why?: string; provider: string }
 function powerMult(s: RunState, o: CombatOption): number {
   let m = moddedExact(s, `combat:kind:${o.kind}`, 1) * moddedExact(s, `combat:system:${o.system}`, 1);
   for (const t of o.tags ?? []) m *= moddedExact(s, `combat:tag:${t}`, 1);
@@ -89,7 +89,7 @@ export function gatherOptions(s: RunState, c: CombatContext): OptionView[] {
       let why: string | undefined;
       if (eff <= 0) why = 'Your injuries make this impossible';
       else if (o.cost && !canAfford(s, o.cost)) why = 'Cannot afford';
-      out.push({ ...o, eff, available: !why, why });
+      out.push({ ...o, eff, available: !why, why, provider: p.id });
     }
   }
   return out;
@@ -279,8 +279,8 @@ export function runCombat(s: RunState, eff: CombatEffect, ctx: Ctx): LastFight {
     if (s.status !== 'active') return false;
     if (o.cost && !canAfford(s, o.cost, ctx)) return false;
     applyEffects(s, o.cost, ctx);
-    COMBAT.find(p => p.id === o.system)?.onUse?.(s, o.id, ctx)
-      ?? COMBAT.find(p => p.options?.(s, c).some(x => x.id === o.id))?.onUse?.(s, o.id, ctx);
+    const prov = b.options.find(x => x.id === o.id)?.provider;
+    COMBAT.find(p => p.id === prov)?.onUse?.(s, o.id, ctx);
     if (o.tags?.includes('dark') && s.res.corruption) {
       applyEffects(s, [{ op: 'res', id: 'corruption', amount: B.CORRUPTION_DARK_USE + (e.evil ? B.CORRUPTION_DARK_VS_EVIL : 0) }], ctx);
     }
