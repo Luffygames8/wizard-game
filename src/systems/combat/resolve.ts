@@ -2,7 +2,8 @@
  * Combat resolver (§3): hero stats, tactical options, plans, the `combat` op's resolution and its aftermath
  * (persisted damage, injuries, death, loot, Fame, provider hooks, combat log).
  */
-import type { Effect, EnemyDef } from './types';
+import type { ContentOf, Effect } from '../../data/schemas';
+export type EnemyDef = ContentOf<'enemy'>;
 import { COMBAT, type CombatAlly, type CombatContext, type CombatOption, type CombatResult, type CombatStats } from '../../core/combat';
 import { all, find, get } from '../../core/db';
 import { REG, type Ctx } from '../../core/registry';

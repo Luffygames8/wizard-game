@@ -371,4 +371,3 @@ export function install() {
   });
 }
 
-export { attr, all, track, relation, TRACK, dishonored, styleKey };
