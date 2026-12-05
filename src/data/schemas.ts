@@ -1,0 +1,575 @@
+/**
+ * ARCANE LIFE — CONTENT SCHEMAS (v2)
+ *
+ * One zod schema per content type. Each schema is both the TypeScript type (via z.infer)
+ * and the runtime validator. Content files (src/data/<type>/*.content.ts) are validated
+ * against these at load time and by the test suite.
+ *
+ * Effects (Effect) and conditions (Cond) are open-ended: their full TS shapes are the
+ * EffectOps / CondLeaves interfaces below, which systems may extend with declaration merging:
+ *
+ *   declare module '../../data/schemas' { interface EffectOps { myOp: { foo: number } } }
+ *
+ * At runtime every effect `op` and every condition key must be registered in the engine
+ * registry (src/core/registry.ts); the validator rejects unknown ones.
+ */
+import { z } from 'zod';
+
+// ---------------------------------------------------------------- primitives
+export const Id = z.string().regex(/^[a-z0-9_:-]+$/, 'ids are lower_snake_case');
+export const ATTRS = ['might', 'agility', 'intellect', 'willpower', 'charisma', 'luck'] as const;
+export const Attr = z.enum(ATTRS);
+export type Attr = z.infer<typeof Attr>;
+export const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary'] as const;
+export const Rarity = z.enum(RARITIES);
+export const BEAST_RARITIES = ['common', 'uncommon', 'rare', 'epic', 'mythic', 'legendary', 'primordial'] as const;
+export const BeastRarity = z.enum(BEAST_RARITIES);
+export const SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const;
+export const Season = z.enum(SEASONS);
+export const TIMES = ['dawn', 'day', 'dusk', 'night'] as const;
+export const TimeOfDay = z.enum(TIMES);
+/** Core resources every hero has. Class power resources (mana, vigor, bond, devotion, heat…) are added by PowerSystem. */
+export const CORE_RESOURCES = ['health', 'stamina', 'sanity', 'corruption', 'toxicity', 'stagnation'] as const;
+export const ELEMENTS = ['fire', 'water', 'earth', 'air', 'lightning', 'ice', 'nature', 'light', 'shadow', 'metal', 'sound', 'blood', 'death', 'mind', 'spirit', 'void', 'time', 'arcane', 'none'] as const;
+export const Element = z.enum(ELEMENTS);
+export const WEAPON_TYPES = ['sword', 'greatsword', 'spear', 'axe', 'bow', 'dagger', 'unarmed', 'staff', 'hammer', 'mace'] as const;
+export const WeaponType = z.enum(WEAPON_TYPES);
+export const WEAPON_GRADES = ['common', 'fine', 'masterwork', 'unique', 'ancient', 'legendary'] as const;
+export const WeaponGrade = z.enum(WEAPON_GRADES);
+export const ArtRef = z.object({
+  /** key into src/art registry; real image assets can override it later */
+  key: z.string().optional(), color: z.string().optional(), color2: z.string().optional(), shape: z.string().optional(),
+}).strict();
+const text = z.string().min(1);
+
+// ---------------------------------------------------------------- effects & conditions (open unions)
+/**
+ * Every effect op and its arguments. Core ops are implemented in src/core/effects.ts.
+ * System ops are implemented by the owning Phase 2 agent (owner noted per line).
+ */
+export interface EffectOps {
+  // --- core
+  gold: { amount: number; scale?: boolean };                 // negative fails if unaffordable unless allowDebt
+  pay: { amount: number; allowDebt?: boolean };              // spend gold; creates debt if allowDebt
+  debt: { amount: number };
+  res: { id: string; amount: number; scale?: boolean };      // change a resource's current value
+  resMax: { id: string; amount: number };
+  attr: { id: Attr; amount: number };
+  item: { id: string; qty?: number };                        // qty < 0 removes
+  flag: { id: string; value?: number | boolean | string };
+  unflag: { id: string };
+  meter: { id: string; amount: number; key?: string; scale?: boolean };
+  rel: { npc: string; amount: number };                      // npc id or "$npc" (event's npc)
+  time: { slots: number };                                   // spend extra time
+  age: { seasons: number };
+  injury: { id: string };
+  cure: { id: string };
+  doom: { amount: number };                                  // calamity clock
+  schedule: { event: string; inSeasons: number; location?: string };
+  chain: { id: string; to: string };                         // set chain step ("start", step id, "done", "failed")
+  discover: { location: string };                            // unlock a location / dungeon on the map
+  travel: { location: string };
+  startEvent: { event: string };                             // immediately follow with another event
+  random: { options: { weight: number; effects: Effect[] }[] };
+  if: { cond: Cond; then: Effect[]; else?: Effect[] };
+  log: { text: string; tone?: 'good' | 'bad' | 'info' | 'gold' };
+  win: { path: string; text?: string };
+  lose: { cause: string; text?: string };
+  // --- Agent A: creation / classes / power framework (§2, §4)
+  slotsMod: { amount: number };                              // beast slot cap
+  // --- Agent B: magic (§5)
+  learnSchool: { school: string; rank?: number };
+  schoolXp: { school: string; amount: number; source?: string }; // school "*" = best usable
+  learnSpell: { spell: string };
+  // --- Agent C: martial (§6)
+  martialXp: { amount: number; source?: string };
+  learnStyle: { style: string };
+  styleXp: { style: string; amount: number; source?: string };
+  // --- Agent D: alchemy (§7)
+  alchemyXp: { amount: number; source?: string };
+  learnRecipe: { recipe: string };
+  ingredient: { id: string; qty?: number };
+  potion: { id: string; qty?: number };
+  // --- Agent E: smithing (§8)
+  smithXp: { amount: number; source?: string };
+  material: { id: string; qty?: number };
+  weapon: { id: string };                                    // grant a weapon (base or unique template)
+  awakenWeapon: { weapon: string };
+  // --- Agent F: beasts (§9)
+  beast: { id: string; bond?: number };                      // grant a tamed beast (respects party cap)
+  egg: { id: string };                                       // id "*" = roll from the region's egg pool
+  tame: { beast: string; dcMod?: number };
+  beastBond: { amount: number; beast?: string };             // beast "*" = all
+  // --- Agent G: standing (§11, §12, §15)
+  feat: { id: string };
+  title: { id: string };
+  nobleRank: { to: string };
+  decree: { id: string };
+  // --- Agent H: social (§13, §14)
+  meetNpc: { npc?: string; role?: string };                  // existing id or generate by role
+  apprentice: { npc?: string };
+  betray: { npc: string };
+  // --- Agent I: academy / guild / contracts (§10, §16, §17)
+  enroll: { academy: string };
+  credits: { amount: number };
+  joinGuild: { guild: string };
+  guildRep: { amount: number };
+  offerContract: { contract: string };
+  // --- Agent J: dungeons (§18)
+  enterDungeon: { dungeon: string };
+  loot: { table: string; rolls?: number };
+  // --- Agent K: arena (§19)
+  arenaInvite: { bracket?: string };
+  // --- Agent L: combat (§3)
+  combat: { enemy: string; context?: string; onWin?: Effect[]; onLose?: Effect[]; deadly?: boolean };
+}
+export type Effect = { [K in keyof EffectOps]: { op: K } & EffectOps[K] }[keyof EffectOps];
+
+/** Condition leaves. A Cond is an object; all present keys must hold (AND). */
+export interface CondLeaves {
+  // combinators
+  all: Cond[]; any: Cond[]; not: Cond;
+  // --- core
+  attr: { id: Attr; min?: number; max?: number };
+  res: { id: string; min?: number; max?: number; pct?: boolean };
+  gold: { min?: number; max?: number };
+  meter: { id: string; key?: string; min?: number; max?: number };
+  flag: string; notFlag: string; flagIs: { id: string; value: number | boolean | string };
+  class: string | string[]; race: string | string[]; lineage: string | string[]; background: string | string[];
+  talent: string; flaw: string;
+  location: string | string[]; region: string | string[]; locationKind: string | string[]; realm: string;
+  service: string;                                           // current location offers a service
+  season: string | string[]; time: string | string[];
+  age: { min?: number; max?: number };
+  year: { min?: number; max?: number };
+  calamity: string | string[]; doom: { min?: number; max?: number; pct?: boolean }; calamityStage: { min?: number; max?: number };
+  item: string | { id: string; qty?: number }; itemTag: string;
+  injury: string;
+  unlocked: string;                                          // meta unlock owned
+  ascension: { min?: number; max?: number };
+  rel: { npc: string; min?: number; max?: number };
+  chain: { id: string; step?: string | string[] };
+  seen: string;                                              // event resolved before in this run
+  chance: number;                                            // 0..1, rolled on the run RNG
+  status: string;                                            // run status
+  // --- systems (owner implements)
+  school: { id: string; rank?: number };                     // B
+  anySchool: { tier?: number; rank?: number };               // B
+  spell: string;                                             // B
+  martialLevel: { min?: number; max?: number };              // C
+  style: { id: string; rank?: number };                      // C
+  alchemyRank: { min?: number };                             // D
+  recipe: string;                                            // D
+  smithRank: { min?: number };                               // E
+  weaponGrade: string;                                       // E (equipped weapon at least this grade)
+  weaponAbility: string;                                     // E
+  beast: { id?: string; element?: string; rarity?: string; ability?: string };  // F
+  beastCount: { min?: number; max?: number };                // F
+  title: string;                                             // G
+  feat: string;                                              // G
+  nobleRank: { min?: string };                               // G
+  relTier: { npc?: string; role?: string; min: string };     // H
+  apprentices: { min?: number };                             // H
+  enrolled: string | boolean;                                // I
+  guild: { id?: string; rank?: number };                     // I
+  inDungeon: boolean;                                        // J
+  arenaBracket: { min?: string };                            // K
+}
+export type Cond = { [K in keyof CondLeaves]?: CondLeaves[K] };
+
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+export const EffectZ = z.custom<Effect>(v => isObj(v) && typeof v.op === 'string', 'effect must be an object with an "op"');
+export const CondZ = z.custom<Cond>(v => isObj(v), 'condition must be an object');
+const Effects = z.array(EffectZ);
+
+/** Passive modifier, e.g. { target: 'attr:might', add: 1 } or { target: 'xp:school:fire', mul: 1.2 }. */
+export const Modifier = z.object({ target: z.string(), add: z.number().optional(), mul: z.number().optional(), cond: CondZ.optional() }).strict();
+export type Modifier = z.infer<typeof Modifier>;
+
+// ---------------------------------------------------------------- checks & capabilities
+/** Where a check's bonus can come from; the best source the hero has is used. */
+export const CheckSource = z.union([
+  z.object({ attr: Attr }).strict(),
+  z.object({ school: z.string(), minRank: z.number().optional() }).strict(),   // school "*" = best school
+  z.object({ martial: z.literal(true) }).strict(),
+  z.object({ style: z.string() }).strict(),
+  z.object({ alchemy: z.literal(true) }).strict(),
+  z.object({ smithing: z.literal(true) }).strict(),
+  z.object({ tamer: z.literal(true) }).strict(),
+  z.object({ beastAbility: z.string() }).strict(),
+  z.object({ itemTag: z.string(), bonus: z.number() }).strict(),
+  z.object({ meter: z.string(), key: z.string().optional(), per: z.number() }).strict(),
+]);
+export type CheckSource = z.infer<typeof CheckSource>;
+export const CheckDef = z.object({
+  dc: z.number(),                     // 8 trivial · 14 easy · 18 hard · 24 heroic · 30 legendary
+  using: z.array(CheckSource).min(1),
+  label: z.string().optional(),
+}).strict();
+export type CheckDef = z.infer<typeof CheckDef>;
+
+/** A capability a contract/room/puzzle can require, satisfiable by ANY of the hero's power systems. */
+export const Capability = z.union([
+  z.object({ school: z.string(), rank: z.number() }).strict(),          // school "*" = any school at rank
+  z.object({ schoolTier: z.number(), rank: z.number() }).strict(),
+  z.object({ martialLevel: z.number() }).strict(),
+  z.object({ style: z.string(), rank: z.number() }).strict(),
+  z.object({ weaponType: WeaponType, martialLevel: z.number().optional() }).strict(),
+  z.object({ alchemyRank: z.number() }).strict(),
+  z.object({ smithRank: z.number() }).strict(),
+  z.object({ potion: z.string() }).strict(),
+  z.object({ itemTag: z.string() }).strict(),
+  z.object({ beastAbility: z.string() }).strict(),
+  z.object({ weaponAbility: z.string() }).strict(),
+  z.object({ spellTag: z.string() }).strict(),
+  z.object({ ally: z.object({ role: z.string().optional(), minTier: z.string().optional() }).strict() }).strict(),
+]);
+export type Capability = z.infer<typeof Capability>;
+export const Requirement = z.object({ id: Id, label: text, anyOf: z.array(Capability).min(1), optional: z.boolean().optional() }).strict();
+
+// ---------------------------------------------------------------- events
+export const Outcome = z.object({
+  weight: z.number().optional(), cond: CondZ.optional(), text: text, effects: Effects.default([]),
+}).strict();
+export type Outcome = z.infer<typeof Outcome>;
+export const Choice = z.object({
+  id: z.string().optional(),
+  text: text,
+  /** hidden entirely unless true (used for class/school/beast/title-specific options) */
+  show: CondZ.optional(),
+  /** visible but disabled unless true */
+  enable: CondZ.optional(),
+  hint: z.string().optional(),
+  /** badge shown on the choice, e.g. "Space", "Swordsman", "Honor" */
+  badge: z.string().optional(),
+  cost: Effects.optional(),
+  check: CheckDef.optional(),
+  /** without a check: weighted outcomes. With a check: keyed by result tier. */
+  outcomes: z.union([
+    z.array(Outcome).min(1),
+    z.object({ crit: z.array(Outcome).optional(), success: z.array(Outcome).min(1), partial: z.array(Outcome).optional(), fail: z.array(Outcome).min(1) }).strict(),
+  ]),
+  /** fatigue key for diminishing returns, if this choice is a repeatable activity */
+  fatigue: z.string().optional(),
+}).strict();
+export type Choice = z.infer<typeof Choice>;
+export const NpcSelector = z.object({
+  id: z.string().optional(), role: z.string().optional(), faction: z.string().optional(), here: z.boolean().optional(),
+  minRel: z.number().optional(), maxRel: z.number().optional(), create: z.boolean().optional(), race: z.string().optional(),
+}).strict();
+export const EVENT_KINDS = ['combat', 'loot', 'npc', 'relationship', 'rumor', 'crime', 'trap', 'curse', 'blessing', 'merchant', 'recruitment', 'beast', 'egg', 'ingredient', 'material', 'artifact', 'guild', 'arena', 'intrigue', 'calamity', 'class', 'social', 'mystery', 'prologue', 'chain'] as const;
+export const Event = z.object({
+  id: Id, title: text, text: text,
+  /** deck keys this event belongs to: location ids, region ids, "kind:city", "kind:wild", "road", "prologue", "chain", "any", "dungeon:<id>", "court", "guild:<id>", "arena" */
+  decks: z.array(z.string()).min(1),
+  kind: z.enum(EVENT_KINDS),
+  rarity: Rarity.default('common'),
+  cond: CondZ.optional(),
+  once: z.boolean().optional(),
+  /** seasons before it can be drawn again (default 8) */
+  cooldown: z.number().optional(),
+  npc: NpcSelector.optional(),
+  art: ArtRef.optional(),
+  choices: z.array(Choice).min(1).max(6),
+}).strict();
+export type EventDef = z.infer<typeof Event>;
+export const EventChain = z.object({
+  id: Id, name: text, desc: text,
+  steps: z.array(z.object({ id: Id, desc: text, event: z.string().optional() }).strict()).min(2),
+  reward: Effects.optional(),
+}).strict();
+
+// ---------------------------------------------------------------- creation
+export const PowerSystem = z.object({
+  id: Id, name: text, desc: text,
+  resource: z.object({ id: Id, name: text, color: z.string(), regenPerSeason: z.number(), regenOnRest: z.number() }).strict(),
+  scope: z.enum(['perSchool', 'single', 'perStyle', 'perBeast', 'perDeity']),
+  ranks: z.array(text).min(2),
+  xpBase: z.number(),
+  rankCurve: z.array(z.number()),            // XP multiplier per rank step
+  breakthroughAt: z.array(z.number()),       // ranks that need a breakthrough trial to enter
+  sources: z.array(z.object({ id: Id, name: text, xp: z.number(), seasonCap: z.number() }).strict()).min(1),
+  crossTrainCap: z.number(),                 // max rank for classes whose primary system this isn't
+}).strict();
+export const Class = z.object({
+  id: Id, name: text, desc: text, powerSystem: z.string(), secondary: z.array(z.string()).default([]),
+  attrs: z.record(Attr, z.number()),
+  resources: z.record(z.string(), z.number()),     // max values: health, stamina, sanity, mana, vigor…
+  beastSlots: z.number().int().min(0).max(6),
+  strengths: z.array(text), weaknesses: z.array(text),
+  startEffects: Effects.default([]),
+  winPath: z.string(), titleTrack: z.array(z.string()).default([]),
+  crossTrainCaps: z.record(z.string(), z.number()).default({}),
+  unlock: z.string().optional(), art: ArtRef.optional(),
+}).strict();
+export const Lineage = z.object({
+  id: Id, name: text, desc: text, attrs: z.record(Attr, z.number()).default({}), affinities: z.record(z.string(), z.number()).default({}),
+  beastSlots: z.number().default(0), mods: z.array(Modifier).default([]), art: ArtRef.optional(),
+}).strict();
+export const Race = z.object({
+  id: Id, name: text, desc: text, lifespan: z.number(), attrs: z.record(Attr, z.number()).default({}),
+  affinities: z.record(z.string(), z.number()).default({}), beastSlots: z.number().default(0),
+  trait: z.object({ name: text, desc: text }).strict(), mods: z.array(Modifier).default([]),
+  welcome: z.record(z.string(), z.number()).default({}),  // region/faction id -> -3..3
+  lineages: z.array(Lineage).optional(), startEffects: Effects.default([]),
+  realm: z.enum(['surface', 'underworld', 'any']).default('surface'), talentRerolls: z.number().default(0),
+  unlock: z.string().optional(), art: ArtRef.optional(),
+}).strict();
+export const Background = z.object({
+  id: Id, name: text, desc: text,
+  /** preset = complete bundle (§2.1 mode 1); upbringing = custom-mode part */
+  kind: z.enum(['preset', 'upbringing']),
+  race: z.string().optional(), lineage: z.string().optional(), class: z.string().optional(), region: z.string().optional(),
+  family: z.string().optional(), talent: z.string().optional(),
+  cost: z.number().default(0), startEffects: Effects.default([]), mods: z.array(Modifier).default([]),
+  unlock: z.string().optional(),
+}).strict();
+export const FamilyStatus = z.object({ id: Id, name: text, desc: text, socialClass: z.number().int(), cost: z.number(), startEffects: Effects.default([]) }).strict();
+export const Talent = z.object({ id: Id, name: text, desc: text, cost: z.number(), mods: z.array(Modifier).default([]), startEffects: Effects.default([]), unlock: z.string().optional() }).strict();
+export const Flaw = z.object({ id: Id, name: text, desc: text, refund: z.number(), mods: z.array(Modifier).default([]), startEffects: Effects.default([]) }).strict();
+
+// ---------------------------------------------------------------- magic & martial
+export const SPELL_KINDS = ['damage', 'heal', 'shield', 'control', 'drain', 'dot', 'summon', 'buff', 'debuff', 'utility'] as const;
+export const School = z.object({
+  id: Id, name: text, tier: z.number().int().min(1).max(5), desc: text, element: Element, color: z.string(), color2: z.string(),
+  adjacent: z.array(z.string()), grantedBy: CondZ.optional(),
+  backlash: z.array(Outcome).default([]),
+}).strict();
+export const Spell = z.object({
+  id: Id, school: z.string(), rank: z.number().int().min(1).max(7), name: text, desc: text,
+  kind: z.enum(SPELL_KINDS), cost: z.number(), power: z.number(),
+  utility: z.object({ desc: text, tag: z.string() }).strict().optional(),  // tag usable by Choice.show / Capability.spellTag
+}).strict();
+export const MartialStyle = z.object({
+  id: Id, name: text, weapon: WeaponType, desc: text, honorMin: z.number().optional(), dishonorable: z.boolean().default(false),
+  focus: z.enum(['counter', 'defense', 'speed', 'aggression', 'assassination', 'balanced', 'ranged', 'power']),
+}).strict();
+export const Technique = z.object({
+  id: Id, style: z.string(), rank: z.number().int().min(1).max(5), name: text, desc: text,
+  kind: z.enum(SPELL_KINDS), vigor: z.number(), power: z.number(), dishonorable: z.boolean().default(false),
+  utility: z.object({ desc: text, tag: z.string() }).strict().optional(),
+}).strict();
+
+// ---------------------------------------------------------------- alchemy
+export const ALCHEMY_PROPS = ['heat', 'cold', 'vital', 'toxic', 'lunar', 'solar', 'volatile', 'calm', 'arcane', 'earthen', 'beast', 'spirit'] as const;
+export const Ingredient = z.object({
+  id: Id, name: text, desc: text, props: z.record(z.enum(ALCHEMY_PROPS), z.number()), rarity: Rarity, value: z.number(),
+  toxicity: z.number().default(0), regions: z.array(z.string()).default([]), seasons: z.array(Season).default([]), art: ArtRef.optional(),
+}).strict();
+export const Potion = z.object({
+  id: Id, name: text, desc: text, kind: z.enum(['healing', 'stamina', 'mana', 'vigor', 'buff', 'poison', 'bomb', 'antidote', 'beast', 'mutagen', 'utility', 'transmutation']),
+  effects: Effects.default([]), toxicity: z.number(), value: z.number(), rarity: Rarity, illegal: z.boolean().default(false),
+  tags: z.array(z.string()).default([]), art: ArtRef.optional(),
+}).strict();
+export const Recipe = z.object({
+  id: Id, name: text, product: z.string(), qty: z.number().default(1), minRank: z.number().int().min(0),
+  inputs: z.array(z.union([z.object({ ingredient: z.string(), qty: z.number() }).strict(), z.object({ prop: z.enum(ALCHEMY_PROPS), min: z.number() }).strict()])).min(1),
+  discoverable: z.boolean().default(true), slots: z.number().default(1), dc: z.number(),
+}).strict();
+
+// ---------------------------------------------------------------- smithing & gear
+export const Material = z.object({
+  id: Id, name: text, tier: z.number().int().min(1).max(7), desc: text, minRank: z.number().int(), forgeLevel: z.number().int(),
+  value: z.number(), props: z.record(z.string(), z.number()).default({}), art: ArtRef.optional(),
+}).strict();
+export const WeaponAbility = z.object({
+  id: Id, name: text, desc: text, rarity: Rarity, mods: z.array(Modifier).default([]),
+  catalysts: z.array(z.string()).default([]),   // catalyst tags that bias this ability when forging
+  tag: z.string().optional(),
+}).strict();
+export const Weapon = z.object({
+  id: Id, name: text, desc: text, type: WeaponType, grade: WeaponGrade, material: z.string().optional(),
+  power: z.number(), abilities: z.array(z.string()).default([]), value: z.number(), magical: z.boolean().default(false),
+  ancient: z.object({
+    lore: text, dormant: z.boolean(), awaken: z.object({ desc: text, cond: CondZ.optional() }).strict(),
+    sentient: z.object({ morality: z.number(), honor: z.number().optional(), agenda: text, loyalty: z.number() }).strict().optional(),
+    calamity: z.object({ id: z.string(), doomPerSeason: z.number() }).strict().optional(),
+  }).strict().optional(),
+  art: ArtRef.optional(),
+}).strict();
+export const Armor = z.object({
+  id: Id, name: text, desc: text, slot: z.enum(['body', 'head', 'shield', 'barding']), grade: WeaponGrade, material: z.string().optional(),
+  defense: z.number(), abilities: z.array(z.string()).default([]), value: z.number(), art: ArtRef.optional(),
+}).strict();
+export const Item = z.object({
+  id: Id, name: text, desc: text, kind: z.enum(['consumable', 'tool', 'tome', 'manual', 'key', 'food', 'trade', 'gem', 'catalyst', 'supply', 'misc']),
+  value: z.number(), rarity: Rarity.default('common'), effects: Effects.default([]), tags: z.array(z.string()).default([]),
+  mods: z.array(Modifier).default([]), stack: z.boolean().default(true), illegal: z.boolean().default(false), art: ArtRef.optional(),
+}).strict();
+export const Artifact = z.object({
+  id: Id, name: text, desc: text, lore: text, rarity: Rarity, mods: z.array(Modifier).default([]), tags: z.array(z.string()).default([]),
+  effectsOnGain: Effects.default([]), realm: z.enum(['surface', 'underworld', 'any']).default('any'), art: ArtRef.optional(),
+}).strict();
+
+// ---------------------------------------------------------------- beasts
+export const Beast = z.object({
+  id: Id, name: text, desc: text, rarity: BeastRarity, element: Element,
+  stats: z.object({ hp: z.number(), atk: z.number(), def: z.number(), spd: z.number() }).strict(),
+  abilities: z.array(z.object({ id: Id, name: text, desc: text, combat: z.boolean(), utility: z.string().optional() }).strict()),
+  food: z.number(),                                // gold per season
+  tame: z.object({ dc: z.number(), affinity: z.array(z.string()).default([]), items: z.array(z.string()).default([]), chain: z.string().optional() }).strict(),
+  evolutions: z.array(z.object({ to: z.string(), bond: z.number().int().min(1).max(5), cond: CondZ.optional() }).strict()).default([]),
+  keystone: z.boolean().default(false), illegalIn: z.array(z.string()).default([]), habitats: z.array(z.string()).default([]),
+  art: ArtRef.optional(),
+}).strict();
+export const Egg = z.object({
+  id: Id, name: text, desc: text, rarity: BeastRarity, value: z.number(),
+  hatches: z.array(z.object({ beast: z.string(), weight: z.number(), cond: CondZ.optional() }).strict()).min(1),
+  incubation: z.object({ seasons: z.number(), needs: z.array(z.enum(['heat', 'cold', 'mana', 'moonlight', 'darkness', 'water', 'song'])) }).strict(),
+  art: ArtRef.optional(),
+}).strict();
+
+// ---------------------------------------------------------------- organizations & work
+export const Guild = z.object({
+  id: Id, name: text, desc: text, region: z.string().optional(), hostileTo: z.array(z.string()).default([]), joinCond: CondZ.optional(),
+  ranks: z.array(z.object({ name: text, dues: z.number(), perks: z.array(text), trial: z.string().optional(), mods: z.array(Modifier).default([]) }).strict()).length(6),
+  services: z.array(z.string()).default([]), art: ArtRef.optional(),
+}).strict();
+export const CONTRACT_TYPES = ['escort', 'hunt', 'investigate', 'enchant', 'heal', 'ward', 'smuggle', 'assassinate', 'diplomacy', 'research', 'delve', 'capture', 'tutor', 'court', 'forge', 'supply', 'bodyguard', 'arena_fix', 'labor'] as const;
+export const Contract = z.object({
+  id: Id, title: text, desc: text, type: z.enum(CONTRACT_TYPES), locations: z.array(z.string()).default([]), cond: CondZ.optional(),
+  requirements: z.array(Requirement).default([]), dc: z.number(), slots: z.number(), pay: z.number(), risk: z.number().min(0).max(5),
+  guild: z.string().optional(), minGuildRank: z.number().optional(), illegal: z.boolean().default(false),
+  outcomes: z.object({ crit: Effects.optional(), success: Effects, partial: Effects.optional(), fail: Effects }).strict(),
+  abandon: Effects.default([]),
+}).strict();
+export const Academy = z.object({
+  id: Id, name: text, desc: text, type: z.enum(['magic', 'martial', 'alchemy', 'smithing', 'beast', 'faith', 'general']), location: z.string(),
+  tier: z.number().int().min(1).max(5), tuition: z.number(), examDc: z.number(), creditsToGraduate: z.number(),
+  courses: z.array(z.object({ id: Id, name: text, credits: z.number(), slots: z.number(), gains: Effects, examDc: z.number().optional() }).strict()).min(1),
+  clubs: z.array(z.string()).default([]), capstone: z.string().optional(),
+}).strict();
+
+// ---------------------------------------------------------------- dungeons & arena
+export const Enemy = z.object({
+  id: Id, name: text, desc: text, level: z.number(), element: Element.default('none'),
+  stats: z.object({ hp: z.number(), atk: z.number(), def: z.number(), spd: z.number() }).strict(),
+  weak: z.array(z.string()).default([]), resist: z.array(z.string()).default([]), named: z.boolean().default(false),
+  loot: z.string().optional(), evil: z.boolean().default(false), art: ArtRef.optional(),
+}).strict();
+export const LootTable = z.object({
+  id: Id, entries: z.array(z.object({ weight: z.number(), effects: Effects }).strict()).min(1),
+}).strict();
+export const DUNGEON_ROOMS = ['combat', 'elite', 'trap', 'puzzle', 'treasure', 'shrine', 'merchant', 'rest', 'secret', 'event', 'boss'] as const;
+export const DungeonRoom = z.object({
+  id: Id, kind: z.enum(DUNGEON_ROOMS), title: text, text: text, themes: z.array(z.string()).default([]),
+  minTier: z.number().int().min(1).max(6).default(1), maxTier: z.number().int().min(1).max(6).default(6),
+  choices: z.array(Choice).min(1), requirement: Requirement.optional(),
+}).strict();
+export const Dungeon = z.object({
+  id: Id, name: text, desc: text, tier: z.number().int().min(1).max(6), theme: text, floors: z.number().int().min(1),
+  modifiers: z.array(z.enum(['darkness', 'poison_air', 'anti_magic', 'beast_nest', 'flooded', 'cursed', 'cold', 'heat'])).default([]),
+  location: z.string(), discovery: z.enum(['always', 'rumor', 'calamity', 'chain']), cond: CondZ.optional(),
+  roomTags: z.array(z.string()).default([]), boss: z.string(), loot: z.string(), firstClearFeat: z.string().optional(),
+}).strict();
+export const ArenaFighter = z.object({
+  id: Id, name: text, desc: text, race: z.string(), class: z.string(), bracket: z.enum(['bronze', 'silver', 'gold', 'champion']),
+  stats: z.object({ hp: z.number(), atk: z.number(), def: z.number(), spd: z.number() }).strict(), style: z.string().optional(),
+  traits: z.array(z.string()).default([]), honor: z.number().default(0), art: ArtRef.optional(),
+}).strict();
+export const ArenaEvent = z.object({
+  id: Id, name: text, desc: text, type: z.enum(['duel', 'team', 'pit', 'champion', 'death', 'exhibition', 'special', 'tournament']),
+  bracket: z.enum(['bronze', 'silver', 'gold', 'champion']).optional(), cond: CondZ.optional(), rewards: Effects.default([]),
+}).strict();
+
+// ---------------------------------------------------------------- standing
+export const Meter = z.object({
+  id: Id, name: text, desc: text,
+  scope: z.enum(['global', 'keyed']), keyKind: z.enum(['region', 'faction', 'deity', 'guild']).optional(),
+  min: z.number(), max: z.number(), start: z.number(),
+  /** ladders are integer steps with labels (Noble Rank, Social Class, Guild Rank) */
+  ladder: z.array(text).optional(),
+  decay: z.object({ perSeason: z.number(), toward: z.number() }).strict().optional(),
+  thresholds: z.array(z.object({ at: z.number(), label: text, desc: text }).strict()).default([]),
+  spendable: z.boolean().default(false),
+  hidden: z.boolean().default(false),
+  sources: z.array(text).min(2), uses: z.array(text).min(2), tension: text,   // §1: every meter needs these
+}).strict();
+export const Feat = z.object({
+  id: Id, name: text, desc: text, tier: z.enum(['minor', 'notable', 'great', 'legendary']),
+  /** granted automatically when this holds (checked after actions); omit for effect-granted feats */
+  trigger: CondZ.optional(), rewards: Effects.default([]), hidden: z.boolean().default(false), legacy: z.number().default(0),
+}).strict();
+export const Title = z.object({
+  id: Id, name: text, desc: text, track: z.string(), order: z.number(),
+  req: z.object({ fame: z.number().optional(), feats: z.array(z.object({ tier: z.enum(['minor', 'notable', 'great', 'legendary']), count: z.number() }).strict()).default([]), cond: CondZ.optional() }).strict(),
+  mods: z.array(Modifier).default([]), unlocks: z.array(text).default([]),
+}).strict();
+export const NobleRank = z.object({
+  id: Id, name: text, order: z.number().int(), desc: text, influence: z.number(), tax: z.number(),
+  obligations: z.array(text), threatDeck: z.string().optional(), cond: CondZ.optional(), cost: Effects.default([]),
+}).strict();
+export const Faction = z.object({ id: Id, name: text, desc: text, region: z.string().optional(), rivals: z.array(z.string()).default([]), values: z.array(z.string()).default([]) }).strict();
+export const Deity = z.object({
+  id: Id, name: text, domain: text, desc: text, tenets: z.array(text), favoredSchools: z.array(z.string()).default([]),
+  forbidden: z.array(text).default([]), rivals: z.array(z.string()).default([]),
+  blessings: z.array(z.object({ piety: z.number(), name: text, mods: z.array(Modifier).default([]) }).strict()).default([]),
+}).strict();
+export const Decree = z.object({ id: Id, name: text, desc: text, effects: Effects, mods: z.array(Modifier).default([]), cond: CondZ.optional() }).strict();
+
+// ---------------------------------------------------------------- people & places
+export const RELATION_TIERS = ['nemesis', 'enemy', 'rival', 'disliked', 'wary', 'stranger', 'acquaintance', 'friend', 'close_friend', 'confidant', 'sworn_ally'] as const;
+export const NPC = z.object({
+  id: Id, name: text, desc: text, race: z.string(), class: z.string().optional(), role: z.string(), location: z.string(),
+  faction: z.string().optional(), values: z.array(z.string()).default([]),   // meter ids this NPC cares about (§13)
+  personality: z.array(z.string()).default([]), morality: z.number().default(0), honor: z.number().default(0),
+  skills: z.record(z.string(), z.number()).default({}),                    // e.g. { "school:fire": 4, martial: 6, smith: 5 }
+  startRel: z.number().default(0), likes: z.array(z.string()).default([]), events: z.array(z.string()).default([]),
+  essential: z.boolean().default(false), art: ArtRef.optional(),
+}).strict();
+export const Region = z.object({
+  id: Id, name: text, desc: text, realm: z.enum(['surface', 'underworld']), wealth: z.number().int().min(1).max(5),
+  factions: z.array(z.string()).default([]), deity: z.string().optional(),
+  laws: z.object({ gambling: z.boolean().default(true), necromancy: z.boolean().default(false), illegalBeasts: z.array(z.string()).default([]) }).strict().default({}),
+  eggPool: z.array(z.string()).default([]), ingredientPool: z.array(z.string()).default([]),
+}).strict();
+export const Location = z.object({
+  id: Id, name: text, desc: text, region: z.string(), kind: z.enum(['city', 'town', 'wild', 'dungeon', 'special']), tier: z.number().int().min(1).max(5),
+  /** neighbour id -> travel cost in time slots */
+  connections: z.record(z.string(), z.number()),
+  services: z.array(z.string()).default([]),      // "market", "arena", "forge", "court", "temple:<deity>", "guild:<id>", "academy:<id>", "inn"
+  decks: z.array(z.string()).default([]),         // extra deck keys drawn here
+  danger: z.number().min(0).max(5), hidden: z.boolean().default(false), travelCond: CondZ.optional(),
+  art: z.object({ scene: z.string().optional() }).strict().optional(),
+}).strict();
+export const Calamity = z.object({
+  id: Id, name: text, desc: text, doomMax: z.number(), perSeason: z.number(),
+  stages: z.array(z.object({ at: z.number(), name: text, text: text, effects: Effects.default([]), decks: z.array(z.string()).default([]) }).strict()).min(1),
+  counterChain: z.string(), villainPath: text, unlock: z.string().optional(),
+}).strict();
+export const Injury = z.object({ id: Id, name: text, desc: text, mods: z.array(Modifier).default([]), cure: z.string().optional(), permanent: z.boolean().default(true) }).strict();
+export const WinPath = z.object({ id: Id, name: text, desc: text, legacy: z.number(), class: z.string().optional() }).strict();
+export const MetaUnlock = z.object({
+  id: Id, name: text, desc: text, cost: z.number(),
+  kind: z.enum(['class', 'race', 'lineage', 'background', 'relic', 'reroll', 'region', 'calamity', 'guild', 'egg', 'weapon', 'recipe', 'codex', 'ascension', 'mode']),
+  target: z.string().optional(), requires: z.array(z.string()).default([]),
+}).strict();
+
+// ---------------------------------------------------------------- registry of content types
+export const SCHEMAS = {
+  class: Class, race: Race, background: Background, family: FamilyStatus, talent: Talent, flaw: Flaw, powerSystem: PowerSystem,
+  school: School, spell: Spell, martialStyle: MartialStyle, technique: Technique,
+  recipe: Recipe, potion: Potion, ingredient: Ingredient,
+  material: Material, weaponAbility: WeaponAbility, weapon: Weapon, armor: Armor, item: Item, artifact: Artifact,
+  beast: Beast, egg: Egg, guild: Guild, contract: Contract, academy: Academy,
+  enemy: Enemy, lootTable: LootTable, dungeon: Dungeon, dungeonRoom: DungeonRoom, arenaFighter: ArenaFighter, arenaEvent: ArenaEvent,
+  event: Event, eventChain: EventChain, feat: Feat, title: Title, nobleRank: NobleRank, meter: Meter, faction: Faction,
+  deity: Deity, decree: Decree, npc: NPC, location: Location, region: Region, calamity: Calamity, injury: Injury,
+  winPath: WinPath, metaUnlock: MetaUnlock,
+} as const;
+export type ContentType = keyof typeof SCHEMAS;
+export type ContentOf<T extends ContentType> = z.infer<(typeof SCHEMAS)[T]>;
+/** Input type (defaults optional) — what content authors write. */
+export type ContentInput<T extends ContentType> = z.input<(typeof SCHEMAS)[T]>;
+
+export type ClassDef = ContentOf<'class'>; export type RaceDef = ContentOf<'race'>; export type BackgroundDef = ContentOf<'background'>;
+export type PowerSystemDef = ContentOf<'powerSystem'>; export type SchoolDef = ContentOf<'school'>; export type SpellDef = ContentOf<'spell'>;
+export type MeterDef = ContentOf<'meter'>; export type LocationDef = ContentOf<'location'>; export type RegionDef = ContentOf<'region'>;
+export type CalamityDef = ContentOf<'calamity'>; export type NpcDef = ContentOf<'npc'>; export type FeatDef = ContentOf<'feat'>;
+export type MetaUnlockDef = ContentOf<'metaUnlock'>; export type ItemDef = ContentOf<'item'>; export type InjuryDef = ContentOf<'injury'>;
+export type ChainDef = ContentOf<'eventChain'>; export type WinPathDef = ContentOf<'winPath'>;
+
+/** Helper for content files: `export default content('school', [ ... ])` — typed input, validated at load. */
+export function content<T extends ContentType>(type: T, items: ContentInput<T>[]): { type: T; items: ContentInput<T>[] } {
+  return { type, items };
+}

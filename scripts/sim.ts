@@ -1,17 +1,17 @@
 // Headless smoke test: plays many random lives through every phase with the seeded RNG.
 // Run: npm run sim
-import { newGame, rollTalent, childFocus, CHILD_FOCUS, academyOptions, chooseAcademy, declareAffinities, academyClasses, takeClasses, freeTime, FREE_TIME, graduate } from '../src/engine/phases';
-import { chooseOption, choiceAvailable } from '../src/engine/effects';
-import { availableSpells, castSpell, strike, endCombat, defend } from '../src/engine/combat';
-import * as A from '../src/engine/adventure';
-import { RACES } from '../src/data/races';
-import { BACKGROUNDS } from '../src/data/backgrounds';
-import { LOCATIONS } from '../src/data/locations';
-import { EVENT } from '../src/data/events';
-import { AFFINITIES } from '../src/data/affinities';
-import { BUSINESSES } from '../src/data/economy';
-import { talent, age } from '../src/engine/core';
-import type { GameState } from '../src/engine/types';
+import { newGame, rollTalent, childFocus, CHILD_FOCUS, academyOptions, chooseAcademy, declareAffinities, academyClasses, takeClasses, freeTime, FREE_TIME, graduate } from '../src/legacy/engine/phases';
+import { chooseOption, choiceAvailable } from '../src/legacy/engine/effects';
+import { availableSpells, castSpell, strike, endCombat, defend } from '../src/legacy/engine/combat';
+import * as A from '../src/legacy/engine/adventure';
+import { RACES } from '../src/legacy/data/races';
+import { BACKGROUNDS } from '../src/legacy/data/backgrounds';
+import { LOCATIONS } from '../src/legacy/data/locations';
+import { EVENT } from '../src/legacy/data/events';
+import { AFFINITIES } from '../src/legacy/data/affinities';
+import { BUSINESSES } from '../src/legacy/data/economy';
+import { talent, age } from '../src/legacy/engine/core';
+import type { GameState } from '../src/legacy/engine/types';
 
 let r = 12345;
 const R = () => { r = (r * 1103515245 + 12345) & 0x7fffffff; return r / 0x7fffffff; };
