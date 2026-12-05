@@ -286,7 +286,7 @@ function finishFight(s: RunState, d: Delve, outcome: string, ctx: Ctx): RoomResu
     bump(s, 'dungeonFightsWon');
     return { text: `${en?.name ?? 'The foe'} falls.`, notes: ctx.notes, tone: 'good' };
   }
-  if (outcome === 'fled' && s.status === 'active') {
+  if (outcome === 'fled' && s.status === 'active' && (s.res.health?.cur ?? 1) > 0) {
     const r: RoomResult = { text: `You break away from ${en?.name ?? 'the foe'} and run for the exit.`, notes: ctx.notes, tone: 'bad' };
     d.pending = { ...p, result: r };
     panicFlight(s, ctx, 30, 50);

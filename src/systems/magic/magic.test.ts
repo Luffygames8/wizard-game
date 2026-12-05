@@ -50,7 +50,7 @@ beforeEach(() => {
     { id: 'salts', name: 'Salts', desc: 'd', kind: 'catalyst', value: 5, tags: ['reagent'] },
   ], 'test');
 });
-const mage = (o: object = {}) => run({ class: 'mage', ...o });
+const mage = (o: object = {}) => run({ class: 'mage', race: 'dwarf', ...o }); // dwarf: no XP modifiers
 
 describe('content', () => {
   it('ships 30 valid schools in the right tiers with a bidirectional, connected affinity web', () => {
@@ -279,7 +279,7 @@ describe('checks, odds, capabilities', () => {
     const opt = capabilityOptions(s, { school: 'earth', rank: 3 })[0];
     expect(opt).toMatchObject({ system: 'magic', bonus: rankBonus(4) });
     learn(s, 'light', 1);
-    expect(capabilityOptions(s, { spellTag: 'light' }).map(o => o.id)).toEqual(['spell:glow']);
+    expect(capabilityOptions(s, { spellTag: 'light' }).map(o => o.id).sort()).toEqual(['spell:glow', 'spell:kindle']);
     learn(s, 'fire', 3);
     expect(requirementOptions(s, [{ spellTag: 'light' }, { school: 'earth', rank: 4 }]).map(o => o.id).sort()).toEqual(['school:earth', 'spell:glow', 'spell:kindle']);
   });

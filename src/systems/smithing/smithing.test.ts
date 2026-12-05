@@ -133,7 +133,7 @@ describe('Unique weapons', () => {
     let guard = 0;
     while (S(s).project && guard++ < 10) { if (actionView(s, 'smith_work').ok) doAction(s, 'smith_work'); else endSeason(s); }
     expect(S(s).project).toBeUndefined();
-    const made = S(s).gear.at(-1)!;
+    const made = S(s).gear[S(s).gear.length - 1]!;
     expect(['unique', 'fine']).toContain(made.grade);
     if (made.grade === 'unique') expect(made.abilities.length).toBeGreaterThanOrEqual(1);
   });
@@ -155,7 +155,7 @@ describe('Unique weapons', () => {
       S(s).materials.steel = 3;
       doAction(s, 'smith_start_unique', { base: 'sword', material: 'steel' });
       for (let k = 0; k < 6 && S(s).project; k++) { if (actionView(s, 'smith_work').ok) doAction(s, 'smith_work'); else endSeason(s); }
-      const g = S(s).gear.at(-1);
+      const g = S(s).gear[S(s).gear.length - 1];
       if (g) grades.add(g.quality);
     }
     expect(grades.has('flawed') || grades.has('cursed')).toBe(true);
@@ -192,7 +192,7 @@ describe('anti-grind', () => {
       expect(doAction(s, 'smith_buy_material', { id: 'steel', qty: 2 }).ok).toBe(true);
       const before = S(s).gear.length;
       doAction(s, 'smith_forge', { kind: 'weapon', template: 'mw_sword', material: 'steel' });
-      if (S(s).gear.length > before) doAction(s, 'smith_sell', { uid: S(s).gear.at(-1)!.uid });
+      if (S(s).gear.length > before) doAction(s, 'smith_sell', { uid: S(s).gear[S(s).gear.length - 1]!.uid });
       nets.push(s.gold - g0);
     }
     expect(nets[4]).toBeLessThanOrEqual(0);
