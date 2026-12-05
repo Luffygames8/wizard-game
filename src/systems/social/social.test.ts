@@ -72,7 +72,7 @@ describe('ops & conditions', () => {
   });
   it('relTier: positive is "at least", negative is "at least as hostile"; $npc and role work', () => {
     const s = mk();
-    setRel(s, 'mira', 45);
+    setRel(s, 'mira', 35);
     expect(evalCond(s, { relTier: { npc: 'mira', min: 'friend' } })).toBe(true);
     expect(evalCond(s, { relTier: { npc: 'mira', min: 'close_friend' } })).toBe(false);
     expect(evalCond(s, { relTier: { npc: '$npc', min: 'friend' } }, newCtx({ npc: 'mira' }))).toBe(true);

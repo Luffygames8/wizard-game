@@ -2,7 +2,7 @@ import { it, expect, beforeEach, describe } from 'vitest';
 import { setup, run } from '../../core/__tests__/fixture';
 import {
   registerContent, registerEffect, registerCapability, applyEffects, applyEffect, evalCond, doAction, newCtx, validateContent,
-  endSeason, COMBAT, type RunState,
+  endSeason, COMBAT, REG, type RunState,
 } from '../../core';
 import {
   install, generateFloors, roomView, chooseRoom, closeRoom, delveView, dungeonsAt, ds, delveOf, suggestedSupplies,
@@ -10,7 +10,7 @@ import {
 } from './index';
 
 const NO_SUP = { torches: 0, food: 0, potions: 0 };
-const LOTS = { torches: 99, food: 99, potions: 3 };
+const LOTS = { torches: 30, food: 30, potions: 3 };
 
 function content() {
   registerContent('enemy', [
@@ -90,7 +90,6 @@ describe('content & schema', () => {
 describe('floor generation', () => {
   it('is deterministic per seed and visit, has a boss last, respects tier and themes', () => {
     const a = hero({ seed: 7 }), b = hero({ seed: 7 }), c = hero({ seed: 8 });
-    const d = (globalThis as any).__d ?? undefined; void d;
     const crypt = dungeonsAt(a).find(x => x.id === 'old_crypt')!;
     const fa = generateFloors(a, crypt, 0);
     expect(generateFloors(b, crypt, 0)).toEqual(fa);
@@ -221,20 +220,20 @@ describe('supplies', () => {
     expect(s.res.health.cur).toBe(h0 - 2 - 5);
     expect(roomView(s)!.upkeep.join(' ')).toMatch(/No light/);
     expect(t.res.sanity.cur).toBe(500);
-    expect(delveOf(t)!.supplies.torches).toBe(98);
-    expect(delveOf(t)!.supplies.food).toBe(98);
+    expect(delveOf(t)!.supplies.torches).toBe(29);
+    expect(delveOf(t)!.supplies.food).toBe(29);
   });
   it('darkness burns double torches unless you carry light; cursed drains sanity and checks', () => {
     const s = hero();
     doAction(s, 'dungeon_enter', { dungeon: 'dark_pit', supplies: LOTS });
     doAction(s, 'dungeon_advance');
-    expect(delveOf(s)!.supplies.torches).toBe(97);
+    expect(delveOf(s)!.supplies.torches).toBe(28);
     expect(s.res.sanity.cur).toBe(498);
     registerContent('item', [{ id: 'lantern', name: 'Lantern', desc: 'd', kind: 'tool', value: 5, tags: ['light'] }]);
     const t = hero(); t.inventory.push({ id: 'lantern', qty: 1 });
     doAction(t, 'dungeon_enter', { dungeon: 'dark_pit', supplies: LOTS });
     doAction(t, 'dungeon_advance');
-    expect(delveOf(t)!.supplies.torches).toBe(98);
+    expect(delveOf(t)!.supplies.torches).toBe(29);
   });
   it('potions and rations can be used; a season underground eats a ration', () => {
     const s = hero();
@@ -310,7 +309,6 @@ describe('rooms', () => {
     expect(ds(t).report!.lost.gold).toBe(50);
   });
   it('without a combat system a fallback check decides the fight', () => {
-    const { REG } = require('../../core') as typeof import('../../core');
     REG.effects.delete('combat');
     const s = hero(); s.hero.attrs.might = 30;
     doAction(s, 'dungeon_enter', { dungeon: 'old_crypt', supplies: LOTS });
