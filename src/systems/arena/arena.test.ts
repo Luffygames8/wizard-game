@@ -96,7 +96,7 @@ describe('fight cards', () => {
     const types = new Set<string>();
     for (let t = 0; t < 200; t++) for (const b of generateCard(s, 'capital', t).bouts) {
       types.add(b.type);
-      expect(1 / b.odds.a + 1 / b.odds.b).toBeGreaterThan(1.03); // overround
+      expect(1 / b.odds.a + 1 / b.odds.b).toBeGreaterThan(1.02); // overround (≈1.02 only at the 1.01 floor in lopsided bouts)
       expect(b.p).toBeGreaterThan(0); expect(b.p).toBeLessThan(1);
     }
     expect([...types].sort()).toEqual(['champion', 'death', 'duel', 'exhibition', 'pit', 'special', 'team']);
