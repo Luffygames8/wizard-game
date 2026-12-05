@@ -1,6 +1,6 @@
 /** Forging (§8.2): the forge property, basic work, Unique projects, orders, selling, masterpieces, Legendary reforging. */
 import { find } from '../../core/db';
-import { registerAction, registerSeasonHook, REG, type Ctx } from '../../core/registry';
+import { registerAction, registerSeasonHook, REG } from '../../core/registry';
 import { log, bump, type RunState } from '../../core/state';
 import { evalCond } from '../../core/conditions';
 import { applyEffects } from '../../core/effects';
@@ -8,7 +8,6 @@ import { modded } from '../../core/mods';
 import { addMeter } from '../../core/meters';
 import { gainXp, breakthrough, track } from '../../core/progress';
 import { rollCheck } from '../../core/checks';
-import { relTierOf, tierIndex } from '../../core/relations';
 import {
   st, TRACK, gradeIdx, smithRank, ensureTrack, forgeLevel, setForgeLevel, syncForge, atForge, isBlacksmith, hasHeat, spendHeat,
   matQty, addMat, gearById, addGear, makeGear, rollAbilities, catalystTags, forgeCheck, uniqueFromTier, removeGear, RANK_NAMES,
@@ -371,6 +370,3 @@ export function tryCompleteProject(s: RunState): boolean {
   log(s, `${res.text} (${res.gear.name})`, res.gear.quality === 'cursed' ? 'bad' : 'gold');
   return true;
 }
-// re-export for NOTES / tests
-export { relTierOf, tierIndex };
-export type { Ctx };

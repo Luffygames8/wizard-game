@@ -80,8 +80,10 @@ export function atForge(s: RunState) { syncForge(s); return forgeLevel(s) > 0 &&
 /** Only Blacksmiths forge Unique weapons (flag "unique_smith" lets a rare event grant it to others). */
 export function isBlacksmith(s: RunState) { return find('class', s.hero.class)?.powerSystem === 'smithing' || !!s.flags.unique_smith; }
 /** Martial characters get the full benefit of weapon abilities (Agent C sets flag/mod "martial_affinity"). */
-export function isMartial(s: RunState) {
-  return !!s.flags.martial_affinity || modTotals(s, 'martial_affinity', true).add > 0 || find('class', s.hero.class)?.powerSystem === 'martial';
+export function isMartial(s: RunState, withMods = true) {
+  if (s.flags.martial_affinity || find('class', s.hero.class)?.powerSystem === 'martial') return true;
+  // never read modifiers from inside a modifier provider (would recurse)
+  return withMods && (modTotals(s, 'martial_affinity', true).add > 0 || modTotals(s, 'weapon:affinity', true).add > 0);
 }
 /** Heat is the smithing resource; heroes without it pay stamina instead. */
 export const heatRes = (s: RunState) => (s.res.heat ? 'heat' : 'stamina');

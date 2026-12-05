@@ -1,0 +1,204 @@
+/** Player actions for beasts (§9). All repeatable ones declare a fatigueKey and scale gains with ctx.scale. */
+import { registerAction, REG, find, chance, applyEffects, canAfford, bump, log, type RunState } from '../../core';
+import {
+  st, findBeast, addBondXp, addLoyalty, tamerXp, tamerRank, removeBeast, checkCap, hasRoom, hasAbility, slotCap, beastDef,
+  BREED_MIN_RANK, type BeastInst,
+} from './model';
+import { attemptTame, tamePlan } from './taming';
+import { tendEggs, breedCheck, breed, BREED_GOLD } from './eggs';
+import { totalFood } from './upkeep';
+
+const C = 'beasts';
+const hidden = 'hidden';
+const anyBeasts = (s: RunState) => st(s).party.length > 0;
+/** encounter flags "encounter:<beastId>" are set by events; they expire at season end */
+export const encounters = (s: RunState) => Object.keys(s.flags).filter(k => k.startsWith('encounter:') && s.flags[k]).map(k => k.slice(10));
+const scoutBeast = (s: RunState) => st(s).party.find(b => b.injured <= 0 && hasAbility(b, 'scout'));
+const flyBeast = (s: RunState) => st(s).party.find(b => b.injured <= 0 && b.bond >= 2 && hasAbility(b, 'fly'));
+
+export function installActions() {
+  registerAction<{ item?: string }>({
+    id: 'feed_beasts', name: 'Feed your beasts', category: C, slots: 1,
+    desc: 'Hand-feed or hunt for your beasts: no food bill this season, and they grow fonder of you.',
+    available: (s) => {
+      if (!anyBeasts(s)) return hidden;
+      if (st(s).fedTurn === s.clock.turn) return 'Already fed this season';
+      const wild = find('location', s.location)?.kind === 'wild';
+      return wild || food(s) ? true : 'Need beast food (or hunt in the wild)';
+    },
+    run: (s, _p, ctx) => {
+      const b = st(s);
+      const f = find('location', s.location)?.kind === 'wild' ? undefined : food(s);
+      if (f) applyEffects(s, [{ op: 'item', id: f, qty: -1 }], ctx);
+      b.fedTurn = s.clock.turn;
+      for (const inst of b.party) { inst.hunger = 0; addLoyalty(inst, 4); addBondXp(s, inst, 4, 'care', 1, ctx.notes); }
+      tamerXp(s, 4, 'care');
+      return { ok: true, msg: f ? 'Your beasts eat well.' : 'You hunt together; everyone eats.' };
+    },
+  });
+
+  registerAction<{ beast?: string }>({
+    id: 'train_beast', name: 'Train a beast', category: C, slots: 1, fatigueKey: 'beast_train',
+    desc: 'Drill and play with one beast: bond and Tamer XP. Costs stamina.',
+    available: (s, p) => {
+      if (!anyBeasts(s)) return hidden;
+      const b = findBeast(s, p?.beast);
+      if (!b) return 'No such beast';
+      if (b.injured > 0) return `${b.name} is recovering`;
+      return (s.res.stamina?.cur ?? 0) >= 5 ? true : 'Too tired';
+    },
+    run: (s, p, ctx) => {
+      const b = findBeast(s, p?.beast)!;
+      applyEffects(s, [{ op: 'res', id: 'stamina', amount: -5 }], ctx);
+      const g = addBondXp(s, b, 12, 'train', ctx.scale, ctx.notes);
+      addLoyalty(b, 3 * ctx.scale);
+      tamerXp(s, 10, 'train', ctx.scale);
+      return { ok: true, msg: `You train ${b.name} (+${g} bond).` };
+    },
+  });
+
+  registerAction({
+    id: 'beast_season', name: 'A season with your beasts', category: C, slots: 4, fatigueKey: 'beast_season',
+    desc: 'Spend the whole season roaming and training with your beasts. Costs extra food.',
+    available: (s) => {
+      if (!anyBeasts(s)) return hidden;
+      if (s.clock.slot !== 0) return 'Needs a whole season';
+      return s.gold >= Math.ceil(totalFood(s) / 2) ? true : 'Cannot afford the extra food';
+    },
+    run: (s, _p, ctx) => {
+      applyEffects(s, [{ op: 'gold', amount: -Math.ceil(totalFood(s) / 2) }], ctx);
+      for (const b of st(s).party) { addBondXp(s, b, 20, 'season', ctx.scale, ctx.notes); addLoyalty(b, 8 * ctx.scale); }
+      tamerXp(s, 25, 'train', ctx.scale);
+      return { ok: true, msg: 'A long season in the wilds with your companions.' };
+    },
+  });
+
+  registerAction<{ beast?: string }>({
+    id: 'tame_beast', name: 'Attempt to tame', category: C, slots: 1, fatigueKey: 'tame',
+    desc: 'Try to win over a wild beast you have encountered.',
+    available: (s, p) => {
+      const enc = encounters(s);
+      if (!enc.length) return hidden;
+      const id = p?.beast ?? enc[0];
+      if (!enc.includes(id)) return 'No such beast nearby';
+      const plan = tamePlan(s, id);
+      return plan.ok ? ((s.res.stamina?.cur ?? 0) >= 5 ? true : 'Too tired') : plan.why!;
+    },
+    run: (s, p, ctx) => {
+      const id = p?.beast ?? encounters(s)[0];
+      applyEffects(s, [{ op: 'res', id: 'stamina', amount: -5 }], ctx);
+      const tier = attemptTame(s, id, 0, ctx);
+      if (tier !== 'partial') delete s.flags[`encounter:${id}`];
+      return { ok: true, msg: `Taming: ${tier}` };
+    },
+  });
+
+  registerAction({
+    id: 'incubate_eggs', name: 'Tend your eggs', category: C, slots: 1, fatigueKey: 'incubate',
+    desc: 'Give your eggs warmth, mana, moonlight, song… whatever you can provide here and now.',
+    available: (s) => (st(s).eggs.length ? true : hidden),
+    run: (s, _p, ctx) => {
+      const n = tendEggs(s, ctx);
+      if (n) tamerXp(s, 3 * n, 'care', ctx.scale);
+      return { ok: true, msg: n ? 'The eggs stir.' : 'You do what you can.' };
+    },
+  });
+
+  registerAction<{ a?: string; b?: string }>({
+    id: 'breed_beasts', name: 'Breed two beasts', category: C, slots: 2, fatigueKey: 'breed',
+    desc: `Pair two bonded beasts (Bond 3+) to produce an egg with inherited traits. Tamer rank ${BREED_MIN_RANK}+.`,
+    available: (s, p) => {
+      if (st(s).party.length < 2) return hidden;
+      if (tamerRank(s) < BREED_MIN_RANK) return `Requires Tamer rank ${BREED_MIN_RANK}`;
+      if (s.gold < BREED_GOLD) return `Needs ${BREED_GOLD} gold`;
+      const [a, b] = pair(s, p);
+      return breedCheck(s, a, b);
+    },
+    run: (s, p, ctx) => {
+      const [a, b] = pair(s, p);
+      applyEffects(s, [{ op: 'gold', amount: -BREED_GOLD }], ctx);
+      const egg = breed(s, a!, b!, ctx);
+      return { ok: true, msg: egg ? 'An egg!' : 'No egg this time.' };
+    },
+  });
+
+  registerAction<{ beast?: string }>({
+    id: 'release_beast', name: 'Release a beast', category: C, slots: 0,
+    desc: 'Set a beast free. This is permanent — though it may remember you one day.',
+    available: (s, p) => (!anyBeasts(s) ? hidden : findBeast(s, p?.beast) ? true : 'No such beast'),
+    run: (s, p, ctx) => { const b = removeBeast(s, findBeast(s, p?.beast)!.uid, 'released', ctx.notes)!; return { ok: true, msg: `You release ${b.name}.` }; },
+  });
+
+  registerAction<{ index?: number }>({
+    id: 'beast_accept', name: 'Take in the waiting beast', category: C, slots: 0,
+    available: (s, p) => {
+      const w = st(s).waiting;
+      if (!w.length) return hidden;
+      if (!w[p?.index ?? 0]) return 'No such beast';
+      return hasRoom(s) ? true : `Party full (${slotCap(s)}): release a beast first`;
+    },
+    run: (s, p, ctx) => {
+      const [inst] = st(s).waiting.splice(p?.index ?? 0, 1);
+      st(s).party.push(inst);
+      s.flags[`tamed:${inst.def}`] = true;
+      ctx.notes.push(`${inst.name} joins you`);
+      checkCap(s);
+      return { ok: true, msg: `${inst.name} joins your party.` };
+    },
+  });
+  registerAction<{ index?: number }>({
+    id: 'beast_refuse', name: 'Let the waiting beast go', category: C, slots: 0,
+    available: (s, p) => (!st(s).waiting.length ? hidden : st(s).waiting[p?.index ?? 0] ? true : 'No such beast'),
+    run: (s, p) => { const [inst] = st(s).waiting.splice(p?.index ?? 0, 1); return { ok: true, msg: `${inst.name} returns to the wild.` }; },
+  });
+
+  registerAction({
+    id: 'scout_with_beast', name: 'Scout with a beast', category: C, slots: 1, fatigueKey: 'beast_scout',
+    desc: 'Send a scouting beast ahead: +2 to checks here this season, and it may find hidden places.',
+    available: (s) => (!anyBeasts(s) ? hidden : scoutBeast(s) ? (s.flags[`scouted:${s.location}`] === s.clock.turn ? 'Already scouted here this season' : true) : 'No beast that can scout'),
+    run: (s, _p, ctx) => {
+      const b = scoutBeast(s)!;
+      s.flags[`scouted:${s.location}`] = s.clock.turn;
+      const loc = find('location', s.location);
+      let found = 0;
+      for (const n of Object.keys(loc?.connections ?? {})) {
+        if (!s.discovered.includes(n) && find('location', n)?.hidden && chance(s, 0.35 * ctx.scale + b.bond * 0.05)) {
+          applyEffects(s, [{ op: 'discover', location: n }], ctx); found++;
+        }
+      }
+      addBondXp(s, b, 6, 'scout', ctx.scale, ctx.notes);
+      tamerXp(s, 6, 'scout', ctx.scale);
+      bump(s, 'beastScouts');
+      return { ok: true, msg: found ? `${b.name} finds a hidden way.` : `${b.name} scouts the area.` };
+    },
+  });
+
+  registerAction<{ to?: string }>({
+    id: 'fly_travel', name: 'Fly on your beast', category: C, slots: 1, fatigueKey: 'travel',
+    desc: 'A flying beast (Bond 2+) carries you along any route in a single slot.',
+    available: (s, p) => {
+      if (!flyBeast(s)) return hidden;
+      if (!p?.to) return 'Choose a destination';
+      const travel = REG.actions.get('travel');
+      return travel?.available ? travel.available(s, { to: p.to }) : 'Cannot travel';
+    },
+    run: (s, p, ctx) => {
+      const r = REG.actions.get('travel')!.run(s, { to: p!.to }, ctx);
+      const b = flyBeast(s);
+      if (b) addLoyalty(b, -1); // long flights tire them
+      return { ok: r.ok, msg: r.msg };
+    },
+  });
+}
+
+function food(s: RunState): string | undefined {
+  return s.inventory.find(i => i.qty > 0 && find('item', i.id)?.tags.includes('beast_food'))?.id;
+}
+function pair(s: RunState, p?: { a?: string; b?: string }): [BeastInst | undefined, BeastInst | undefined] {
+  const party = st(s).party;
+  if (p?.a && p?.b) return [findBeast(s, p.a), findBeast(s, p.b)];
+  const elig = party.filter(x => x.bond >= 3);
+  return [elig[0], elig[1]];
+}
+// keep imports used for future tuning
+void canAfford; void log; void beastDef;

@@ -2,9 +2,10 @@
  * Martial (§6) — private state, constants and pure-ish helpers.
  * Progress tracks: 'martial' (Martial Level, power system 'martial') and 'style:<styleId>' (power system 'style').
  */
-import {
-  all, find, getMeter, rankOf, track, sys, type RunState,
-} from '../../core';
+import { all, find } from '../../core/db';
+import { getMeter } from '../../core/meters';
+import { rankOf, track } from '../../core/progress';
+import { sys, type RunState } from '../../core/state';
 import type { ContentOf } from '../../data/schemas';
 
 export const SYS = 'martial';

@@ -1,8 +1,14 @@
 /** Martial (§6) — XP, styles, level-up effects, breakthrough trials. */
-import {
-  addMeter, applyEffects, attr, breakthrough, capped, chance, d20, find, gainXp, log, newCtx, novelty, openTrack,
-  resMax, tierFor, tierOdds, band, track, REG, type Ctx, type GainResult, type RunState, type CheckTier,
-} from '../../core';
+import { addMeter } from '../../core/meters';
+import { applyEffects, newCtx } from '../../core/effects';
+import { attr, resMax } from '../../core/mods';
+import { breakthrough, gainXp, openTrack, track, type GainResult } from '../../core/progress';
+import { capped, novelty } from '../../core/actions';
+import { chance, d20 } from '../../core/rng';
+import { find } from '../../core/db';
+import { log, type RunState, type CheckTier } from '../../core/state';
+import { tierFor, tierOdds, band } from '../../core/checks';
+import { REG, type Ctx } from '../../core/registry';
 import {
   BASE_VIGOR, FALLBACK_CAPS, FOCUS_MAX, PER_LEVEL, STYLE_SYSTEM, TRACK, bestStyleRank, honorRefusal, isMartialCharacter,
   knowsStyle, level, martialBonus, ms, realmName, styleCap, styleKey, honor,

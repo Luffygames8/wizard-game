@@ -1,8 +1,9 @@
 /** Gathering, brewing, experimentation, transmutation and breakthroughs (§7). */
 import {
   all, applyEffects, breakthrough, chance, find, gainXp, log, rint, rollCheck, track, weighted, bump,
-  type CheckDef, type Ctx, type RunState,
+  type Ctx, type RunState,
 } from '../../core';
+import type { CheckDef } from '../../data/schemas';
 import {
   alc, addIngredient, addPotion, consumeAll, curLoc, curRegion, ensureTrack, holdsAll, ingredientQty, meterAdd, potionQty, rank,
   rarityIdx, spendFocus, ALCHEMY_LABEL, FOCUS, TRACK, TRANSMUTE_MIN_RANK, WIN_PRODUCTS, XP, type ExperimentResult, type RecipeDef,

@@ -1,5 +1,6 @@
 /** Toxicity (§7): drinking potions and failed experiments add it; ≥60 brings sickness and sometimes permanent traits. 100 kills (core loss check). */
-import { all, applyEffects, chance, find, log, pick, type Ctx, type RunState, type Modifier } from '../../core';
+import { all, applyEffects, chance, find, log, pick, type Ctx, type RunState } from '../../core';
+import type { Modifier } from '../../data/schemas';
 import { alc, isAlchemist, SICKNESS_AT, tolerance, type PotionDef } from './state';
 
 /** Built-in trait ids (implemented as injuries + flag `alchemy:trait:<id>`). Content may define injuries with these ids

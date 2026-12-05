@@ -3,10 +3,18 @@
  */
 import { z } from 'zod';
 import {
-  REG, all, applyEffects, attr, chance, evalCond, find, inRange, log, registerAction, registerCapability, registerCheckProvider,
-  registerCombatProvider, registerCondition, registerDeckProvider, registerEffect, registerModProvider, registerPostAction,
-  registerRunStart, registerSeasonHook, relation, resMax, track, addRel, type CombatOption, type RunState,
-} from '../../core';
+  REG, registerAction, registerCheckProvider, registerCondition, registerDeckProvider, registerEffect, registerModProvider,
+  registerPostAction, registerRunStart, registerSeasonHook,
+} from '../../core/registry';
+import { find } from '../../core/db';
+import { applyEffects } from '../../core/effects';
+import { evalCond, inRange } from '../../core/conditions';
+import { chance } from '../../core/rng';
+import { log, type RunState } from '../../core/state';
+import { resMax } from '../../core/mods';
+import { addRel } from '../../core/relations';
+import { registerCapability } from '../../core/capabilities';
+import { registerCombatProvider, type CombatOption } from '../../core/combat';
 import type { Modifier, Cond } from '../../data/schemas';
 import {
   DISHONOR_COST, FOCUS_MAX, PER_LEVEL, TRACK, bestStyle, bestStyleRank, honorRefusal, isMartialCharacter, isReady, knownTechniques,
