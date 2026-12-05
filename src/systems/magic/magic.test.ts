@@ -72,7 +72,7 @@ describe('content', () => {
       for (let i = 1; i < chain.length; i++) expect(EDGES.some(([a, b]) => (a === chain[i - 1] && b === chain[i]) || (b === chain[i - 1] && a === chain[i]))).toBe(true);
     // every non-exclusive school is reachable from Tier 1 through the web
     const seen = new Set(['fire', 'water', 'earth', 'air']); const q = [...seen];
-    while (q.length) for (const n of all('school').find(x => x.id === q.shift())!.adjacent) if (n !== 'dragon' && !seen.has(n)) { seen.add(n); q.push(n); }
+    while (q.length) { const cur = q.shift(); for (const n of all('school').find(x => x.id === cur)!.adjacent) if (n !== 'dragon' && !seen.has(n)) { seen.add(n); q.push(n); } }
     expect(seen.size).toBe(29);
     expect(all('spell').filter(sp => ['fire', 'water', 'earth', 'air'].includes(sp.school) && !['mend'].includes(sp.id)).length).toBe(8);
     const issues = validateContent().filter(i => ['school', 'spell', 'injury'].includes(i.type));

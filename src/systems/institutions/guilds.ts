@@ -24,7 +24,12 @@ type GuildDef = ReturnType<typeof get<'guild'>>;
 
 export const mainGuild = (s: RunState) => st(s).guild;
 export function guildRank(s: RunState, id: string): number { return find('meter', 'guild_rank') ? getMeter(s, 'guild_rank', id) : (mainGuild(s)?.id === id ? 1 : 0); }
-function setRank(s: RunState, id: string, rank: number) { if (find('meter', 'guild_rank')) setMeter(s, 'guild_rank', rank, id); }
+let internal = false;
+function setRank(s: RunState, id: string, rank: number) {
+  if (!find('meter', 'guild_rank')) return;
+  internal = true;
+  try { setMeter(s, 'guild_rank', rank, id); } finally { internal = false; }
+}
 const atHall = (s: RunState, id: string) => !!find('location', s.location)?.services.includes(`guild:${id}`);
 export const atWar = (s: RunState) => { const w = st(s).war; return w && w.guild === mainGuild(s)?.id && w.until > s.clock.turn ? w : undefined; };
 
@@ -330,6 +335,7 @@ export function installGuilds() {
     return out;
   });
   registerMeterHook('guild_rank', (s, prev, next, key) => {
+    if (internal) return;
     const m = mainGuild(s); if (!m || key !== m.id) return;
     if (next === 0) { st(s).guild = undefined; log(s, `You are no longer a member of ${find('guild', key)?.name ?? key}.`, 'bad'); }
     else if (next > prev) { m.progress = 0; m.contracts = 0; }

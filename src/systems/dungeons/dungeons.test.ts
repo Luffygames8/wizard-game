@@ -362,7 +362,7 @@ describe('clears & anti-grind', () => {
     const r1 = ds(s).report!;
     expect(r1.outcome).toBe('cleared');
     expect(r1.firstClear).toBe(true);
-    expect(fights.at(-1)).toBe('lich');
+    expect(fights[fights.length - 1]).toBe('lich');
     expect(feats).toEqual(['crypt_feat']);
     expect(s.stats.depth_legacy).toBe(5);
     expect(ds(s).clears.old_crypt).toBe(1);
@@ -370,13 +370,15 @@ describe('clears & anti-grind', () => {
     // a few seasons later (no fatigue difference), clear again
     doAction(s, 'rest');
     doAction(s, 'dungeon_enter', { dungeon: 'old_crypt', supplies: LOTS });
+    const d2 = delveOf(s)!;
+    s.rng = 12345;
+    applyEffect(s, { op: 'loot', table: 'crypt_loot' }, newCtx()); // floor 1: no extra roll possible
+    expect(d2.carriedGold).toBe(Math.round(20 * 0.6 * d2.scale));
     clearAll(s);
     const r2 = ds(s).report!;
     expect(r2.firstClear).toBeUndefined();
     expect(feats).toEqual(['crypt_feat']);
     expect(s.stats.depth_legacy).toBe(5);
-    // per-fight gold: compare totals normalised by fights won (floors are different between visits)
-    expect(r2.banked.gold / (s.stats.dungeonFightsWon)).toBeLessThan(r1.banked.gold / 1e9 + r1.banked.gold);
     expect(ds(s).clears.old_crypt).toBe(2);
   });
   it('carried gold scales with depth and drops for repeat clears', () => {

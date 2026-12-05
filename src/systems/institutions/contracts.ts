@@ -47,11 +47,13 @@ export function board(s: RunState): string[] {
   const S = st(s);
   let b = S.boards[s.location];
   if (!b || b.turn !== s.clock.turn) {
-    const pool = all('contract').filter(c => eligibleHere(s, c)).map(c => c.id);
+    // open work is sampled once per season; guild-only work is always posted at the hall for eligible members
+    const pool = all('contract').filter(c => !c.guild && atPlace(s, c)).map(c => c.id);
     b = S.boards[s.location] = { turn: s.clock.turn, ids: shuffle(fork(s, `board:${s.location}:${s.clock.turn}`), pool).slice(0, BOARD_SIZE) };
   }
+  const guildJobs = all('contract').filter(c => c.guild).map(c => c.id);
   const offered = Object.keys(S.offers).filter(id => S.offers[id] > s.clock.turn && find('contract', id));
-  return [...new Set([...offered, ...b.ids.filter(id => find('contract', id) && eligibleHere(s, get('contract', id)))])].filter(id => !S.doneThisSeason.includes(id));
+  return [...new Set([...offered, ...[...b.ids, ...guildJobs].filter(id => find('contract', id) && eligibleHere(s, get('contract', id)))])].filter(id => !S.doneThisSeason.includes(id));
 }
 
 /** Anti-grind: −20% per contract of the same type completed in the last TYPE_MEMORY seasons (min 25%). */
