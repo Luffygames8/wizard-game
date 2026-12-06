@@ -8,3 +8,4 @@
 - Ingredient pools: from alchemy report (pending). Materials by region: from smithing report (pending).
 - Re-run full boot after all agents (tidelands saltmere had `log is not defined` mid-work).
 - Materials by region (smithing): heartlands iron, steel, silversteel · ironpeaks iron, steel, mithril, adamant, dragonbone · northmarch silversteel, starmetal · sylvara heartwood · tidelands brinesteel · underworld grave_iron, void_glass. Material schema has no region field; `material` cond not registered.
+- Races: consider `Race.home` field read by run.ts (currently start effects travel hero; REGIONAL_BGS in races/_lib.ts synced by hand). Undead `no_mortal_healing` flag is not enforced by core regen/healing — enforce. Unread flags usable as event hooks: dragon_cult_marked, dragon_cult_hunted, clan_feud, water_breathing, construct, court_obligation, arena_veteran.

@@ -49,19 +49,19 @@ export default content('recipe', [
   { id: 'catalyst_draught', name: 'Evolution Catalyst', product: 'catalyst_draught', qty: 1, minRank: 3, dc: 16, slots: 2, inputs: [{ prop: 'beast', min: 4 }, { prop: 'arcane', min: 2 }] },
 
   // ------------------------------------------------ rank 4
-  { id: 'panacea', name: 'Panacea', product: 'panacea', qty: 1, minRank: 4, dc: 18, slots: 2, inputs: [{ prop: 'vital', min: 4 }, { prop: 'calm', min: 3 }, { prop: 'spirit', min: 2 }, { prop: 'solar', min: 1 }] },
+  { id: 'panacea', name: 'Panacea', product: 'panacea', qty: 1, minRank: 4, dc: 18, slots: 2, inputs: [{ prop: 'vital', min: 5 }, { prop: 'calm', min: 4 }, { prop: 'spirit', min: 3 }, { prop: 'solar', min: 2 }] },
   { id: 'dragonfire_flask', name: 'Dragonfire Flask', product: 'dragonfire_flask', qty: 1, minRank: 4, dc: 18, inputs: [{ prop: 'heat', min: 6 }, { prop: 'volatile', min: 4 }] },
   { id: 'shadowcat_mutagen', name: 'Shadowcat Mutagen', product: 'shadowcat_mutagen', qty: 1, minRank: 4, dc: 18, slots: 2, inputs: [{ prop: 'beast', min: 3 }, { prop: 'lunar', min: 3 }, { prop: 'toxic', min: 2 }, { prop: 'arcane', min: 1 }] },
-  { id: 'mind_shackle', name: 'Mind Shackle', product: 'mind_shackle', qty: 1, minRank: 4, dc: 19, inputs: [{ prop: 'spirit', min: 4 }, { prop: 'arcane', min: 3 }, { prop: 'calm', min: 2 }] },
-  { id: 'regeneration_elixir', name: 'Regeneration Elixir', product: 'regeneration_elixir', qty: 1, minRank: 4, dc: 18, inputs: [{ prop: 'vital', min: 6 }, { prop: 'beast', min: 3 }, { prop: 'earthen', min: 1 }] },
+  { id: 'mind_shackle', name: 'Mind Shackle', product: 'mind_shackle', qty: 1, minRank: 4, dc: 19, inputs: [{ prop: 'spirit', min: 5 }, { prop: 'arcane', min: 4 }, { prop: 'calm', min: 2 }] },
+  { id: 'regeneration_elixir', name: 'Regeneration Elixir', product: 'regeneration_elixir', qty: 1, minRank: 4, dc: 18, inputs: [{ prop: 'vital', min: 7 }, { prop: 'beast', min: 3 }, { prop: 'earthen', min: 1 }] },
 
   // ------------------------------------------------ rank 5
-  { id: 'quickening_draught', name: 'Quickening Draught', product: 'quickening_draught', qty: 1, minRank: 5, dc: 20, slots: 2, inputs: [{ prop: 'arcane', min: 4 }, { prop: 'volatile', min: 2 }, { prop: 'solar', min: 2 }, { prop: 'heat', min: 1 }] },
-  { id: 'aurum_potabile', name: 'Aurum Potabile', product: 'aurum_potabile', qty: 1, minRank: 5, dc: 21, slots: 3, inputs: [{ prop: 'solar', min: 5 }, { prop: 'arcane', min: 4 }, { prop: 'vital', min: 3 }] },
-  { id: 'soul_lantern_oil', name: 'Soul-Lantern Oil', product: 'soul_lantern_oil', qty: 2, minRank: 5, dc: 20, inputs: [{ prop: 'spirit', min: 5 }, { prop: 'solar', min: 3 }] },
+  { id: 'quickening_draught', name: 'Quickening Draught', product: 'quickening_draught', qty: 1, minRank: 5, dc: 20, slots: 2, inputs: [{ prop: 'arcane', min: 5 }, { prop: 'volatile', min: 3 }, { prop: 'solar', min: 2 }, { prop: 'heat', min: 1 }] },
+  { id: 'aurum_potabile', name: 'Aurum Potabile', product: 'aurum_potabile', qty: 1, minRank: 5, dc: 21, slots: 3, inputs: [{ prop: 'solar', min: 6 }, { prop: 'arcane', min: 5 }, { prop: 'vital', min: 3 }] },
+  { id: 'soul_lantern_oil', name: 'Soul-Lantern Oil', product: 'soul_lantern_oil', qty: 2, minRank: 5, dc: 20, inputs: [{ prop: 'spirit', min: 6 }, { prop: 'solar', min: 4 }] },
 
   // ------------------------------------------------ rank 6
-  { id: 'lethe_draught', name: 'Lethe Draught', product: 'lethe_draught', qty: 1, minRank: 6, dc: 22, slots: 3, inputs: [{ prop: 'spirit', min: 6 }, { prop: 'calm', min: 5 }] },
+  { id: 'lethe_draught', name: 'Lethe Draught', product: 'lethe_draught', qty: 1, minRank: 6, dc: 22, slots: 3, inputs: [{ prop: 'spirit', min: 8 }, { prop: 'calm', min: 6 }] },
   { id: 'dragonblood_mutagen', name: 'Dragonblood Mutagen', product: 'dragonblood_mutagen', qty: 1, minRank: 6, dc: 22, slots: 3, inputs: [{ prop: 'heat', min: 5 }, { prop: 'beast', min: 5 }, { prop: 'arcane', min: 2 }, { prop: 'vital', min: 2 }] },
 
   // ------------------------------------------------ rank 7: the Great Work (teach-only; brewing either wins the run)

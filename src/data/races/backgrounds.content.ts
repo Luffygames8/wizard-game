@@ -20,20 +20,20 @@ export default content('background', [
   },
   {
     id: 'smiths_apprentice', name: 'Smith\'s Apprentice', kind: 'preset',
-    desc: 'Seven years of bellows and burns in a Hammerdeep forge. Your master sent you off with a hammer and a debt of gratitude.',
+    desc: 'Seven years of bellows and burns in a Hammerdeep forge. Your master sent you off with a hammer, three bars of iron and a bill for them.',
     race: 'dwarf', class: 'blacksmith', family: 'commoner', talent: 'keen_senses', region: 'ironpeaks',
     startEffects: [
       { op: 'material', id: 'iron', qty: 3 }, { op: 'smithXp', amount: 20, source: 'mentor' },
-      { op: 'meter', id: 'reputation', key: 'faction:deep_holds', amount: 10 }, { op: 'gold', amount: -20 },
+      { op: 'meter', id: 'reputation', key: 'faction:deep_holds', amount: 10 }, { op: 'debt', amount: 25 },
     ],
     mods: [{ target: 'upkeep:forge', mul: 0.9 }],
   },
   {
     id: 'disgraced_noble', name: 'Disgraced Noble', kind: 'preset',
-    desc: 'A scandal stripped your house of its seat but not its pride. You kept your tutors\' lessons, a ring and a few dangerous enemies.',
+    desc: 'A scandal stripped your house of its seat but not its pride. You kept your tutors\' lessons, a ring, a pile of creditors and a few dangerous enemies.',
     race: 'human', class: 'wizard', family: 'noble', talent: 'silver_tongue', region: 'heartlands',
     startEffects: [
-      { op: 'item', id: 'silver_ring' }, { op: 'item', id: 'fine_wine' }, { op: 'gold', amount: -200 },
+      { op: 'item', id: 'silver_ring' }, { op: 'item', id: 'fine_wine' }, { op: 'debt', amount: 120 },
       { op: 'meter', id: 'honor', amount: -10 }, { op: 'meter', id: 'infamy', amount: 5 },
       { op: 'meter', id: 'reputation', key: 'faction:crown_of_aldermere', amount: -20 },
     ],
