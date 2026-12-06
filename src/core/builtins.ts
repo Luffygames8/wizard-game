@@ -177,7 +177,7 @@ export function installCore() {
   });
   registerSeasonHook('core:schedule', 940, releaseScheduled);
   registerSeasonHook('core:aging', 950, s => {
-    const life = find('race', s.hero.race)?.lifespan ?? 80;
+    const life = (find('race', s.hero.race)?.lifespan ?? 80) + modded(s, 'lifespan:bonus', 0);
     const a = ageYears(s);
     if (a >= life * 0.85) {
       const p = Math.min(1, ((a - life * 0.85) / (life * 0.3)) * 0.25 + 0.02);

@@ -74,7 +74,7 @@ export function fightAvailable(s: RunState, p?: Partial<FightParams>): true | st
 
 // ------------------------------------------------------------------ opponents
 function fromFighter(f: { id: string; name: string; stats: Stats; honor: number }): Opponent {
-  return { ids: [f.id], name: f.name, stats: { ...f.stats }, enemy: find('enemy', f.id) ? f.id : undefined, honor: f.honor };
+  return { ids: [f.id], name: f.name, stats: { ...f.stats }, enemy: find('enemy', f.id) || find('arenaFighter', f.id) ? f.id : undefined, honor: f.honor };
 }
 function genOpp(s: RunState, br: number): Opponent {
   const m = [1, 1.5, 2.2, 3][br], j = () => 0.85 + rand(s) * 0.3;
@@ -88,7 +88,7 @@ export function chooseOpponent(s: RunState, type: FightType, br: number): Oppone
     if (!pool.length) pool = all('beast');
     if (pool.length) {
       const b = pool[Math.floor(rand(s) * pool.length)];
-      return { ids: [b.id], name: b.name, stats: { ...b.stats }, enemy: find('enemy', b.id) ? b.id : undefined, honor: 0 };
+      return { ids: [b.id], name: b.name, stats: { ...b.stats }, enemy: find('enemy', b.id) || find('beast', b.id) ? b.id : undefined, honor: 0 };
     }
     return genOpp(s, br);
   }

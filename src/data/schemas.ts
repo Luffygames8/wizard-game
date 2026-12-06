@@ -222,6 +222,7 @@ export const Capability = z.union([
   z.object({ beastAbility: z.string() }).strict(),
   z.object({ weaponAbility: z.string() }).strict(),
   z.object({ spellTag: z.string() }).strict(),
+  z.object({ techniqueTag: z.string() }).strict(),
   z.object({ ally: z.object({ role: z.string().optional(), minTier: z.string().optional() }).strict() }).strict(),
 ]);
 export type Capability = z.infer<typeof Capability>;
@@ -333,6 +334,8 @@ export const SPELL_KINDS = ['damage', 'heal', 'shield', 'control', 'drain', 'dot
 export const School = z.object({
   id: Id, name: text, tier: z.number().int().min(1).max(5), desc: text, element: Element, color: z.string(), color2: z.string(),
   adjacent: z.array(z.string()), grantedBy: CondZ.optional(),
+  /** only learnable through grantedBy (e.g. Dragon), never by adjacency */
+  exclusive: z.boolean().default(false),
   backlash: z.array(Outcome).default([]),
 }).strict();
 export const Spell = z.object({
@@ -454,7 +457,8 @@ export const DUNGEON_ROOMS = ['combat', 'elite', 'trap', 'puzzle', 'treasure', '
 export const DungeonRoom = z.object({
   id: Id, kind: z.enum(DUNGEON_ROOMS), title: text, text: text, themes: z.array(z.string()).default([]),
   minTier: z.number().int().min(1).max(6).default(1), maxTier: z.number().int().min(1).max(6).default(6),
-  choices: z.array(Choice).min(1), requirement: Requirement.optional(),
+  /** combat/elite/boss/rest/merchant rooms get built-in choices, so this may be empty */
+  choices: z.array(Choice).default([]), requirement: Requirement.optional(),
 }).strict();
 export const Dungeon = z.object({
   id: Id, name: text, desc: text, tier: z.number().int().min(1).max(6), theme: text, floors: z.number().int().min(1),
@@ -520,7 +524,7 @@ export const NPC = z.object({
 export const Region = z.object({
   id: Id, name: text, desc: text, realm: z.enum(['surface', 'underworld']), wealth: z.number().int().min(1).max(5),
   factions: z.array(z.string()).default([]), deity: z.string().optional(),
-  laws: z.object({ gambling: z.boolean().default(true), necromancy: z.boolean().default(false), illegalBeasts: z.array(z.string()).default([]) }).strict().default({}),
+  laws: z.object({ gambling: z.boolean().default(true), necromancy: z.boolean().default(false), transmutation: z.boolean().default(true), illegalBeasts: z.array(z.string()).default([]) }).strict().default({}),
   eggPool: z.array(z.string()).default([]), ingredientPool: z.array(z.string()).default([]),
 }).strict();
 export const Location = z.object({

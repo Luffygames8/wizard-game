@@ -78,7 +78,7 @@ function safeCond(s: RunState, cond: object | undefined): boolean {
 export function isGranted(s: RunState, id: string): boolean {
   const def = schoolDef(id);
   if (safeCond(s, def?.grantedBy)) return true;
-  if (EXCLUSIVE.has(id)) return false;
+  if (EXCLUSIVE.has(id) || find('school', id)?.exclusive) return false;
   if (affinity(s, id) >= 1) return true;
   if (s.flags[`magic:access:${id}`]) return true;
   return modTotals(s, `magic:access:${id}`, true).add > 0;
@@ -88,7 +88,7 @@ export function canStartSchool(s: RunState, id: string): true | string {
   const def = schoolDef(id);
   if (!def) return 'Unknown school';
   if (schoolTrack(s, id)) return 'Already studied';
-  if (EXCLUSIVE.has(id)) return isGranted(s, id) ? true : `Only those the ${def.name} school accepts may learn it`;
+  if (EXCLUSIVE.has(id) || def.exclusive) return isGranted(s, id) ? true : `Only those the ${def.name} school accepts may learn it`;
   if (isGranted(s, id)) return true;
   const linked = knownSchools(s).some(k => k.rank >= ADEPT && (def.adjacent.includes(k.id) || (k.def?.adjacent.includes(id) ?? false)));
   if (linked) return true;

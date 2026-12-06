@@ -44,7 +44,7 @@ export function setMeter(s: RunState, id: string, value: number, key?: string) {
     if (prev < t.at && next >= t.at) log(s, `${d.name}${key ? ` (${resolveKey(s, key)})` : ''}: ${t.label} — ${t.desc}`, 'good');
     else if (prev >= t.at && next < t.at) log(s, `${d.name}${key ? ` (${resolveKey(s, key)})` : ''} fell below ${t.label}.`, 'bad');
   }
-  for (const h of REG.meterHooks) if (h.meter === id || h.meter === '*') h.fn(s, prev, next, resolveKey(s, key));
+  for (const h of REG.meterHooks) if (h.meter === id || h.meter === '*') h.fn(s, prev, next, resolveKey(s, key), id);
 }
 
 /** Gains (positive amounts) are scaled by `meter:<id>` modifiers; losses are not. */

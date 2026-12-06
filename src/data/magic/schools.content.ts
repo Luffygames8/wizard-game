@@ -52,7 +52,7 @@ export const EDGES: [string, string][] = [
 ];
 const adj = (id: string) => EDGES.flatMap(([a, b]) => (a === id ? [b] : b === id ? [a] : [])).sort();
 
-type Def = { id: string; name: string; tier: number; desc: string; element: string; color: string; color2: string; grantedBy?: object; backlash: Outcome[] };
+type Def = { id: string; name: string; tier: number; desc: string; element: string; color: string; color2: string; grantedBy?: object; exclusive?: boolean; backlash: Outcome[] };
 const defs: Def[] = [
   // ------------------------------------------------------------------ Tier 1 (common)
   { id: 'fire', name: 'Fire', tier: 1, element: 'fire', color: '#e8552d', color2: '#ffc24a', desc: 'Flame, heat and the hunger of burning things.',
@@ -108,7 +108,7 @@ const defs: Def[] = [
     backlash: [o('The hex rebounds onto you.', [dmg(8), cor(5)]), o('You are cursed by your own working.', [cor(12), inj('self_hexed')], 3), o('The curse completes itself on its maker.', [die('Consumed by their own curse.')], 1)] },
   { id: 'runecraft', name: 'Runecraft', tier: 4, element: 'arcane', color: '#c99a3a', color2: '#ffe9b0', desc: 'Runes, glyphs and permanent magic carved into the world.',
     backlash: [o('A misdrawn rune flares.', [dmg(10), mana(10)]), o('The rune burns itself into your skin.', [dmg(16), burn(5), inj('rune_brand')], 3), o('The great rune detonates.', [die('Killed when a great rune detonated mid-carving.')], 1)] },
-  { id: 'dragon', name: 'Dragon', tier: 4, element: 'fire', color: '#b8321f', color2: '#ffb347', desc: 'The old magic of dragons. Only dragonkin and the dragon-bonded can touch it.',
+  { id: 'dragon', name: 'Dragon', tier: 4, exclusive: true, element: 'fire', color: '#b8321f', color2: '#ffb347', desc: 'The old magic of dragons. Only dragonkin and the dragon-bonded can touch it.',
     grantedBy: { any: [{ race: 'dragonkin' }, { flag: 'dragon_bonded' }] },
     backlash: [o('Dragonfire answers too eagerly.', [dmg(12), mana(10)]), o('Scales split your skin; the dragon in you is restless.', [dmg(20), cor(6), inj('dragon_scarred')], 3), o('The dragon wakes and you burn from within.', [die('Burned from within by dragonfire during a breakthrough.')], 1)] },
   // ------------------------------------------------------------------ Tier 5 (mythic)
@@ -128,7 +128,6 @@ const injuries = [
   ['scorched_hands', 'Scorched hands', 'Your fingers never quite recovered from the fire.', [{ target: 'attr:agility', add: -1 }]],
   ['crushed_foot', 'Crushed foot', 'You walk with a limp.', [{ target: 'attr:agility', add: -1 }]],
   ['lightning_scar', 'Lightning scar', 'A branching scar that aches before storms.', [{ target: 'res:health:max', add: -3 }]],
-  ['frostbitten_fingers', 'Frostbitten fingers', 'Two fingers are numb for good.', [{ target: 'attr:agility', add: -1 }]],
   ['dimmed_eye', 'Dimmed eye', 'One eye sees only shapes.', [{ target: 'attr:luck', add: -1 }]],
   ['shrapnel_wound', 'Shrapnel wound', 'Metal still lodged deep in you.', [{ target: 'res:health:max', add: -5 }]],
   ['ringing_ears', 'Ringing ears', 'You hear less than you used to.', [{ target: 'attr:charisma', add: -1 }]],

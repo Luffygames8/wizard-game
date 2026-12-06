@@ -17,6 +17,22 @@ import { bump, log, sys, type RunState } from '../../core/state';
 import { elementMult, fighter, hit, simulate, type Fighter, type SimEnemy, type SimInput, type SimOption } from './engine';
 import * as B from './balance';
 
+const BRACKET_LEVEL: Record<string, number> = { bronze: 2, silver: 4, gold: 6, champion: 8 };
+const RARITY_LEVEL: Record<string, number> = { common: 1, uncommon: 2, rare: 4, epic: 6, mythic: 8, legendary: 9, primordial: 10 };
+/**
+ * Resolve any opponent id: an Enemy, or (fallback) an ArenaFighter or a Beast, so arena bouts and
+ * beast pits can use the real resolver without duplicate enemy entries.
+ */
+export function enemyDef(id: string): EnemyDef {
+  const e = find('enemy', id);
+  if (e) return e;
+  const f = find('arenaFighter', id);
+  if (f) return { id: f.id, name: f.name, desc: f.desc, level: BRACKET_LEVEL[f.bracket] ?? 3, element: 'none', stats: f.stats, weak: [], resist: [], named: true, evil: f.honor < -30 } as EnemyDef;
+  const b = find('beast', id);
+  if (b) return { id: b.id, name: b.name, desc: b.desc, level: RARITY_LEVEL[b.rarity] ?? 3, element: b.element, stats: b.stats, weak: [], resist: [], named: false, evil: false } as EnemyDef;
+  return get('enemy', id); // throws a clear "missing enemy" error
+}
+
 // ---------------------------------------------------------------- private state
 export interface CombatPlan { enemy: string; context?: string; chosen: string[]; autoFlee: boolean; turn: number }
 export interface LastFight extends CombatResult {
@@ -165,7 +181,7 @@ function clone(i: SimInput): SimInput {
 export interface Estimate { pWin: number; band: string; exact: boolean; text: string }
 export function estimate(s: RunState, enemyId: string, chosen: string[], context?: string, deadly = false, autoFlee = true): Estimate {
   const c: CombatContext = { enemy: enemyId, context, deadly, chosen };
-  const b = build(s, get('enemy', enemyId), c, chosen, autoFlee);
+  const b = build(s, enemyDef(enemyId), c, chosen, autoFlee);
   let wins = 0;
   for (let i = 0; i < B.ESTIMATE_SAMPLES; i++) {
     const out = simulate(fork(s, `combat:est:${enemyId}:${i}`), clone(b.input), { tryUse: () => true });
@@ -185,7 +201,7 @@ export interface CombatView {
 }
 /** UI entry point (pure: never advances the run RNG or changes state other than lazily creating s.sys.combat). */
 export function prepareCombat(s: RunState, enemyId: string, context?: string, deadly = false): CombatView {
-  const e = get('enemy', enemyId);
+  const e = enemyDef(enemyId);
   const c: CombatContext = { enemy: enemyId, context, deadly, chosen: [] };
   const options = gatherOptions(s, c);
   const n = maxPicks(s);
@@ -202,7 +218,7 @@ export function prepareCombat(s: RunState, enemyId: string, context?: string, de
 
 /** Store the player's tactical picks for the next `combat` against this enemy/context this season. */
 export function setPlan(s: RunState, enemyId: string, chosen: string[], opts: { context?: string; autoFlee?: boolean; deadly?: boolean } = {}): { ok: boolean; why?: string } {
-  if (!find('enemy', enemyId)) return { ok: false, why: `unknown enemy ${enemyId}` };
+  try { enemyDef(enemyId); } catch { return { ok: false, why: `unknown enemy ${enemyId}` }; }
   const uniq = [...new Set(chosen)];
   const n = maxPicks(s);
   if (uniq.length > n) return { ok: false, why: `You can prepare at most ${n} tactics` };
@@ -240,7 +256,7 @@ export function rollInjury(s: RunState, e: EnemyDef): string | undefined {
 export interface CombatEffect { op: 'combat'; enemy: string; context?: string; onWin?: Effect[]; onLose?: Effect[]; deadly?: boolean }
 
 export function runCombat(s: RunState, eff: CombatEffect, ctx: Ctx): LastFight {
-  const e = get('enemy', eff.enemy);
+  const e = enemyDef(eff.enemy);
   const st = csys(s);
   let deadly = !!eff.deadly;
   const lines: string[] = [];

@@ -211,11 +211,11 @@ export function computeLegacy(s: RunState, kind: 'win' | 'loss', path?: string):
   const parts: Record<string, number> = {};
   parts.years = Math.floor(s.clock.turn / 4) * 2;
   parts.discoveries = Math.max(0, s.discovered.length - 1);
-  parts.feats = s.stats.feat_legacy ?? 0;
   parts.fame = Math.floor(Math.max(0, s.stats.peak_fame ?? 0) / 25);
   parts.depth = s.stats.depth_legacy ?? 0; // dungeons, mastery and martial depth (systems add to this stat)
   parts.chains = (s.stats.chainsDone ?? 0) * 5;
-  if (find('meter', 'legacy')) parts.deeds = Math.floor(getMeter(s, 'legacy'));
+  // feats, titles and other deeds feed the in-run Legacy meter (systems write it); without that meter, use the feat stat
+  parts.deeds = find('meter', 'legacy') ? Math.floor(getMeter(s, 'legacy')) : (s.stats.feat_legacy ?? 0);
   if (s.calamity.id) parts.calamity = Math.max(0, s.calamity.stage) * 3;
   if (kind === 'win') parts.victory = find('winPath', path)?.legacy ?? 50;
   const base = Object.values(parts).reduce((a, b) => a + b, 0);

@@ -47,7 +47,7 @@ interface Registry {
   modProviders: { id: string; fn: (s: RunState) => Modifier[] }[];
   runStart: { id: string; order: number; fn: (s: RunState) => void }[];
   deckProviders: ((s: RunState) => string[])[];
-  meterHooks: { meter: string; fn: (s: RunState, prev: number, next: number, key?: string) => void }[];
+  meterHooks: { meter: string; fn: (s: RunState, prev: number, next: number, key?: string, meter?: string) => void }[];
   npcResolver?: (s: RunState, sel: any) => string | undefined;
 }
 export const REG: Registry = {
@@ -79,7 +79,8 @@ export function registerLossCheck(id: string, fn: LossCheck) { REG.lossChecks.pu
 export function registerModProvider(id: string, fn: (s: RunState) => Modifier[]) { REG.modProviders.push({ id, fn }); }
 export function registerRunStart(id: string, order: number, fn: (s: RunState) => void) { REG.runStart.push({ id, order, fn }); REG.runStart.sort((a, b) => a.order - b.order); }
 export function registerDeckProvider(fn: (s: RunState) => string[]) { REG.deckProviders.push(fn); }
-export function registerMeterHook(meter: string, fn: (s: RunState, prev: number, next: number, key?: string) => void) { REG.meterHooks.push({ meter, fn }); }
+/** meter '*' hooks every meter; the 5th argument is the meter id. */
+export function registerMeterHook(meter: string, fn: (s: RunState, prev: number, next: number, key?: string, meter?: string) => void) { REG.meterHooks.push({ meter, fn }); }
 export function setNpcResolver(fn: (s: RunState, sel: any) => string | undefined) { REG.npcResolver = fn; }
 
 /** For tests: wipe all registrations (core, systems, capabilities, combat). */
