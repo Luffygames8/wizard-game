@@ -33,7 +33,7 @@ export default content('contract', [
     id: 'arena_pit_wrangling', title: 'Pit Wrangler Wanted', type: 'labor',
     locations: ['aldermere', 'saltmere', 'skaldhold', 'duskhallow'],
     desc: 'A pit beast has slipped its chain beneath the stands. Drive it back into its cage before the evening card.',
-    requirements: [{ id: 'handle', label: 'Handle the beast', anyOf: [{ beastAbility: 'calm' }, { school: 'nature', rank: 1 }, { martialLevel: 2 }, { potion: 'sleeping_draught' }, { itemTag: 'beast_feed' }] }],
+    requirements: [{ id: 'handle', label: 'Handle the beast', anyOf: [{ beastAbility: 'calm' }, { school: 'nature', rank: 1 }, { martialLevel: 2 }, { potion: 'sleeping_draught' }, { potion: 'beast_feed' }] }],
     dc: 13, slots: 1, pay: 35, risk: 2,
     outcomes: {
       crit: [{ op: 'flag', id: 'beast_sense' }],
