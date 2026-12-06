@@ -133,7 +133,7 @@ export default content('feat', [
   // ------------------------------------------------------------ alchemy
   {
     id: 'recipe_discovered', name: 'New Formula', desc: 'You brewed something no book describes, and it did not kill you.',
-    tier: 'notable', rewards: [{ op: 'meter', id: 'prestige', amount: 5 }], legacy: 4,
+    tier: 'notable', trigger: { stat: { id: 'recipesDiscovered', min: 1 } }, rewards: [{ op: 'meter', id: 'prestige', amount: 5 }], legacy: 4,
   },
   {
     id: 'expert_alchemist', name: 'Expert Alchemist', desc: 'Expert rank at the cauldron. Your remedies sell before they cool.',

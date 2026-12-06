@@ -99,7 +99,7 @@ describe('lineage win (3 generations)', () => {
     expect(s.status).toBe('active');
     found(s);
     expect(s.status).toBe('ended');           // post-action hook checks
-    expect(s.result).toMatchObject({ kind: 'win', path: 'lineage' });
+    expect(s.result).toMatchObject({ kind: 'win', path: 'founder_lineage' });
   });
   it('a defected link cuts the branch', () => {
     const s = mk(); expert(s); chain(s, 3);
@@ -119,7 +119,7 @@ describe('lineage win (3 generations)', () => {
       if (n.alive) doAction(s, 'appr_teach', { npc: n.id, season: true }); else endSeason(s);
       seasons++;
     }
-    expect(s.result?.path).toBe('lineage');
+    expect(s.result?.path).toBe('founder_lineage');
     expect(seasons).toBeLessThan(200);
   });
 });

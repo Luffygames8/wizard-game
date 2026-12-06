@@ -1,5 +1,5 @@
 /** Player actions for beasts (§9). All repeatable ones declare a fatigueKey and scale gains with ctx.scale. */
-import { registerAction, REG, find, chance, applyEffects, bump, type RunState } from '../../core';
+import { registerAction, REG, find, chance, applyEffects, bump, evalCond, type RunState } from '../../core';
 import {
   st, findBeast, addBondXp, addLoyalty, tamerXp, tamerRank, removeBeast, checkCap, hasRoom, hasAbility, slotCap,
   BREED_MIN_RANK, type BeastInst,
@@ -29,7 +29,8 @@ export function installActions() {
     run: (s, _p, ctx) => {
       const b = st(s);
       const f = find('location', s.location)?.kind === 'wild' ? undefined : food(s);
-      if (f) applyEffects(s, [{ op: 'item', id: f, qty: -1 }], ctx);
+      if (f === POTION_FOOD) applyEffects(s, [{ op: 'potion', id: POTION_FOOD, qty: -1 }], ctx);
+      else if (f) applyEffects(s, [{ op: 'item', id: f, qty: -1 }], ctx);
       b.fedTurn = s.clock.turn;
       for (const inst of b.party) { inst.hunger = 0; addLoyalty(inst, 4); addBondXp(s, inst, 4, 'care', 1, ctx.notes); }
       tamerXp(s, 4, 'care');
@@ -191,8 +192,12 @@ export function installActions() {
   });
 }
 
+/** Alchemy's beast_feed potion also counts as food (guarded: the potion op/condition belong to alchemy). */
+const POTION_FOOD = 'beast_feed';
 function food(s: RunState): string | undefined {
-  return s.inventory.find(i => i.qty > 0 && find('item', i.id)?.tags.includes('beast_food'))?.id;
+  const item = s.inventory.find(i => i.qty > 0 && find('item', i.id)?.tags.includes('beast_food'))?.id;
+  if (item) return item;
+  return REG.conditions.has('potion') && REG.effects.has('potion') && evalCond(s, { potion: POTION_FOOD }, { scale: 1, notes: [] }) ? POTION_FOOD : undefined;
 }
 function pair(s: RunState, p?: { a?: string; b?: string }): [BeastInst | undefined, BeastInst | undefined] {
   const party = st(s).party;

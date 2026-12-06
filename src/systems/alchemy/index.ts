@@ -80,6 +80,10 @@ export function install() {
   // ------------------------------------------------------------------ conditions
   registerCondition('alchemyRank', (s, a) => rank(s) >= (a.min ?? 0), { owner: O, schema: z.object({ min: z.number().optional() }).strict() });
   registerCondition('recipe', (s, a: string) => alc(s).recipes.includes(a), { owner: O, schema: z.string() });
+  registerCondition('potion', (s, a: string | { id: string; qty?: number }) => {
+    const id = typeof a === 'string' ? a : a.id;
+    return potionQty(s, id) >= (typeof a === 'string' ? 1 : a.qty ?? 1);
+  }, { owner: O, schema: z.union([z.string(), z.object({ id: z.string(), qty: z.number().int().optional() }).strict()]) });
 
   // ------------------------------------------------------------------ checks, capabilities, mods
   registerCheckProvider('alchemy', s => (hasTrack(s) ? rank(s) * 2 : null));

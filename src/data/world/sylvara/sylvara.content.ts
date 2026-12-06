@@ -6,7 +6,7 @@ import { content } from '../../schemas';
  * HIDDEN locations that connect only to locations in this region (both directions).
  */
 export default [
-  content('region', [{"id": "sylvara", "name": "Sylvara", "desc": "The elven forest realm: ancient trees, starlit courts and long memories. Outsiders are watched.", "realm": "surface", "wealth": 3, "factions": ["sylvan_court"], "deity": "verdana", "laws": {"gambling": false, "necromancy": false}, "eggPool": ["sy_hawk_egg", "sy_starlit_cocoon", "sy_glimmer_egg"], "ingredientPool": ["silverleaf", "sy_starbloom", "sy_heartwood_sap", "sy_glamour_dust"]}]),
+  content('region', [{"id": "sylvara", "name": "Sylvara", "desc": "The elven forest realm: ancient trees, starlit courts and long memories. Outsiders are watched.", "realm": "surface", "wealth": 3, "factions": ["sylvan_court"], "deity": "verdana", "laws": {"gambling": false, "necromancy": false}, "eggPool": ["sylvan_egg", "starlit_egg", "sy_hawk_egg", "sy_starlit_cocoon", "sy_glimmer_egg"], "ingredientPool": ["thornberry", "moonpetal", "faerie_cap", "starmoss", "elderheart_sap", "verdant_tear", "silverleaf", "wild_honey", "pine_resin", "sy_starbloom", "sy_heartwood_sap", "sy_glamour_dust"]}]),
   content('location', [
   {
     "id": "lumenhal",

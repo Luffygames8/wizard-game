@@ -65,7 +65,7 @@ export default content('powerSystem', [
     resource: { id: 'focus', name: 'Focus', color: '#5fbf7a', regenPerSeason: 20, regenOnRest: 15 },
     scope: 'single',
     ranks: ['Untrained', 'Novice', 'Journeyman', 'Adept', 'Expert', 'Master', 'Grandmaster', 'Grand Alchemist'],
-    xpBase: 480, rankCurve: [0.5, 1, 1.6, 2.5, 3.6, 5, 7],
+    xpBase: 640, rankCurve: [0.5, 1, 1.6, 2.5, 3.6, 5, 7],
     breakthroughAt: [3, 5, 7],
     sources: [
       { id: 'brew', name: 'Brewing', xp: 10, seasonCap: 20 },
@@ -73,6 +73,9 @@ export default content('powerSystem', [
       { id: 'contract', name: 'Contracts and sales', xp: 20, seasonCap: 30 },
       { id: 'mentor', name: 'Mentor training', xp: 25, seasonCap: 30 },
       { id: 'discovery', name: 'Recipe discovery', xp: 30, seasonCap: 60 },
+      { id: 'gather', name: 'Gathering', xp: 5, seasonCap: 10 },
+      { id: 'transmute', name: 'Transmutation', xp: 20, seasonCap: 30 },
+      { id: 'apothecary', name: 'Running a shop', xp: 10, seasonCap: 20 },
       { id: 'tome', name: 'Formularies', xp: 40, seasonCap: 40 },
     ],
     crossTrainCap: 2,

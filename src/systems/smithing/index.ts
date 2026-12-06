@@ -54,7 +54,7 @@ export function install() {
     if (!s.sys[O] || !(s.flags.calamity_averted || s.flags.throne_won)) return;
     const w = equippedWeapon(s);
     if (w && w.grade === 'legendary' && (w.forgedBy === 'hero' || w.reforgedBy === 'hero')) {
-      endRun(s, 'win', 'legendary_blade', `${w.name}, forged by your own hand, is raised over a saved world. Its name will outlive yours.`);
+      endRun(s, 'win', 'legendary_forging', `${w.name}, forged by your own hand, is raised over a saved world. Its name will outlive yours.`);
     }
   });
 }

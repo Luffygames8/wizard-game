@@ -130,7 +130,7 @@ export default content('event', [
         fail: [{ text: 'You drink to taste it. Mistake.', effects: [tox(10), hp(-6)] }] } },
       { text: 'Purify the well with magic', badge: 'Purify', show: { spell: 'tag:purify' }, outcomes: [
         { text: 'The water clears. The town gathers to watch, then cheer.', effects: [rep(10), fame(2), schoolXp(15, '*', 'practice')] }] },
-      { text: 'Treat the sick children', show: { any: [{ item: 'antidote' }, { class: 'alchemist' }] }, cost: [time(1)], outcomes: [
+      { text: 'Treat the sick children', show: { any: [{ potion: 'antidote' }, { class: 'alchemist' }] }, cost: [time(1)], outcomes: [
         { text: 'Both children recover. Their mother presses honey cakes on you.', effects: [rep(6), morality(5), item('rations', 2)] }] },
       { text: 'Blame the fae, loudly', outcomes: [{ text: 'A mob goes looking for mushroom rings to trample. The fae will remember who sent them.', effects: [rep(2), flag('sy_fae_grudge')] }] },
     ],

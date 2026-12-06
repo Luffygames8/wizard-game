@@ -16,8 +16,17 @@ export function registerContent(type: ContentType, items: unknown[], file = 'inl
     const parsed = SCHEMAS[type].safeParse(it);
     const obj = (parsed.success ? parsed.data : it) as { id: string };
     m.set(obj.id, obj);
+    if (type === 'artifact' && parsed.success) mirrorArtifact(obj as unknown as ContentOf<'artifact'>);
   }
   store.set(type, m);
+}
+const ARTIFACT_VALUE: Record<string, number> = { common: 100, uncommon: 250, rare: 600, epic: 1500, legendary: 4000 };
+/** Artifacts live in the inventory like items: mirror each as an unstackable item so mods, tags and item conditions see it. */
+function mirrorArtifact(a: ContentOf<'artifact'>) {
+  const items = store.get('item') ?? new Map<string, unknown>();
+  items.set(a.id, { id: a.id, name: a.name, desc: a.desc, kind: 'misc', value: ARTIFACT_VALUE[a.rarity] ?? 600, rarity: a.rarity,
+    effects: [], tags: [...a.tags, 'artifact'], mods: a.mods, stack: false, illegal: false, art: a.art });
+  store.set('item', items);
 }
 export function get<T extends ContentType>(type: T, id: string): ContentOf<T> {
   const v = store.get(type)?.get(id);
@@ -102,7 +111,7 @@ function walk(v: unknown, path: string, visit: (path: string, v: unknown, kind: 
 // ---------------------------------------------------------------- reference checking (Phase 3)
 /** effect op -> [arg field, content type(s)] whose ids must exist. '*' and '$…' values are wildcards. */
 const EFFECT_REFS: Record<string, [string, ContentType[]][]> = {
-  item: [['id', ['item']]], weapon: [['id', ['weapon', 'armor']]], material: [['id', ['material']]], ingredient: [['id', ['ingredient']]],
+  item: [['id', ['item']]], artifact: [['id', ['artifact']]], weapon: [['id', ['weapon', 'armor']]], material: [['id', ['material']]], ingredient: [['id', ['ingredient']]],
   potion: [['id', ['potion']]], learnRecipe: [['recipe', ['recipe']]], learnSchool: [['school', ['school']]], schoolXp: [['school', ['school']]],
   learnSpell: [['spell', ['spell']]], learnStyle: [['style', ['martialStyle']]], styleXp: [['style', ['martialStyle']]],
   beast: [['id', ['beast']]], egg: [['id', ['egg']]], tame: [['beast', ['beast']]], feat: [['id', ['feat']]], title: [['id', ['title']]],
@@ -114,7 +123,7 @@ const EFFECT_REFS: Record<string, [string, ContentType[]][]> = {
 };
 const COND_REFS: Record<string, ContentType[]> = {
   spell: ['spell'], recipe: ['recipe'], feat: ['feat'], title: ['title'], injury: ['injury'], seen: ['event'],
-  class: ['class'], race: ['race'], location: ['location'], region: ['region'], calamity: ['calamity'],
+  class: ['class'], race: ['race'], location: ['location'], region: ['region'], calamity: ['calamity'], potion: ['potion'], item: ['item'],
 };
 /** Checks that every id referenced by effects/conditions exists. Run after ALL content is loaded. */
 export function validateRefs(): ValidationIssue[] {
@@ -138,7 +147,7 @@ export function validateRefs(): ValidationIssue[] {
           for (const [k, arg] of Object.entries(v as object)) {
             const types = COND_REFS[k];
             if (!types) continue;
-            for (const ref of Array.isArray(arg) ? arg : [arg]) if (typeof ref === 'string' && !has(types, ref)) issues.push({ file, type, id, path: `${path}.${k}`, message: `condition ${k}: unknown ${types.join('/')} "${ref}"` });
+            for (const ref0 of Array.isArray(arg) ? arg : [arg]) { const ref = ref0 && typeof ref0 === 'object' && 'id' in ref0 ? (ref0 as { id: unknown }).id : ref0; if (typeof ref === 'string' && !has(types, ref)) issues.push({ file, type, id, path: `${path}.${k}`, message: `condition ${k}: unknown ${types.join('/')} "${ref}"` }); }
           }
         }
       });

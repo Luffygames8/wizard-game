@@ -60,6 +60,9 @@ function seasonFlag(s: RunState, id: string) {
   ms(s).seasonFlags.push(id);
 }
 
+/** Spells of these schools are dark magic: casting them in combat costs Corruption (combat reads the 'dark' tag). */
+const DARK_SCHOOLS = new Set(['blood', 'necromancy', 'curse', 'void']);
+
 export function install() {
   // ------------------------------------------------------------ effects
   registerEffect('learnSchool', (s, e, c) => {
@@ -138,7 +141,7 @@ export function install() {
       return {
         id: `spell:${sp.id}`, name: sp.name, system: SYSTEM, desc: sp.desc,
         kind: tag === 'blink' ? 'flee' : kindMap[sp.kind], power: spellPower(s, sp), element: def?.element,
-        tags: ['spell', sp.school, ...(tag ? [tag] : [])], cost: [{ op: 'res', id: RESOURCE, amount: -sp.cost }],
+        tags: ['spell', sp.school, ...(tag ? [tag] : []), ...(DARK_SCHOOLS.has(sp.school) ? ['dark'] : [])], cost: [{ op: 'res', id: RESOURCE, amount: -sp.cost }],
       };
     }),
     onUse: (s, optionId, ctx) => {

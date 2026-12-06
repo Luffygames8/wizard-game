@@ -131,11 +131,11 @@ export function install() {
   registerSeasonHook('beasts:eggs', 530, incubateSeason);
   registerSeasonHook('beasts:law', 540, lawHook);
   registerSeasonHook('beasts:evolve', 550, evolveHook);
-  /** Taming (or evolving into) a Primordial beast is the Beast Tamer win path, if content defines winPath "tame_primordial". */
+  /** Taming (or evolving into) a Primordial beast is the Beast Tamer win path, if content defines winPath "primordial_bond". */
   registerPostAction('beasts:primordial', (s) => {
-    if (s.flags.tamed_primordial && find('winPath', 'tame_primordial') && s.status === 'active') {
+    if (s.flags.tamed_primordial && find('winPath', 'primordial_bond') && s.status === 'active') {
       log(s, 'A Primordial beast answers to you. The old world bows.', 'gold');
-      endRun(s, 'win', 'tame_primordial', `${s.hero.name} bonded with a Primordial beast.`);
+      endRun(s, 'win', 'primordial_bond', `${s.hero.name} bonded with a Primordial beast.`);
     }
   });
 

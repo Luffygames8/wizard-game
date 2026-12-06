@@ -107,7 +107,7 @@ export default content('event', [
         success: [{ text: 'House Ilvaren is moving soldiers. You reseal it perfectly. Knowledge is influence.', effects: [influence(5), court(4), flag('sy_ilvaren_secret')] }],
         fail: [{ text: 'The seal cracks. The Speaker knows. She thanks you coldly.', effects: [court(-6), rel('sy_aelindra', -10), honor(-3)] }] } },
       { text: 'Sell it to House Ilvaren', outcomes: [{ text: 'Cassiel pays very well for it, and asks no questions.', effects: [gold(60), rel('sy_ilvaren', 12), honor(-6), morality(-5)] }] },
-      { text: 'Tend the courier instead', show: { any: [{ school: { id: 'healing' } }, { item: 'healing_draught' }, { class: 'alchemist' }] }, outcomes: [{ text: 'She wakes and delivers it herself, and tells the Speaker who saved her.', effects: [court(6), morality(4), prestige(2)] }] },
+      { text: 'Tend the courier instead', show: { any: [{ school: { id: 'healing' } }, { potion: 'healing_draught' }, { class: 'alchemist' }] }, outcomes: [{ text: 'She wakes and delivers it herself, and tells the Speaker who saved her.', effects: [court(6), morality(4), prestige(2)] }] },
     ],
   },
   // ------------------------------------------------------------ NPC personal / secret events

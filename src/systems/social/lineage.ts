@@ -294,7 +294,7 @@ export function checkLineageWin(s: RunState) {
   const depth = lineageDepth(s);
   soc(s).lineageDepth = Math.max(soc(s).lineageDepth, depth);
   if (depth >= LINEAGE_WIN_DEPTH && (!LINEAGE_WIN_REQUIRES_FOUNDING || founded(s))) {
-    endRun(s, 'win', 'lineage', `${soc(s).institution?.name ?? 'Your lineage'} has passed your teaching down ${depth} generations. It will outlive you.`);
+    endRun(s, 'win', 'founder_lineage', `${soc(s).institution?.name ?? 'Your lineage'} has passed your teaching down ${depth} generations. It will outlive you.`);
   }
 }
 

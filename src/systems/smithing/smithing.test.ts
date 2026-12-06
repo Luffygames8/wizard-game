@@ -329,7 +329,7 @@ describe('legendary, masterpieces, win path', () => {
       applyEffects(s, [{ op: 'flag', id: 'calamity_averted' }]);
       doAction(s, 'rest');
       expect(s.status).toBe('ended');
-      expect(s.result?.path).toBe('legendary_blade');
+      expect(s.result?.path).toBe('legendary_forging');
       won = true;
     }
     expect(won).toBe(true);

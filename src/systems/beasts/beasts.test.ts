@@ -22,7 +22,7 @@ function content() {
   }]);
   registerContent('class', [{
     id: 'tamer', name: 'Beast Tamer', desc: 'd', powerSystem: 'bond', attrs: { charisma: 8, willpower: 7 }, resources: { health: 40, stamina: 40, sanity: 40, bond: 30 },
-    beastSlots: 6, strengths: ['beasts'], weaknesses: ['frail'], winPath: 'tame_primordial',
+    beastSlots: 6, strengths: ['beasts'], weaknesses: ['frail'], winPath: 'primordial_bond',
   }]);
   registerContent('region', [
     { id: 'vale', name: 'Vale', desc: 'd', realm: 'surface', wealth: 3, eggPool: ['wolf_egg'], laws: { illegalBeasts: ['shadow'] } },
@@ -214,7 +214,7 @@ describe('taming', () => {
     expect(s.flags['encounter:cat']).toBeUndefined();
   });
   it('taming a Primordial beast wins the run when the win path exists', () => {
-    registerContent('winPath', [{ id: 'tame_primordial', name: 'Primordial', desc: 'd', legacy: 100 }]);
+    registerContent('winPath', [{ id: 'primordial_bond', name: 'Primordial', desc: 'd', legacy: 100 }]);
     const s = run({ class: 'tamer' });
     s.flags['encounter:titan'] = true;
     const plan = tamePlan(s, 'titan');
@@ -222,7 +222,7 @@ describe('taming', () => {
     attemptTame(s, 'titan', -60, newCtx());
     doAction(s, 'rest');
     expect(s.status).toBe('ended');
-    expect(s.result?.path).toBe('tame_primordial');
+    expect(s.result?.path).toBe('primordial_bond');
   });
 });
 

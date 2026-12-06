@@ -6,7 +6,7 @@ import { content } from '../../schemas';
  * HIDDEN locations that connect only to locations in this region (both directions).
  */
 export default [
-  content('region', [{"id": "heartlands", "name": "The Heartlands", "desc": "Rolling farmland and old roads around Aldermere, the royal capital. Law is strong here, and so are taxes.", "realm": "surface", "wealth": 4, "factions": ["crown_of_aldermere", "order_of_dawn_faction"], "deity": "solenne", "laws": {"gambling": true, "necromancy": false}, "eggPool": ["hearth_egg", "meadow_egg", "alley_egg"], "ingredientPool": ["silverleaf", "bloodmoss", "emberroot"]}]),
+  content('region', [{"id": "heartlands", "name": "The Heartlands", "desc": "Rolling farmland and old roads around Aldermere, the royal capital. Law is strong here, and so are taxes.", "realm": "surface", "wealth": 4, "factions": ["crown_of_aldermere", "order_of_dawn_faction"], "deity": "solenne", "laws": {"gambling": true, "necromancy": false}, "eggPool": ["hearth_egg", "meadow_egg", "alley_egg"], "ingredientPool": ["silverleaf", "bloodmoss", "sunpetal", "stingnettle", "wild_honey", "black_ergot", "greywood_shelfcap", "dawn_lily", "emberroot"]}]),
   content('location', [
   {
     "id": "aldermere",

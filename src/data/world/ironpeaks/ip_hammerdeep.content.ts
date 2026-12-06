@@ -79,7 +79,7 @@ export default content('event', [
         },
       },
       {
-        text: 'Hand out antidote from your own stock', show: { item: 'antidote' }, badge: 'Antidote', cost: [potion('antidote', -1)],
+        text: 'Hand out antidote from your own stock', show: { potion: 'antidote' }, badge: 'Antidote', cost: [potion('antidote', -1)],
         outcomes: [{ text: 'One dose, carefully split, steadies the worst of them. Generous, and expensive.', effects: [rep(4), moral(2)] }],
       },
       { text: 'Keep your head down', outcomes: [{ text: 'The rumor sticks to you for a season like soot.', effects: [rep(-3)] }] },

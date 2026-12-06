@@ -6,7 +6,7 @@ import { content } from '../../schemas';
  * HIDDEN locations that connect only to locations in this region (both directions).
  */
 export default [
-  content('region', [{"id": "ironpeaks", "name": "The Ironpeaks", "desc": "Dwarven holds carved into volcanic mountains. Forges never cool; neither do grudges.", "realm": "surface", "wealth": 4, "factions": ["deep_holds"], "deity": "ferrum", "laws": {"gambling": true, "necromancy": false}, "eggPool": ["ip_cinder_egg", "ip_basalt_egg"], "ingredientPool": ["emberroot", "bloodmoss", "ip_sulfur_bloom", "ip_ash_lichen"]}]),
+  content('region', [{"id": "ironpeaks", "name": "The Ironpeaks", "desc": "Dwarven holds carved into volcanic mountains. Forges never cool; neither do grudges.", "realm": "surface", "wealth": 4, "factions": ["deep_holds"], "deity": "ferrum", "laws": {"gambling": true, "necromancy": false}, "eggPool": ["cinder_egg", "geode_egg", "stormcloud_egg", "ip_cinder_egg", "ip_basalt_egg"], "ingredientPool": ["emberroot", "sulfur_bloom", "iron_lichen", "cave_saltpeter", "salamander_ash", "fire_opal_dust", "quicksilver", "wyrm_ember", "red_lion_salt", "phoenix_feather", "bloodmoss", "ip_sulfur_bloom", "ip_ash_lichen"]}]),
   content('location', [
   {
     "id": "hammerdeep",

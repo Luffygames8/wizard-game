@@ -56,6 +56,7 @@ export interface EffectOps {
   resMax: { id: string; amount: number };
   attr: { id: Attr; amount: number };
   item: { id: string; qty?: number };                        // qty < 0 removes
+  artifact: { id: string };                                  // gain an artifact (once; applies effectsOnGain)
   flag: { id: string; value?: number | boolean | string };
   unflag: { id: string };
   meter: { id: string; amount: number; key?: string; scale?: boolean };
@@ -144,6 +145,7 @@ export interface CondLeaves {
   year: { min?: number; max?: number };
   calamity: string | string[]; doom: { min?: number; max?: number; pct?: boolean }; calamityStage: { min?: number; max?: number };
   item: string | { id: string; qty?: number }; itemTag: string;
+  stat: { id: string; min?: number; max?: number };          // run statistic (s.stats)
   injury: string;
   unlocked: string;                                          // meta unlock owned
   ascension: { min?: number; max?: number };
@@ -160,6 +162,7 @@ export interface CondLeaves {
   style: { id: string; rank?: number };                      // C
   alchemyRank: { min?: number };                             // D
   recipe: string;                                            // D
+  potion: string | { id: string; qty?: number };             // D (owns potion)
   smithRank: { min?: number };                               // E
   weaponGrade: string;                                       // E (equipped weapon at least this grade)
   weaponAbility: string;                                     // E

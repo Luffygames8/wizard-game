@@ -164,6 +164,6 @@ it('progress view lists primary first with xp to next rank and cap names', () =>
   const s = run({ class: 'alchemist' });
   openTrack(s, 'martial', 'martial', { rank: 1 });
   const v = progressView(s);
-  expect(v[0]).toMatchObject({ key: 'alchemy', role: 'primary', need: 480, top: 7, capName: 'Grand Alchemist' });
+  expect(v[0]).toMatchObject({ key: 'alchemy', role: 'primary', need: 640, top: 7, capName: 'Grand Alchemist' });
   expect(v[1]).toMatchObject({ key: 'martial', role: 'cross', cap: 2, capName: 'Trainee II' });
 });

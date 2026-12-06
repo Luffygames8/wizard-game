@@ -71,6 +71,8 @@ export function installCore() {
   registerCondition('doom', (s, a) => inRange(a.pct ? (s.calamity.doom / doomMax(s)) * 100 : s.calamity.doom, a), { owner: O, schema: range.extend({ pct: z.boolean().optional() }) });
   registerCondition('calamityStage', (s, a) => inRange(s.calamity.stage, a), { owner: O, schema: range });
   registerCondition('item', (s, a) => { const id = typeof a === 'string' ? a : a.id; const q = typeof a === 'string' ? 1 : a.qty ?? 1; return (s.inventory.find(i => i.id === id)?.qty ?? 0) >= q; }, { owner: O });
+  registerCondition('stat', (s, a) => { const v = s.stats[a.id] ?? 0; return v >= (a.min ?? -Infinity) && v <= (a.max ?? Infinity); },
+    { owner: O, schema: z.object({ id: z.string(), min: z.number().optional(), max: z.number().optional() }).strict() });
   registerCondition('itemTag', (s, a: string) => s.inventory.some(i => i.qty > 0 && (find('item', i.id)?.tags.includes(a) ?? false)), { owner: O, schema: z.string() });
   registerCondition('injury', (s, a: string) => s.injuries.includes(a), { owner: O, schema: z.string() });
   registerCondition('unlocked', (s, a: string) => !!s.flags[`unlock:${a}`], { owner: O, schema: z.string() });
@@ -102,7 +104,9 @@ export function installCore() {
   registerEffect('res', (s, e, c) => {
     let r = s.res[e.id];
     if (!r) r = s.res[e.id] = { cur: 0, max: 100 };
-    const amt = Math.round(e.scale ? e.amount * c.scale : e.amount);
+    let amt = Math.round(e.scale ? e.amount * c.scale : e.amount);
+    // Undead (flag no_mortal_healing) gain only half from ordinary healing; grave salts and rites are written as larger heals.
+    if (e.id === 'health' && amt > 0 && s.flags.no_mortal_healing) amt = Math.max(1, Math.floor(amt / 2));
     const before = r.cur;
     r.cur = Math.max(0, Math.min(resMax(s, e.id), r.cur + amt));
     if (r.cur !== before) c.notes.push(`${r.cur > before ? '+' : ''}${r.cur - before} ${e.id}`);
@@ -116,6 +120,13 @@ export function installCore() {
     else if (st) { st.qty += qty; if (st.qty <= 0) s.inventory.splice(s.inventory.indexOf(st), 1); }
     c.notes.push(`${qty > 0 ? '+' : ''}${qty} ${find('item', e.id)?.name ?? e.id}`);
   }, { owner: O, affordable: (s, e) => (e.qty ?? 1) >= 0 || (s.inventory.find(i => i.id === e.id)?.qty ?? 0) >= -(e.qty ?? 1) });
+  registerEffect('artifact', (s, e, c) => {
+    const a = find('artifact', e.id);
+    if (!a || s.inventory.some(i => i.id === e.id && i.qty > 0)) return;
+    s.inventory.push({ id: e.id, qty: 1 });
+    c.notes.push(`Artifact: ${a.name}`);
+    applyEffects(s, a.effectsOnGain, c);
+  }, { owner: O, schema: z.object({ op: z.literal('artifact'), id: z.string() }).strict() });
   registerEffect('flag', (s, e) => { s.flags[e.id] = e.value ?? true; }, { owner: O });
   registerEffect('unflag', (s, e) => { delete s.flags[e.id]; }, { owner: O });
   registerEffect('meter', (s, e, c) => {

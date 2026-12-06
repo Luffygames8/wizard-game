@@ -32,7 +32,7 @@ export default content('event', [
         crit: [{ text: 'Nightshade in elven wine, not your tonic. You save the courtier and name the culprit\'s vintage.', effects: [court(10), prestige(8), alchemyXp(35, 'discovery'), fame(3)] }],
         success: [{ text: 'You prove your tonic clean and stabilise the courtier. The court grudgingly thanks you.', effects: [court(6), alchemyXp(25, 'discovery')] }],
         fail: [{ text: 'Your diagnosis is wrong. The courtier lives, but your name is mud and your stall is closed.', effects: [court(-8), rep(-6), infamy(4)] }] } },
-      { text: 'Give them your antidote and hope', show: { item: 'antidote' }, cost: [potion('antidote', -1)], outcomes: [
+      { text: 'Give them your antidote and hope', show: { potion: 'antidote' }, cost: [potion('antidote', -1)], outcomes: [
         { weight: 3, text: 'Colour returns to the courtier\'s face. Suspicion lingers, but so does gratitude.', effects: [court(4), morality(3)] },
         { weight: 1, text: 'The antidote does nothing. It was never a common poison.', effects: [court(-3)] }] },
       { text: 'Slip out of the city before the wardens arrive', check: { dc: 14, using: AGI, label: 'flee' }, outcomes: {

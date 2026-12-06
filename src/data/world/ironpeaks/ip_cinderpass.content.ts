@@ -50,7 +50,7 @@ export default content('event', [
         success: [{ text: 'It eases them. Not a cure, but a kindness.', effects: [alcXp(30), rel('ip_old_jessa', 8)] }],
         fail: [{ text: 'It makes them cough harder. Jessa sends you out.', effects: [alcXp(10), rel('ip_old_jessa', -4)] }],
       } },
-      { text: 'Donate healing draughts', show: { item: 'healing_draught' }, cost: [potion('healing_draught', -1)], outcomes: [{ text: 'The worst of them sleeps through the night for the first time in weeks.', effects: [rel('ip_old_jessa', 8), moral(3)] }] },
+      { text: 'Donate healing draughts', show: { potion: 'healing_draught' }, cost: [potion('healing_draught', -1)], outcomes: [{ text: 'The worst of them sleeps through the night for the first time in weeks.', effects: [rel('ip_old_jessa', 8), moral(3)] }] },
       { text: 'Sell your remedies at a fair price', outcomes: [{ text: 'Coin is coin. Jessa\'s face says what she thinks of it.', effects: [gold(25), rel('ip_old_jessa', -3)] }] },
       { text: 'Tell the truth: the cure is to stop mining', check: { dc: 14, using: [CHA] }, outcomes: {
         success: [{ text: 'Jessa nods. Together you get Brask to rotate the shifts.', effects: [rel('ip_old_jessa', 6), rel('ip_foreman_brask', -5), moral(2)] }],

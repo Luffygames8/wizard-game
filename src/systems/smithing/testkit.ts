@@ -18,10 +18,10 @@ export function world() {
   }]);
   registerContent('class', [{
     id: 'blacksmith', name: 'Blacksmith', desc: 'd', powerSystem: 'smithing', attrs: { might: 8, agility: 5, intellect: 5, willpower: 6, charisma: 5, luck: 5 },
-    resources: { health: 60, stamina: 50, sanity: 40, heat: 60 }, beastSlots: 1, strengths: ['forge'], weaknesses: ['slow'], winPath: 'legendary_blade',
+    resources: { health: 60, stamina: 50, sanity: 40, heat: 60 }, beastSlots: 1, strengths: ['forge'], weaknesses: ['slow'], winPath: 'legendary_forging',
     startEffects: [{ op: 'flag', id: 'forge', value: 1 }],
   }]);
-  registerContent('winPath', [{ id: 'legendary_blade', name: 'Legendary Blade', desc: 'd', legacy: 120, class: 'blacksmith' }]);
+  registerContent('winPath', [{ id: 'legendary_forging', name: 'Legendary Blade', desc: 'd', legacy: 120, class: 'blacksmith' }]);
   registerContent('location', [
     { id: 'town', name: 'Town', desc: 'd', region: 'vale', kind: 'town', tier: 1, connections: { woods: 1, ruin: 2 }, services: ['market', 'forge', 'guild:smiths', 'temple:sun'], danger: 0 },
   ]);

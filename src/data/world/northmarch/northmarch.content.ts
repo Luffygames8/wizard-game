@@ -6,7 +6,7 @@ import { content } from '../../schemas';
  * HIDDEN locations that connect only to locations in this region (both directions).
  */
 export default [
-  content('region', [{"id": "northmarch", "name": "The Northmarch", "desc": "Cold clanlands of pine, fjord and feud. The clans answer to the crown only when it suits them.", "realm": "surface", "wealth": 2, "factions": ["clans_of_northmarch"], "deity": "verdana", "laws": {"gambling": true, "necromancy": false}, "eggPool": [], "ingredientPool": ["silverleaf", "bloodmoss"]}]),
+  content('region', [{"id": "northmarch", "name": "The Northmarch", "desc": "Cold clanlands of pine, fjord and feud. The clans answer to the crown only when it suits them.", "realm": "surface", "wealth": 2, "factions": ["clans_of_northmarch"], "deity": "verdana", "laws": {"gambling": true, "necromancy": false}, "eggPool": ["frostshell_egg", "stormcloud_egg"], "ingredientPool": ["frostcap", "pine_resin", "snow_lichen", "wolfsbane", "troll_fat", "aurora_moss", "glacier_heart", "bloodmoss", "stingnettle", "silverleaf"]}]),
   content('location', [
   {
     "id": "skaldhold",
