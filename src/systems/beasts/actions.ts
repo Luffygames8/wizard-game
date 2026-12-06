@@ -1,8 +1,8 @@
 /** Player actions for beasts (§9). All repeatable ones declare a fatigueKey and scale gains with ctx.scale. */
-import { registerAction, REG, find, chance, applyEffects, bump, evalCond, type RunState } from '../../core';
+import { registerAction, REG, find, chance, applyEffects, bump, evalCond, track, breakthrough, rollCheck, addMeter, type RunState } from '../../core';
 import {
   st, findBeast, addBondXp, addLoyalty, tamerXp, tamerRank, removeBeast, checkCap, hasRoom, hasAbility, slotCap,
-  BREED_MIN_RANK, type BeastInst,
+  BREED_MIN_RANK, TAMER_TRACK, rarityIdx, beastDef, type BeastInst,
 } from './model';
 import { attemptTame, tamePlan } from './taming';
 import { tendEggs, breedCheck, breed, BREED_GOLD } from './eggs';
@@ -105,6 +105,29 @@ export function installActions() {
     },
   });
 
+  // Phase 4: the bond power system lists breakthrough ranks (4, 7) but nothing could pass them, so every Tamer stalled
+  // at Keeper. The Tamer's breakthrough is a proving with a deeply bonded companion.
+  registerAction({
+    id: 'tamer_trial', name: 'Tamer\'s proving', category: C, slots: 2,
+    desc: 'Prove your mastery with your closest companion. Needs a healthy beast bonded deeply enough for the rank you seek.',
+    available: (s) => {
+      if (!track(s, TAMER_TRACK)?.ready) return hidden;
+      if (s.flags['tamer_trial:turn'] === s.clock.turn) return 'Already tried this season';
+      const n = tamerTrialNeeds(s);
+      return tamerTrialBeast(s) ? true : `Needs a healthy beast at Bond ${n.bond}${n.rarity ? ' of rare stock or better' : ''}`;
+    },
+    run: (s, _p, ctx) => {
+      s.flags['tamer_trial:turn'] = s.clock.turn;
+      const n = tamerTrialNeeds(s), b = tamerTrialBeast(s)!;
+      const roll = rollCheck(s, { dc: n.dc, using: [{ tamer: true }, { attr: 'charisma' }, { attr: 'willpower' }], label: 'tamer_trial' });
+      const ok = roll.tier === 'success' || roll.tier === 'crit';
+      breakthrough(s, TAMER_TRACK, ok);
+      if (ok) { addLoyalty(b, 10); if (find('meter', 'prestige')) addMeter(s, 'prestige', 5); }
+      else { addLoyalty(b, -5); ctx.notes.push(`${b.name} senses your doubt.`); }
+      return { ok: true, msg: ok ? `With ${b.name} at your side, you cross a threshold in the Tamer's art.` : 'The proving goes badly. You will have to earn your way back.' };
+    },
+  });
+
   registerAction<{ a?: string; b?: string }>({
     id: 'breed_beasts', name: 'Breed two beasts', category: C, slots: 2, fatigueKey: 'breed',
     desc: `Pair two bonded beasts (Bond 3+) to produce an egg with inherited traits. Tamer rank ${BREED_MIN_RANK}+.`,
@@ -204,4 +227,15 @@ function pair(s: RunState, p?: { a?: string; b?: string }): [BeastInst | undefin
   if (p?.a && p?.b) return [findBeast(s, p.a), findBeast(s, p.b)];
   const elig = party.filter(x => x.bond >= 3);
   return [elig[0], elig[1]];
+}
+
+/** Tamer breakthrough into rank r: a healthy, loyal beast at Bond r−1 (max 5); rank 7 also needs rare stock or better. */
+export function tamerTrialNeeds(s: RunState) {
+  const r = (track(s, TAMER_TRACK)?.rank ?? 0) + 1;
+  return { rank: r, bond: Math.min(5, r - 1), rarity: r >= 7 ? 2 : 0, dc: 10 + 2 * r };
+}
+function tamerTrialBeast(s: RunState): BeastInst | undefined {
+  const n = tamerTrialNeeds(s);
+  return st(s).party.filter(b => b.injured <= 0 && b.loyalty >= 20 && b.bond >= n.bond && rarityIdx(beastDef(b.def)?.rarity) >= n.rarity)
+    .sort((a, b) => b.bond - a.bond)[0];
 }

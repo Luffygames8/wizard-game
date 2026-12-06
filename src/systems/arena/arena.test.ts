@@ -12,7 +12,7 @@ import { install } from './index';
 import { generateCard, getCard, cardView, intelLevel } from './card';
 import { resolveBout, payoutMult, trueEv, effectiveP } from './odds';
 import { caught } from './betting';
-import { ast, BET_LIMIT, GRAND_CHAMPION_DEFENSES, PERMANENT, type Bout } from './state';
+import { ast, BET_LIMIT, GRAND_CHAMPION_DEFENSES, PERMANENT, SPONSOR, type Bout } from './state';
 
 const F = (id: string, bracket: string, k: number, honor = 0) => ({
   id, name: id, desc: 'd', race: 'human', class: 'swordsman', bracket, honor,
@@ -410,7 +410,7 @@ describe('fighting', () => {
     doAction(s, 'arena_fight', { type: 'duel' });
     const g = s.gold;
     doAction(s, 'end_season');
-    expect(s.gold).toBeGreaterThanOrEqual(g + 30);
+    expect(s.gold).toBeGreaterThanOrEqual(g + SPONSOR[2]); // Phase 4: was a literal 30 (sponsor table retuned)
   });
 });
 

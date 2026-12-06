@@ -5,7 +5,7 @@
  */
 import { content } from '../schemas';
 import {
-  SHOW, USING, VILLAIN, adv, canStart, checked, darkLord, doom, fame, fight, gold, hintCond, hurt, plain, rep, shaken,
+  SHOW, USING, VILLAIN, adv, villainChoice, canStart, checked, darkLord, doom, fame, fight, gold, hintCond, hurt, plain, rep, shaken,
   start, stepCond, time, tired, victory,
 } from './kit';
 
@@ -89,7 +89,7 @@ export default [
       text: 'A young dragon comes in low over the harbour at dusk. The fishing fleet burns at anchor, and the warehouses of the Tide Consortium are next.',
       decks: ['saltmere', 'coralreach'], kind: 'chain', cooldown: 2, cond: step('saltmere'),
       choices: [
-        plain('Meet it on the harbour wall', { text: 'It lands on the breakwater and turns its burning eyes to you.', effects: [fight('young_dragon', [{ op: 'feat', id: 'city_saved' }, fame(15), rep(15), ...adv(CH, 'forge', -5)], [hurt(10), doom(3)], true)] }, { badge: 'Duel' }),
+        plain('Meet it on the harbour wall', { text: 'It lands on the breakwater and turns its burning eyes to you.', effects: [fight('young_dragon', [{ op: 'feat', id: 'city_saved' }, fame(15), rep(15), ...adv(CH, 'forge', -5)], [hurt(20), doom(3)])] }, { badge: 'Duel' }),
         checked({
           text: 'Drown its fire in a wave from the bay', badge: 'Water', show: { any: [{ school: { id: 'water', rank: 3 } }, { school: { id: 'ice', rank: 3 } }] }, cost: [{ op: 'res', id: 'mana', amount: -25 }], dc: 18, using: [{ school: 'water' }, { school: 'ice' }, ...USING.magic], label: 'arcana',
           win: { text: 'The bay rises and slams the dragon out of the sky. It flees, hissing steam.', effects: [{ op: 'feat', id: 'city_saved' }, { op: 'schoolXp', school: '*', amount: 40 }, rep(15), ...adv(CH, 'forge', -5)] },
@@ -166,31 +166,35 @@ export default [
       decks: ['ashen_slopes'], kind: 'chain', rarity: 'rare', cooldown: 2, cond: step('lair'),
       choices: [
         checked({
-          text: 'Drive dragonbane into the soft scales under his throat', badge: 'Dragonbane', show: { flag: 'dragonbane' }, dc: 22, using: [...USING.martial, { attr: 'agility' }], label: 'strike',
+          text: 'Drive dragonbane into the soft scales under his throat', badge: 'Dragonbane', show: { flag: 'dragonbane' }, dc: 20, using: [...USING.martial, { smithing: true }, { tamer: true }, { attr: 'agility' }], label: 'strike',
           win: { text: 'The bane bites. Vharoskar’s roar becomes a gurgle, then a long, long silence. The fires of the caldera go out one by one.', effects: [fame(30), ...victory(CH)] },
           partial: { text: 'You wound him deeply. He flees into the deep vents to heal; he will be weaker when you return.', effects: [hurt(20), doom(-8)] },
           fail: { text: 'His tail catches you mid-leap.', effects: [hurt(30), doom(3)] },
         }),
-        plain('Fight the Tyrant’s brood-guard first', { text: 'A young dragon drops from the caldera wall to defend its sire.', effects: [fight('young_dragon', [{ op: 'flag', id: 'dragonbane', value: true }, doom(-4), fame(10)], [hurt(10)], true)] }, { badge: 'Martial', show: { notFlag: 'dragonbane' } }),
+        plain('Fight the Tyrant’s brood-guard first', { text: 'A young dragon drops from the caldera wall to defend its sire.', effects: [fight('young_dragon', [{ op: 'flag', id: 'dragonbane', value: true }, doom(-4), fame(10)], [hurt(20), doom(2)])] }, { badge: 'Martial', show: { notFlag: 'dragonbane' } }),
         checked({
-          text: 'Freeze the caldera and the dragon in it', badge: 'Ice', show: { any: [{ school: { id: 'ice', rank: 4 } }, { school: { id: 'water', rank: 5 } }] }, cost: [{ op: 'res', id: 'mana', amount: -40 }], dc: 24, using: [{ school: 'ice' }, { school: 'water' }], label: 'arcana',
+          text: 'Freeze the caldera and the dragon in it', badge: 'Ice', show: { any: [{ school: { id: 'ice', rank: 4 } }, { school: { id: 'water', rank: 5 } }] }, cost: [{ op: 'res', id: 'mana', amount: -40 }], dc: 21, using: [{ school: 'ice' }, { school: 'water' }], label: 'arcana',
           win: { text: 'Frost races across gold and scale. The Tyrant’s fire fails in his chest, and his heart stops beating under a mountain of ice.', effects: [{ op: 'schoolXp', school: '*', amount: 100 }, ...victory(CH)] },
           fail: { text: 'The ice melts as fast as you make it. You are scalded by the steam.', effects: [hurt(25)] },
         }),
         checked({
-          text: 'Speak to him as kin, and offer the dragons a peace', badge: 'Dragon', show: DRAGON_TONGUE, dc: 24, using: [{ school: 'dragon' }, ...USING.diplomacy], label: 'persuade',
+          text: 'Speak to him as kin, and offer the dragons a peace', badge: 'Dragon', show: DRAGON_TONGUE, dc: 21, using: [{ school: 'dragon' }, ...USING.diplomacy], label: 'persuade',
           win: { text: 'He listens for a day and a night. In the end he takes the Ashen Slopes as his kingdom forever, and swears the old oath never to leave them.', effects: [rep(20, 'faction:crown_of_aldermere'), { op: 'flag', id: 'dragon_peace', value: true }, ...victory(CH)] },
           fail: { text: '"You speak like a dragon. You think like a mouse." He breathes.', effects: [hurt(30), doom(2)] },
         }),
         checked({
-          text: 'Have your fiercest beast distract him while you climb his flank', badge: 'Beasts', show: { beast: { rarity: 'epic' } }, dc: 22, using: [...USING.beasts, { attr: 'agility' }], label: 'command',
+          text: 'Have your fiercest beast distract him while you climb his flank', badge: 'Beasts', show: { beast: { rarity: 'rare' } }, dc: 20, using: [...USING.beasts, { attr: 'agility' }], label: 'command',
           win: { text: 'Your beast dances in front of his jaws long enough. You reach the old scar behind his skull and drive your blade home.', effects: [{ op: 'beastBond', amount: 20, beast: '*' }, ...victory(CH)] },
           fail: { text: 'He ignores your beast entirely and flicks you off his shoulder.', effects: [hurt(20)] },
         }),
-        checked({
-          text: 'Kneel, and offer to be his rider and his voice', badge: 'Villain', show: { any: [VILLAIN, { flag: 'dragon_cult_marked' }] }, dc: 20, using: [{ attr: 'charisma' }, { attr: 'willpower' }, { school: 'dragon' }], label: 'persuade',
-          win: { text: 'He laughs, and the laugh becomes fire, and the fire becomes a saddle of bone across his shoulders. The world will burn at your command.', effects: darkLord('Astride the Ember Tyrant, you rule the burned world as the Dragon Lord.') },
-          fail: { text: '"A rider? I have eaten riders." You barely escape with your life.', effects: [hurt(35), { op: 'res', id: 'corruption', amount: 10 }] },
+        villainChoice({
+          text: 'Kneel, and offer to be his rider and his voice', label: 'persuade', champion: 'young_dragon',
+          show: { any: [VILLAIN, { all: [{ flag: 'dragon_cult_marked' }, { meter: { id: 'morality', max: -30 } }] }] },
+          using: [{ attr: 'charisma' }, { attr: 'willpower' }, { school: 'dragon' }],
+          win: 'He laughs, and the laugh becomes fire, and the fire becomes a saddle of bone across his shoulders. The world will burn at your command.',
+          darkLord: 'Astride the Ember Tyrant, you rule the burned world as the Dragon Lord.',
+          partial: 'He lets you ride for one terrible night, then shakes you off like ash. You wake years older on the scree.',
+          fail: '"A rider? I have eaten riders." He tosses you to his brood.',
         }),
       ],
     },

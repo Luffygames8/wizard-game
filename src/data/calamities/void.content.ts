@@ -5,7 +5,7 @@
  */
 import { content } from '../schemas';
 import {
-  SHOW, USING, VILLAIN, adv, canStart, checked, darkLord, doom, fame, fight, gold, hintCond, hurt, plain, rep, shaken,
+  SHOW, USING, adv, villainChoice, canStart, checked, darkLord, doom, fame, fight, gold, hintCond, hurt, plain, rep, shaken,
   start, stepCond, time, tired, victory,
 } from './kit';
 
@@ -173,30 +173,33 @@ export default [
       decks: ['deepwood'], kind: 'chain', rarity: 'rare', cooldown: 2, cond: step('seal'),
       choices: [
         checked({
-          text: 'Drive the anchor into the heart of the circle', dc: 22, using: [{ attr: 'might' }, { martial: true }, { smithing: true }], label: 'anchor',
+          text: 'Drive the anchor into the heart of the circle', dc: 20, using: [{ attr: 'might' }, { attr: 'willpower' }, { martial: true }, { smithing: true }], label: 'anchor',
           win: { text: 'Stone meets nothing with a sound like the world taking breath. The edges of the rift pull shut, and colour floods back into the trees.', effects: victory(CH) },
           partial: { text: 'The anchor holds the rift half-closed. It will need finishing.', effects: [hurt(15), doom(-6)] },
-          fail: { text: 'The rift spits a void-spawn at you as the anchor slips.', effects: [fight('void_spawn', [], [hurt(10)], true), doom(2)] },
+          fail: { text: 'The rift spits a void-spawn at you as the anchor slips.', effects: [fight('void_spawn', [], [hurt(20)]), doom(2)] },
         }),
         checked({
-          text: 'Fold space around the wound and stitch it shut', badge: 'Space', show: { any: [{ school: { id: 'space', rank: 3 } }, { school: { id: 'void', rank: 3 } }, { school: { id: 'gravity', rank: 3 } }] }, cost: [{ op: 'res', id: 'mana', amount: -35 }], dc: 24, using: [{ school: 'space' }, { school: 'void' }, { school: 'gravity' }], label: 'arcana',
+          text: 'Fold space around the wound and stitch it shut', badge: 'Space', show: { any: [{ school: { id: 'space', rank: 3 } }, { school: { id: 'void', rank: 3 } }, { school: { id: 'gravity', rank: 3 } }] }, cost: [{ op: 'res', id: 'mana', amount: -35 }], dc: 21, using: [{ school: 'space' }, { school: 'void' }, { school: 'gravity' }, ...USING.magic], label: 'arcana',
           win: { text: 'You pull the edges together one thread of reality at a time. When you finish there is only a scar in the air, and then not even that.', effects: [{ op: 'schoolXp', school: '*', amount: 100 }, ...victory(CH)] },
           fail: { text: 'For a moment you are nowhere. You come back with parts of your memory missing.', effects: [shaken(25), doom(2)] },
         }),
         checked({
-          text: 'Pour a reality-binding draught into the anchor’s runes', badge: 'Alchemy', show: { alchemyRank: { min: 4 } }, cost: [{ op: 'potion', id: 'philosophers_stone', qty: -1 }], dc: 18, using: USING.alchemy, label: 'alchemy',
-          win: { text: 'The stone drinks the Great Work and becomes something more than stone. The rift cannot bear its certainty.', effects: victory(CH) },
-          fail: { text: 'The draught evaporates into the void. A fortune, gone.', effects: [doom(2)] },
+          text: 'Pour a reality-binding draught into the anchor’s runes', badge: 'Alchemy', show: { alchemyRank: { min: 2 } }, cost: [{ op: 'ingredient', id: '*', qty: -3 }], dc: 20, using: USING.alchemy, label: 'alchemy',
+          win: { text: 'The stone drinks the draught and becomes something more than stone. The rift cannot bear its certainty.', effects: victory(CH) },
+          partial: { text: 'The runes drink half of it. The rift shrinks, sullen, and will need finishing.', effects: [doom(-5), { op: 'res', id: 'toxicity', amount: 10 }] },
+          fail: { text: 'The draught evaporates into the void, and the fumes into you.', effects: [doom(2), { op: 'res', id: 'toxicity', amount: 15 }] },
         }),
         checked({
-          text: 'Have your strongest beast carry the anchor through the rift', badge: 'Beasts', show: { beast: { rarity: 'epic' } }, dc: 20, using: USING.beasts, label: 'command',
+          text: 'Have your strongest beast carry the anchor through the rift', badge: 'Beasts', show: { beast: { rarity: 'rare' } }, dc: 20, using: USING.beasts, label: 'command',
           win: { text: 'It goes in. A heartbeat later the rift folds around it and closes — and your beast steps back out, shaking off the grey.', effects: [{ op: 'beastBond', amount: 20, beast: '*' }, ...victory(CH)] },
           fail: { text: 'It refuses, cowering. You cannot blame it.', effects: [{ op: 'beastBond', amount: -10, beast: '*' }] },
         }),
-        checked({
-          text: 'Step into the rift and let the nothing fill you', badge: 'Villain', show: VILLAIN, dc: 20, using: [{ attr: 'willpower' }, { school: 'void' }], label: 'dominate',
-          win: { text: 'You are nothing and everything. When you step back out, the rift follows you like a cloak, waiting for your word.', effects: darkLord('The Void speaks with one voice now: yours.') },
-          fail: { text: 'You come back. Not all of you.', effects: [shaken(30), { op: 'res', id: 'corruption', amount: 15 }, { op: 'attr', id: 'intellect', amount: -1 }] },
+        villainChoice({
+          text: 'Step into the rift and let the nothing fill you', using: [{ attr: 'willpower' }, { school: 'void' }], champion: 'void_spawn',
+          win: 'You are nothing and everything. When you step back out, the rift follows you like a cloak, waiting for your word.',
+          darkLord: 'The Void speaks with one voice now: yours.',
+          partial: 'You come back. Not all of you, and not as young.',
+          fail: 'The nothing does not want a master. It sends its children to take you apart.',
         }),
       ],
     },
@@ -294,7 +297,7 @@ export default [
     {
       id: 'void_h_greyleaf', title: 'Greyleaf',
       text: 'An herbalist offers "greyleaf": ordinary leaves gone colourless near the rift. Chewed, they make pain go away entirely. And other things.',
-      decks: ['kind:city', 'tidelands', 'sylvara'], kind: 'calamity', cond: hintCond(CAL),
+      decks: ['kind:city', 'tidelands', 'sylvara'], kind: 'calamity', cond: hintCond(CAL), cooldown: 14,
       choices: [
         checked({
           text: 'Study a sample', badge: 'Alchemy', show: SHOW.alchemy, cost: [gold(-10)], dc: 14, using: USING.alchemy, label: 'alchemy',

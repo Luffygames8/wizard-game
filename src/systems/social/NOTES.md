@@ -60,7 +60,7 @@ All take `{ npc }` unless noted. Unless noted, the NPC must be with you: at your
 540 `social:lineage`: placements, growth, sub-apprentices, risks, Influence/Prestige income, win check.
 600 `social:decay`: relations untouched for more than 4 seasons drift toward 0 (+side −2/season, or −1 if loyal; −side +1/season, not for vengeful NPCs). Companions never decay.
 620 `social:betrayal`: at most one per season. p = (incentive − loyalty)/300, capped at 0.2, only if loyalty < 25 and rel ≥ 6. Incentive comes from greed/ambition/scheming, your gold, Infamy, `hunted` and Calamity stage.
-640 `social:hostiles`: Rival 10% → flag `duel_challenge`. Enemy 12% → sabotage (gold), rumors (−3 Prestige, −3 region reputation), or reports crimes (`hunted` if Infamy ≥ 10). Nemesis 8% → assassins (queues event `nemesis_assassins` if it exists; else a `combat` vs enemy `assassin` if both exist; else a sworn companion intercepts or you lose health). 4% → Calamity pact (+3 doom, then +0.5 doom/season).
+640 `social:hostiles`: Rival 10% → flag `duel_challenge`. Enemy 12% → sabotage (gold), rumors (−3 Prestige, −3 region reputation), or reports crimes (`hunted` if Infamy ≥ 10). Nemesis 8% → assassins (queues event `nemesis_assassins` if it exists; else a `combat` vs enemy `assassin` if both exist; else a sworn companion intercepts or you lose health). 4% → Calamity pact (+3 doom, then +0.25 doom/season). Phase 4: at most one living pact-holder at a time, and pacts add at most 15 per-season doom in a life (`MAX_CALAMITY_PACTS`, `PACT_DOOM_PER_SEASON`, `PACT_DOOM_CAP`).
 660 `social:prune`.
 
 ### Other hooks
@@ -81,13 +81,13 @@ The hero is `"hero"`. Members are NPCs with `mentor` and `generation`, plus `s.s
 - direct apprentices: talent×2 (+3 if you founded an institution);
 - deeper generations: talent×2 + their mentor's skill.
 
-XP per skill point = 20×(skill+1). An apprentice's skill is capped at their teacher's rank + 1.
-- At skill ≥ 4 a member may take their own apprentices: 12%/season, 18% if founded. Room = 1+(skill−4)/2.
+XP per skill point = 40×(skill+1) (Phase 4: was 20). An apprentice's skill is capped at their teacher's rank + 1.
+- At skill ≥ 4 a member may take their own apprentices: 5%/season, 8% if founded (Phase 4: was 12% / 18%). Room = 1+(skill−4)/2.
 - **Famous** at skill 6: +15/generation Fame, once.
 - **Disgraced**: −10/generation Prestige.
 - Risks: death 0.3%/season. Corruption 0.2%×(stage+1), ×3 if morality < 0; it disgraces them and severs them at −80. Direct apprentices defect when loyalty < 20 (to a Rival-tier NPC if one exists). Proud or ambitious apprentices who equal your rank challenge you; an unanswered challenge after 4 seasons means they leave and you lose 3 Honor.
 - Income per season: Influence + ⌊members/2⌋ (+1 if founded); Prestige + ⌊experts/2⌋ (+1 if founded and you have experts).
-- **Win `lineage`** when a connected living member reaches generation 3. It also **requires a founded institution**, per §3 "Found an academy or order whose lineage tree reaches 3 generations". Toggle with `LINEAGE_WIN_REQUIRES_FOUNDING`.
+- **Win `lineage`** when a connected living member of generation 3 reaches skill `LINEAGE_WIN_SKILL` (4) and the institution has stood `LINEAGE_WIN_MIN_SEASONS` (20) seasons (Phase 4). It also **requires a founded institution**, per §3 "Found an academy or order whose lineage tree reaches 3 generations". Toggle with `LINEAGE_WIN_REQUIRES_FOUNDING`.
 - Dead ancestors still connect a branch; a defected link cuts it.
 - `lineageTree(s)` returns the UI tree.
 

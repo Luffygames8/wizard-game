@@ -233,7 +233,7 @@ export default content('event', [
     ],
   },
   {
-    id: 'sy_tho_refugees', title: 'Strangers on the Millbrook Road', kind: 'calamity', decks: ['thornvale'], cond: { calamityStage: { min: 1 } },
+    id: 'sy_tho_refugees', title: 'Strangers on the Millbrook Road', kind: 'calamity', decks: ['thornvale'], cond: { calamityStage: { min: 1 } }, cooldown: 14,
     text: 'Refugees from the east crowd the Millbrook road, fleeing whatever is spreading out there. The wardens will not let them into the forest. Thornvale has little to spare.',
     choices: [
       { text: 'Organise food and shelter', cost: [gold(-30), time(1)], outcomes: [{ text: 'A camp, soup, blankets. Some of them will remember you for the rest of their lives.', effects: [rep(10), morality(6), fame(3), doom(-1)] }] },

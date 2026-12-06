@@ -70,7 +70,7 @@ export default content('event', [
     ],
   },
   {
-    id: 'sy_lum_netted_moth', title: 'The Netted Moth', kind: 'class', decks: ['lumenhal'], cond: { class: 'beast_tamer' },
+    id: 'sy_lum_netted_moth', title: 'The Netted Moth', kind: 'class', decks: ['lumenhal'], cond: { class: 'beast_tamer' }, cooldown: 16,
     text: 'In a lamplighter\'s net hangs a moon moth the size of a shield, one wing torn, dusting the street with silver. The lamplighter wants to sell its wing-scales to a perfumer.',
     choices: [
       { text: 'Buy the moth and tend its wing', cost: [gold(-30)], outcomes: [
@@ -210,7 +210,7 @@ export default content('event', [
     ],
   },
   {
-    id: 'sy_lum_dimming_lanterns', title: 'The Lanterns Dim', kind: 'calamity', decks: ['lumenhal'], cond: { calamityStage: { min: 1 } },
+    id: 'sy_lum_dimming_lanterns', title: 'The Lanterns Dim', kind: 'calamity', decks: ['lumenhal'], cond: { calamityStage: { min: 1 } }, cooldown: 14,
     text: 'All across Lumenhal the captive stars gutter at once, as if something far away inhaled. Elves stand in the streets in silence. Vaelith the astromancer says it is a sign.',
     choices: [
       { text: 'Help Vaelith read the sky', check: { dc: 18, using: [{ school: 'divination' }, { school: 'light' }, { attr: 'intellect' }], label: 'scry' }, outcomes: {

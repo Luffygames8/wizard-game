@@ -5,7 +5,7 @@
  */
 import { content } from '../schemas';
 import {
-  SHOW, USING, VILLAIN, adv, canStart, checked, darkLord, doom, fame, fight, gold, hintCond, hurt, plain, rep, shaken,
+  SHOW, USING, adv, villainChoice, canStart, checked, darkLord, doom, fame, fight, gold, hintCond, hurt, plain, rep, shaken,
   start, stepCond, time, tired, victory,
 } from './kit';
 
@@ -148,11 +148,16 @@ export default [
           text: 'Walk through as one of the dead', badge: 'Necromancy', show: { any: [{ school: { id: 'necromancy', rank: 3 } }, { spell: 'tag:speak_dead' }, { race: ['revenant', 'wight', 'ghoul'] }] }, dc: 16,
           using: [{ school: 'necromancy' }, { school: 'spirit' }, { attr: 'willpower' }], label: 'deathly',
           win: { text: 'You still your heart. The wardens see a corpse and wave you down the stair.', effects: [{ op: 'flag', id: 'underworld_passage', value: true }, ...adv(CH, 'phylactery', 0)] },
-          fail: { text: 'Your heart betrays you with a single beat. The wardens attack.', effects: [fight('death_knight', [{ op: 'flag', id: 'underworld_passage', value: true }, ...adv(CH, 'phylactery', 0)], [hurt(10)], true)] },
+          fail: { text: 'Your heart betrays you with a single beat. The wardens attack.', effects: [fight('death_knight', [{ op: 'flag', id: 'underworld_passage', value: true }, ...adv(CH, 'phylactery', 0)], [hurt(15), doom(1)])] },
         }),
-        plain('Cut your way past the death knight on the stair', { text: 'It lowers a black lance and rides at you.', effects: [fight('death_knight', [{ op: 'flag', id: 'underworld_passage', value: true }, fame(10), ...adv(CH, 'phylactery')], [doom(2)], true)] }),
+        plain('Cut your way past the death knight on the stair', { text: 'It lowers a black lance and rides at you.', effects: [fight('death_knight', [{ op: 'flag', id: 'underworld_passage', value: true }, fame(10), ...adv(CH, 'phylactery')], [hurt(20), doom(2)])] }),
         checked({
-          text: 'Bargain with a Pale Court envoy: Vire is their rival too', badge: 'Diplomacy', dc: 18, using: USING.diplomacy, label: 'persuade', cost: [gold(-50)],
+          text: 'Wait for the changing of the bone-wardens and slip down the stair', badge: 'Stealth', dc: 17, using: [...USING.stealth, { beastAbility: 'scout' }, { school: 'shadow' }], label: 'stealth', cost: [time(1)],
+          win: { text: 'For the space of a breath the stair is empty. You are through.', effects: [{ op: 'flag', id: 'underworld_passage', value: true }, ...adv(CH, 'phylactery', 0)] },
+          fail: { text: 'A warden turns. You run back up the stair with its lance at your back.', effects: [hurt(12), shaken(5)] },
+        }),
+        checked({
+          text: 'Bargain with a Pale Court envoy: Vire is their rival too', badge: 'Diplomacy', dc: 16, using: USING.diplomacy, label: 'persuade', cost: [gold(-50)],
           win: { text: '"The Bone Throne does not love usurpers." She gives you a guide’s token and a warning.', effects: [{ op: 'flag', id: 'underworld_passage', value: true }, rep(10, 'faction:pale_court'), ...adv(CH, 'phylactery', 0)] },
           fail: { text: 'She takes your gold and your measure, and finds both wanting.', effects: [rep(-5, 'faction:pale_court')] },
         }),
@@ -169,34 +174,36 @@ export default [
       decks: ['bonegate', 'duskhallow', 'river_of_ash'], kind: 'chain', rarity: 'rare', cooldown: 2, cond: step('phylactery'),
       choices: [
         checked({
-          text: 'Speak his true name and unmake the casket’s seals', badge: 'Magic', show: SHOW.magic, cost: [{ op: 'res', id: 'mana', amount: -30 }], dc: 24, using: USING.magic, label: 'arcana',
+          text: 'Speak his true name and unmake the casket’s seals', badge: 'Magic', show: SHOW.magic, cost: [{ op: 'res', id: 'mana', amount: -30 }], dc: 21, using: USING.magic, label: 'arcana',
           win: { text: 'The name cracks the air like a bell. The casket splits; Vire screams for two hundred years in a single breath and is gone.', effects: victory(CH) },
           partial: { text: 'The seals hold, but Vire staggers. You flee with his curse burning in your blood.', effects: [shaken(15), { op: 'res', id: 'corruption', amount: 5 }, doom(-5)] },
           fail: { text: 'He catches your spell in his fist and throws it back.', effects: [hurt(25), shaken(10), doom(3)] },
         }),
         plain('Cut through his guard to the casket', {
           text: 'His death knight steps between you, as you knew it would.',
-          effects: [fight('death_knight', [{ op: 'flag', id: 'lich_guard_down', value: true }, { op: 'startEvent', event: 'lich_c_last_blow' }], [doom(3)], true)],
-        }, { badge: 'Martial', show: SHOW.martial }),
+          effects: [fight('death_knight', [{ op: 'flag', id: 'lich_guard_down', value: true }, { op: 'startEvent', event: 'lich_c_last_blow' }], [hurt(20), doom(3)])],
+        }, { badge: 'Martial' }),
         checked({
-          text: 'Pour a grave-dissolvent of your own making into the lead', badge: 'Alchemy', show: { alchemyRank: { min: 4 } }, cost: [{ op: 'item', id: 'grave_salts', qty: -1 }], dc: 22, using: USING.alchemy, label: 'alchemy',
+          text: 'Pour a grave-dissolvent of your own making into the lead', badge: 'Alchemy', show: { alchemyRank: { min: 2 } }, cost: [{ op: 'ingredient', id: '*', qty: -3 }], dc: 20, using: USING.alchemy, label: 'alchemy',
           win: { text: 'The lead hisses and runs like water. Vire claws at his own chest as his soul spills out into nothing.', effects: [{ op: 'alchemyXp', amount: 100 }, ...victory(CH)] },
           fail: { text: 'The reaction runs wild. Grey smoke fills the vault and your lungs.', effects: [{ op: 'res', id: 'toxicity', amount: 20 }, hurt(15)] },
         }),
         checked({
-          text: 'Turn the Pale Court against their would-be king', badge: 'Diplomacy', show: { meter: { id: 'reputation', key: 'faction:pale_court', min: 20 } }, cost: [{ op: 'meter', id: 'influence', amount: -30 }], dc: 22, using: [...USING.diplomacy, { meter: 'reputation', key: 'faction:pale_court', per: 0.2 }], label: 'persuade',
+          text: 'Turn the Pale Court against their would-be king', badge: 'Diplomacy', show: { meter: { id: 'reputation', key: 'faction:pale_court', min: 20 } }, cost: [{ op: 'meter', id: 'influence', amount: -30 }], dc: 20, using: [...USING.diplomacy, { meter: 'reputation', key: 'faction:pale_court', per: 0.2 }], label: 'persuade',
           win: { text: 'The old lords of the dead surround his throne. "The Deep has one sovereign," they say, and they unmake him together.', effects: [rep(20, 'faction:pale_court'), ...victory(CH)] },
           fail: { text: 'They will not move against him yet. You leave the vault with nothing but enemies.', effects: [rep(-10, 'faction:pale_court'), doom(2)] },
         }),
         checked({
-          text: 'Unleash your strongest beast on the casket while you hold Vire’s gaze', badge: 'Beasts', show: { beast: { rarity: 'epic' } }, dc: 22, using: USING.beasts, label: 'command',
+          text: 'Unleash your strongest beast on the casket while you hold Vire’s gaze', badge: 'Beasts', show: { beast: { rarity: 'rare' } }, dc: 20, using: USING.beasts, label: 'command',
           win: { text: 'Fangs close on lead. The casket crumples, and the Hollow King falls apart like an old robe.', effects: [{ op: 'beastBond', amount: 20, beast: '*' }, ...victory(CH)] },
           fail: { text: 'Vire’s gaze slides off you and onto your beast. It howls and flees into the dark.', effects: [{ op: 'beastBond', amount: -15, beast: '*' }, hurt(10)] },
         }),
-        checked({
-          text: 'Open the casket and drink the centuries inside', badge: 'Villain', show: VILLAIN, dc: 20, using: [{ attr: 'willpower' }, { school: 'necromancy' }, { school: 'blood' }], label: 'dominate',
-          win: { text: 'Two hundred stolen years pour into you. Vire crumbles; his legions turn their empty eyes to their new master.', effects: darkLord('The dead of the realm kneel to a new Hollow Sovereign: you.') },
-          fail: { text: 'The centuries pour in faster than you can hold them. You claw your way out, older and emptier.', effects: [{ op: 'age', seasons: 12 }, shaken(20), { op: 'res', id: 'corruption', amount: 15 }] },
+        villainChoice({
+          text: 'Open the casket and drink the centuries inside', using: [{ attr: 'willpower' }, { school: 'necromancy' }, { school: 'blood' }], champion: 'death_knight',
+          win: 'Two hundred stolen years pour into you. Vire crumbles; his legions turn their empty eyes to their new master.',
+          darkLord: 'The dead of the realm kneel to a new Hollow Sovereign: you.',
+          partial: 'The centuries pour in faster than you can hold them. You claw your way out, older and emptier.',
+          fail: 'Vire laughs and closes the lid on your hand. His death knight comes for the thief.',
         }),
       ],
     },
@@ -206,7 +213,7 @@ export default [
       decks: ['calamity:queued'], kind: 'chain', rarity: 'rare', cond: { flag: 'lich_guard_down' },
       choices: [
         checked({
-          text: 'Strike the casket with everything you have', badge: 'Martial', dc: 20, using: [...USING.martial, { smithing: true }], label: 'strike',
+          text: 'Strike the casket with everything you have', badge: 'Martial', dc: 18, using: [...USING.martial, { smithing: true }], label: 'strike',
           win: { text: 'Steel bites lead. Something inside screams, and the Hollow King comes apart like ash in wind.', effects: [{ op: 'unflag', id: 'lich_guard_down' }, ...victory(CH)] },
           fail: { text: 'His spell hurls you across the vault. When you rise, he has fled deeper into the dark with his heart.', effects: [{ op: 'unflag', id: 'lich_guard_down' }, hurt(20), doom(-4)] },
         }),
@@ -234,7 +241,7 @@ export default [
     {
       id: 'lich_h_whispering_skull', title: 'The Whispering Skull',
       text: 'A rag-and-bone peddler offers you a yellowed skull. "Talks, it does. Knows things." It does: it whispers a name over and over. Vire. Vire. Vire.',
-      decks: ['kind:city', 'kind:town'], kind: 'calamity', cond: hintCond(CAL),
+      decks: ['kind:city', 'kind:town'], kind: 'calamity', cond: hintCond(CAL), cooldown: 14,
       choices: [
         plain('Buy it and listen', { text: 'It talks of the Arcanum, of a box of lead, of a crown. You sleep badly.', effects: [shaken(6), { op: 'schoolXp', school: '*', amount: 10 }, start(CH)] }, { cost: [gold(-15)], show: canStart(CH) }),
         checked({

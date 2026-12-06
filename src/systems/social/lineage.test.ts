@@ -5,6 +5,7 @@ import { soc } from './state';
 import { capacity, expertTracks, takeApprentice, lineageDepth, checkLineageWin, lineageTree, members, HERO, trainMember } from './lineage';
 import { licenseCost } from './actions';
 import { generateNpc } from './npcs';
+import { LINEAGE_WIN_SKILL, LINEAGE_WIN_MIN_SEASONS } from './config';
 import { hostiles } from './bonds';
 
 beforeEach(world);
@@ -98,7 +99,15 @@ describe('lineage win (3 generations)', () => {
     checkLineageWin(s);
     expect(s.status).toBe('active');
     found(s);
-    expect(s.status).toBe('ended');           // post-action hook checks
+    // Phase 4: generation 3 must reach real skill and the institution must have stood LINEAGE_WIN_MIN_SEASONS
+    expect(s.status).toBe('active');
+    const g3 = members(s).find(n => n.generation === 3)!;
+    g3.skills.martial = LINEAGE_WIN_SKILL;
+    checkLineageWin(s);
+    expect(s.status).toBe('active');          // institution too young
+    soc(s).institution!.founded -= LINEAGE_WIN_MIN_SEASONS;
+    checkLineageWin(s);
+    expect(s.status).toBe('ended');
     expect(s.result).toMatchObject({ kind: 'win', path: 'founder_lineage' });
   });
   it('a defected link cuts the branch', () => {
@@ -109,17 +118,20 @@ describe('lineage win (3 generations)', () => {
     expect(lineageTree(s)).toEqual([]);
   });
   it('emerges from play: apprentices grow and take their own apprentices', () => {
+    // Phase 4: slower (SKILL_XP 40/level, rarer sub-apprentices, gen-3 must reach skill 4, institution ≥ 20 seasons),
+    // so the loop re-takes an apprentice if one is lost and always advances the clock.
     const s = mk(5); expert(s, 'martial', 7); s.gold = 1e6; found(s);
-    const n = takeApprentice(s)!;
-    s.relations[n.id].loyalty = 100;
-    n.personality = ['loyal', 'kind']; n.morality = 50; n.honor = 50;
     let seasons = 0;
     while (s.status === 'active' && seasons < 200) {
-      for (const m of members(s)) { m.personality = ['loyal', 'kind']; m.morality = 50; if (s.relations[m.id]) s.relations[m.id].loyalty = 100; }
-      if (n.alive) doAction(s, 'appr_teach', { npc: n.id, season: true }); else endSeason(s);
+      for (const m of members(s)) { m.personality = ['loyal', 'kind']; m.morality = 50; m.honor = 50; if (s.relations[m.id]) s.relations[m.id].loyalty = 100; }
+      const n = members(s).find(m => m.mentor === HERO) ?? takeApprentice(s);
+      const turn = s.clock.turn;
+      if (n) doAction(s, 'appr_teach', { npc: n.id, season: true });
+      if (s.status === 'active' && s.clock.turn === turn) endSeason(s);
       seasons++;
     }
     expect(s.result?.path).toBe('founder_lineage');
+    expect(seasons).toBeGreaterThan(40);       // a long project even with a whole season of teaching every season
     expect(seasons).toBeLessThan(200);
   });
 });

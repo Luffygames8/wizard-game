@@ -41,6 +41,8 @@ export interface SocialState {
   transient: Record<string, number>;
   /** turn the lineage win was checked last (avoid re-running) */
   lineageDepth: number;
+  /** total per-season doom added by nemesis Calamity pacts (capped by PACT_DOOM_CAP) */
+  pactDoom?: number;
 }
 export const SOCIAL = 'social';
 export const soc = (s: RunState) => sys<SocialState>(s, SOCIAL, () => ({ appr: {}, companions: [], debts: {}, cd: {}, transient: {}, lineageDepth: 0 }));

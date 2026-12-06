@@ -7,6 +7,7 @@ import {
 } from '../../core';
 import {
   EXPERT_RULES, SKILL_XP, EXPERT_SKILL, FAMOUS_SKILL, LINEAGE_WIN_DEPTH, LINEAGE_WIN_REQUIRES_FOUNDING, STIPEND, INSTITUTION_UPKEEP,
+  SUB_APPRENTICE_P, SUB_APPRENTICE_P_FOUNDED, LINEAGE_WIN_SKILL, LINEAGE_WIN_MIN_SEASONS,
 } from './config';
 import { generateNpc, baseLoyalty, meet } from './npcs';
 import { soc, type ApprenticeRec, type Placement } from './state';
@@ -240,7 +241,7 @@ export function lineageSeason(s: RunState) {
     const skill = n.skills[r.track] ?? 0;
     if (skill >= EXPERT_SKILL && !r.corrupted) {
       const room = 1 + Math.floor((skill - EXPERT_SKILL) / 2);
-      if (studentsOf(s, n.id).length < room && chance(s, isFounded ? 0.18 : 0.12)) {
+      if (studentsOf(s, n.id).length < room && chance(s, isFounded ? SUB_APPRENTICE_P_FOUNDED : SUB_APPRENTICE_P)) {
         const c = generateNpc(s, { role: 'apprentice', young: true, location: n.location, mentor: n.id, generation: (n.generation ?? 1) + 1 });
         c.skills[r.track] = Math.max(1, c.skills[r.track] ?? 0);
         st.appr[c.id] = { track: r.track, xp: 0, talent: rollTalent(s), affinities: [r.track], since: s.clock.turn, unpaid: 0 };
@@ -293,7 +294,11 @@ export function checkLineageWin(s: RunState) {
   if (s.status !== 'active') return;
   const depth = lineageDepth(s);
   soc(s).lineageDepth = Math.max(soc(s).lineageDepth, depth);
-  if (depth >= LINEAGE_WIN_DEPTH && (!LINEAGE_WIN_REQUIRES_FOUNDING || founded(s))) {
+  // Phase 4: a generation-3+ member must have reached real skill, and the institution must have stood a while.
+  const masters = members(s).filter(n => (n.generation ?? 0) >= LINEAGE_WIN_DEPTH && (n.skills[soc(s).appr[n.id].track] ?? 0) >= LINEAGE_WIN_SKILL);
+  const inst = soc(s).institution;
+  const aged = !!inst && s.clock.turn - inst.founded >= LINEAGE_WIN_MIN_SEASONS;
+  if (masters.length && (!LINEAGE_WIN_REQUIRES_FOUNDING || (founded(s) && aged))) {
     endRun(s, 'win', 'founder_lineage', `${soc(s).institution?.name ?? 'Your lineage'} has passed your teaching down ${depth} generations. It will outlive you.`);
   }
 }

@@ -15,7 +15,7 @@ import { ageYears, seasonName, spendTime, timeOfDay, year, endSeason } from './c
 import { attr, resMax, modded } from './mods';
 import { doomMax, endRun, updateCalamityStage } from './run';
 import { drawEvent, releaseScheduled, setChain, startEvent, pumpQueue } from './events';
-import { novelty } from './actions';
+import { novelty, repeatMult } from './actions';
 import { hasCapability } from './capabilities';
 
 const O = 'core';
@@ -249,6 +249,10 @@ export function installCore() {
     fatigueKey: s => `explore:${s.location}`,
     available: s => (all('event').length ? true : 'Nothing to find'),
     run: (s) => {
+      // Phase 4: event rewards ignore ctx.scale, so repeated exploring of one place kept positive EV. Each consecutive
+      // repeat now finds something only with the repeat-curve chance (100/75/50/25/10%); the first visit always does.
+      const rep = s.fatigue.last === `explore:${s.location}` ? s.fatigue.repeats : 0;
+      if (rep > 0 && !chance(s, repeatMult(rep))) return { ok: true, msg: 'You have already combed this place; nothing new turns up.' };
       const id = drawEvent(s);
       if (!id) return { ok: true, msg: 'Nothing of note happens.' };
       startEvent(s, id);

@@ -199,6 +199,20 @@ describe('actions: diminishing returns, stagnation, caps', () => {
     expect(mults[1]).toBeCloseTo(0.75 * (1 - s.res.stagnation.cur / 200), 0);
     expect(repeatMult(99)).toBe(0.1);
   });
+  it('exploring the same place again and again finds less (Phase 4: repeat curve gates the event draw)', () => {
+    let first = 0, fifth = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const s = run({ seed });
+      s.location = 'woods';
+      for (let k = 0; k < 5; k++) {
+        s.clock.slot = 0;
+        doAction(s, 'explore');
+        if (s.pending) { if (k === 0) first++; if (k === 4) fifth++; s.pending = undefined; s.queue = []; }
+      }
+    }
+    expect(first).toBe(200);          // the first look always turns something up
+    expect(fifth).toBeLessThan(60);    // the 5th straight repeat: ~10%
+  });
   it('per-season caps limit an XP source', () => {
     const s = run();
     expect(capped(s, 'study', 20, 30)).toBe(20);

@@ -99,7 +99,7 @@ export default content('event', [
     ],
   },
   {
-    id: 'sy_reg_court_courier', title: 'The Sealed Message', kind: 'intrigue', decks: ['sylvara'],
+    id: 'sy_reg_court_courier', title: 'The Sealed Message', kind: 'intrigue', decks: ['sylvara'], cooldown: 20,
     text: 'A wounded court courier stumbles out of the trees and presses a letter sealed with green wax into your hand. "To the High Speaker. Tell no one." Then she faints.',
     choices: [
       { text: 'Deliver it unopened', cost: [time(1)], outcomes: [{ text: 'Aelindra reads it, goes pale, and thanks you with real warmth.', effects: [court(8), rel('sy_aelindra', 10), honor(3)] }] },

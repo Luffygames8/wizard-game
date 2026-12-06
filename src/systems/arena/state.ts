@@ -19,14 +19,15 @@ export type Method = (typeof METHODS)[number];
 export const WINS_TO_ADVANCE = [3, 4, 5];
 /** Minimum Fame to enter a bracket (index = bracket). */
 export const FAME_TO_ENTER = [0, 20, 80, 250];
-/** Base purse and Fame for a win, by bracket. */
-export const BRACKET_GOLD = [15, 40, 100, 250];
-export const BRACKET_FAME = [3, 6, 12, 25];
+/** Base purse and Fame for a win, by bracket. Phase 4: was [15,40,100,250] / [3,6,12,25]; the arena paid a swordsman
+ *  ~4,000 gold and ~1,100 Fame by 40, funding everything else (betting odds are unaffected). */
+export const BRACKET_GOLD = [10, 30, 70, 160];
+export const BRACKET_FAME = [2, 4, 8, 16];
 /** Reward multiplier by fight type. */
 export const TYPE_MULT: Record<FightType, number> = { duel: 1, team: 0.8, pit: 1, death: 3, exhibition: 0.4, champion: 2 };
 /** Per-season sponsor income while ranked (index = bracket), plus a titleholder bonus. */
-export const SPONSOR = [0, 10, 30, 80];
-export const TITLE_SPONSOR = 100;
+export const SPONSOR = [0, 8, 20, 50];   // Phase 4: was [0, 10, 30, 80]
+export const TITLE_SPONSOR = 60;         // Phase 4: was 100
 /** Champion-title defenses needed before "retire undefeated" wins the run. */
 export const GRAND_CHAMPION_DEFENSES = 3;
 /** Max fights (any type) per season, and bets per season. */

@@ -31,7 +31,7 @@ rewards, throwing, title, royal tournament, Grand Champion), `index.ts` (registr
 
 ### Season hooks
 - `arena:settle` (600): resolves every card from earlier seasons, pays bets, rolls fixing discovery and suspicion, and removes fighters killed in death matches from future cards.
-- `arena:season` (610): resets per-season counters and the spare offer, lifts expired bans, pays sponsors (Silver+ fighters who fought in the last 4 seasons: 10/30/80 gold, +100 for the titleholder), and re-checks bracket advancement in case Fame has caught up.
+- `arena:season` (610): resets per-season counters and the spare offer, lifts expired bans, pays sponsors (Silver+ fighters who fought in the last 4 seasons: 8/20/50 gold, +60 for the titleholder (Phase 4)), and re-checks bracket advancement in case Fame has caught up.
 
 ### Other providers
 - **Combat provider** `arena`: while a showy fight is running, gives stats `{def:-3, atk:-1}`. This is how "showy lowers win chance" works.

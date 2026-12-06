@@ -6,7 +6,7 @@
  */
 import { content } from '../schemas';
 import {
-  SHOW, USING, VILLAIN, adv, canStart, checked, darkLord, doom, fame, fight, gold, hintCond, hurt, plain, rep, shaken,
+  SHOW, USING, adv, villainChoice, canStart, checked, darkLord, doom, fame, fight, gold, hintCond, hurt, plain, rep, shaken,
   start, stepCond, time, tired, victory,
 } from './kit';
 
@@ -169,26 +169,34 @@ export default [
       decks: ['aldermere'], kind: 'chain', rarity: 'rare', cooldown: 2, cond: step('cathedral'),
       choices: [
         checked({
-          text: 'Brew the cure here, at the altar, from moonbloom and bell-bronze', badge: 'Alchemy', show: { alchemyRank: { min: 3 } }, dc: 22, using: USING.alchemy, label: 'alchemy',
+          text: 'Brew the cure here, at the altar, from moonbloom and bell-bronze', badge: 'Alchemy', show: { alchemyRank: { min: 2 } }, dc: 20, using: USING.alchemy, label: 'alchemy',
           win: { text: 'The vapour rises through the nave. Voices return in a roar — and the Hush, stripped of her cloak, shrinks to a drowned girl, and then to nothing.', effects: [{ op: 'flag', id: 'alchemy:great_work', value: true }, { op: 'alchemyXp', amount: 120 }, ...victory(CH)] },
           partial: { text: 'Half the congregation wakes. The Hush flees into the bell tower. She is weaker now.', effects: [doom(-6), sick(10)] },
           fail: { text: 'The brew boils away into silence.', effects: [sick(15), doom(2)] },
         }),
         checked({
-          text: 'Ring the cathedral bells with the note of the Drowned Bell', show: { flag: 'bell_rung' }, dc: 20, using: [{ attr: 'might' }, { attr: 'willpower' }, { school: 'sound' }], label: 'ring',
+          text: 'Ring the cathedral bells with the note of the Drowned Bell', show: { flag: 'bell_rung' }, dc: 18, using: [{ attr: 'might' }, { attr: 'willpower' }, { school: 'sound' }, { smithing: true }, { martial: true }], label: 'ring',
           win: { text: 'The bells of Aldermere sing the old prison-note. The Hush screams without a mouth, and is dragged back down into the deep forever.', effects: victory(CH) },
           fail: { text: 'The rope tears through your hands. The bells answer her instead of you.', effects: [hurt(15), shaken(10)] },
         }),
         checked({
-          text: 'Shout her back into silence with a voice of your own', badge: 'Sound', show: { any: [{ school: { id: 'sound', rank: 3 } }, { school: { id: 'light', rank: 4 } }] }, cost: [{ op: 'res', id: 'mana', amount: -35 }], dc: 24, using: [{ school: 'sound' }, { school: 'light' }, ...USING.magic], label: 'arcana',
+          text: 'Shout her back into silence with a voice of your own', badge: 'Sound', show: { any: [{ school: { id: 'sound', rank: 3 } }, { school: { id: 'light', rank: 4 } }] }, cost: [{ op: 'res', id: 'mana', amount: -35 }], dc: 21, using: [{ school: 'sound' }, { school: 'light' }, ...USING.magic], label: 'arcana',
           win: { text: 'Your voice fills the cathedral, then the city. Every stolen voice tears loose from her cloak and flies home.', effects: [{ op: 'schoolXp', school: '*', amount: 100 }, ...victory(CH)] },
           fail: { text: 'She takes your voice too, for a while.', effects: [shaken(20)] },
         }),
-        plain('Cut through her silent congregation to the altar', { text: 'The kneeling rise as one, eyes empty, and between them rises a death knight drowned in the same black water.', effects: [fight('death_knight', [{ op: 'random', options: [{ weight: 2, effects: victory(CH) }, { weight: 1, effects: [doom(-6), { op: 'log', text: 'The Hush flees into the bell tower.', tone: 'info' }] }] }], [hurt(10), doom(3)], true)] }, { badge: 'Martial', show: SHOW.martial }),
+        plain('Cut through her silent congregation to the altar', { text: 'The kneeling rise as one, eyes empty, and between them rises a death knight drowned in the same black water.', effects: [fight('death_knight', [{ op: 'random', options: [{ weight: 2, effects: victory(CH) }, { weight: 1, effects: [doom(-6), { op: 'log', text: 'The Hush flees into the bell tower.', tone: 'info' }] }] }], [hurt(20), doom(3)])] }, { badge: 'Martial' }),
         checked({
-          text: 'Lift the veil and take her cloak of voices', badge: 'Villain', show: VILLAIN, dc: 20, using: [{ attr: 'willpower' }, { school: 'curse' }, { school: 'mind' }], label: 'dominate',
-          win: { text: 'Ten thousand voices settle on your shoulders. They whisper only what you tell them to. The silent world will hear one voice: yours.', effects: darkLord('In a silent realm, only your voice is heard, and every soul obeys it.') },
-          fail: { text: 'The cloak tries to wear you instead.', effects: [shaken(25), { op: 'res', id: 'corruption', amount: 15 }] },
+          text: 'Let your beasts howl the silence out of the nave', badge: 'Beasts', show: { beast: { rarity: 'rare' } }, dc: 20, using: USING.beasts, label: 'command',
+          win: { text: 'Your beasts raise a din no cloak of stolen voices can swallow. The kneeling wake one by one, and the Hush comes apart like wet paper.', effects: [{ op: 'beastBond', amount: 20, beast: '*' }, ...victory(CH)] },
+          partial: { text: 'Half the nave wakes before your beasts fall silent. The Hush retreats to the bell tower.', effects: [doom(-5), shaken(8)] },
+          fail: { text: 'The silence swallows their voices too. They cower at your feet.', effects: [{ op: 'beastBond', amount: -10, beast: '*' }, shaken(12)] },
+        }),
+        villainChoice({
+          text: 'Lift the veil and take her cloak of voices', using: [{ attr: 'willpower' }, { school: 'curse' }, { school: 'mind' }], champion: 'death_knight',
+          win: 'Ten thousand voices settle on your shoulders. They whisper only what you tell them to. The silent world will hear one voice: yours.',
+          darkLord: 'In a silent realm, only your voice is heard, and every soul obeys it.',
+          partial: 'The cloak tries to wear you instead. You tear free, years older, with voices still whispering in your skull.',
+          fail: 'The Hush lets the veil fall. Her drowned knight rises from the font to punish the thief.',
         }),
       ],
     },
@@ -207,7 +215,7 @@ export default [
     {
       id: 'plague_h_silent_ship', title: 'The Silent Ship',
       text: 'A merchant ship drifts into harbour with every sail set and no one at the wheel. Its crew sit on deck, alive, staring, and utterly silent.',
-      decks: ['tidelands', 'kind:city'], kind: 'calamity', cond: hintCond(CAL),
+      decks: ['tidelands', 'kind:city'], kind: 'calamity', cond: hintCond(CAL), cooldown: 14,
       choices: [
         plain('Board her and tend the crew', { text: 'You get water into them and names onto them. Some of them may recover.', effects: [rep(6), { op: 'meter', id: 'morality', amount: 4 }, sick(6)] }),
         plain('Salvage the cargo before the harbour watch arrives', { text: 'Silks and spices. No one aboard can object.', effects: [{ op: 'loot', table: 'loot_t2' }, { op: 'meter', id: 'morality', amount: -6 }, sick(4)] }),
@@ -217,7 +225,7 @@ export default [
     {
       id: 'plague_h_quack', title: 'The Miracle Cure',
       text: 'A smiling man on a wagon sells "Doctor Vellum’s Voice-Restoring Elixir" at five gold the bottle. People are buying it by the crate.',
-      decks: ['kind:city', 'kind:town'], kind: 'calamity', cond: hintCond(CAL),
+      decks: ['kind:city', 'kind:town'], kind: 'calamity', cond: hintCond(CAL), cooldown: 14,
       choices: [
         checked({
           text: 'Test the elixir in front of the crowd', dc: 14, using: [{ alchemy: true }, { attr: 'intellect' }], label: 'alchemy',

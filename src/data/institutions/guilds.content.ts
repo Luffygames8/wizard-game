@@ -101,6 +101,9 @@ export default content('guild', [
       'hall', 'trainer:alchemy', 'shop:ingredient:emberroot', 'shop:ingredient:silverleaf', 'shop:ingredient:bloodmoss',
       'shop:reagent_pouch', 'shop:potion:antidote', 'shop:breathing_mask@2', 'shop:verdant_herbal@2',
       'shop:regrowth_salve@3', 'shop:panacea_vial@5',
+      // Phase 4: breakthrough materials (a great work and rare reagents) and the Great Work formularies + legendary reagents
+      'shop:potion:alkahest@2', 'shop:ingredient:starmoss@2', 'shop:ingredient:quicksilver@3',
+      'shop:red_lion_formulary@4', 'shop:verdant_formulary@4', 'shop:ingredient:red_lion_salt@5', 'shop:ingredient:verdant_tear@5', 'shop:ingredient:phoenix_feather@5',
     ],
     art: { color: '#5fbf7a', color2: '#1d3a26' },
   },

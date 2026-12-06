@@ -121,7 +121,7 @@ export default content('class', [
     weaknesses: ['Forge upkeep ties you down', 'Slow early progress'],
     startEffects: [
       { op: 'flag', id: 'owns_forge' },
-      { op: 'flag', id: 'forge_level', value: 1 },
+      { op: 'flag', id: 'forge', value: 1 }, // smithing reads flag "forge" (level); the forge stands where the hero starts
       { op: 'material', id: 'iron', qty: 6 },
       { op: 'weapon', id: 'smith_hammer' },
       { op: 'gold', amount: 30 },

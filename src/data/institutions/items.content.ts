@@ -46,6 +46,13 @@ export default content('item', [
   { id: 'bonemeal_reagent', name: 'Bonemeal Reagent', desc: 'Bone ground fine with grave dirt and myrrh. A necromancer’s chalk and ink.', kind: 'supply', value: 10, rarity: 'uncommon', illegal: true, tags: ['reagent:necromancy'] },
   { id: 'mana_crystal', name: 'Mana Crystal', desc: 'A finger of blue quartz humming with stored mana. Warms eggs and steadies spells.', kind: 'catalyst', value: 40, rarity: 'rare', tags: ['mana', 'reagent', 'gem'] },
 
+  // ---------------------------------------------------------------- alchemy formularies (use_item: teach a recipe). Phase 4: the two
+  // Great Work recipes (minRank 7, teach-only) had no teacher anywhere, so the alchemist's class win was unreachable.
+  { id: 'red_lion_formulary', name: 'Formulary of the Red Lion', desc: 'The Circle’s sealed copy of the Stone’s recipe, in a cipher only a master can read. Most who buy it never brew from it.', kind: 'tome', value: 300, rarity: 'epic', stack: false,
+    effects: [{ op: 'learnRecipe', recipe: 'philosophers_stone' }, { op: 'alchemyXp', amount: 40, source: 'tome' }], tags: ['formulary'] },
+  { id: 'verdant_formulary', name: 'Verdant Formulary', desc: 'Leaves of the elder tree pressed into a book that teaches the Elixir of Life, if you live long enough to need it.', kind: 'tome', value: 300, rarity: 'epic', stack: false,
+    effects: [{ op: 'learnRecipe', recipe: 'elixir_of_life' }, { op: 'alchemyXp', amount: 40, source: 'tome' }], tags: ['formulary'] },
+
   // ---------------------------------------------------------------- martial manuals (martial_manual action)
   { id: 'scroll_of_flowing_river', name: 'Scroll of the Flowing River', desc: 'Brush-drawn forms of the river sword: yield, turn, return.', kind: 'manual', value: 60, rarity: 'uncommon', stack: false, tags: ['martial_manual', 'style:flowing_river'] },
   { id: 'scroll_of_iron_mountain', name: 'Scroll of the Iron Mountain', desc: 'Greatsword stances that plant the feet like roots in stone.', kind: 'manual', value: 60, rarity: 'uncommon', stack: false, tags: ['martial_manual', 'style:iron_mountain'] },
