@@ -70,7 +70,7 @@ undiscovered `discoverable` recipes with minRank ≤ rank + 1 whose inputs are a
 - ceil(r/2) ingredients of rarity ≥ rare (≥ epic when r ≥ 6).
 - A great work: a held potion tagged `great_work` of rarity ≥ uncommon (r ≤ 3), rare (r ≤ 5) or epic, OR the flag `alchemy:great_work` (set by an event or contract, e.g. a plague cure; consumed).
 
-Then roll d20 + max(alchemy, Intellect/2) against 12 + 2r. The materials are consumed either way.
+Then roll d20 + max(alchemy, Intellect/2) against 10 + 2r (Phase 4: was 12 + 2r). The materials are consumed either way.
 - Success: `breakthrough(true)` and Prestige +5r.
 - Fail: `breakthrough(false)` and +10 toxicity.
 

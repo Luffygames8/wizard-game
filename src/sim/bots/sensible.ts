@@ -12,7 +12,8 @@ import { trialOdds } from '../../systems/martial';
 import { guildView, academyView } from '../../systems/institutions';
 import { forgeLevel, smithRank, gearById } from '../../systems/smithing/state';
 import { breakthroughNeeds } from '../../systems/alchemy/craft';
-import { discoveryCandidates } from '../../systems/alchemy/props';
+import { discoveryCandidates, satisfies, sumProps } from '../../systems/alchemy/props';
+import { marketStock, buyPrice } from '../../systems/alchemy/market';
 import { rank as alchemyRank } from '../../systems/alchemy/state';
 import { shopPrice } from '../../systems/institutions/guilds';
 import { track } from '../../core/progress';
@@ -26,10 +27,12 @@ import type { Bot, BotCtx, Decision } from './types';
 
 interface ClassCfg {
   hub: string; guild: string; academy?: string; academyTypeSrc?: string;
+  /** where to return to right now (defaults to hub) */
+  hubOf?: (s: RunState) => string;
   train: (s: RunState, m: Mem) => Scored[];
   money?: (s: RunState, m: Mem) => Scored[];
 }
-interface Mem { expKey?: string; exp?: string[]; lastDelve?: number; seasonActs: Record<string, number>; turn: number; chainTries: number; chainTurn: number; lastFail?: string; cool?: Record<string, number>; stepTries?: Record<string, number>; expedition?: string }
+interface Mem { saving?: boolean; expKey?: string; exp?: string[]; lastDelve?: number; seasonActs: Record<string, number>; turn: number; chainTries: number; chainTurn: number; lastFail?: string; cool?: Record<string, number>; stepTries?: Record<string, number>; expedition?: string }
 type Scored = { d: Decision; score: number };
 
 const dec = (c: Cand): Decision => ({ id: c.id, params: c.params });
@@ -107,29 +110,84 @@ function guildShop(s: RunState, body: string, keep = 0): Cand | undefined {
  */
 function targetedExperiment(s: RunState, m: Mem, avoidRare: boolean): string[] | undefined {
   const a = alcState(s);
-  const key = `${s.clock.turn}:${JSON.stringify(a.ingredients)}:${a.recipes.length}`;
+  const key = `${s.clock.turn >> 2}:${a.recipes.length}:${avoidRare}`;
   if (m.expKey === key) return m.exp;
   m.expKey = key; m.exp = undefined;
-  const ids = Object.entries(a.ingredients).filter(([id, q]) => q > 0 && (!avoidRare || rIdx(find('ingredient', id)?.rarity) < 2)).map(([id]) => id).slice(0, 14);
+  // held ingredients, plus cheap ones the local market sells (bought before the experiment)
+  const avail: Record<string, number> = {};
+  for (const [id, q] of Object.entries(a.ingredients)) if (q > 0 && (!avoidRare || rIdx(find('ingredient', id)?.rarity) < 2)) avail[id] = q;
+  const price: Record<string, number> = {};
+  const priceOf = (id: string) => (price[id] ??= buyPrice(s, 'ingredient', id)); // modded prices are costly to read
+  for (const id of marketStock(s).ingredients) if (rIdx(find('ingredient', id)?.rarity) < 2 && priceOf(id) <= 12) avail[id] = Math.max(avail[id] ?? 0, 3);
+  const ids = Object.keys(avail).sort((x, y) => Object.values(find('ingredient', y)?.props ?? {}).reduce((p, q) => p + q, 0) - Object.values(find('ingredient', x)?.props ?? {}).reduce((p, q) => p + q, 0)).slice(0, 9);
   let best: { ids: string[]; score: number } | undefined;
+  // cheap pre-filter: property inputs of the recipes an experiment could reveal (exact check via discoveryCandidates)
+  const known = new Set(a.recipes); const r = alchemyRank(s);
+  const open = all('recipe').filter(rc => rc.discoverable && !known.has(rc.id) && rc.minRank <= r + 1 && rc.inputs.every(i => 'prop' in i));
+  if (!open.length) return undefined;
+  const props = (id: string) => (find('ingredient', id)?.props ?? {}) as Record<string, number>;
+  const vec: Record<string, number> = {};
+  const add = (id: string, k: number) => { for (const [p, n] of Object.entries(props(id))) vec[p] = (vec[p] ?? 0) + k * n; };
+  const maybe = () => open.some(rc => rc.inputs.every(i => 'prop' in i && (vec[i.prop] ?? 0) >= i.min));
   const rec = (start: number, cur: string[]) => {
-    if (cur.length >= 2) {
+    if (cur.length >= 2 && maybe()) {
       const c = discoveryCandidates(s, cur)[0];
       if (c) {
-        const score = c.minRank * 10 + (isGreatWork(c.product) ? 100 : 0) - cur.length;
-        if (!best || score > best.score) best = { ids: [...cur], score };
+        const kind = find('potion', c.product)?.kind;
+        const cost = cur.reduce((x, id) => x + ((a.ingredients[id] ?? 0) > 0 ? 0 : priceOf(id)), 0);
+        const score = c.minRank * 10 + (isGreatWork(c.product) ? 100 : 0) + (kind === 'transmutation' ? 80 : 0) + (find('potion', c.product)?.value ?? 0) / 10 - cur.length - cost / 5;
+        if (cost <= Math.max(0, s.gold - 20) && (!best || score > best.score)) best = { ids: [...cur], score };
       }
     }
     if (cur.length === 4) return;
     for (let i = start; i < ids.length; i++) {
       const used = cur.filter(x => x === ids[i]).length;
-      if (used >= (a.ingredients[ids[i]] ?? 0)) continue;
-      cur.push(ids[i]); rec(i, cur); cur.pop();
+      if (used >= (avail[ids[i]] ?? 0)) continue;
+      cur.push(ids[i]); add(ids[i], 1); rec(i, cur); add(ids[i], -1); cur.pop();
     }
   };
   rec(0, []);
   m.exp = best?.ids;
   return m.exp;
+}
+/**
+ * Market shopping for brewing: for the most valuable known recipe that the local market can supply, a greedy mixture
+ * of cheap market ingredients covering its property inputs; returns the next ingredient to buy (for two batches).
+ */
+function brewShopping(s: RunState, only?: (rc: NonNullable<ReturnType<typeof find<'recipe'>>>) => boolean): { id: string; qty: number } | undefined {
+  const stock = marketStock(s).ingredients;
+  if (!stock.length) return undefined;
+  const a = alcState(s); const r = alchemyRank(s);
+  const price: Record<string, number> = {};
+  const priceOf = (id: string) => (price[id] ??= buyPrice(s, 'ingredient', id));
+  const recipes = a.recipes.map(id => find('recipe', id)!).filter(rc => rc && rc.minRank <= r && rc.inputs.every(i => 'prop' in i) && (only ? only(rc) : !isGreatWork(rc.product)))
+    .sort((x, y) => (find('potion', y.product)?.value ?? 0) * y.qty - (find('potion', x.product)?.value ?? 0) * x.qty);
+  for (const rc of recipes) {
+    if (satisfies(rc, Object.entries(a.ingredients).flatMap(([id, q]) => Array(Math.max(0, q)).fill(id)))) return undefined; // can brew already
+    const mix: string[] = [];
+    for (let k = 0; k < 4 && !satisfies(rc, mix); k++) {
+      const vec = sumProps(mix);
+      let best: { id: string; v: number } | undefined;
+      for (const id of stock) {
+        const ing = find('ingredient', id); if (!ing) continue;
+        const gain = rc.inputs.reduce((x, i) => x + ('prop' in i ? Math.min(Math.max(0, i.min - ((vec as Record<string, number>)[i.prop] ?? 0)), (ing.props as Record<string, number>)[i.prop] ?? 0) : 0), 0);
+        const v = gain / priceOf(id);
+        if (gain > 0 && (!best || v > best.v)) best = { id, v };
+      }
+      if (!best) break;
+      mix.push(best.id);
+    }
+    if (!satisfies(rc, mix)) continue;
+    const cost = mix.reduce((x, id) => x + priceOf(id), 0) * 2;
+    if (cost > s.gold - reserve(s)) continue;
+    const value = (find('potion', rc.product)?.value ?? 0) * rc.qty * 2 * 0.6;
+    if (!only && value < cost * 0.8) continue;
+    const need: Record<string, number> = {};
+    for (const id of mix) need[id] = (need[id] ?? 0) + 2;
+    const next = Object.entries(need).find(([id, n]) => (a.ingredients[id] ?? 0) < n);
+    if (next) return { id: next[0], qty: next[1] - (a.ingredients[next[0]] ?? 0) };
+  }
+  return undefined;
 }
 const ALCHEMIST: ClassCfg = {
   hub: 'thornvale', guild: 'alchemists_circle', academy: 'tidewright_college',
@@ -157,49 +215,70 @@ const ALCHEMIST: ClassCfg = {
     if (ready) {
       if (can(s, 'alchemy_breakthrough', {})) out.push({ d: { id: 'alchemy_breakthrough', params: {} }, score: healthFrac(s) > 0.5 && tox < 70 ? 68 : 20 });
       const n = breakthroughNeeds(s);
+      // short of money for the materials: take paid work first
+      if (gold(s) < 100) { const bc = bestContract(s, 0.5); if (bc) out.push({ d: dec(bc.cand), score: 45 + bc.ev / 6 }); }
       const minR = rIdx(n.minIngredientRarity);
       const have = Object.entries(a.ingredients).filter(([id]) => rIdx(find('ingredient', id)?.rarity) >= minR).reduce((x, [, q]) => x + q, 0);
-      if (have < n.rareCount) {
+      const workHeld = Object.keys(a.potions).some(id => (a.potions[id] ?? 0) > 0 && isGreatWork(id) && rIdx(find('potion', id)?.rarity) >= rIdx(n.minWorkRarity)) || !!s.flags['alchemy:great_work'];
+      // buy only when everything can be bought at once (brewing would otherwise eat a half-built stockpile)
+      const rarePrice = Math.min(...all('ingredient').filter(i => rIdx(i.rarity) >= minR).map(i => shopPrice(s, `shop:ingredient:${i.id}`) ?? 999));
+      const workPrice = workHeld ? 0 : rIdx(n.minWorkRarity) <= 1 ? (shopPrice(s, 'shop:potion:alkahest') ?? 999) : rIdx(n.minWorkRarity) <= 2 ? (shopPrice(s, 'shop:potion:panacea') ?? 999) : (shopPrice(s, 'shop:potion:aurum_potabile') ?? 999);
+      const affordAll = gold(s) >= Math.max(0, n.rareCount - have) * rarePrice + workPrice + 5;
+      m.saving = !affordAll || have >= n.rareCount;
+      if (have < n.rareCount && affordAll) {
         const ing = all('ingredient').filter(i => rIdx(i.rarity) >= minR).sort((x, y) => x.value - y.value);
-        const g = ing.map(i => guildShop(s, `shop:ingredient:${i.id}`, 15)).find(Boolean);
+        const g = ing.map(i => guildShop(s, `shop:ingredient:${i.id}`, 5)).find(Boolean);
         if (g) out.push({ d: dec(g), score: 62 });
         else for (const i of ing) { const p = { kind: 'ingredient', id: i.id, qty: 1 }; if (can(s, 'alchemy_buy', p) && s.gold > 60) { out.push({ d: { id: 'alchemy_buy', params: p }, score: 62 }); break; } }
       }
-      const work = Object.keys(a.potions).some(id => (a.potions[id] ?? 0) > 0 && isGreatWork(id) && rIdx(find('potion', id)?.rarity) >= rIdx(n.minWorkRarity));
-      if (!work && !s.flags['alchemy:great_work']) {
-        const g = rIdx(n.minWorkRarity) <= 1 ? guildShop(s, 'shop:potion:alkahest', 10) : undefined;
+      if (!workHeld) {
+        const body = rIdx(n.minWorkRarity) <= 1 ? 'shop:potion:alkahest' : rIdx(n.minWorkRarity) <= 2 ? 'shop:potion:panacea' : 'shop:potion:aurum_potabile';
+        const g = affordAll ? guildShop(s, body, 5) : undefined;
         if (g) out.push({ d: dec(g), score: 62 });
         for (const c of candidatesFor(s, 'alchemy_brew')) {
           const rc = find('recipe', c.params.recipe); const pot = rc && find('potion', rc.product);
           if (pot && isGreatWork(pot.id) && rIdx(pot.rarity) >= rIdx(n.minWorkRarity)) out.push({ d: dec(c), score: 60 });
         }
+        const gw = brewShopping(s, rc => isGreatWork(rc.product) && rIdx(find('potion', rc.product)?.rarity) >= rIdx(n.minWorkRarity));
+        if (gw && can(s, 'alchemy_buy', { kind: 'ingredient', ...gw })) out.push({ d: { id: 'alchemy_buy', params: { kind: 'ingredient', ...gw } }, score: 61 });
       }
     }
     // brewing: the Great Work above all, then the most valuable known recipe
     for (const c of candidatesFor(s, 'alchemy_brew')) {
       const rc = find('recipe', c.params.recipe); const val = find('potion', rc?.product ?? '')?.value ?? 0;
       if (rc?.product === 'philosophers_stone' || rc?.product === 'elixir_of_life') { out.push({ d: dec(c), score: 300 }); continue; }
+      if (ready && m.saving) continue; // keep the breakthrough stockpile (greedy brewing would use rare reagents)
       // brew several batches when the stock and the season allow (XP and potions per batch)
       const room = 4 - s.clock.slot;
       const batches = [3, 2].find(n => n * (rc?.slots ?? 1) <= room && can(s, 'alchemy_brew', { recipe: c.params.recipe, batches: n })) ?? 1;
-      out.push(sc(s, { id: 'alchemy_brew', params: { recipe: c.params.recipe, batches } } as Cand, tox > 55 ? 10 : 28 + Math.min(8, val / 10) + batches));
+      // the transmutation reagent is the alchemist's purse: keep a couple in stock
+      const reagent = find('potion', rc?.product ?? '')?.kind === 'transmutation' && (a.potions[rc!.product] ?? 0) < 2;
+      out.push(sc(s, { id: 'alchemy_brew', params: { recipe: c.params.recipe, batches } } as Cand, tox > 55 ? 10 : reagent ? 37 : 28 + Math.min(8, val / 10) + batches));
     }
     // experiments with intent (rare reagents are kept for the breakthrough)
     if (tox < 50 && healthFrac(s) > 0.5) {
       const ids = targetedExperiment(s, m, ready);
       if (ids && can(s, 'alchemy_experiment', { ingredients: ids })) out.push(sc(s, { id: 'alchemy_experiment', params: { ingredients: ids } } as Cand, 34));
+      else if (ids) {
+        // buy what the mixture still lacks
+        const lack = ids.find(id => (a.ingredients[id] ?? 0) < ids.filter(x => x === id).length);
+        const p = lack && { kind: 'ingredient', id: lack, qty: ids.filter(x => x === lack).length - (a.ingredients[lack] ?? 0) };
+        if (p && can(s, 'alchemy_buy', p)) out.push({ d: { id: 'alchemy_buy', params: p }, score: 35 });
+      }
     }
+    const shop = ready && m.saving ? undefined : brewShopping(s);
+    if (shop && can(s, 'alchemy_buy', { kind: 'ingredient', ...shop })) out.push({ d: { id: 'alchemy_buy', params: { kind: 'ingredient', ...shop } }, score: 31 });
     const g = first(s, 'alchemy_gather', c => !c.params.season);
     if (g) out.push(sc(s, g, find('location', s.location)?.kind === 'wild' ? 27 : 20));
     out.push(...guildTrain(s, 'trainer:alchemy', 28));
     // transmutation where it is legal: gold and XP
     const reg = find('location', s.location)?.region ?? '';
     const legal = !s.flags[`alchemy:transmute_banned:${reg}`] && (find('region', reg)?.laws as { transmutation?: boolean } | undefined)?.transmutation !== false;
-    if (legal && can(s, 'alchemy_transmute', {})) out.push(sc(s, { id: 'alchemy_transmute', params: {} }, 27));
+    if (legal && can(s, 'alchemy_transmute', {})) out.push(sc(s, { id: 'alchemy_transmute', params: {} }, 38));
     // an apothecary shop once there is money for it: passive income and XP
     if (can(s, 'alchemy_open_shop') && s.location === 'thornvale' && gold(s) > reserve(s) + 160) out.push({ d: { id: 'alchemy_open_shop' }, score: 40 });
     // sell surplus potions (keep great works and one of each healing potion)
-    const sell = candidatesFor(s, 'alchemy_sell').filter(c => c.params.kind === 'potion' && !isGreatWork(c.params.id) && (c.params.qty >= 3 || gold(s) < reserve(s) * 2))
+    const sell = candidatesFor(s, 'alchemy_sell').filter(c => c.params.kind === 'potion' && !isGreatWork(c.params.id) && find('potion', c.params.id)?.kind !== 'transmutation' && (c.params.qty >= 3 || gold(s) < reserve(s) * 2))
       .sort((x, y) => (find('potion', y.params.id)?.value ?? 0) * y.params.qty - (find('potion', x.params.id)?.value ?? 0) * x.params.qty);
     if (sell.length) out.push(sc(s, sell[0], gold(s) < reserve(s) * 3 ? 30 : 18));
     for (const c of candidatesFor(s, 'alchemy_stock_shop').filter(c => !isGreatWork(c.params.potion) && find('potion', c.params.potion)?.kind !== 'healing')) { out.push({ d: dec(c), score: 25 }); break; }
@@ -232,11 +311,14 @@ const smGear = (s: RunState) => ((s.sys.smithing as { gear?: GearLite[] } | unde
 /** The piece a smith keeps for the guild's judges: own, unjudged, not flawed, masterwork or better. */
 const masterpieceKeep = (s: RunState) => smGear(s).filter(g => (g.forgedBy === 'hero' || g.reforgedBy === 'hero') && !g.judged && g.quality !== 'flawed' && g.quality !== 'cursed' && GRADES.indexOf(g.grade) >= 2)
   .sort((a, b) => GRADES.indexOf(b.grade) - GRADES.indexOf(a.grade) || (b.quality === 'superb' ? 1 : 0) - (a.quality === 'superb' ? 1 : 0))[0];
+const forgeLoc = (s: RunState) => (s.sys.smithing as { forge?: { location?: string } } | undefined)?.forge?.location;
 const BLACKSMITH: ClassCfg = {
   hub: 'hammerdeep', guild: 'smiths_forge', academy: 'anvil_college',
+  // work at your own forge until there is money to haul it to Hammerdeep (guild, judges, trainers)
+  hubOf: s => { const f = forgeLoc(s); return f && f !== 'hammerdeep' && forgeLevel(s) > 0 && gold(s) < reserve(s) + 100 * forgeLevel(s) ? f : 'hammerdeep'; },
   train: (s) => {
     const out: Scored[] = [];
-    const forgeAt = (s.sys.smithing as { forge?: { location?: string } } | undefined)?.forge?.location;
+    const forgeAt = forgeLoc(s);
     // the class starts with a forge where it was born: build one if lost, move it to the smithing city when affordable
     if (forgeLevel(s) === 0) {
       if (can(s, 'smith_upgrade_forge')) out.push({ d: { id: 'smith_upgrade_forge' }, score: 90 });
@@ -312,8 +394,11 @@ function breakthroughs(s: RunState): Scored[] {
 function institutions(s: RunState, cfg: ClassCfg): Scored[] {
   const out: Scored[] = [];
   const gv = guildView(s);
-  if (!gv && can(s, 'guild_join', { guild: cfg.guild }) && gold(s) > reserve(s) + 30) out.push({ d: { id: 'guild_join', params: { guild: cfg.guild } }, score: 55 });
-  if (gv && can(s, 'guild_promotion')) out.push({ d: { id: 'guild_promotion' }, score: 50 });
+  // crafters live off their guild (trainers, reagents, judges): join as soon as the fee is affordable
+  const crafter = ['alchemist', 'blacksmith', 'beast_tamer'].includes(s.hero.class);
+  if (!gv && can(s, 'guild_join', { guild: cfg.guild }) && gold(s) > (crafter ? 15 : reserve(s) + 30)) out.push({ d: { id: 'guild_join', params: { guild: cfg.guild } }, score: 55 });
+  // promotion raises dues: only when the purse can carry them for a while
+  if (gv && can(s, 'guild_promotion') && gold(s) > reserve(s) + 4 * (gv.dues + 6)) out.push({ d: { id: 'guild_promotion' }, score: 50 });
   if (cfg.academy && (s.location === find('academy', cfg.academy)?.location)) {
     const av = academyView(s, cfg.academy);
     if (!av.enrolled && !av.graduated && !av.expelled) {
@@ -371,12 +456,14 @@ function chainMove(s: RunState, m: Mem): Decision | undefined {
     const here = !locs || locs.includes(s.location);
     const step = here ? undefined : stepToward(s, locs!);
     if (!here && !step) continue;
+    // side quests: only nearby ones, one look a season, dropped sooner; the Calamity gets the full treatment
+    if (!ch.calamity && !here && step!.dist > 2) continue;
     m.expedition = key;
     if (here) {
-      if (m.chainTries >= 3) return undefined;
+      if (m.chainTries >= (ch.calamity ? 3 : 1)) { if (!ch.calamity) m.expedition = undefined; return undefined; }
       m.chainTries++;
       m.stepTries[key] = (m.stepTries[key] ?? 0) + 1;
-      if (m.stepTries[key] > 18) { m.cool[key] = s.clock.turn + 12; m.stepTries[key] = 0; }
+      if (m.stepTries[key] > (ch.calamity ? 18 : 8)) { m.cool[key] = s.clock.turn + (ch.calamity ? 12 : 20); m.stepTries[key] = 0; }
       return { id: 'explore' };
     }
     return { id: 'travel', params: { to: step!.to } };
@@ -388,7 +475,7 @@ function chainMove(s: RunState, m: Mem): Decision | undefined {
 const topRank = (s: RunState) => Math.max(0, ...Object.values((s.sys.progress ?? {}) as Record<string, { rank: number }>).map(t => t.rank));
 /** Every ~10 seasons, when healthy, delve a known dungeon of a fitting tier at or near here (≤ 3 steps away). */
 function delveMove(s: RunState, m: Mem): Decision | undefined {
-  if (healthFrac(s) < 0.85 || resFrac(s, 'stamina') < 0.6 || gold(s) < reserve(s)) return undefined;
+  if (healthFrac(s) < 0.85 || resFrac(s, 'stamina') < 0.6 || gold(s) < reserve(s) + 30) return undefined;
   if (s.hero.ageSeasons / 4 > 60) return undefined;
   m.lastDelve ??= s.clock.turn - 4; // first delve a few seasons into the life
   if (s.clock.turn - m.lastDelve < 10) return undefined;
@@ -397,6 +484,8 @@ function delveMove(s: RunState, m: Mem): Decision | undefined {
   const here = candidatesFor(s, 'dungeon_enter').filter(c => (find('dungeon', c.params.dungeon)?.tier ?? 9) <= maxTier)
     .sort((a, b) => (find('dungeon', b.params.dungeon)?.tier ?? 0) - (find('dungeon', a.params.dungeon)?.tier ?? 0));
   if (here.length) { m.lastDelve = s.clock.turn; return dec(here[0]); }
+  // nothing enterable here (supplies too dear, wrong tier): give up for now rather than pace back and forth
+  if (all('dungeon').some(d => d.location === s.location && d.tier <= maxTier)) { m.lastDelve = s.clock.turn; return undefined; }
   const targets = all('dungeon').filter(d => d.tier <= maxTier && dungeonsAt(s, d.location).some(x => x.id === d.id) && distanceTo(s, d.location) <= 3).map(d => d.location);
   if (!targets.length) return undefined;
   const step = stepToward(s, targets);
@@ -437,10 +526,11 @@ function decide(s: RunState, cfg: ClassCfg, m: Mem): Decision {
   const best = opts[0];
 
   // go to the class hub when there is nothing good to do here (or early, to join the guild)
-  const atHub = s.location === cfg.hub;
+  const hub = cfg.hubOf?.(s) ?? cfg.hub;
+  const atHub = s.location === hub;
   const remote = !find('location', s.location)?.services.length;
   if (!atHub && !m.expedition && (remote || !best || best.score < 24 || (!guildView(s) && gold(s) > 60 && s.clock.turn < 40))) {
-    const step = stepToward(s, [cfg.hub]);
+    const step = stepToward(s, [hub]);
     if (step) return { id: 'travel', params: { to: step.to } };
   }
   if (best && best.score > 12) { m.seasonActs[best.d.id] = (m.seasonActs[best.d.id] ?? 0) + 1; return best.d; }

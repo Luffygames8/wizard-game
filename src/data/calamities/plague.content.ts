@@ -166,7 +166,7 @@ export default [
     {
       id: 'plague_c_cathedral', title: 'The Hushed Cathedral',
       text: 'Aldermere’s great cathedral is full of the silent, kneeling in rows. At the altar stands the Hush: a drowned woman in a veil of seaweed, mouth sewn shut, wearing the stolen voices of thousands like a cloak that whispers. She turns her blind face to you.',
-      decks: ['aldermere'], kind: 'chain', rarity: 'rare', cooldown: 2, cond: step('cathedral'),
+      decks: ['aldermere'], kind: 'chain', cooldown: 2, cond: step('cathedral'),
       choices: [
         checked({
           text: 'Brew the cure here, at the altar, from moonbloom and bell-bronze', badge: 'Alchemy', show: { alchemyRank: { min: 2 } }, dc: 20, using: USING.alchemy, label: 'alchemy',

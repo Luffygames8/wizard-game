@@ -287,7 +287,8 @@ export function installForge() {
       g.judged = true;
       const target = smithRank(s) + 1;
       const extra = (g.quality === 'superb' ? 3 : 0) + Math.max(0, gradeIdx(g.grade) - gradeIdx('masterwork')) * 2;
-      const roll = rollCheck(s, { dc: 12 + 2 * target - extra, using: [{ smithing: true }], label: 'masterpiece' });
+      // Phase 4: DC 12+2t → 10+2t, in line with the alchemy breakthrough (about even odds with plain masterwork)
+      const roll = rollCheck(s, { dc: 10 + 2 * target - extra, using: [{ smithing: true }], label: 'masterpiece' });
       const ok = roll.tier === 'success' || roll.tier === 'crit';
       breakthrough(s, TRACK, ok);
       if (ok && find('meter', 'prestige')) addMeter(s, 'prestige', 5);

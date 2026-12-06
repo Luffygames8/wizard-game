@@ -163,10 +163,10 @@ export default [
     {
       id: 'dragon_c_lair', title: 'The Ember Tyrant',
       text: 'The lair is a caldera full of gold and fire. Vharoskar uncoils from his hoard, vast as a cathedral, and his voice shakes ash from the walls. "Little thing. You are the bravest of them. You will burn last."',
-      decks: ['ashen_slopes'], kind: 'chain', rarity: 'rare', cooldown: 2, cond: step('lair'),
+      decks: ['ashen_slopes'], kind: 'chain', cooldown: 2, cond: step('lair'),
       choices: [
         checked({
-          text: 'Drive dragonbane into the soft scales under his throat', badge: 'Dragonbane', show: { flag: 'dragonbane' }, dc: 20, using: [...USING.martial, { smithing: true }, { tamer: true }, { attr: 'agility' }], label: 'strike',
+          text: 'Drive dragonbane into the soft scales under his throat', badge: 'Dragonbane', show: { flag: 'dragonbane' }, dc: 20, using: [...USING.martial, { smithing: true }, { alchemy: true }, { tamer: true }, { attr: 'agility' }], label: 'strike',
           win: { text: 'The bane bites. Vharoskar’s roar becomes a gurgle, then a long, long silence. The fires of the caldera go out one by one.', effects: [fame(30), ...victory(CH)] },
           partial: { text: 'You wound him deeply. He flees into the deep vents to heal; he will be weaker when you return.', effects: [hurt(20), doom(-8)] },
           fail: { text: 'His tail catches you mid-leap.', effects: [hurt(30), doom(3)] },

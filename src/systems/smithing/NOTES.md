@@ -32,7 +32,7 @@ checks, conditions). `testkit.ts` is a test-only world; `smithing.test.ts` has 3
 | `smith_abandon_unique` | – | 0 | Drops the project. |
 | `smith_sell` | `{ uid }` | 1 | fatigue `smith:sell`. Price = value × 0.4 × 0.7^glut × ctx.scale, `price:sell`. Each sale adds 1 glut to the location; glut decays 0.5/season. |
 | `smith_take_order` | – | 4 | fatigue `smith:order`. Season of commissioned work: pay 25×(rank+1)×(1+0.1·locTier)×scale, stock cost 35% of base pay unscaled, 15 heat, XP `order`. |
-| `smith_masterpiece` | `{ uid }` | 2 | Only when the smithing track is `ready` (breakthrough). At service `guild`/`forge`. Your own non-flawed work, masterwork+ (unique+ for rank 5+). DC 12+2·targetRank − bonuses. Success → breakthrough + 5 Prestige; fail → core setback. |
+| `smith_masterpiece` | `{ uid }` | 2 | Only when the smithing track is `ready` (breakthrough). At service `guild`/`forge`. Your own non-flawed work, masterwork+ (unique+ for rank 5+). DC 10+2·targetRank − bonuses (Phase 4: was 12+2·targetRank). Success → breakthrough + 5 Prestige; fail → core setback. |
 | `smith_reforge_legendary` | `{ uid }` | 4 | Master+ (rank 5), forge ≥ 4, flag `great_deed` (consumed on success), Unique/Ancient awake non-cursed weapon, DC 22. Success → Legendary (power ×1.5, value ×3, +1 ability, `reforgedBy:'hero'`, +25 Fame). |
 | `smith_awaken` | `{ uid }` | 2 (ritual) / 4 (forge) | Ritual if `Weapon.ancient.awaken.cond` holds; otherwise Expert smith (rank 4) at the forge, 30 heat, DC 18. |
 | `smith_commission` | `{ npc, kind, base?, gearKind?, material?, catalysts?, uid?, name? }` | 1 | See commissions below. |

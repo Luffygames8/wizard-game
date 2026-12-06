@@ -4,7 +4,7 @@ import { all, clearContent, registerContent, validateContent, find } from '../..
 import meters from '../../data/meters/standing.content';
 import { install } from './index';
 import { loadContent, stubOps, PACKS } from './testkit';
-import { focusedPerSeason, maxedPerSeason, seasonsFor, xpBetween, TIER_MULT } from './pace';
+import { focusedPerSeason, maxedPerSeason, seasonsFor, simSeasons, xpBetween, TIER_MULT } from './pace';
 import type { PowerSystemDef } from '../../data/schemas';
 
 function onlyOurContent() {
@@ -86,7 +86,18 @@ it('pacing: the top of each primary system takes most of a 120–200 season life
     expect(focused, `${p.id} focused`).toBeLessThanOrEqual(160);
     expect(maxed, `${p.id} maxed`).toBeGreaterThanOrEqual(45);
   };
-  for (const id of ['martial', 'alchemy', 'smithing', 'bond', 'faith']) check(ps(id), xpBetween(ps(id), 1, ps(id).ranks.length - 1));
+  for (const id of ['martial', 'faith']) check(ps(id), xpBetween(ps(id), 1, ps(id).ranks.length - 1));
+  // crafting systems (Phase 4): paced at the XP per season the simulator measured for a focused player, not the
+  // nominal sum of their many situational sources. The top takes most of a life; a middle rank (Expert/Trainer, 4)
+  // comes around mid-life. Maxing every cap every season (impossible in 4 slots) still takes years.
+  for (const id of ['alchemy', 'smithing', 'bond']) {
+    const p = ps(id);
+    const top = simSeasons(p, xpBetween(p, 1, p.ranks.length - 1));
+    expect(top, `${id} top`).toBeGreaterThanOrEqual(90); expect(top, `${id} top`).toBeLessThanOrEqual(200);
+    const mid = simSeasons(p, xpBetween(p, 1, 4));
+    expect(mid, `${id} mid`).toBeGreaterThanOrEqual(25); expect(mid, `${id} mid`).toBeLessThanOrEqual(70);
+    expect(seasonsFor(p, xpBetween(p, 1, p.ranks.length - 1)).maxed, `${id} maxed`).toBeGreaterThanOrEqual(8);
+  }
   // magic: the class path is Archmage of a Tier 4 school, reached via Adept in a T1, T2 and T3 school on the affinity web
   const m = ps('magic');
   const chain = xpBetween(m, 1, 3, TIER_MULT[1]) + xpBetween(m, 1, 3, TIER_MULT[2]) + xpBetween(m, 1, 3, TIER_MULT[3]) + xpBetween(m, 1, 7, TIER_MULT[4]);

@@ -83,7 +83,7 @@ export const darkLord = (text: string): Effect[] => [
  * Who may reach for the villain path: a hero who is both cruel AND already tainted (Phase 4 tuning: a pragmatic
  * hero who merely cut corners no longer qualifies), or one who has openly embraced villainy.
  */
-export const VILLAIN: Cond = { any: [{ flag: 'villain' }, { all: [{ meter: { id: 'morality', max: -50 } }, { res: { id: 'corruption', min: 30 } }] }] };
+export const VILLAIN: Cond = { any: [{ flag: 'villain' }, { all: [{ meter: { id: 'morality', max: -50 } }, { res: { id: 'corruption', min: 20 } }] }] };
 
 /**
  * The villain's final gamble (Phase 4 tuning). A real dark commitment: the rite costs corruption, sanity and blood

@@ -171,7 +171,7 @@ export default [
     {
       id: 'lich_c_phylactery', title: 'The Hollow King',
       text: 'In a vault of black glass beneath the Hollow Deep, a lead casket beats like a heart. Ossian Vire rises from his throne of femurs to meet you, crown half-made, eyes like cold stars. "I offered your world forever," he says. "It is ungrateful."',
-      decks: ['bonegate', 'duskhallow', 'river_of_ash'], kind: 'chain', rarity: 'rare', cooldown: 2, cond: step('phylactery'),
+      decks: ['bonegate', 'duskhallow', 'river_of_ash'], kind: 'chain', cooldown: 2, cond: step('phylactery'),
       choices: [
         checked({
           text: 'Speak his true name and unmake the casket’s seals', badge: 'Magic', show: SHOW.magic, cost: [{ op: 'res', id: 'mana', amount: -30 }], dc: 21, using: USING.magic, label: 'arcana',

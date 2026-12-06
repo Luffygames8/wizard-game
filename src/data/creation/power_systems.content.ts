@@ -68,7 +68,7 @@ export default content('powerSystem', [
     resource: { id: 'focus', name: 'Focus', color: '#5fbf7a', regenPerSeason: 20, regenOnRest: 15 },
     scope: 'single',
     ranks: ['Untrained', 'Novice', 'Journeyman', 'Adept', 'Expert', 'Master', 'Grandmaster', 'Grand Alchemist'],
-    xpBase: 300, rankCurve: [0.5, 1, 1.6, 2.5, 3.6, 5, 7],
+    xpBase: 160, rankCurve: [0.5, 1, 1.6, 2.5, 3.6, 5, 7],
     breakthroughAt: [3, 5, 7],
     sources: [
       { id: 'brew', name: 'Brewing', xp: 12, seasonCap: 40 },
@@ -89,7 +89,7 @@ export default content('powerSystem', [
     resource: { id: 'heat', name: 'Forge Heat', color: '#ff8a3d', regenPerSeason: 20, regenOnRest: 10 },
     scope: 'single',
     ranks: ['Untrained', 'Novice', 'Journeyman', 'Adept', 'Expert', 'Master', 'Grandmaster', 'Legend-Smith'],
-    xpBase: 240, rankCurve: [0.6, 1.4, 1.9, 2.6, 3.6, 5, 7],
+    xpBase: 140, rankCurve: [0.6, 1.4, 1.9, 2.6, 3.6, 5, 7],
     breakthroughAt: [3, 5, 7],
     sources: [
       { id: 'forge', name: 'Forging and forge work', xp: 12, seasonCap: 40 },
@@ -109,7 +109,7 @@ export default content('powerSystem', [
     resource: { id: 'bond', name: 'Bond', color: '#c9a04a', regenPerSeason: 20, regenOnRest: 15 },
     scope: 'single',
     ranks: ['Untrained', 'Herder', 'Handler', 'Keeper', 'Trainer', 'Beastmaster', 'Warden', 'Primordial Warden'],
-    xpBase: 320, rankCurve: [0.5, 1, 1.5, 2.2, 3.2, 4.5, 6.2],
+    xpBase: 180, rankCurve: [0.5, 1, 1.5, 2.2, 3.2, 4.5, 6.2],
     breakthroughAt: [4, 7],
     sources: [
       { id: 'care', name: 'Care and feeding', xp: 8, seasonCap: 16 },

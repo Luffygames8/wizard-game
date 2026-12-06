@@ -373,6 +373,8 @@ export function runCombat(s: RunState, eff: CombatEffect, ctx: Ctx): LastFight {
     ctx.notes.push(`Defeated ${e.name}`);
   } else if (outcome === 'lost') {
     applyEffects(s, eff.onLose, ctx);
+    // a non-deadly defeat never kills: content often adds "hurt" on top of the defeat, which already left you at 10%
+    if (!deadly && hRes && hRes.cur <= 0) hRes.cur = 1;
     ctx.notes.push(`Lost to ${e.name}`);
   } else ctx.notes.push(`Escaped from ${e.name}`);
   if (died) {

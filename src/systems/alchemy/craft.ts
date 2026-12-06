@@ -239,7 +239,8 @@ export function transmute(s: RunState, p: { potion?: string } | undefined, ctx: 
 export function breakthroughNeeds(s: RunState) {
   const t = track(s, TRACK);
   const r = (t?.rank ?? 0) + 1;
-  return { rank: r, rareCount: Math.ceil(r / 2), minIngredientRarity: r >= 6 ? 'epic' : 'rare', minWorkRarity: r <= 3 ? 'uncommon' : r <= 5 ? 'rare' : 'epic', dc: 12 + 2 * r };
+  // Phase 4: DC 12+2r → 10+2r (about even odds at the rank you are trying to leave; materials are lost either way)
+  return { rank: r, rareCount: Math.ceil(r / 2), minIngredientRarity: r >= 6 ? 'epic' : 'rare', minWorkRarity: r <= 3 ? 'uncommon' : r <= 5 ? 'rare' : 'epic', dc: 10 + 2 * r };
 }
 function pickRare(s: RunState, min: string, n: number, given?: string[]): string[] | null {
   const ok = (id: string) => rarityIdx(find('ingredient', id)?.rarity ?? 'common') >= rarityIdx(min);

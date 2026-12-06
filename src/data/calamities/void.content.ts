@@ -170,7 +170,7 @@ export default [
     {
       id: 'void_c_seal', title: 'The Wound in the World',
       text: 'At the old stone circle in Deepwood there is no forest any more, only a grey hush and a hole hung in the air like a torn curtain. Beyond it is nothing, and the nothing is hungry. The anchor-stone hums against your back.',
-      decks: ['deepwood'], kind: 'chain', rarity: 'rare', cooldown: 2, cond: step('seal'),
+      decks: ['deepwood'], kind: 'chain', cooldown: 2, cond: step('seal'),
       choices: [
         checked({
           text: 'Drive the anchor into the heart of the circle', dc: 20, using: [{ attr: 'might' }, { attr: 'willpower' }, { martial: true }, { smithing: true }], label: 'anchor',
