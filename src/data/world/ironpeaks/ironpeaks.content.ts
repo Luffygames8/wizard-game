@@ -6,7 +6,7 @@ import { content } from '../../schemas';
  * HIDDEN locations that connect only to locations in this region (both directions).
  */
 export default [
-  content('region', [{"id": "ironpeaks", "name": "The Ironpeaks", "desc": "Dwarven holds carved into volcanic mountains. Forges never cool; neither do grudges.", "realm": "surface", "wealth": 4, "factions": ["deep_holds"], "deity": "ferrum", "laws": {"gambling": true, "necromancy": false}, "eggPool": [], "ingredientPool": []}]),
+  content('region', [{"id": "ironpeaks", "name": "The Ironpeaks", "desc": "Dwarven holds carved into volcanic mountains. Forges never cool; neither do grudges.", "realm": "surface", "wealth": 4, "factions": ["deep_holds"], "deity": "ferrum", "laws": {"gambling": true, "necromancy": false}, "eggPool": ["ip_cinder_egg", "ip_basalt_egg"], "ingredientPool": ["emberroot", "bloodmoss", "ip_sulfur_bloom", "ip_ash_lichen"]}]),
   content('location', [
   {
     "id": "hammerdeep",
@@ -44,7 +44,8 @@ export default [
     "services": [
       "market",
       "inn",
-      "forge"
+      "forge",
+      "guild:merchants_consortium"
     ],
     "danger": 2
   },
@@ -56,10 +57,25 @@ export default [
     "kind": "wild",
     "tier": 3,
     "connections": {
-      "hammerdeep": 1
+      "hammerdeep": 1,
+      "ip_ancestor_forge": 1
     },
     "services": [],
     "danger": 4
+  },
+  {
+    "id": "ip_ancestor_forge",
+    "name": "The Ancestor Forge",
+    "desc": "A sealed hall beneath the ash where the first dwarves of Hammerdeep beat iron on a vein of living magma. The anvils still hum.",
+    "region": "ironpeaks",
+    "kind": "special",
+    "tier": 3,
+    "connections": {
+      "ashen_slopes": 1
+    },
+    "services": [],
+    "danger": 3,
+    "hidden": true
   }
 ]),
 ];

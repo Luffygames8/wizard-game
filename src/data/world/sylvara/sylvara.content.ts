@@ -6,7 +6,7 @@ import { content } from '../../schemas';
  * HIDDEN locations that connect only to locations in this region (both directions).
  */
 export default [
-  content('region', [{"id": "sylvara", "name": "Sylvara", "desc": "The elven forest realm: ancient trees, starlit courts and long memories. Outsiders are watched.", "realm": "surface", "wealth": 3, "factions": ["sylvan_court"], "deity": "verdana", "laws": {"gambling": false, "necromancy": false}, "eggPool": [], "ingredientPool": []}]),
+  content('region', [{"id": "sylvara", "name": "Sylvara", "desc": "The elven forest realm: ancient trees, starlit courts and long memories. Outsiders are watched.", "realm": "surface", "wealth": 3, "factions": ["sylvan_court"], "deity": "verdana", "laws": {"gambling": false, "necromancy": false}, "eggPool": ["sy_hawk_egg", "sy_starlit_cocoon", "sy_glimmer_egg"], "ingredientPool": ["silverleaf", "sy_starbloom", "sy_heartwood_sap", "sy_glamour_dust"]}]),
   content('location', [
   {
     "id": "lumenhal",
@@ -55,10 +55,25 @@ export default [
     "kind": "wild",
     "tier": 2,
     "connections": {
-      "lumenhal": 1
+      "lumenhal": 1,
+      "sy_moonwell": 1
     },
     "services": [],
     "danger": 3
+  },
+  {
+    "id": "sy_moonwell",
+    "name": "The Moonwell",
+    "desc": "A hidden glade deep in the old forest where a spring holds the moon's reflection even at noon. The fae keep it.",
+    "region": "sylvara",
+    "kind": "special",
+    "tier": 2,
+    "connections": {
+      "deepwood": 1
+    },
+    "services": [],
+    "danger": 2,
+    "hidden": true
   }
 ]),
 ];
