@@ -2,7 +2,7 @@ import { content } from '../../schemas';
 import { hiddenDeed } from '../../standing/witness';
 import {
   gold, rep, crown, dawn, fame, honor, infamy, morality, piety, hp, stam, sanity, time, flag, item, ingredient,
-  loot, rel, encounter, fight, AGI, CHA, INT, WIL, FIGHT, SNEAK, TALK, TAME, TRACK, FORGE,
+  loot, rel, injury, encounter, fight, AGI, CHA, INT, WIL, FIGHT, SNEAK, TALK, TAME, TRACK, FORGE,
 } from './hl_helpers';
 
 /** The Greywood (deck `greywood`, wild) — 15 events — plus Heartlands region and road events (decks `heartlands`, `road`). */
