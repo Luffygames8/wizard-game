@@ -261,7 +261,7 @@ export default content('event', [
         { weight: 2, text: 'You dance until dawn with things that have too many joints. You wake a year younger, and very tired.', effects: [{ op: 'age', seasons: -1 }, sta(-20), san(-6)] },
         { weight: 2, text: 'They gift you a pouch of glittering dust and send you home.', effects: [ing('sy_glamour_dust', 2)] },
         { weight: 1, text: 'You dance for a season. Nobody noticed you were gone.', effects: [time(4), san(-10)] }] },
-      { text: 'Leave an offering at the edge', cost: [item('rations', -1)], outcomes: [{ text: 'The music swells, pleased. Your luck turns, a little.', effects: [{ op: 'attr', id: 'luck', amount: 1 }, flag('sy_fae_favor')] }] },
+      { text: 'Leave an offering at the edge', cost: [item('rations', -1)], outcomes: [{ text: 'The music swells, pleased. Your luck turns, a little.', effects: [flag('sy_fae_favor'), san(4)] }] },
       { text: 'Break the ring', show: { notFlag: 'sy_fae_favor' }, outcomes: [{ text: 'Silence. Then whispering, everywhere, for a week.', effects: [flag('sy_fae_grudge'), san(-8), rep(2)] }] },
       { text: 'Bolt your door like everyone else', outcomes: [{ text: 'Wise.', effects: [] }] },
     ],

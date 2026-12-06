@@ -8,7 +8,7 @@ import { content } from '../schemas';
 export default content('dungeon', [
   {
     id: 'greywood_hollow', name: 'The Greywood Hollow',
-    desc: 'Behind the iron door in the Greywood hillside: an old smugglers’ delve the bandits of the forest have made their den. Every outlaw in the Heartlands knows the password; nobody who says it twice is still honest.',
+    desc: 'A sinkhole under a lightning-split beech opens into an old smugglers’ delve that the bandits of the Greywood have made their den. Every outlaw in the Heartlands knows the password; nobody who says it twice is still honest.',
     tier: 1, theme: 'bandit_den', floors: 3, modifiers: ['darkness'], location: 'greywood', discovery: 'always',
     roomTags: ['bandits', 'ruin'], boss: 'old_harrow', loot: 'loot_t1', firstClearFeat: 'dungeon_delver',
   },

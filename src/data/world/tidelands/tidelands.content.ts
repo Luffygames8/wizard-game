@@ -6,7 +6,7 @@ import { content } from '../../schemas';
  * HIDDEN locations that connect only to locations in this region (both directions).
  */
 export default [
-  content('region', [{"id": "tidelands", "name": "The Tidelands", "desc": "A sunlit southern coast of ports, smugglers and merchant princes. Everything has a price.", "realm": "surface", "wealth": 5, "factions": ["tide_consortium"], "deity": "solenne", "laws": {"gambling": true, "necromancy": false}, "eggPool": [], "ingredientPool": []}]),
+  content('region', [{"id": "tidelands", "name": "The Tidelands", "desc": "A sunlit southern coast of ports, smugglers and merchant princes. Everything has a price.", "realm": "surface", "wealth": 5, "factions": ["tide_consortium"], "deity": "solenne", "laws": {"gambling": true, "necromancy": false}, "eggPool": [], "ingredientPool": ["silverleaf", "bloodmoss", "emberroot"]}]),
   content('location', [
   {
     "id": "saltmere",

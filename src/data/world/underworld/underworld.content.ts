@@ -6,7 +6,7 @@ import { content } from '../../schemas';
  * HIDDEN locations that connect only to locations in this region (both directions).
  */
 export default [
-  content('region', [{"id": "underworld", "name": "The Hollow Deep", "desc": "The Underworld beneath the world: cities of bone and lantern-light where the dead keep their own society, laws and throne.", "realm": "underworld", "wealth": 3, "factions": ["pale_court"], "deity": "morrowen", "laws": {"gambling": true, "necromancy": true}, "eggPool": [], "ingredientPool": []}]),
+  content('region', [{"id": "underworld", "name": "The Hollow Deep", "desc": "The Underworld beneath the world: cities of bone and lantern-light where the dead keep their own society, laws and throne.", "realm": "underworld", "wealth": 3, "factions": ["pale_court"], "deity": "morrowen", "laws": {"gambling": true, "necromancy": true}, "eggPool": [], "ingredientPool": ["bloodmoss"]}]),
   content('location', [
   {
     "id": "duskhallow",

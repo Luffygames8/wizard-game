@@ -158,7 +158,7 @@ export default [
       id: 'hl_gw_watchtower', title: 'The Fallen Watchtower', kind: 'loot', decks: ['greywood'],
       text: 'A crown watchtower, abandoned two reigns ago, its stair collapsed halfway up. Crows nest in the arrow-slits. The top room still has a door.',
       choices: [
-        { text: 'Climb the broken stair', check: { dc: 14, using: [{ attr: 'agility' }, { itemTag: 'climbing_gear', bonus: 4 }, { itemTag: 'rope', bonus: 2 }] },
+        { text: 'Climb the broken stair', check: { dc: 14, using: [{ attr: 'agility' }, { itemTag: 'climbing_gear', bonus: 4 }] },
           outcomes: {
             success: [{ text: 'The top room: a rotted map chest, and a sword-rack with something still on it.', effects: [{ op: 'loot', table: 'loot_t1' }, item('map_fragment')] }],
             fail: [{ text: 'The stair finishes collapsing, with you on it.', effects: [hp(-10), injury('broken_leg')] }],

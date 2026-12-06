@@ -128,7 +128,7 @@ export default content('event', [
   },
   {
     id: 'hl_al_chancellor_offer', title: 'The Chancellor\'s Errand', kind: 'intrigue', decks: ['aldermere'], npc: { id: 'hl_chancellor_orrin' },
-    cond: { meter: { id: 'fame', min: 30 } },
+    cond: { meter: { id: 'fame', min: 30 }, notFlag: 'hl_orrin_disgraced' },
     text: 'Lord Chancellor Orrin Vale receives you among maps and cold tea. "A magistrate in Millbrook is skimming the grain levy. I want him frightened, not dead. Discreetly."',
     choices: [
       { text: 'Frighten him with words', cost: [time(2)], check: { dc: 16, using: [{ attr: 'charisma' }, { meter: 'infamy', per: 0.15 }] },

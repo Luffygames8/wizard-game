@@ -169,7 +169,7 @@ export default content('event', [
   },
   // ------------------------------------------------------------ fae, faith, mystery
   {
-    id: 'sy_lum_fae_masquerade', title: 'The Masked Guest', kind: 'mystery', decks: ['lumenhal'], rarity: 'uncommon', cond: { time: ['dusk', 'night'] },
+    id: 'sy_lum_fae_masquerade', once: true, title: 'The Masked Guest', kind: 'mystery', decks: ['lumenhal'], rarity: 'uncommon', cond: { time: ['dusk', 'night'] },
     text: 'At a masquerade in the high boughs, a guest whose mask has no face behind it offers you a bargain: "A year of good fortune, for one memory. You may even choose which."',
     choices: [
       { text: 'Give up a happy memory', outcomes: [
