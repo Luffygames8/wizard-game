@@ -2,9 +2,9 @@ import { content } from '../../schemas';
 import { hiddenDeed } from '../../standing/witness';
 import {
   gold, rep, crown, dawn, fame, honor, infamy, prestige, influence, morality, piety, hp, stam, sanity, time, flag, item,
-  potion, loot, rel, meet, injury, chain, encounter, fight, chance, schoolXp, CHA, INT, AGI, MIG, WIL, LUCK, FIGHT, SNEAK, LOCKS,
+  potion, loot, rel, meet, injury, chain, encounter, fight, chance, CHA, INT, AGI, MIG, WIL, LUCK, FIGHT, SNEAK, LOCKS,
   TALK, COURT, ARCANA, BREW, FORGE, TAME,
-} from './hl_events_kit';
+} from './hl_helpers';
 
 /** Aldermere, the royal capital (deck `aldermere`): 25+ events — court, colosseum, guilds, crime, one per core class. */
 export default content('event', [
@@ -299,7 +299,7 @@ export default content('event', [
     id: 'hl_al_guild_brawl', title: 'Brawl at the Adventurers\' Board', kind: 'guild', decks: ['aldermere'],
     text: 'Two crews of the Adventurers\' Guild are fighting over the same notice: a well-paid hunt. Fists are flying and a halberd is being considered.',
     choices: [
-      { text: 'Break it up', check: { dc: 14, using: [{ attr: 'might' }, { martial: true }, { techniqueTag: 'intimidate' } as never].filter(Boolean) as never },
+      { text: 'Break it up', check: { dc: 14, using: [{ attr: 'might' }, { martial: true }] },
         outcomes: {
           success: [{ text: 'Both crews back down, and the guildmaster offers you the hunt instead.', effects: [{ op: 'offerContract', contract: 'hl_c_sewer_hunt' }, fame(2)] }],
           fail: [{ text: 'You take a halberd shaft to the ribs from both sides.', effects: [injury('cracked_ribs')] }],
@@ -344,7 +344,7 @@ export default content('event', [
           fail: [{ text: 'He dies in your arms. The guards are already reaching for you.', effects: [sanity(-5), { op: 'startEvent', event: 'standing_arrest' }] }],
         },
       },
-      { text: 'Use an antidote from your kit', show: { item: 'reagent_pouch' }, cost: [potion('antidote', -1)], outcomes: [{ text: 'He gasps back to life. Lord Pellam pays you, and asks where you were last night.', effects: [gold(25), rep(3), meet('hl_captain_brannoch')] }] },
+      { text: 'Use an antidote from your kit', badge: 'Antidote', cost: [potion('antidote', -1)], outcomes: [{ text: 'He gasps back to life. Lord Pellam pays you, and asks where you were last night.', effects: [gold(25), rep(3), meet('hl_captain_brannoch')] }] },
       { text: 'Point out the poisoner\'s sleeves (stained)', check: { dc: 18, using: [{ attr: 'intellect' }, { alchemy: true }] },
         outcomes: {
           success: [{ text: 'The wine steward\'s cuffs are stained blue. He confesses under the watch\'s questions.', effects: [rep(6), crown(3), rel('hl_captain_brannoch', 8), fame(3)] }],
@@ -412,7 +412,7 @@ export default content('event', [
     choices: [
       { text: 'Help with the sick', cost: [time(1), stam(-8)], outcomes: [{ text: 'Bandages, broth and patience. Amaury blesses you by name.', effects: [piety(6), morality(3), rel('$npc', 6), meet('$npc')] }] },
       { text: 'Heal what you can', badge: 'Healing', show: { any: [{ school: { id: 'healing', rank: 1 } }, { school: { id: 'light', rank: 1 } }] }, cost: [time(1)], outcomes: [{ text: 'A queue forms before you. You leave hollow-eyed and holy.', effects: [piety(8), rep(4), { op: 'schoolXp', school: '*', amount: 10, source: 'practice' }, rel('$npc', 8), meet('$npc')] }] },
-      { text: 'Donate healing draughts', show: { item: 'reagent_pouch' }, cost: [potion('healing_draught', -1)], outcomes: [{ text: 'A coughing woman drinks it and breathes freely.', effects: [piety(5), rep(3), rel('$npc', 4)] }] },
+      { text: 'Donate a healing draught', badge: 'Potion', cost: [potion('healing_draught', -1)], outcomes: [{ text: 'A coughing woman drinks it and breathes freely.', effects: [piety(5), rep(3), rel('$npc', 4)] }] },
       { text: 'Kneel in the noon light (5 gold offering)', cost: [gold(-5)], outcomes: [{ text: 'Warmth on your face, quiet in your head.', effects: [piety(3), sanity(4)] }] },
     ],
   },

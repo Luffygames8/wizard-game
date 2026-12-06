@@ -1,5 +1,5 @@
 import { content } from '../../schemas';
-import { hp, rep, holds, rel, smithXp, mat, item, ingr, infamy, honor, prestige, flag, encounter, san, loot } from './ip_lib';
+import { hp, rep, holds, rel, smithXp, mat, item, ingr, infamy, honor, prestige, flag, encounter, san, loot, moral } from './ip_lib';
 
 /** Contracts posted in Hammerdeep (12) and Cinderpass (6). Base pay and XP are automatic (institutions NOTES). */
 export default content('contract', [
@@ -7,7 +7,7 @@ export default content('contract', [
   {
     id: 'ip_c_guard_blades', title: 'Rehone the Hold Guard\'s Blades', type: 'forge', locations: ['hammerdeep'],
     desc: 'Forty notched axes from the last troll raid. Captain Dorrik wants them sharp by the next shift change.',
-    requirements: [{ id: 'smith', label: 'Smithing skill', anyOf: [{ smithRank: 1 }, { itemTag: 'whetstone' }] }],
+    requirements: [{ id: 'smith', label: 'Smithing skill', anyOf: [{ smithRank: 1 }, { weaponType: 'hammer' }] }],
     dc: 12, slots: 2, pay: 30, risk: 0,
     outcomes: { success: [rel('ip_captain_dorrik', 4)], crit: [rel('ip_captain_dorrik', 8), holds(2)], fail: [rel('ip_captain_dorrik', -4)] },
   },
@@ -128,7 +128,7 @@ export default content('contract', [
     desc: 'Burns, black lung and crushed hands. Old Jessa needs a second healer for the season.',
     requirements: [{ id: 'heal', label: 'Healing', anyOf: [{ school: 'healing', rank: 1 }, { alchemyRank: 1 }, { potion: 'healing_draught' }] }],
     dc: 12, slots: 2, pay: 25, risk: 0,
-    outcomes: { success: [rel('ip_old_jessa', 5), meterMoral(2)], fail: [rel('ip_old_jessa', -2), san(-4)] },
+    outcomes: { success: [rel('ip_old_jessa', 5), moral(2)], fail: [rel('ip_old_jessa', -2), san(-4)] },
   },
   {
     id: 'ip_c_powder_run', title: 'Run Powder Past the Tollhouse', type: 'smuggle', locations: ['cinderpass'], illegal: true,
@@ -145,5 +145,3 @@ export default content('contract', [
     outcomes: { success: [rel('ip_foreman_brask', 3), smithXp(5)], fail: [hp(-5)] },
   },
 ]);
-
-function meterMoral(n: number) { return { op: 'meter' as const, id: 'morality', amount: n }; }
