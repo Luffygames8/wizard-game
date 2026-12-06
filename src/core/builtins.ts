@@ -107,7 +107,7 @@ export function installCore() {
     if (!r) r = s.res[e.id] = { cur: 0, max: 100 };
     let amt = Math.round(e.scale ? e.amount * c.scale : e.amount);
     // Undead (flag no_mortal_healing) gain only half from ordinary healing; grave salts and rites are written as larger heals.
-    if (e.id === 'health' && amt > 0 && s.flags.no_mortal_healing) amt = Math.max(1, Math.floor(amt / 2));
+    if (e.id === 'health' && amt > 0 && s.flags.no_mortal_healing && c.source !== 'undead_heal') amt = Math.max(1, Math.floor(amt / 2));
     const before = r.cur;
     r.cur = Math.max(0, Math.min(resMax(s, e.id), r.cur + amt));
     if (r.cur !== before) c.notes.push(`${r.cur > before ? '+' : ''}${r.cur - before} ${e.id}`);
@@ -221,6 +221,22 @@ export function installCore() {
       for (const id of ['health', 'stamina', 'sanity']) { const r = s.res[id]; if (r) r.cur = Math.min(resMax(s, id), r.cur + Math.round(resMax(s, id) * 0.3)); }
       for (const ps of all('powerSystem')) { const r = s.res[ps.resource.id]; if (r) r.cur = Math.min(resMax(s, ps.resource.id), r.cur + ps.resource.regenOnRest); }
       return { ok: true, msg: 'You rest.' };
+    },
+  });
+  registerAction<{ item: string }>({
+    id: 'use_item', name: 'Use an item', category: 'self', desc: 'Eat, drink or apply something you carry.', slots: 0,
+    available: (s, p) => {
+      if (!p?.item) return s.inventory.some(i => i.qty > 0 && find('item', i.id)?.effects.length) ? 'Choose an item' : 'Nothing usable';
+      const def = find('item', p.item);
+      if (!def?.effects.length) return 'Cannot be used';
+      return (s.inventory.find(i => i.id === p.item)?.qty ?? 0) > 0 ? true : 'You have none';
+    },
+    run: (s, p, c) => {
+      const def = get('item', p!.item);
+      applyEffects(s, [{ op: 'item', id: def.id, qty: -1 }], c);
+      // Items tagged undead_heal (grave salts) mend the dead at full strength.
+      applyEffects(s, def.effects, def.tags.includes('undead_heal') ? { ...c, source: 'undead_heal' } : c);
+      return { ok: true, msg: `You use ${def.name}.` };
     },
   });
   registerAction({

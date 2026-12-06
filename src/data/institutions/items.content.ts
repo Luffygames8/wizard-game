@@ -10,7 +10,7 @@ import { content } from '../schemas';
 export default content('item', [
   // ---------------------------------------------------------------- supplies & tools
   { id: 'torch', name: 'Torch', desc: 'Pitch-soaked rag on a stick. Burns about as long as your courage in a crypt.', kind: 'supply', value: 1, tags: ['torch'] },
-  { id: 'rations', name: 'Trail Rations', desc: 'Hard bread, harder cheese and salt pork. A week of meals that taste like the same meal.', kind: 'food', value: 2, tags: ['food'] },
+  { id: 'rations', name: 'Trail Rations', desc: 'Hard bread, harder cheese and salt pork. A week of meals that taste like the same meal.', kind: 'food', effects: [{ op: 'res', id: 'stamina', amount: 15 }, { op: 'res', id: 'health', amount: 3 }], value: 2, tags: ['food'] },
   { id: 'rope', name: 'Hemp Rope', desc: 'Fifty feet of good rope. Climbs, binds, hauls and, in a pinch, hangs.', kind: 'tool', value: 3, tags: ['rope'] },
   { id: 'lantern', name: 'Hooded Lantern', desc: 'Brass and glass, with a shutter. Steady light that does not gutter in a draft.', kind: 'tool', value: 12, rarity: 'uncommon', stack: false, tags: ['light'] },
   { id: 'lockpicks', name: 'Lockpicks', desc: 'A roll of thin steel picks and tension wrenches. Owning them is legal; explaining them is not.', kind: 'tool', value: 15, rarity: 'uncommon', stack: false, tags: ['lockpicks', 'lockpick'] },
@@ -23,7 +23,7 @@ export default content('item', [
   // ---------------------------------------------------------------- realm & faith
   { id: 'veil_amulet', name: 'Veil Amulet', desc: 'A grey glass pendant that makes the living world forget you are dead. Lets Undead walk the surface.', kind: 'key', value: 120, rarity: 'rare', stack: false, tags: ['veil'] },
   { id: 'underworld_writ', name: 'Underworld Writ', desc: 'A pass on bone-paper, sealed by the Pale Court. The ferrymen at Bonegate let the living through for it.', kind: 'key', value: 80, rarity: 'rare', stack: false, tags: ['underworld_passage'] },
-  { id: 'grave_salts', name: 'Grave Salts', desc: 'Grey crystals scraped from tomb walls. They knit dead flesh the way bread feeds the living.', kind: 'consumable', value: 8, tags: ['undead_heal'] },
+  { id: 'grave_salts', name: 'Grave Salts', desc: 'Grey crystals scraped from tomb walls. They knit dead flesh the way bread feeds the living.', kind: 'consumable', effects: [{ op: 'if', cond: { flag: 'undead' }, then: [{ op: 'res', id: 'health', amount: 25 }], else: [{ op: 'res', id: 'sanity', amount: -3 }] }], value: 8, tags: ['undead_heal'] },
   { id: 'holy_symbol', name: 'Holy Symbol', desc: 'A sunburst of polished brass, blessed at Solenne’s altar. The dead flinch from it; the faithful trust it.', kind: 'misc', value: 10, stack: false, tags: ['holy', 'faith'] },
 
   // ---------------------------------------------------------------- tomes (magic_read_tome / study_via text)
@@ -66,8 +66,8 @@ export default content('item', [
   { id: 'spring_water_flask', name: 'Flask of Spring Water', desc: 'Clear water from a sacred spring. Keeps aquatic eggs alive on the road.', kind: 'supply', value: 3, tags: ['water'] },
 
   // ---------------------------------------------------------------- cures, poison, contraband
-  { id: 'regrowth_salve', name: 'Regrowth Salve', desc: 'A green, itching salve that coaxes torn sinew and lost flesh to return. Slowly.', kind: 'consumable', value: 90, rarity: 'rare', tags: ['regrowth'] },
-  { id: 'panacea_vial', name: 'Panacea Vial', desc: 'A Circle master’s cure-all. It costs more than most physicians earn in a year.', kind: 'consumable', value: 220, rarity: 'epic', tags: ['panacea'] },
+  { id: 'regrowth_salve', name: 'Regrowth Salve', desc: 'A green, itching salve that coaxes torn sinew and lost flesh to return. Slowly.', kind: 'consumable', effects: [{ op: 'res', id: 'health', amount: 15 }, { op: 'cure', id: 'torn_shoulder' }, { op: 'cure', id: 'deep_scar' }, { op: 'cure', id: 'burn_scars' }], value: 90, rarity: 'rare', tags: ['regrowth'] },
+  { id: 'panacea_vial', name: 'Panacea Vial', desc: 'A Circle master’s cure-all. It costs more than most physicians earn in a year.', kind: 'consumable', effects: [{ op: 'res', id: 'health', amount: 40 }, { op: 'cure', id: 'poisoned_blood' }, { op: 'cure', id: 'ruined_lungs' }, { op: 'cure', id: 'concussion' }, { op: 'cure', id: 'cracked_ribs' }], value: 220, rarity: 'epic', tags: ['panacea'] },
   { id: 'adder_venom', name: 'Adder Venom', desc: 'Milked from marsh adders and sold in hollow needles. A blade dipped in it does not need to cut deep.', kind: 'consumable', value: 20, rarity: 'uncommon', illegal: true, tags: ['poison'] },
   { id: 'smuggled_spice', name: 'Smuggled Spice', desc: 'Untaxed saffron and black pepper from the southern isles. Worth its weight in silver, if the tariff men don’t find it.', kind: 'trade', value: 40, rarity: 'uncommon', illegal: true, tags: ['contraband', 'luxury'] },
 
