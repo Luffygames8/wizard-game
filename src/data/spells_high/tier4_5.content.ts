@@ -30,9 +30,9 @@ export default content('spell', [
   gravity(5, 'orbit_shield', 'Orbiting Stones', 'Rubble circles you like moons, catching what is thrown.', 'shield', 28, 34),
 
   // ---------------------------------------------------------------- SPACE (T4)
-  space(4, 'blink', 'Blink', 'You are here, and then you are a stone\'s throw away.', 'utility', 20, 22,
+  space(4, 'greater_blink', 'Greater Blink', 'You are here, and then you are a stone\'s throw away.', 'utility', 20, 22,
     ['Escape a prison cell, a cage or a closing trap in an eyeblink.', 'blink']),
-  space(4, 'fold_strike', 'Fold Strike', 'You bend the space between your fist and your foe down to nothing.', 'damage', 22, 27),
+  space(4, 'creased_strike', 'Creased Strike', 'You bend the space between your fist and your foe down to nothing.', 'damage', 22, 27),
   space(4, 'far_window', 'Far Window', 'A circle in the air, and through it, a room a hundred leagues away.', 'utility', 22, 0,
     ['Look through a window into any place you have seen once.', 'scry']),
   space(5, 'waygate', 'Waygate', 'You fold the road in half and walk across the crease.', 'utility', 30, 0,
@@ -45,7 +45,7 @@ export default content('spell', [
     ['Speak with any dead soul you can name: victims, kings, lost masters.', 'speak_dead']),
   spirit(4, 'soul_lance', 'Soul Lance', 'A blow that passes through flesh and strikes the self within.', 'damage', 22, 27),
   spirit(4, 'spirit_guardian', 'Spirit Guardian', 'An ancestor\'s shade takes shape at your side.', 'summon', 22, 26),
-  spirit(5, 'astral_walk', 'Astral Walk', 'You leave your body behind and go where only spirits go.', 'utility', 28, 0,
+  spirit(5, 'soul_projection', 'Soul Projection', 'You leave your body behind and go where only spirits go.', 'utility', 28, 0,
     ['Send your spirit anywhere to watch unseen. Your body waits, very vulnerable.', 'scry']),
   spirit(5, 'soul_anchor', 'Soul Anchor', 'You nail your soul to your body so death has to pry it loose.', 'shield', 28, 34,
     ['Ward a soul against possession, lich-binding or a death curse.', 'ward']),
@@ -53,10 +53,10 @@ export default content('spell', [
 
   // ---------------------------------------------------------------- CURSE (T4)
   curse(4, 'withering_hex', 'Withering Hex', 'A word that sticks to your foe and slowly eats them.', 'dot', 22, 27),
-  curse(4, 'evil_eye', 'Evil Eye', 'One look, and their luck runs out.', 'debuff', 20, 26),
+  curse(4, 'baleful_gaze', 'Baleful Gaze', 'One look, and their luck runs out.', 'debuff', 20, 26),
   curse(4, 'curse_eater', 'Curse-Eater', 'You draw another\'s curse into yourself and swallow it. It does not always stay down.', 'heal', 20, 22,
     ['Lift a curse, a hex or a blight from a person or a house.', 'purify']),
-  curse(5, 'doom_mark', 'Mark of Doom', 'A sign burns on your foe\'s brow. Every blow finds it.', 'debuff', 30, 34),
+  curse(5, 'brand_of_ruin', 'Brand of Ruin', 'A sign burns on your foe\'s brow. Every blow finds it.', 'debuff', 30, 34),
   curse(5, 'blight_the_line', 'Blight the Line', 'A curse that follows a family down the years. Curse-hunters keep lists of who casts it.', 'dot', 30, 36),
   curse(5, 'pact_of_thorns', 'Pact of Thorns', 'Whoever harms you shares the wound.', 'shield', 28, 32),
 
@@ -66,7 +66,7 @@ export default content('spell', [
   runecraft(4, 'rune_of_opening', 'Rune of Opening', 'The rune every seal was made to answer.', 'utility', 20, 0,
     ['Open sealed ruins and rune-locked vaults.', 'gravity_open']),
   runecraft(4, 'explosive_rune', 'Explosive Rune', 'You draw it, step back, and wait.', 'damage', 22, 28),
-  runecraft(5, 'rune_of_binding', 'Rune of Binding', 'Lines of light pin your foe to the ground.', 'control', 30, 35),
+  runecraft(5, 'shackle_glyphs', 'Shackle Glyphs', 'Lines of light pin your foe to the ground.', 'control', 30, 35),
   runecraft(5, 'carved_strength', 'Carved Strength', 'You cut a rune into your own skin. It glows when you strike.', 'buff', 28, 34),
   runecraft(5, 'waystone', 'Waystone', 'A pair of linked runes; stand on one and arrive at the other.', 'utility', 30, 0,
     ['Carve a waystone and return to it from anywhere, once a season.', 'blink']),
@@ -82,7 +82,7 @@ export default content('spell', [
   dragon(5, 'hoard_fury', 'Hoard Fury', 'Dragon-rage: your blood burns gold and you stop feeling pain.', 'buff', 30, 36),
 
   // ---------------------------------------------------------------- TIME (T5)
-  time(4, 'haste', 'Haste', 'The world slows around you. You do not.', 'buff', 25, 30),
+  time(4, 'quickened_hours', 'Quickened Hours', 'The world slows around you. You do not.', 'buff', 25, 30),
   time(4, 'glimpse_after', 'Glimpse the After', 'For one breath you see a moment that has not happened.', 'utility', 22, 0,
     ['See what will come of a choice before you make it.', 'scry']),
   time(4, 'age_strike', 'Age Strike', 'Decades fall on your foe in a single heartbeat.', 'damage', 25, 30),
@@ -96,10 +96,10 @@ export default content('spell', [
     ['Slip through the nothing between places: escape any prison.', 'blink']),
   voidS(4, 'unmaking_touch', 'Unmaking Touch', 'Where your hand passes, things stop having been.', 'damage', 25, 31),
   voidS(4, 'hollow_shield', 'Hollow Shield', 'A disc of nothing. Blows go in and do not come out.', 'shield', 25, 30),
-  voidS(5, 'devour', 'Devour', 'The void opens a mouth, and you feed it your foe. It wants more.', 'drain', 34, 38),
+  voidS(5, 'starless_maw', 'Starless Maw', 'The void opens a mouth, and you feed it your foe. It wants more.', 'drain', 34, 38),
   voidS(5, 'close_the_rift', 'Close the Rift', 'You know the nothing from the inside, and you know how to sew it shut.', 'control', 34, 36,
     ['Seal a void rift or a tear in the world. Void spawn shriek at the sound.', 'ward']),
-  voidS(5, 'null_field', 'Null Field', 'Within this circle, magic simply ends. Yours too.', 'debuff', 32, 38),
+  voidS(5, 'anti_magic_hollow', 'Hollow of Silence', 'Within this circle, magic simply ends. Yours too.', 'debuff', 32, 38),
 
   // ---------------------------------------------------------------- FATE (T5)
   fate(4, 'read_the_threads', 'Read the Threads', 'You see the threads that tie people to their ends.', 'utility', 22, 0,
@@ -107,7 +107,7 @@ export default content('spell', [
   fate(4, 'lucky_star', 'Lucky Star', 'For a little while, everything breaks your way.', 'buff', 25, 30),
   fate(4, 'ill_fortune', 'Ill Fortune', 'Your foe\'s luck drains into the ground. Blades slip; feet trip.', 'debuff', 25, 30),
   fate(5, 'cut_the_thread', 'Cut the Thread', 'You find your foe\'s thread and put the shears to it.', 'damage', 34, 40),
-  fate(5, 'twist_of_fate', 'Twist of Fate', 'The killing blow meets you at exactly the wrong angle.', 'shield', 32, 38,
+  fate(5, 'unwritten_doom', 'Unwritten Doom', 'The killing blow meets you at exactly the wrong angle.', 'shield', 32, 38,
     ['Turn aside one doom aimed at you or a friend: an execution, an assassin, a curse.', 'ward']),
   fate(5, 'destined_ally', 'Destined Ally', 'You tug a thread and someone who was always going to help you arrives.', 'summon', 34, 36),
 

@@ -19,14 +19,14 @@ export default content('spell', [
     { tag: 'fly', use: 'Fly over walls, chasms and rivers; reach a tower window or a cliff nest.' }),
 
   // ---------------------------------------------------------------- Space
-  space('blink', 1, 'utility', 'Blink', 'You are here, and then a few steps over there.',
+  space('flicker', 1, 'utility', 'Flicker', 'You are here, and then a few steps over there.',
     { tag: 'blink', use: 'Escape a prison cell, a locked room or a tightening ambush.' }),
-  space('fold_strike', 1, 'damage', 'Fold Strike', 'Your punch lands on the far side of the room.'),
+  space('reach_through', 1, 'damage', 'Reach Through', 'Your punch lands on the far side of the room.'),
   space('displace', 2, 'control', 'Displace', 'You move the foe a few paces to the left, into the wall.'),
   space('pocket', 2, 'utility', 'Pocket Space', 'A fold in the air where things can be hidden.',
     { tag: 'veil', use: 'Hide contraband, a stolen letter or a weapon where no search can find it.' }),
   space('rift_tear', 3, 'damage', 'Rift Tear', 'A thin black line opens across the foe and snaps shut.', { p: 1.1 }),
-  space('long_step', 3, 'utility', 'Long Step', 'You fold a road in half and walk across the crease.',
+  space('long_step', 3, 'utility', 'Long Step', 'You take one stride and the floor ten paces ahead meets your foot.',
     { tag: 'blink', use: 'Leap out of any cell or cage; vanish from a crowd; cross a gap in one step.' }),
 
   // ---------------------------------------------------------------- Spirit
