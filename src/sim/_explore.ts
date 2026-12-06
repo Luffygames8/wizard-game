@@ -1,0 +1,10 @@
+import { boot } from '../core/boot';
+import { all } from '../core/db';
+boot();
+for (const l of all('location')) console.log(l.id, l.kind, l.region, 'tier', (l as any).tier, 'danger', l.danger, l.hidden ? 'HIDDEN' : '', '\n   svc:', (l.services ?? []).join(','), '\n   conn:', JSON.stringify(l.connections));
+for (const a of all('academy')) console.log('ACADEMY', a.id, a.type, a.location, a.tier, 'tuition', a.tuition, 'exam', a.examDc, 'credits', a.creditsToGraduate, a.courses.map(c=>c.id+':'+c.credits+'/'+c.slots).join(' '));
+for (const g of all('guild')) console.log('GUILD', g.id, JSON.stringify(g.joinCond), g.ranks.map((r:any)=>r.dues).join('/'), g.services.join(','));
+for (const d of all('dungeon')) console.log('DUNGEON', d.id, d.location, 'tier', d.tier, 'floors', d.floors, d.discovery, d.boss);
+for (const c of all('calamity')) console.log('CAL', c.id, c.doomMax, c.perSeason, c.counterChain);
+for (const c of all('eventChain')) console.log('CHAIN', c.id, c.steps.map(s=>s.id).join('>'));
+for (const c of all('class')) console.log('CLASS', JSON.stringify(c).slice(0,600));
