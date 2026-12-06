@@ -319,7 +319,7 @@ export default [
           win: { text: 'They disperse, muttering. She offers you a whetstone that never wears down.', effects: [{ op: 'meter', id: 'honor', amount: 4 }, { op: 'meter', id: 'morality', amount: 4 }] },
           fail: { text: 'Someone throws a stone, and then everyone does.', effects: [hurt(8), rep(-3)] },
         }),
-        plain('Ask her what her grandmother said about the Tyrant', { text: '"He has a scar under his throat where the first dragonbane went in, a thousand years ago."', effects: [{ op: 'if', cond: canStart(CH), then: [start(CH)] }] }),
+        plain('Ask her what her grandmother said about the Tyrant', { text: '"He has a scar under his throat where the first dragonbane went in, a thousand years ago."', effects: [start(CH)] }, { show: canStart(CH) }),
         plain('Join the mob', { text: 'It feels good to blame someone. That feeling is a lie.', effects: [{ op: 'meter', id: 'morality', amount: -8 }, rep(2)] }),
       ],
     },

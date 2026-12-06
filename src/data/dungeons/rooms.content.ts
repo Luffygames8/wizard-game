@@ -138,7 +138,7 @@ export default content('dungeonRoom', [
     text: 'A sweet-smelling mist rolls from a crack in the floor. The rats lying here did not die of age.',
     choices: [
       { text: 'Hold your breath and push through', check: { dc: 15, using: [{ attr: 'might' }, { attr: 'willpower' }], label: 'endure' }, outcomes: { success: [{ text: 'Lungs burning, you make it out the other side.', effects: [st(-5)] }], fail: [{ text: 'You breathe. You cough for an hour.', effects: [hp(-12), { op: 'res', id: 'toxicity', amount: 10 }] }] } },
-      { text: 'Drink an antidote first', badge: 'Potion', show: { item: 'antidote' }, enable: { item: 'antidote' }, outcomes: [{ text: 'The antidote turns the mist to a bad taste and nothing more.', effects: [] }] },
+      { text: 'Burn the mist clean', badge: 'Spell', show: { spell: 'tag:purify' }, cost: [{ op: 'res', id: 'mana', amount: -6 }], outcomes: [{ text: 'The mist curdles into harmless dew.', effects: [] }] },
       { text: 'Bottle some of the gas for later', badge: 'Alchemist', show: { alchemyRank: { min: 2 } }, check: { dc: 16, using: [{ alchemy: true }], label: 'collect' }, outcomes: { success: [{ text: 'A stoppered flask of pure poison. Useful, and illegal.', effects: [{ op: 'alchemyXp', amount: 12, source: 'dungeon' }, { op: 'ingredient', id: 'bloodmoss', qty: 2 }] }], fail: [{ text: 'The flask cracks in your hand.', effects: [hp(-10), { op: 'res', id: 'toxicity', amount: 12 }] }] } },
     ],
   },
@@ -155,7 +155,7 @@ export default content('dungeonRoom', [
     id: 'room_frozen_falls', kind: 'trap', title: 'Frozen Waterfall', themes: ['cold', 'frozen'],
     text: 'A stair of ice winds beside a waterfall frozen mid-plunge. One slip and the fall goes on forever.',
     choices: [
-      { text: 'Climb down slowly', check: { dc: 15, using: [{ attr: 'agility' }, { itemTag: 'climbing_gear', bonus: 5 }, { techniqueTag: 'climb' } as never], label: 'climb' }, outcomes: { success: [{ text: 'Step by frozen step, you reach the bottom.', effects: [st(-4)] }], fail: [{ text: 'You slide, crash, and lie bruised on the ice below.', effects: [hp(-14)] }] } },
+      { text: 'Climb down slowly', check: { dc: 15, using: [{ attr: 'agility' }, { itemTag: 'climbing_gear', bonus: 5 }], label: 'climb' }, outcomes: { success: [{ text: 'Step by frozen step, you reach the bottom.', effects: [st(-4)] }], fail: [{ text: 'You slide, crash, and lie bruised on the ice below.', effects: [hp(-14)] }] } },
       { text: 'Melt a safer path with fire', badge: 'Fire', show: { school: { id: 'fire' } }, cost: [{ op: 'res', id: 'mana', amount: -6 }], outcomes: [{ text: 'Steam hisses; you carve wet steps into the ice.', effects: [] }] },
       { text: 'Rope down', badge: 'Rope', show: { item: 'rope' }, outcomes: [{ weight: 4, text: 'The rope holds. You reach the bottom dry and whole.', effects: [] }, { weight: 1, text: 'The rope freezes to the ice and you have to leave it.', effects: [{ op: 'item', id: 'rope', qty: -1 }] }] },
     ],
@@ -222,7 +222,7 @@ export default content('dungeonRoom', [
     requirement: { id: 'riddle', label: 'Answer the riddle (or see through it)', anyOf: [{ school: 'mind', rank: 1 }, { spellTag: 'scry' }, { school: 'divination', rank: 1 }, { ally: { role: 'scholar' } }] },
     choices: [
       { id: 'solve', text: 'Give the answer', outcomes: [{ text: '“A map,” you say. The door laughs and swings open on a little treasury.', effects: [loot(2)] }] },
-      { text: 'Think hard and guess', check: { dc: 15, using: [{ attr: 'intellect' }, { item: 'map_fragment' } as never].filter(x => 'attr' in x) as never, label: 'riddle' }, outcomes: { success: [{ text: '“A map!” The door grumbles and opens.', effects: [loot(2)] }], fail: [{ text: 'Wrong. The mouth spits a jet of freezing water in your face.', effects: [hp(-6), san(-4)] }] } },
+      { text: 'Think hard and guess', check: { dc: 15, using: [{ attr: 'intellect' }], label: 'riddle' }, outcomes: { success: [{ text: '“A map!” The door grumbles and opens.', effects: [loot(2)] }], fail: [{ text: 'Wrong. The mouth spits a jet of freezing water in your face.', effects: [hp(-6), san(-4)] }] } },
     ],
   },
   {
