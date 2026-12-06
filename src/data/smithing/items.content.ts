@@ -2,14 +2,13 @@
  * Smithing catalysts and forgeable tools (§8.2).
  * Catalysts (kind 'catalyst') are consumed by Unique forging; their id + tags bias ability rolls (abilities.content.ts).
  * Tools (kind 'tool') are forged with `smith_forge {kind:'tool'}` (1 material) and satisfy `itemTag` checks/capabilities.
- * The world's own climbing_gear / lockpicks items are owned by the items agent; these are smith-made alternatives.
+ * More catalysts (stormglass_shard, wyrm_scale, beast_fang, blood_ruby, crown_gilt, saint_ash, mana_crystal…) and the
+ * world tools (climbing_gear, lockpicks, lantern) live in src/data/institutions; these are smith-made additions.
  */
 import { content } from '../schemas';
 
 export default content('item', [
   // ---------------------------------------------------------------- catalysts
-  { id: 'storm_glass', name: 'Storm Glass', kind: 'catalyst', value: 40, rarity: 'uncommon', tags: ['lightning', 'storm', 'gem'],
-    desc: 'Glass fused where lightning struck the Frostford cliffs. It crackles in your palm.' },
   { id: 'frost_heart', name: 'Frost Heart', kind: 'catalyst', value: 55, rarity: 'uncommon', tags: ['ice', 'frost', 'water'],
     desc: 'A blue-white crystal from a frost wolf\'s den in Wolfpine. It never melts.' },
   { id: 'ember_core', name: 'Ember Core', kind: 'catalyst', value: 45, rarity: 'uncommon', tags: ['fire', 'heat'],
@@ -24,8 +23,6 @@ export default content('item', [
     desc: 'Thread spun by spiders in the Duskhallow catacombs. It is hard to look at directly.' },
   { id: 'soul_shard', name: 'Soul Shard', kind: 'catalyst', value: 90, rarity: 'rare', tags: ['death', 'spirit', 'shadow'],
     desc: 'A sliver of crystallized ghost from Bonegate. It sobs very quietly.', illegal: true },
-  { id: 'beast_fang', name: 'Beast Fang', kind: 'catalyst', value: 20, rarity: 'common', tags: ['beast_part', 'beast'],
-    desc: 'The fang of a great predator. Hunters sell them to smiths by the pouch.' },
   { id: 'venom_sac', name: 'Venom Sac', kind: 'catalyst', value: 30, rarity: 'common', tags: ['poison', 'toxic', 'venom', 'beast_part'],
     desc: 'Cut from a Mangrove Mire serpent. Handle with gloves, and then burn the gloves.' },
   { id: 'dragon_scale', name: 'Dragon Scale', kind: 'catalyst', value: 220, rarity: 'epic', tags: ['dragon', 'fire', 'beast_part'],
@@ -44,8 +41,6 @@ export default content('item', [
     desc: 'A fist-sized stone far heavier than it looks. It shivers before earthquakes.' },
   { id: 'gale_feather', name: 'Gale Feather', kind: 'catalyst', value: 30, rarity: 'common', tags: ['air', 'feather'],
     desc: 'A storm-hawk\'s flight feather. It tugs toward the wind.' },
-  { id: 'royal_seal', name: 'Broken Royal Seal', kind: 'catalyst', value: 150, rarity: 'rare', tags: ['crown', 'gold'],
-    desc: 'The gold seal of a dead Aldermere king, snapped in two at his funeral. Owning it is a political statement.' },
   { id: 'mind_pearl', name: 'Mind Pearl', kind: 'catalyst', value: 70, rarity: 'rare', tags: ['mind', 'spirit', 'gem'],
     desc: 'A grey pearl from the Coralreach deeps. Holding it, you hear your own thoughts more clearly.' },
   // ---------------------------------------------------------------- tools
@@ -55,8 +50,6 @@ export default content('item', [
     desc: 'A ring of filed blanks that fit most common locks. Guards hang people for carrying these.' },
   { id: 'miners_pick', name: 'Miner\'s Pick', kind: 'tool', value: 30, tags: ['dig'],
     desc: 'A dwarf-pattern pick. Opens collapsed tunnels, rubble walls and ore veins.' },
-  { id: 'hooded_lantern', name: 'Hooded Lantern', kind: 'tool', value: 30, tags: ['light'],
-    desc: 'A steel lantern with a shutter, for light when you want it and dark when you need it.' },
   { id: 'diving_helm', name: 'Diving Helm', kind: 'tool', value: 60, rarity: 'uncommon', tags: ['water_breathing'],
     desc: 'A brass helm with a leather air-bladder. A few minutes underwater, if you do not panic.' },
 ]);

@@ -113,7 +113,7 @@ export default content('potion', [
     value: 18, toxicity: 8, effects: E(res('health', -10)), tags: ['reagent', 'crown'] },
   { id: 'alkahest', name: 'Alkahest', desc: 'The universal solvent: it eats glass, steel and stone, and is kept in wax. A journeyman’s great work.', kind: 'utility', rarity: 'uncommon',
     value: 40, toxicity: 20, effects: E(res('health', -25)), tags: ['great_work', 'reagent', 'acid'] },
-  { id: 'philosophers_stone', name: 'The Philosopher’s Stone', desc: 'A red stone, heavy as a star and warm as a hand. Lead turns to gold at its touch, and death steps back from its bearer.', kind: 'transmutation', rarity: 'legendary',
+  { id: 'philosophers_stone', name: 'The Philosopher’s Stone', desc: 'A red stone, heavy as a star and warm as a hand. Lead turns to gold at its touch, and death steps back from its bearer.', kind: 'utility', rarity: 'legendary',
     value: 5000, toxicity: 0, effects: E(res('health', 100)), tags: ['great_work', 'reagent', 'legendary'] },
   { id: 'elixir_of_life', name: 'The Elixir of Life', desc: 'A green-gold elixir that turns back the clock of the body. The last ingredient was patience.', kind: 'healing', rarity: 'legendary',
     value: 5000, toxicity: 0, effects: E(res('health', 100), res('stamina', 100), res('toxicity', -100)), tags: ['great_work', 'power:34', 'legendary', 'heal'] },

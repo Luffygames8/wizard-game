@@ -7,3 +7,4 @@
 - Egg pools: heartlands hearth_egg, meadow_egg, alley_egg · northmarch frostshell_egg, stormcloud_egg · sylvara sylvan_egg, starlit_egg · ironpeaks cinder_egg, geode_egg (+phoenix_ember rare/event-only) · tidelands brine_egg, coral_egg · underworld grave_egg, abyssal_egg.
 - Ingredient pools: from alchemy report (pending). Materials by region: from smithing report (pending).
 - Re-run full boot after all agents (tidelands saltmere had `log is not defined` mid-work).
+- Materials by region (smithing): heartlands iron, steel, silversteel · ironpeaks iron, steel, mithril, adamant, dragonbone · northmarch silversteel, starmetal · sylvara heartwood · tidelands brinesteel · underworld grave_iron, void_glass. Material schema has no region field; `material` cond not registered.

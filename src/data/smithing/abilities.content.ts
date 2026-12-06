@@ -77,7 +77,7 @@ export default content('weaponAbility', [
     catalysts: ['blood', 'mutagen', 'beast'], mods: [{ target: 'combat:atk', mul: 1.2, cond: { res: { id: 'health', max: 50, pct: true } } }] },
   { id: 'shadowmeld', name: 'Shadowmeld', rarity: 'rare', tag: 'flee',
     desc: 'It drinks light. In its wielder\'s hand, shadows thicken enough to step into and vanish.',
-    catalysts: ['shadow', 'veil'], mods: [{ target: 'combat:kind:flee', mul: 1.5 }, { target: 'attr:agility', add: 1 }] },
+    catalysts: ['shadow', 'veil', 'darkness'], mods: [{ target: 'combat:kind:flee', mul: 1.5 }, { target: 'attr:agility', add: 1 }] },
   { id: 'runebound', name: 'Runebound', rarity: 'rare', tag: 'buff',
     desc: 'Etched with focusing runes. Spells cast through it come easier; mages covet it.',
     catalysts: ['arcane', 'mana', 'reagent', 'runecraft'], mods: [{ target: 'res:mana:max', add: 10 }, { target: 'xp:magic', mul: 1.05 }] },
