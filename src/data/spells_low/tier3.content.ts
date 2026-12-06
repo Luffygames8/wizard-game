@@ -32,7 +32,7 @@ export default content('spell', [
   // ---------------------------------------------------------------- Blood
   blood('blood_dart', 1, 'damage', 'Blood Dart', 'A bead of your own blood, hardened and fired.', { c: 0.8 }),
   blood('leech', 1, 'drain', 'Leech', 'The foe’s wounds bleed toward you, and you drink.'),
-  blood('hemorrhage', 2, 'dot', 'Hemorrhage', 'Small cuts refuse to close, and keep refusing.', { p: 1.05 }),
+  blood('open_veins', 2, 'dot', 'Open Veins', 'Small cuts refuse to close, and keep refusing.', { p: 1.05 }),
   blood('blood_frenzy', 2, 'buff', 'Blood Frenzy', 'Your heart pounds so hard you stop feeling pain.', { p: 1.1 }),
   blood('blood_sense', 2, 'utility', 'Blood Sense', 'You smell every living heart in a building.',
     { tag: 'scry', use: 'Count the living behind a wall; track a wounded quarry.' }),
@@ -41,7 +41,7 @@ export default content('spell', [
 
   // ---------------------------------------------------------------- Necromancy
   necromancy('grave_chill', 1, 'damage', 'Grave Chill', 'The cold of a closed tomb, pressed into living flesh.'),
-  necromancy('grave_whisper', 1, 'utility', 'Grave Whisper', 'You put your ear to a corpse and it answers, in a voice like dry leaves.',
+  necromancy('corpse_whisper', 1, 'utility', 'Corpse Whisper', 'You put your ear to a corpse and it answers, in a voice like dry leaves.',
     { tag: 'speak_dead', use: 'Ask the dead how they died, where they hid things and who they fear.' }),
   necromancy('raise_bones', 2, 'summon', 'Raise Bones', 'A skeleton claws out of the earth to fight for you.'),
   necromancy('wither', 2, 'dot', 'Wither', 'Flesh grays and shrinks where your fingers point.'),
@@ -63,22 +63,22 @@ export default content('spell', [
   // ---------------------------------------------------------------- Mind
   mind('suggestion', 1, 'utility', 'Suggestion', 'A thought slipped into a mind, wearing that mind’s own voice.',
     { tag: 'charm', use: 'Nudge someone to agree, forget, wave you through or tell the truth.' }),
-  mind('psychic_lance', 1, 'damage', 'Psychic Lance', 'A spike of pure thought behind the enemy’s eyes.'),
+  mind('mind_spike', 1, 'damage', 'Mind Spike', 'A spike of pure thought behind the enemy’s eyes.'),
   mind('confusion', 2, 'control', 'Confusion', 'The foe forgets which way is forward.'),
   mind('mind_shield', 2, 'shield', 'Mind Shield', 'You stop flinching; fear and pain slide off.'),
   mind('read_thoughts', 2, 'utility', 'Read Thoughts', 'Surface thoughts, loud and plain as speech.',
     { tag: 'scry', use: 'Learn what someone is hiding, spot a liar, guess a password.' }),
-  mind('dominate', 3, 'control', 'Dominate', 'For a few heartbeats the enemy’s body is yours.', { p: 1.1, c: 1.1 }),
+  mind('puppet_strings', 3, 'control', 'Puppet Strings', 'For a few heartbeats the enemy’s body is yours.', { p: 1.1, c: 1.1 }),
   mind('dread', 3, 'debuff', 'Dread', 'You plant certainty of defeat in the foe’s heart.'),
 
   // ---------------------------------------------------------------- Divination
   divination('glimpse', 1, 'utility', 'Glimpse', 'A heartbeat of a nearby future, sharp as a memory.',
     { tag: 'scry', use: 'See what waits behind a door, at a crossroads, or at the next meeting.' }),
   divination('foresight', 1, 'buff', 'Foresight', 'You see the blow coming before it is thrown.'),
-  divination('weak_point', 2, 'debuff', 'Weak Point', 'The foe’s flaws shine to you like stitched seams.'),
+  divination('flaw_sight', 2, 'debuff', 'Flaw Sight', 'The foe’s flaws shine to you like stitched seams.'),
   divination('dowsing', 2, 'utility', 'Dowsing', 'A pendulum on a string swings toward what you seek.',
     { tag: 'scry', use: 'Find water, buried treasure, a lost item or a hidden path.' }),
-  divination('certain_strike', 3, 'damage', 'Certain Strike', 'You aim at the place the enemy will be, not where it is.', { p: 1.1 }),
+  divination('foretold_blow', 3, 'damage', 'Foretold Blow', 'You aim at the place the enemy will be, not where it is.', { p: 1.1 }),
   divination('omen_ward', 3, 'shield', 'Omen Ward', 'Every danger arrives a moment early, and you are already elsewhere.'),
 
   // ---------------------------------------------------------------- Warding

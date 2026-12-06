@@ -6,12 +6,12 @@ import { content } from '../../schemas';
  * HIDDEN locations that connect only to locations in this region (both directions).
  */
 export default [
-  content('region', [{"id": "northmarch", "name": "The Northmarch", "desc": "Cold clanlands of pine, fjord and feud. The clans answer to the crown only when it suits them.", "realm": "surface", "wealth": 2, "factions": ["clans_of_northmarch"], "deity": "verdana", "laws": {"gambling": true, "necromancy": false}, "eggPool": [], "ingredientPool": []}]),
+  content('region', [{"id": "northmarch", "name": "The Northmarch", "desc": "Cold clanlands of pine, fjord and feud. The clans answer to the crown only when it suits them.", "realm": "surface", "wealth": 2, "factions": ["clans_of_northmarch"], "deity": "verdana", "laws": {"gambling": true, "necromancy": false}, "eggPool": [], "ingredientPool": ["silverleaf", "bloodmoss"]}]),
   content('location', [
   {
     "id": "skaldhold",
     "name": "Skaldhold",
-    "desc": "Longhouses and a great mead-hall where clan chiefs settle feuds with words, or axes.",
+    "desc": "Longhouses, smoke and a great mead-hall where clan chiefs settle feuds with words, or axes. Above the fjord, the Skald Dojo trains blades in the cold.",
     "region": "northmarch",
     "kind": "city",
     "tier": 2,
@@ -26,14 +26,15 @@ export default [
       "forge",
       "temple:verdana",
       "academy:skald_dojo",
-      "guild:blademasters_hall"
+      "guild:blademasters_hall",
+      "training_hall"
     ],
     "danger": 2
   },
   {
     "id": "frostford",
     "name": "Frostford",
-    "desc": "A ford town where the southern road meets clan land.",
+    "desc": "A ford town where the southern road meets clan land. Tolls, smugglers, and two kinds of law on either bank.",
     "region": "northmarch",
     "kind": "town",
     "tier": 1,

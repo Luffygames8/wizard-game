@@ -17,7 +17,7 @@ export default content('spell', [
 
   // ---------------------------------------------------------------- Water
   water('mist_veil', 1, 'debuff', 'Mist Veil', 'A cold fog rolls from your sleeves and blinds the foe.'),
-  water('undertow', 2, 'control', 'Undertow', 'The ground turns to sucking current around the enemy’s legs.'),
+  water('riptide', 2, 'control', 'Riptide', 'The ground turns to sucking current around the enemy’s legs.'),
   water('soothing_tide', 2, 'heal', 'Soothing Tide', 'Cool water washes over a wound and carries the pain away.', { p: 0.9 }),
   water('crushing_wave', 3, 'damage', 'Crushing Wave', 'A wall of water slams down with the weight of the sea.'),
   water('gills', 3, 'utility', 'Gills of the Deep', 'Slits open along your neck; water tastes like air.',
@@ -40,7 +40,7 @@ export default content('spell', [
   air('whisper_wind', 2, 'utility', 'Whisper Wind', 'The breeze carries voices to you from far down the street.',
     { tag: 'scry', use: 'Eavesdrop on a guarded room or a distant camp.' }),
   air('tailwind', 2, 'buff', 'Tailwind', 'The wind takes your side; your strikes come fast and light.'),
-  air('cyclone', 3, 'control', 'Cyclone', 'A spinning column of wind lifts the foe and drops it hard.'),
+  air('dust_devil', 3, 'control', 'Dust Devil', 'A spinning column of wind lifts the foe and drops it hard.'),
   air('thunderclap', 3, 'damage', 'Thunderclap', 'You crush the air between your palms; the shockwave bursts outward.'),
   air('windwalk', 3, 'utility', 'Windwalk', 'You step onto the wind and it holds you.',
     { tag: 'fly', use: 'Fly short distances: cliffs, rooftops, rivers and towers.' }),

@@ -68,8 +68,8 @@ export default content('spell', [
     { tag: 'purify', use: 'Cure poison and fever; make spoiled food and foul water safe.' }),
   healing('vigor', 2, 'buff', 'Vigor', 'Strength floods your limbs, borrowed from tomorrow.'),
   healing('renewal', 2, 'heal', 'Renewal', 'A steady green glow that closes cuts and sets cracked bone.', { p: 1.1 }),
-  healing('lifeward', 3, 'shield', 'Lifeward', 'Your body heals as fast as it is hurt, for a while.'),
-  healing('restoration', 3, 'heal', 'Restoration', 'A full, deep healing that leaves you shaking but whole.', { p: 1.15, c: 1.1 }),
+  healing('living_ward', 3, 'shield', 'Living Ward', 'Your body heals as fast as it is hurt, for a while.'),
+  healing('deep_mending', 3, 'heal', 'Deep Mending', 'A full, deep healing that leaves you shaking but whole.', { p: 1.15, c: 1.1 }),
 
   // ---------------------------------------------------------------- Illusion
   illusion('phantasm', 1, 'debuff', 'Phantasm', 'A second, false you stands where you were.'),
