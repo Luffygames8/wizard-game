@@ -19,7 +19,7 @@ export default [
   content('calamity', [{
     id: CAL, name: 'The Plague of Silence',
     desc: 'It begins with a hoarse throat. Then the voice goes, then the names of things, then the self. The Hush, a drowned spirit sealed beneath a sunken bell for a thousand years, is loose in the Tidelands, and it wants a world with no voices left in it.',
-    doomMax: 100, perSeason: 0.7,
+    doomMax: 100, perSeason: 0.55,
     stages: [
       { at: 0, name: 'The Hoarse Season', text: 'Fishermen in the Tidelands lose their voices and do not get them back.', decks: ['calamity:plague'] },
       { at: 25, name: 'The Quiet Streets', text: 'Saltmere’s markets fall silent. Ships are turned away from every port.', effects: [{ op: 'res', id: 'health', amount: -3 }], decks: ['calamity:plague:quiet'] },

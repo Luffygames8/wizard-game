@@ -17,7 +17,7 @@ export default [
   content('calamity', [{
     id: CAL, name: 'The Void Rift',
     desc: 'A falling star split the sky over Deepwood and did not stop at the ground. A wound to the nothing-between now yawns among the elder trees, and it is growing. What it touches is not destroyed; it simply stops having ever been.',
-    doomMax: 100, perSeason: 0.75,
+    doomMax: 100, perSeason: 0.58,
     stages: [
       { at: 0, name: 'Starfall', text: 'Shepherds in Sylvara saw a star fall and not burn out.', decks: ['calamity:void'] },
       { at: 25, name: 'The Unravelling', text: 'Colours drain from the edges of Deepwood. Birds fly into the grey and are never seen again.', effects: [{ op: 'res', id: 'sanity', amount: -3 }], decks: ['calamity:void:unravel'] },

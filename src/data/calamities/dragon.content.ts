@@ -18,7 +18,7 @@ export default [
   content('calamity', [{
     id: CAL, name: 'The Dragon War',
     desc: 'Vharoskar the Ember Tyrant, oldest of the red wyrms, has woken beneath the Ashen Slopes. He remembers when the world belonged to dragons, and he has called his children home to take it back.',
-    doomMax: 100, perSeason: 0.6,
+    doomMax: 100, perSeason: 0.5,
     stages: [
       { at: 0, name: 'The Mountain Breathes', text: 'Ash falls on Hammerdeep from a clear sky. The deep-forges run cold for a day.', decks: ['calamity:dragon'] },
       { at: 25, name: 'Wings Over the Peaks', text: 'Young dragons are seen over the Ironpeaks. Herds vanish; caravans burn.', effects: [{ op: 'res', id: 'sanity', amount: -2 }], decks: ['calamity:dragon:wings'] },

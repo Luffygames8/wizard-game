@@ -17,7 +17,7 @@ export default [
   content('calamity', [{
     id: CAL, name: 'The Lich Ascendant',
     desc: 'Ossian Vire, the archmage who would not die, has bound his soul to a phylactery in the Hollow Deep. Each season more graves empty to swell his legions. When his crown of bone is complete, the living will serve the dead.',
-    doomMax: 100, perSeason: 0.65,
+    doomMax: 100, perSeason: 0.53,
     stages: [
       { at: 0, name: 'Restless Graves', text: 'Gravediggers find fresh earth turned from below.', decks: ['calamity:lich'] },
       { at: 25, name: 'The Pale Tithe', text: 'Pale riders demand a tithe of the dying from every village.', effects: [{ op: 'res', id: 'sanity', amount: -3 }], decks: ['calamity:lich:tithe'] },
