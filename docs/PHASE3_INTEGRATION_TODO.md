@@ -18,3 +18,4 @@
 - Queued chain-step events skip their cond (engine); calamity chains work around it. Check lore overlap chain_tidelands_drowned_bell vs plague "Drowned Bell" step.
 - CheckSource lacks `techniqueTag`. Item `rope` has no tag (add tag `rope`).
 - Ironpeaks defined its own ip_ eggs/ingredients (ip_cinder_egg, ip_basalt_egg, ip_sulfur_bloom, ip_ash_lichen) — dedupe vs beasts/alchemy (cinder_egg, geode_egg, sulfur_bloom) and fix pool. CheckSource lacks spell tag source.
+- Sylvara defined own sy_ eggs/ingredients — merge with beasts (sylvan_egg, starlit_egg) / alchemy pools.
