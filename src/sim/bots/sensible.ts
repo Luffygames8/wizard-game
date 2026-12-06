@@ -179,11 +179,14 @@ const ALCHEMIST: ClassCfg = {
     for (const c of candidatesFor(s, 'alchemy_brew')) {
       const rc = find('recipe', c.params.recipe); const val = find('potion', rc?.product ?? '')?.value ?? 0;
       if (rc?.product === 'philosophers_stone' || rc?.product === 'elixir_of_life') { out.push({ d: dec(c), score: 300 }); continue; }
-      out.push(sc(s, c, tox > 55 ? 10 : 28 + Math.min(8, val / 10)));
+      // brew several batches when the stock and the season allow (XP and potions per batch)
+      const room = 4 - s.clock.slot;
+      const batches = [3, 2].find(n => n * (rc?.slots ?? 1) <= room && can(s, 'alchemy_brew', { recipe: c.params.recipe, batches: n })) ?? 1;
+      out.push(sc(s, { id: 'alchemy_brew', params: { recipe: c.params.recipe, batches } } as Cand, tox > 55 ? 10 : 28 + Math.min(8, val / 10) + batches));
     }
     // experiments with intent (rare reagents are kept for the breakthrough)
     if (tox < 50 && healthFrac(s) > 0.5) {
-      const ids = targetedExperiment(s, m, !ready || r >= 6);
+      const ids = targetedExperiment(s, m, ready);
       if (ids && can(s, 'alchemy_experiment', { ingredients: ids })) out.push(sc(s, { id: 'alchemy_experiment', params: { ingredients: ids } } as Cand, 34));
     }
     const g = first(s, 'alchemy_gather', c => !c.params.season);
@@ -196,7 +199,8 @@ const ALCHEMIST: ClassCfg = {
     // an apothecary shop once there is money for it: passive income and XP
     if (can(s, 'alchemy_open_shop') && s.location === 'thornvale' && gold(s) > reserve(s) + 160) out.push({ d: { id: 'alchemy_open_shop' }, score: 40 });
     // sell surplus potions (keep great works and one of each healing potion)
-    const sell = candidatesFor(s, 'alchemy_sell').filter(c => c.params.kind === 'potion' && !isGreatWork(c.params.id) && !['philosophers_stone', 'elixir_of_life'].includes(c.params.id));
+    const sell = candidatesFor(s, 'alchemy_sell').filter(c => c.params.kind === 'potion' && !isGreatWork(c.params.id) && (c.params.qty >= 3 || gold(s) < reserve(s) * 2))
+      .sort((x, y) => (find('potion', y.params.id)?.value ?? 0) * y.params.qty - (find('potion', x.params.id)?.value ?? 0) * x.params.qty);
     if (sell.length) out.push(sc(s, sell[0], gold(s) < reserve(s) * 3 ? 30 : 18));
     for (const c of candidatesFor(s, 'alchemy_stock_shop').filter(c => !isGreatWork(c.params.potion) && find('potion', c.params.potion)?.kind !== 'healing')) { out.push({ d: dec(c), score: 25 }); break; }
     return out;
