@@ -153,7 +153,7 @@ export default content('beast', [
     desc: 'The shadow has thinned to silver mist. It guards sleepers from things that walk in dreams and pads unseen beside you.',
     stats: lv(5, [0.95, 1.1, 0.95, 1.3]), food: 9,
     abilities: [ab('moonlit_pounce', 'Moonlit Pounce', 'A leap that lands like falling moonlight.', true), ab('dream_guard', 'Dream Guard', 'Nothing troubles you while it keeps watch.', false, 'guard'), ab('veil_walk', 'Veil Walk', 'Walks the edge of the spirit world to scout.', false, 'scout')],
-    tame: { dc: 16, affinity: ['spirit', 'light', 'feline'], items: ['moonstone'] },
+    tame: { dc: 16, affinity: ['spirit', 'light', 'feline'], items: ['moonpetal_sachet'] },
     habitats: ['sylvara', 'heartlands'], art: { key: 'beast_moonveil_panther', color: '#c0c8e0', color2: '#4a5a8a', shape: 'cat' },
   },
   {
@@ -221,7 +221,7 @@ export default content('beast', [
     desc: 'Pale wings as wide as your hands, dusted with light. It drinks moonlight and drifts toward restless spirits.',
     stats: lv(2, [0.75, 0.9, 0.8, 1.3]), food: 3,
     abilities: [ab('sleep_dust', 'Sleep Dust', 'Scales that make foes drowsy.', true), ab('moonglow', 'Moonglow', 'Its wings shed a gentle light.', false, 'light'), ab('cleansing_wings', 'Cleansing Wings', 'Its dust settles poison in the air.', false, 'purify')],
-    tame: { dc: 11, affinity: ['spirit', 'light', 'elf'], items: ['moonstone', 'silverleaf'] },
+    tame: { dc: 11, affinity: ['spirit', 'light', 'elf'], items: ['moonpetal_sachet', 'silverleaf'] },
     evolutions: [{ to: 'lunar_empress_moth', bond: 3 }],
     habitats: ['sylvara', 'underworld'], art: { key: 'beast_moon_moth', color: '#e0e4f0', color2: '#9aa8e0', shape: 'moth' },
   },
@@ -230,7 +230,7 @@ export default content('beast', [
     desc: 'A moth the size of a cloak, its wings patterned like a night sky. The dead go quiet when it passes.',
     stats: lv(4, [0.85, 1, 0.85, 1.3]), food: 6,
     abilities: [ab('starfall_scales', 'Starfall Scales', 'A shimmering storm of burning dust.', true), ab('moonglow', 'Moonglow', 'Its wings shed a gentle light.', false, 'light'), ab('cleansing_wings', 'Cleansing Wings', 'Its dust settles poison in the air.', false, 'purify')],
-    tame: { dc: 14, affinity: ['spirit', 'light'], items: ['moonstone'] },
+    tame: { dc: 14, affinity: ['spirit', 'light'], items: ['moonpetal_sachet'] },
     habitats: ['sylvara'], art: { key: 'beast_lunar_empress_moth', color: '#2a3060', color2: '#f0f0ff', shape: 'moth' },
   },
   {
@@ -246,7 +246,7 @@ export default content('beast', [
     desc: 'A white horse with a single spiral horn, sacred to the Sylvan Court. To keep one in Sylvara without leave is a crime worse than murder.',
     stats: lv(7, [1, 1, 1, 1.2]), food: 12,
     abilities: [ab('horn_of_dawn', 'Horn of Dawn', 'A charge of blinding light.', true), ab('purifying_touch', 'Purifying Touch', 'Its horn clears poison and rot.', false, 'purify'), ab('unicorn_mount', 'Swift Mount', 'Bears a rider tirelessly.', false, 'carry'), ab('pure_heart', 'Pure Heart', 'Shies from the wicked and the lying.', false, 'detect_lies')],
-    tame: { dc: 16, affinity: ['light', 'healing'], items: ['moonstone', 'silverleaf'] },
+    tame: { dc: 16, affinity: ['light', 'healing'], items: ['moonpetal_sachet', 'silverleaf'] },
     illegalIn: ['sylvara'], habitats: ['sylvara'], art: { key: 'beast_silverhorn', color: '#f8f8ff', color2: '#c0d0f0', shape: 'horse' },
   },
   // ============================================================ IRONPEAKS
