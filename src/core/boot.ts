@@ -4,7 +4,7 @@
  * New files are picked up automatically, so parallel agents never edit a shared index.
  */
 import { installCore } from './builtins';
-import { registerContent, validateContent, type ValidationIssue } from './db';
+import { registerContent, validateContent, validateRefs, type ValidationIssue } from './db';
 import type { ContentType } from '../data/schemas';
 
 let booted = false;
@@ -22,5 +22,5 @@ export function boot(): ValidationIssue[] {
     const packs = Array.isArray(mod.default) ? mod.default : [mod.default];
     for (const p of packs) registerContent(p.type, p.items, path);
   }
-  return validateContent();
+  return [...validateContent(), ...validateRefs()];
 }

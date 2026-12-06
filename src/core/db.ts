@@ -98,3 +98,51 @@ function walk(v: unknown, path: string, visit: (path: string, v: unknown, kind: 
     else walk(x, path ? `${path}.${k}` : k, visit);
   }
 }
+
+// ---------------------------------------------------------------- reference checking (Phase 3)
+/** effect op -> [arg field, content type(s)] whose ids must exist. '*' and '$…' values are wildcards. */
+const EFFECT_REFS: Record<string, [string, ContentType[]][]> = {
+  item: [['id', ['item']]], weapon: [['id', ['weapon', 'armor']]], material: [['id', ['material']]], ingredient: [['id', ['ingredient']]],
+  potion: [['id', ['potion']]], learnRecipe: [['recipe', ['recipe']]], learnSchool: [['school', ['school']]], schoolXp: [['school', ['school']]],
+  learnSpell: [['spell', ['spell']]], learnStyle: [['style', ['martialStyle']]], styleXp: [['style', ['martialStyle']]],
+  beast: [['id', ['beast']]], egg: [['id', ['egg']]], tame: [['beast', ['beast']]], feat: [['id', ['feat']]], title: [['id', ['title']]],
+  nobleRank: [['to', ['nobleRank']]], decree: [['id', ['decree']]], enroll: [['academy', ['academy']]], joinGuild: [['guild', ['guild']]],
+  offerContract: [['contract', ['contract']]], enterDungeon: [['dungeon', ['dungeon']]], loot: [['table', ['lootTable']]],
+  combat: [['enemy', ['enemy', 'arenaFighter', 'beast']]], injury: [['id', ['injury']]], cure: [['id', ['injury']]],
+  schedule: [['event', ['event']]], startEvent: [['event', ['event']]], chain: [['id', ['eventChain']]],
+  discover: [['location', ['location']]], travel: [['location', ['location']]], win: [['path', ['winPath']]], meter: [['id', ['meter']]],
+};
+const COND_REFS: Record<string, ContentType[]> = {
+  spell: ['spell'], recipe: ['recipe'], feat: ['feat'], title: ['title'], injury: ['injury'], seen: ['event'],
+  class: ['class'], race: ['race'], location: ['location'], region: ['region'], calamity: ['calamity'],
+};
+/** Checks that every id referenced by effects/conditions exists. Run after ALL content is loaded. */
+export function validateRefs(): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+  const has = (types: ContentType[], id: string) => id.startsWith('$') || id === '*' || id.startsWith('tag:') || types.some(t => store.get(t)?.has(id));
+  for (const { type, items, file } of raw) {
+    for (const it of items) {
+      const id = (it as { id?: string })?.id ?? '?';
+      walk(it, '', (path, v, kind) => {
+        if (kind === 'effect') {
+          const e = v as Record<string, unknown>;
+          for (const [field, types] of EFFECT_REFS[e.op as string] ?? []) {
+            const ref = e[field];
+            if (typeof ref === 'string' && !has(types, ref)) issues.push({ file, type, id, path, message: `${e.op}: unknown ${types.join('/')} "${ref}"` });
+          }
+          if (e.op === 'chain' && typeof e.id === 'string' && typeof e.to === 'string') {
+            const ch = store.get('eventChain')?.get(e.id) as { steps: { id: string }[] } | undefined;
+            if (ch && !['start', 'done', 'failed'].includes(e.to) && !ch.steps.some(st => st.id === e.to)) issues.push({ file, type, id, path, message: `chain ${e.id} has no step "${e.to}"` });
+          }
+        } else {
+          for (const [k, arg] of Object.entries(v as object)) {
+            const types = COND_REFS[k];
+            if (!types) continue;
+            for (const ref of Array.isArray(arg) ? arg : [arg]) if (typeof ref === 'string' && !has(types, ref)) issues.push({ file, type, id, path: `${path}.${k}`, message: `condition ${k}: unknown ${types.join('/')} "${ref}"` });
+          }
+        }
+      });
+    }
+  }
+  return issues;
+}
