@@ -17,6 +17,7 @@ import { attemptTame, tamerSeesExact } from './taming';
 import { addEgg, rollEggFromPool, incubateSeason } from './eggs';
 import { capHook, upkeepHook, lawHook, evolveHook } from './upkeep';
 import { installActions } from './actions';
+import { installOptions } from './options';
 
 const O = SYS;
 const range = z.object({ min: z.number().optional(), max: z.number().optional() }).strict();
@@ -140,4 +141,5 @@ export function install() {
   });
 
   installActions();
+  installOptions();
 }

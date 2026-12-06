@@ -13,12 +13,14 @@ export * from './resolve';
 export { simulate } from './engine';
 export * as COMBAT_BALANCE from './balance';
 
+import { installOptions } from './options';
 export const combatSchema = z.object({
   op: z.literal('combat'), enemy: z.string(), context: z.string().optional(),
   onWin: z.array(EffectZ).optional(), onLose: z.array(EffectZ).optional(), deadly: z.boolean().optional(),
 }).strict();
 
 export function install() {
+  installOptions();
   registerEffect('combat', (s, e: CombatEffect, ctx) => { runCombat(s, e, ctx); }, { owner: 'combat', schema: combatSchema });
 
   registerAction<{ injury: string }>({

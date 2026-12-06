@@ -23,6 +23,7 @@ import {
 } from './lib';
 import { breakthroughStep } from './trial';
 import { canRewind, rewind, rewindSnapshot } from './rewind';
+import { installOptions } from './options';
 
 export * from './lib';
 export { breakthroughPlan, trialOdds } from './trial';
@@ -64,6 +65,7 @@ function seasonFlag(s: RunState, id: string) {
 const DARK_SCHOOLS = new Set(['blood', 'necromancy', 'curse', 'void']);
 
 export function install() {
+  installOptions();
   // ------------------------------------------------------------ effects
   registerEffect('learnSchool', (s, e, c) => {
     const def = schoolDef(e.school);

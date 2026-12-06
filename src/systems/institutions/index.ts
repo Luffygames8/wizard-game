@@ -2,11 +2,13 @@
 import { installAcademy } from './academy';
 import { installGuilds } from './guilds';
 import { installContracts } from './contracts';
+import { installOptions } from './options';
 
 export function install() {
   installAcademy();
   installGuilds();
   installContracts();
+  installOptions();
 }
 export { academyView, enrollment } from './academy';
 export { guildView, mainGuild, guildRank, promotionNeeds } from './guilds';

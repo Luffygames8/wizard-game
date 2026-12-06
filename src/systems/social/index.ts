@@ -12,6 +12,7 @@ import { atTier, tierOf, tierSteps, meetsTier } from './tiers';
 import { onMeter, decay, betrayalRoll, betray, debtsAndCompanions, hostileDecks, hostiles } from './bonds';
 import { takeApprentice, directApprentices, upkeep, lineageSeason, checkLineageWin, HERO, killMember } from './lineage';
 import { installActions, withYou, bestSkill } from './actions';
+import { installOptions } from './options';
 
 const O = 'social';
 const npcOf = (id: string | undefined, ctx: Ctx) => (id === '$npc' ? ctx.npc : id);
@@ -117,5 +118,6 @@ export function install() {
   });
 
   installActions();
+  installOptions();
   void withYou; void HERO;
 }

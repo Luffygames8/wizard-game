@@ -17,6 +17,7 @@ import { buy, canBuy, canSell, decaySaturation, sell, type TradeParams } from '.
 import { addToxicity, drinkPotion, sicknessRoll, toxicityOf, traitMods } from './toxicity';
 import { gatherPool } from './props';
 import * as shop from './apothecary';
+import { installOptions } from './options';
 
 const O = SYS;
 const POTION_POWER: Record<string, number> = { common: 6, uncommon: 10, rare: 16, epic: 24, legendary: 34 };
@@ -44,6 +45,7 @@ export function matchingPotions(s: RunState, want: string): string[] {
 }
 
 export function install() {
+  installOptions();
   // ------------------------------------------------------------------ effects
   registerEffect('alchemyXp', (s, e, c) => {
     const r = xp(s, e.amount, e.source ?? 'event', c.scale);

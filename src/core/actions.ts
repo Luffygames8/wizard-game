@@ -1,7 +1,7 @@
 /**
  * Action resolution (§1, §4): time cost, diminishing returns for repetition, stagnation, per-season XP caps.
  */
-import { REG, type Ctx } from './registry';
+import { REG, optionsOf, type Ctx } from './registry';
 import type { RunState } from './state';
 import { spendTime } from './clock';
 import { runLossChecks } from './run';
@@ -41,7 +41,7 @@ export function capped(s: RunState, key: string, amount: number, cap: number): n
   return allowed;
 }
 
-export interface ActionView { id: string; name: string; category: string; desc?: string; slots: number; ok: boolean; why?: string; repeatMult: number }
+export interface ActionView { id: string; name: string; category: string; desc?: string; slots: number; ok: boolean; why?: string; repeatMult: number; hasOptions?: boolean }
 
 export function actionView(s: RunState, id: string, params?: unknown): ActionView {
   const a = REG.actions.get(id);
@@ -50,10 +50,41 @@ export function actionView(s: RunState, id: string, params?: unknown): ActionVie
   const av = s.status !== 'active' ? 'The run is over.' : s.pending ? 'Finish the current event first.' : a.available ? a.available(s, params) : true;
   const fk = typeof a.fatigueKey === 'function' ? a.fatigueKey(s, params) : a.fatigueKey;
   const next = fk && s.fatigue.last === fk ? s.fatigue.repeats + 1 : 0;
-  return { id, name: a.name, category: a.category, desc: a.desc, slots, ok: av === true, why: av === true ? undefined : av, repeatMult: repeatMult(next) };
+  return { id, name: a.name, category: a.category, desc: a.desc, slots, ok: av === true, why: av === true ? undefined : av, repeatMult: repeatMult(next), hasOptions: !!optionsOf(id) };
 }
 export function listActions(s: RunState): ActionView[] {
   return [...REG.actions.keys()].map(id => actionView(s, id)).filter(v => v.ok || v.why !== 'hidden');
+}
+
+export interface ActionOptionView extends ActionView { label: string; params: unknown; hint?: string; group?: string }
+/** Every parameter choice an action offers right now, each with its own availability, reason and time cost. */
+export function listActionOptions(s: RunState, id: string): ActionOptionView[] {
+  const fn = optionsOf(id);
+  if (!fn) return [];
+  return fn(s).map(o => ({ ...actionView(s, id, o.params), label: o.label, params: o.params, hint: o.hint, group: o.group }))
+    .filter(v => v.ok || v.why !== 'hidden');
+}
+export interface ActionMenuEntry extends ActionView { options?: ActionOptionView[]; /** usable without choosing an option */ bareOk?: boolean }
+/**
+ * Menu for a UI: like listActions, but actions with options are shown when any option is usable (even if the bare
+ * action says "Choose …" or is hidden without params), and carry their options.
+ */
+export function actionMenu(s: RunState): ActionMenuEntry[] {
+  const out: ActionMenuEntry[] = [];
+  for (const id of REG.actions.keys()) {
+    const v: ActionMenuEntry = actionView(s, id);
+    if (v.hasOptions) {
+      let opts: ActionOptionView[] = [];
+      try { opts = listActionOptions(s, id); } catch { opts = []; }
+      v.options = opts; v.bareOk = v.ok;
+      const okOpts = opts.filter(o => o.ok);
+      if (okOpts.length) { v.ok = true; v.why = undefined; v.slots = Math.min(...okOpts.map(o => o.slots)); }
+      else if (v.why === 'hidden') continue;
+      else if (!v.ok && opts.length) v.why = opts[0].why ?? v.why;
+    } else if (!v.ok && v.why === 'hidden') continue;
+    out.push(v);
+  }
+  return out;
 }
 
 /** Perform an action: check availability, apply diminishing returns, run it, spend time, run post-action hooks and loss checks. */

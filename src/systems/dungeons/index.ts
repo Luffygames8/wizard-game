@@ -13,6 +13,7 @@ import {
 } from './delve';
 import { SYS, delveOf, type Supply } from './state';
 
+import { installOptions } from './options';
 export * from './state';
 export { generateFloors, roomPool, roomDef, SYNTHETIC, KIND_WEIGHT } from './gen';
 export { rollTable, describe as describeLoot, resolveTable } from './loot';
@@ -27,6 +28,7 @@ const MAX_COMPANIONS = 3;
 interface EnterParams { dungeon: string; supplies?: Partial<Record<Supply, number>>; companions?: string[]; beasts?: string[] }
 
 export function install() {
+  installOptions();
   // ------------------------------------------------------------ effects
   registerEffect('loot', (s, e, ctx) => lootOp(s, e, ctx), {
     owner: O, schema: z.object({ op: z.literal('loot'), table: z.string(), rolls: z.number().int().min(1).optional() }).strict(),

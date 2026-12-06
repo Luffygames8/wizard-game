@@ -2,6 +2,7 @@
  * Agent C — Martial arts & Martial Level (§6). See NOTES.md for the public API.
  */
 import { z } from 'zod';
+import { installOptions } from './options';
 import {
   REG, registerAction, registerCheckProvider, registerCondition, registerDeckProvider, registerEffect, registerModProvider,
   registerPostAction, registerRunStart, registerSeasonHook,
@@ -79,6 +80,7 @@ export function markDishonor(s: RunState) {
 }
 
 export function install() {
+  installOptions();
   // ------------------------------------------------------------------ effects
   registerEffect('martialXp', (s, e, c) => { gainMartial(s, e.amount, e.source ?? 'event', c.scale, c); },
     { owner: O, schema: z.object({ op: z.literal('martialXp'), amount: z.number(), source: z.string().optional() }).strict() });

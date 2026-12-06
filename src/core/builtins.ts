@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { ATTRS, SEASONS, TIMES, type Attr, type Effect } from '../data/schemas';
 import { all, find, get } from './db';
 import {
-  registerAction, registerCheckProvider, registerCondition, registerEffect, registerLossCheck, registerSeasonHook, type Ctx,
+  registerAction, registerActionOptions, registerCheckProvider, registerCondition, registerEffect, registerLossCheck, registerSeasonHook, type Ctx,
 } from './registry';
 import { chance, weighted } from './rng';
 import { bump, log, type RunState } from './state';
@@ -145,7 +145,12 @@ export function installCore() {
   registerEffect('schedule', (s, e) => { s.scheduled.push({ event: e.event, due: s.clock.turn + e.inSeasons, location: e.location }); }, { owner: O });
   registerEffect('chain', (s, e, c) => setChain(s, e.id, e.to, c), { owner: O });
   registerEffect('discover', (s, e, c) => { if (!s.discovered.includes(e.location)) { s.discovered.push(e.location); novelty(s); c.notes.push(`Discovered ${find('location', e.location)?.name ?? e.location}`); } }, { owner: O });
-  registerEffect('travel', (s, e) => { s.location = e.location; if (!s.discovered.includes(e.location)) { s.discovered.push(e.location); novelty(s); } }, { owner: O });
+  registerEffect('travel', (s, e) => {
+    s.location = e.location;
+    if (!s.discovered.includes(e.location)) { s.discovered.push(e.location); novelty(s); }
+    // like the travel action: the roads out of where you arrive are known (otherwise a homeland start strands you)
+    for (const n of Object.keys(find('location', e.location)?.connections ?? {})) if (!s.discovered.includes(n) && !find('location', n)?.hidden) s.discovered.push(n);
+  }, { owner: O });
   registerEffect('startEvent', (s, e) => { s.queue.unshift(e.event); }, { owner: O });
   registerEffect('random', (s, e, c) => { const o = weighted(s, e.options as { weight: number; effects: Effect[] }[], x => x.weight); if (o) applyEffects(s, o.effects, c); }, { owner: O });
   registerEffect('if', (s, e, c) => applyEffects(s, evalCond(s, e.cond, c) ? e.then : e.else, c), { owner: O });
@@ -288,6 +293,22 @@ export function installCore() {
   registerAction({
     id: 'end_season', name: 'Let the season pass', category: 'self', slots: 0,
     run: (s) => { endSeason(s); return { ok: true }; },
+  });
+
+  // ------------------------------------------------------------ action options (UI pickers / bots)
+  registerActionOptions<{ item: string }>('use_item', s => s.inventory
+    .filter(i => i.qty > 0 && find('item', i.id)?.effects.length)
+    .map(i => ({ label: `${find('item', i.id)!.name} (x${i.qty})`, params: { item: i.id }, hint: find('item', i.id)!.desc })));
+  registerActionOptions<{ to: string }>('travel', s => Object.entries(curLoc(s)?.connections ?? {})
+    .filter(([id]) => s.discovered.includes(id) && find('location', id))
+    .map(([id, slots]) => { const l = find('location', id)!; return { label: l.name, params: { to: id }, hint: `${l.kind}${l.danger ? `, danger ${l.danger}` : ''} · ${find('region', l.region)?.name ?? l.region} · ${slots} slot${slots === 1 ? '' : 's'}` }; }));
+  registerActionOptions<{ amount: number }>('repay_debt', s => {
+    if (s.debt.amount <= 0) return [];
+    const all = Math.min(s.gold, s.debt.amount);
+    const opts = [{ label: `Repay ${all} gold`, params: { amount: all } }];
+    const quarter = Math.ceil(s.debt.amount / 4);
+    if (quarter < all) opts.push({ label: `Repay ${quarter} gold (a quarter)`, params: { amount: quarter } });
+    return opts;
   });
 }
 export function _resetInstalled() { installed = false; }

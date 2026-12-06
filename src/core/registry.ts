@@ -22,6 +22,8 @@ export type CondFn = (s: RunState, arg: any, ctx: Ctx) => boolean;
 export type EffectFn = (s: RunState, eff: any, ctx: Ctx) => void;
 
 export interface ActionResult { ok: boolean; msg?: string }
+/** One concrete way to perform an action (a parameter choice offered to the UI / bots). */
+export interface ActionOption<P = any> { label: string; params: P; hint?: string; group?: string }
 export interface ActionDef<P = any> {
   id: string; name: string; category: string; desc?: string;
   /** time cost in slots (4 slots = 1 season) */
@@ -31,6 +33,19 @@ export interface ActionDef<P = any> {
   /** consecutive repeats of the same key suffer diminishing returns (§1) */
   fatigueKey?: string | ((s: RunState, p: P) => string | undefined);
   run: (s: RunState, p: P, ctx: Ctx) => ActionResult;
+  /** parameter choices for this action right now (UI pickers, bots). Availability is checked separately. */
+  options?: (s: RunState) => ActionOption<P>[];
+}
+/**
+ * Attach the options provider of an action (registered before or after this call). Systems call this from their
+ * options.ts; an `options` field on the ActionDef itself takes precedence.
+ */
+export function registerActionOptions<P = any>(id: string, fn: (s: RunState) => ActionOption<P>[]) {
+  REG.actionOptions.set(id, fn as (s: RunState) => ActionOption[]);
+}
+/** The options provider for an action, if any. */
+export function optionsOf(id: string): ((s: RunState) => ActionOption[]) | undefined {
+  return REG.actions.get(id)?.options ?? REG.actionOptions.get(id);
 }
 export interface SeasonHook { id: string; order: number; fn: (s: RunState) => void }
 export type LossCheck = (s: RunState) => { cause: string; text: string } | null;
@@ -39,6 +54,7 @@ interface Registry {
   conditions: Map<string, { fn: CondFn; schema?: ZodTypeAny; owner: string }>;
   effects: Map<string, { fn: EffectFn; schema?: ZodTypeAny; owner: string; affordable?: (s: RunState, eff: any, ctx: Ctx) => boolean }>;
   actions: Map<string, ActionDef>;
+  actionOptions: Map<string, (s: RunState) => ActionOption[]>;
   seasonHooks: SeasonHook[];
   postAction: { id: string; fn: (s: RunState) => void }[];
   checkProviders: Map<string, (s: RunState, src: CheckSource) => number | null>;
@@ -51,7 +67,7 @@ interface Registry {
   npcResolver?: (s: RunState, sel: any) => string | undefined;
 }
 export const REG: Registry = {
-  conditions: new Map(), effects: new Map(), actions: new Map(), seasonHooks: [], postAction: [], checkProviders: new Map(),
+  conditions: new Map(), effects: new Map(), actions: new Map(), actionOptions: new Map(), seasonHooks: [], postAction: [], checkProviders: new Map(),
   oddsRevealers: [], lossChecks: [], modProviders: [], runStart: [], deckProviders: [], meterHooks: [],
 };
 
@@ -86,7 +102,7 @@ export function setNpcResolver(fn: (s: RunState, sel: any) => string | undefined
 /** For tests: wipe all registrations (core, systems, capabilities, combat). */
 export function resetRegistry() {
   _resetCapabilities(); _resetCombat();
-  REG.conditions.clear(); REG.effects.clear(); REG.actions.clear(); REG.seasonHooks.length = 0; REG.postAction.length = 0;
+  REG.conditions.clear(); REG.effects.clear(); REG.actions.clear(); REG.actionOptions.clear(); REG.seasonHooks.length = 0; REG.postAction.length = 0;
   REG.checkProviders.clear(); REG.oddsRevealers.length = 0; REG.lossChecks.length = 0; REG.modProviders.length = 0;
   REG.runStart.length = 0; REG.deckProviders.length = 0; REG.meterHooks.length = 0; REG.npcResolver = undefined;
 }

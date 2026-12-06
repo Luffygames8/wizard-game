@@ -3,6 +3,7 @@
  * Op `arenaInvite`, condition `arenaBracket`, actions (arena_*), season hooks, combat provider ('arena'), deck provider.
  */
 import { z } from 'zod';
+import { installOptions } from './options';
 import {
   registerAction, registerCondition, registerDeckProvider, registerEffect, registerSeasonHook,
 } from '../../core/registry';
@@ -24,6 +25,7 @@ const O = 'arena';
 const BracketZ = z.enum(BRACKETS);
 
 export function install() {
+  installOptions();
   // ------------------------------------------------------------ op & condition
   registerEffect('arenaInvite', (s, e, c) => {
     const a = ast(s);
