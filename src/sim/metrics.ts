@@ -16,7 +16,7 @@ export interface Summary {
   n: number; wins: number; winPct: number; winCI: [number, number]; losePct: number;
   outcomes: Record<string, number>; winPaths: Record<string, number>; lossCauses: Record<string, number>;
   ageMean: number; ageMedian: number; age50Pct: number; age60Pct: number; seasonsMean: number;
-  debtRunPct: number; debtLossPct: number; debtSeasonsMean: number; prisonRunPct: number; crashes: number; caps: number;
+  debtRunPct: number; debtLossPct: number; debtSeasonsMean: number; prisonRunPct: number; arrestRunPct: number; crashes: number; caps: number;
   goldByAge: Record<number, number>; peakGoldMedian: number;
   primaryRankAgeMedian: Record<number, number>; primaryRankReachPct: Record<number, number>; primaryPeakMedian: number;
   calamityChainStartPct: number; calamityChainDonePct: number; calamityAvertedPct: number; anyChainDonePct: number; chainsDoneMean: number;
@@ -51,7 +51,9 @@ export function summarize(rs: RunRecord[]): Summary {
     age50Pct: pct(rs.filter(r => r.ageEnd >= 50).length, n), age60Pct: pct(rs.filter(r => r.ageEnd >= 60).length, n),
     seasonsMean: Math.round(mean(rs.map(r => r.seasons))),
     debtRunPct: pct(rs.filter(r => r.debtSeasons > 0).length, n), debtLossPct: pct(rs.filter(r => r.cause === 'debt').length, n),
-    debtSeasonsMean: Math.round(mean(rs.map(r => r.debtSeasons)) * 10) / 10, prisonRunPct: pct(rs.filter(r => r.prisonSeasons > 0).length, n),
+    debtSeasonsMean: Math.round(mean(rs.map(r => r.debtSeasons)) * 10) / 10, // prison is served inside one event (flag set and cleared in the same effect list), so count the events instead
+    prisonRunPct: pct(rs.filter(r => r.prisonSeasons > 0 || (r.eventIds ?? []).some(e => e.startsWith('standing_prison'))).length, n),
+    arrestRunPct: pct(rs.filter(r => (r.eventIds ?? []).includes('standing_arrest')).length, n),
     crashes: rs.filter(r => r.kind === 'crash').length, caps: rs.filter(r => r.kind === 'cap').length,
     goldByAge, peakGoldMedian: median(rs.map(r => r.peakGold)),
     primaryRankAgeMedian: prAge, primaryRankReachPct: prReach, primaryPeakMedian: median(rs.map(r => r.primaryPeak)),

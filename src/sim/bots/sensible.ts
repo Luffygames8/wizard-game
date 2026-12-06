@@ -10,6 +10,7 @@ import type { RunState } from '../../core/state';
 import { breakthroughPlan, knownSchools, canGain } from '../../systems/magic';
 import { trialOdds } from '../../systems/martial';
 import { guildView, academyView } from '../../systems/institutions';
+import { forgeLevel } from '../../systems/smithing/state';
 import { candidatesFor, can, type Cand } from '../candidates';
 import { profile } from '../policy';
 import { activeChains, believedP, chainStepLocations, healthFrac, meter, resFrac, stepToward } from '../world';
@@ -124,6 +125,11 @@ const BLACKSMITH: ClassCfg = {
   hub: 'hammerdeep', guild: 'smiths_forge', academy: 'anvil_college',
   train: (s) => {
     const out: Scored[] = [];
+    // every smithing action needs your own forge (250 gold): build it first, saving through contracts until then
+    if (forgeLevel(s) === 0) {
+      if (can(s, 'smith_upgrade_forge')) out.push({ d: { id: 'smith_upgrade_forge' }, score: 90 });
+      else { const bc = bestContract(s, 0.45, false); if (bc) out.push({ d: dec(bc.cand), score: 40 }); }
+    } else if (can(s, 'smith_upgrade_forge') && gold(s) > reserve(s) + 150) out.push({ d: { id: 'smith_upgrade_forge' }, score: 32 });
     if (startOfSeason(s) && can(s, 'smith_take_order')) out.push(sc(s, { id: 'smith_take_order' }, 34));
     if (can(s, 'smith_masterpiece')) for (const c of candidatesFor(s, 'smith_masterpiece')) out.push({ d: dec(c), score: 70 });
     // forge the best pattern the materials allow; buy iron when short
