@@ -16,3 +16,4 @@
 - validateRefs should also check NPC ids in `npc` selectors and `rel` effects. Add a `potion` (has-potion) condition (requested by arena + tidelands).
 - Win paths passed to endRun without winPath content: `legendary_blade`, `lineage`, `tame_primordial` — define (beasts post-action needs tame_primordial winPath). Consider validating endRun ids.
 - Queued chain-step events skip their cond (engine); calamity chains work around it. Check lore overlap chain_tidelands_drowned_bell vs plague "Drowned Bell" step.
+- CheckSource lacks `techniqueTag`. Item `rope` has no tag (add tag `rope`).
