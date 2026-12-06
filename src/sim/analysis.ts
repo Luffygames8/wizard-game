@@ -107,12 +107,13 @@ export function repetitionTable(rows: RepRow[]) {
 
 // ---------------------------------------------------------------- arena betting
 export interface ArenaEv { bouts: number; blindFavourite: number; blindUnderdog: number; blindCoin: number; method: number; upset: number;
-  exactBetRate: number; exactEv: number; scoutedBetRate: number; scoutedEv: number; rumorBetRate: number; rumorEv: number }
+  exactBetRate: number; exactEv: number; scoutedBetRate: number; scoutedEv: number; rumorBetRate: number; rumorEv: number;
+  scoutedMidBetRate: number; scoutedMidEv: number; rumorMidBetRate: number; rumorMidEv: number }
 /** EV per gold staked, over many generated cards (true win chance read from the card for the analysis only). */
 export function arenaEV(seeds = 40, turnsPer = 12): ArenaEv {
   ensureBoot();
   const locs = all('location').filter(l => l.services.some(x => x === 'arena' || x === 'grand_arena')).map(l => l.id);
-  const acc = { n: 0, fav: 0, dog: 0, coin: 0, meth: 0, methN: 0, up: 0, ex: 0, exN: 0, sc: 0, scN: 0, ru: 0, ruN: 0 };
+  const acc = { n: 0, fav: 0, dog: 0, coin: 0, meth: 0, methN: 0, up: 0, ex: 0, exN: 0, sc: 0, scN: 0, ru: 0, ruN: 0, scm: 0, scmN: 0, rum: 0, rumN: 0 };
   for (let seed = 1; seed <= seeds; seed++) {
     const s0 = newRun({ mode: 'custom', seed: 9000 + seed, class: 'swordsman', race: 'human' });
     for (let t = 0; t < turnsPer; t++) for (const loc of locs) {
@@ -132,15 +133,23 @@ export function arenaEV(seeds = 40, turnsPer = 12): ArenaEv {
         for (const lvl of [2, 1]) {
           const c2 = clone(s); const card2 = getCard(c2, loc)!; card2.intel[`${b.i}:a`] = lvl; card2.intel[`${b.i}:b`] = lvl;
           const bv = cardView(c2, loc)!.bouts.find(x => x.i === b.i)!;
-          let pickEv: number | undefined;
-          for (const sd of ['a', 'b'] as const) { const v = bv[sd]; if (v.lo !== undefined && v.lo * v.odds > 1) { const ev = sd === 'a' ? evA : evB; if (pickEv === undefined || ev > pickEv) pickEv = ev; } }
+          let pickEv: number | undefined, midEv: number | undefined, midBest = 0;
+          for (const sd of ['a', 'b'] as const) {
+            const v = bv[sd]; if (v.lo === undefined || v.hi === undefined) continue;
+            const ev = sd === 'a' ? evA : evB;
+            if (v.lo * v.odds > 1 && (pickEv === undefined || ev > pickEv)) pickEv = ev;
+            const believed = ((v.lo + v.hi) / 2) * v.odds - 1;
+            if (believed > midBest) { midBest = believed; midEv = ev; }
+          }
           if (pickEv !== undefined) { if (lvl === 2) { acc.sc += pickEv; acc.scN++; } else { acc.ru += pickEv; acc.ruN++; } }
+          if (midEv !== undefined) { if (lvl === 2) { acc.scm += midEv; acc.scmN++; } else { acc.rum += midEv; acc.rumN++; } }
         }
       }
     }
   }
   const r = (x: number, n: number) => (n ? Math.round((x / n) * 1000) / 10 : 0);
   return { bouts: acc.n, blindFavourite: r(acc.fav, acc.n), blindUnderdog: r(acc.dog, acc.n), blindCoin: r(acc.coin, acc.n), method: r(acc.meth, acc.methN), upset: r(acc.up, acc.n),
-    exactBetRate: r(acc.exN, acc.n), exactEv: r(acc.ex, acc.exN), scoutedBetRate: r(acc.scN, acc.n), scoutedEv: r(acc.sc, acc.scN), rumorBetRate: r(acc.ruN, acc.n), rumorEv: r(acc.ru, acc.ruN) };
+    exactBetRate: r(acc.exN, acc.n), exactEv: r(acc.ex, acc.exN), scoutedBetRate: r(acc.scN, acc.n), scoutedEv: r(acc.sc, acc.scN), rumorBetRate: r(acc.ruN, acc.n), rumorEv: r(acc.ru, acc.ruN),
+    scoutedMidBetRate: r(acc.scmN, acc.n), scoutedMidEv: r(acc.scm, acc.scmN), rumorMidBetRate: r(acc.rumN, acc.n), rumorMidEv: r(acc.rum, acc.rumN) };
 }
 void find; void runOne;

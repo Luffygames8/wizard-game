@@ -104,7 +104,7 @@
 .end-banner.loss { background: radial-gradient(ellipse at top, #a0204033, transparent 70%); }
 
 /* toasts */
-.toasts { bottom: 18px; }
+.toasts { top: max(8px, env(safe-area-inset-top)); bottom: auto; }
 .toast { color: var(--text); background: var(--panel2); box-shadow: 0 4px 16px var(--shadow); }
 .toast-bad { border-color: var(--bad); } .toast-good { border-color: var(--good); }
 

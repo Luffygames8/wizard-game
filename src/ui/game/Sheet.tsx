@@ -21,7 +21,7 @@ export function Bar({ cur, max, color, label }: { cur: number; max: number; colo
   return (
     <div className="bar" title={label}>
       <div className="bar-fill" style={{ width: `${pct}%`, background: color }} />
-      <div className="bar-label">{label ? `${label} ` : ''}{Math.round(cur)}/{Math.round(max)}</div>
+      <div className="bar-label">{label ? `${label} ` : ''}{Math.round(Math.min(cur, max))}/{Math.round(max)}</div>
     </div>
   );
 }
