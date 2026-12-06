@@ -41,10 +41,12 @@ export default content('lootTable', [
     e(24, g(160)), e(12, g(260)), e(7, it('gemstone', 3)), e(6, iron(8)), e(5, po('veil_elixir')), e(5, po('mana_tonic', 2)),
     e(5, po('healing_draught', 3)), e(4, po('fire_bomb', 2)), e(3, wp('greatsword')), e(3, wp('war_hammer')), e(4, it('old_tome', 2)),
     e(3, it('forbidden_codex')), e(4, egg), e(3, it('reagent_pouch', 2)),
+    ...['tidecaller_conch', 'wolfking_pelt', 'astrolabe_of_the_magi', 'gilded_ledger'].map(id => e(1, [{ op: 'artifact', id }])),
   ] },
   { id: 'loot_t6', entries: [
     e(24, g(300)), e(12, g(500)), e(8, it('gemstone', 4)), e(6, iron(12)), e(6, po('veil_elixir', 2)), e(6, po('healing_draught', 4)),
     e(5, po('mana_tonic', 3)), e(4, it('forbidden_codex')), e(4, it('old_tome', 2)), e(5, egg), e(3, it('pearl', 4)), e(3, wp('greatsword')),
+    ...['dawnstone', 'eye_of_morrowen', 'verdant_seed', 'void_lens', 'blood_chalice', 'mask_of_many_faces', 'bell_of_quiet_hours'].map(id => e(1, [{ op: 'artifact', id }])),
   ] },
   { id: 'loot_bandit', entries: [
     e(30, g(6)), e(14, g(14)), e(8, it('rations', 2)), e(6, wp('dagger')), e(5, it('lockpicks')), e(5, it('fine_wine')),
@@ -62,4 +64,9 @@ export default content('lootTable', [
     e(22, g(20)), e(12, it('reagent_pouch')), e(10, po('mana_tonic')), e(8, it('old_tome')), e(8, po('glow_draught')),
     e(5, it('gemstone')), e(4, it('forbidden_codex')), e(4, po('veil_elixir')), e(4, ing('silverleaf', 2)), e(3, po('sleeping_draught')),
   ] },
+  // Deep-dungeon hoards: the normal table, with a 1-in-3 chance of the dungeon's legendary artifact (each is unique).
+  ...([['loot_hoard_hammerdeep', 'loot_t4', 'heart_of_the_mountain'], ['loot_hoard_cinderwing', 'loot_t5', 'crown_of_the_first_king'],
+    ['loot_hoard_necropolis', 'loot_t6', 'phylactery_shard'], ['loot_hoard_void', 'loot_arcane', 'hourglass_of_ash']] as const).map(([id, base, art]) => ({
+    id, entries: [e(2, [{ op: 'loot', table: base }]), e(1, [{ op: 'artifact', id: art }, { op: 'loot', table: base }])],
+  })),
 ]);

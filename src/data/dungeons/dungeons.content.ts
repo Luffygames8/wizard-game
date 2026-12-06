@@ -40,24 +40,24 @@ export default content('dungeon', [
     id: 'hammerdeep_sealed_halls', name: 'The Sealed Halls of Hammerdeep',
     desc: 'Below the lowest working shaft, the dwarves bricked up a city of their ancestors and set a warden at the door. The runes on the bricks do not let magic through.',
     tier: 4, theme: 'flooded_mine', floors: 8, modifiers: ['darkness', 'anti_magic'], location: 'hammerdeep', discovery: 'always',
-    roomTags: ['deep', 'ruin'], boss: 'deep_warden', loot: 'loot_t4', firstClearFeat: 'deep_delver',
+    roomTags: ['deep', 'ruin'], boss: 'deep_warden', loot: 'loot_hoard_hammerdeep', firstClearFeat: 'deep_delver',
   },
   {
     id: 'ashen_wyrm_lair', name: 'Cinderwing’s Roost',
     desc: 'A chain of volcanic caverns on the Ashen Slopes where the elder dragon Cinderwing sleeps on a hoard of melted crowns. Its spawn nest in every vent.',
     tier: 5, theme: 'dragon_lair', floors: 10, modifiers: ['heat', 'beast_nest'], location: 'ashen_slopes', discovery: 'always',
-    roomTags: ['fire', 'deep'], boss: 'cinderwing', loot: 'loot_t5', firstClearFeat: 'deep_delver',
+    roomTags: ['fire', 'deep'], boss: 'cinderwing', loot: 'loot_hoard_cinderwing', firstClearFeat: 'deep_delver',
   },
   {
     id: 'ashen_necropolis', name: 'The Hollow Necropolis',
     desc: 'On the far bank of the River of Ash lies the buried city of the first king of the dead. Morrowen sealed it; the seals are tired. Twelve levels down, a throne is waiting for its owner to stand up.',
     tier: 6, theme: 'necropolis', floors: 12, modifiers: ['cursed', 'darkness'], location: 'river_of_ash', discovery: 'always',
-    roomTags: ['undead', 'deep'], boss: 'hollow_king', loot: 'loot_t6', firstClearFeat: 'deep_delver',
+    roomTags: ['undead', 'deep'], boss: 'hollow_king', loot: 'loot_hoard_necropolis', firstClearFeat: 'deep_delver',
   },
   {
     id: 'cinderpass_void_scar', name: 'The Void Scar',
     desc: 'A tear in the mountain pass where the world has come unstitched. Stairs lead down into places that were never built. It only opens while the Void Rift grows.',
     tier: 6, theme: 'void_tear', floors: 12, modifiers: ['anti_magic', 'cursed'], location: 'cinderpass', discovery: 'always',
-    cond: { calamity: 'void_rift' }, roomTags: ['deep'], boss: 'void_herald', loot: 'loot_arcane', firstClearFeat: 'deep_delver',
+    cond: { calamity: 'void_rift' }, roomTags: ['deep'], boss: 'void_herald', loot: 'loot_hoard_void', firstClearFeat: 'deep_delver',
   },
 ]);

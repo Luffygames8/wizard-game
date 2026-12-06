@@ -16,6 +16,7 @@ import { attr, resMax, modded } from './mods';
 import { doomMax, endRun, updateCalamityStage } from './run';
 import { drawEvent, releaseScheduled, setChain, startEvent, pumpQueue } from './events';
 import { novelty } from './actions';
+import { hasCapability } from './capabilities';
 
 const O = 'core';
 const range = z.object({ min: z.number().optional(), max: z.number().optional() }).strict();
@@ -115,6 +116,7 @@ export function installCore() {
   registerEffect('attr', (s, e, c) => { const id = e.id as Attr; s.hero.attrs[id] = Math.max(1, Math.min(30, s.hero.attrs[id] + e.amount)); c.notes.push(`${id} ${e.amount > 0 ? '+' : ''}${e.amount}`); }, { owner: O, schema: z.object({ op: z.string(), id: z.enum(ATTRS), amount: z.number() }) });
   registerEffect('item', (s, e, c) => {
     const qty = e.qty ?? 1;
+    if (qty > 0 && find('artifact', e.id)) { applyEffects(s, [{ op: 'artifact', id: e.id }], c); return; } // artifacts are unique
     const st = s.inventory.find(i => i.id === e.id);
     if (qty > 0) { if (st) st.qty += qty; else s.inventory.push({ id: e.id, qty }); }
     else if (st) { st.qty += qty; if (st.qty <= 0) s.inventory.splice(s.inventory.indexOf(st), 1); }
@@ -154,6 +156,8 @@ export function installCore() {
   // ------------------------------------------------------------ checks
   /** Attribute bonus: attr/2 rounded down (attrs run ~1–20). */
   registerCheckProvider('attr', (s, src) => Math.floor(attr(s, src.attr) / 2));
+  registerCheckProvider('spellTag', (s, src) => (hasCapability(s, { spellTag: src.spellTag }) ? src.bonus : null));
+  registerCheckProvider('techniqueTag', (s, src) => (hasCapability(s, { techniqueTag: src.techniqueTag }) ? src.bonus : null));
   registerCheckProvider('itemTag', (s, src) => (s.inventory.some(i => i.qty > 0 && find('item', i.id)?.tags.includes(src.itemTag)) ? src.bonus : null));
   registerCheckProvider('meter', (s, src) => (find('meter', src.meter) ? Math.floor(getMeter(s, src.meter, src.key) * src.per) : null));
   // Exact odds come only from systems (§1): Divination (B), beast-sense (F), allies (H), scouting (K).

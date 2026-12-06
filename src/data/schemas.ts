@@ -201,6 +201,8 @@ export const CheckSource = z.union([
   z.object({ tamer: z.literal(true) }).strict(),
   z.object({ beastAbility: z.string() }).strict(),
   z.object({ itemTag: z.string(), bonus: z.number() }).strict(),
+  z.object({ spellTag: z.string(), bonus: z.number() }).strict(),       // knows a spell with this utility tag
+  z.object({ techniqueTag: z.string(), bonus: z.number() }).strict(),   // knows a technique with this tag
   z.object({ meter: z.string(), key: z.string().optional(), per: z.number() }).strict(),
 ]);
 export type CheckSource = z.infer<typeof CheckSource>;

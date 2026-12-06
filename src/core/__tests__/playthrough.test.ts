@@ -59,3 +59,15 @@ it('Undead races start in the Underworld and survive a while', () => {
     play(s, 400);
   }
 }, 120_000);
+
+it('artifacts are granted once, count as items and apply their modifiers', async () => {
+  const { applyEffects } = await import('../effects');
+  const { collectMods } = await import('../mods');
+  const s = newRun({ mode: 'custom', seed: 5, class: 'wizard', race: 'human' });
+  const art = all('artifact').find(a => a.mods.length)!;
+  const before = collectMods(s).length;
+  applyEffects(s, [{ op: 'item', id: art.id }, { op: 'artifact', id: art.id }], { scale: 1, notes: [] });
+  expect(s.inventory.filter(i => i.id === art.id)).toEqual([{ id: art.id, qty: 1 }]);
+  expect(collectMods(s).length).toBe(before + art.mods.length);
+  expect(find('item', art.id)?.tags).toContain('artifact');
+});

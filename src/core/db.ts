@@ -111,7 +111,7 @@ function walk(v: unknown, path: string, visit: (path: string, v: unknown, kind: 
 // ---------------------------------------------------------------- reference checking (Phase 3)
 /** effect op -> [arg field, content type(s)] whose ids must exist. '*' and '$…' values are wildcards. */
 const EFFECT_REFS: Record<string, [string, ContentType[]][]> = {
-  item: [['id', ['item']]], artifact: [['id', ['artifact']]], weapon: [['id', ['weapon', 'armor']]], material: [['id', ['material']]], ingredient: [['id', ['ingredient']]],
+  rel: [['npc', ['npc']]], item: [['id', ['item']]], artifact: [['id', ['artifact']]], weapon: [['id', ['weapon', 'armor']]], material: [['id', ['material']]], ingredient: [['id', ['ingredient']]],
   potion: [['id', ['potion']]], learnRecipe: [['recipe', ['recipe']]], learnSchool: [['school', ['school']]], schoolXp: [['school', ['school']]],
   learnSpell: [['spell', ['spell']]], learnStyle: [['style', ['martialStyle']]], styleXp: [['style', ['martialStyle']]],
   beast: [['id', ['beast']]], egg: [['id', ['egg']]], tame: [['beast', ['beast']]], feat: [['id', ['feat']]], title: [['id', ['title']]],
@@ -132,6 +132,8 @@ export function validateRefs(): ValidationIssue[] {
   for (const { type, items, file } of raw) {
     for (const it of items) {
       const id = (it as { id?: string })?.id ?? '?';
+      const sel = type === 'event' ? (it as { npc?: { id?: string } }).npc?.id : undefined;
+      if (sel && !has(['npc'], sel)) issues.push({ file, type, id, path: 'npc.id', message: `unknown npc "${sel}"` });
       walk(it, '', (path, v, kind) => {
         if (kind === 'effect') {
           const e = v as Record<string, unknown>;
