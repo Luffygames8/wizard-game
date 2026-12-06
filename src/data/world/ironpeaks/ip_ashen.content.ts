@@ -78,7 +78,7 @@ export default content('event', [
     text: 'Robed figures dance around a bonfire on a basalt shelf, chanting to the mountain. Their masks are carved like dragon skulls. One of them spots you.',
     choices: [
       { text: 'Attack before they rally', outcomes: [{ text: 'Steel in the smoke.', effects: [fight('dragon_cultist', [fame(3), loot('loot_t3'), ifDragon([doom(-2)])], [hp(-10)], true)] }] },
-      { text: 'Hide and listen', check: { dc: 15, using: [AGI, { spellTag: 'veil' } as never] }, outcomes: {
+      { text: 'Hide and listen', check: { dc: 15, using: [AGI, { itemTag: 'veil', bonus: 4 }] }, outcomes: {
         success: [{ text: 'They speak of "waking the Sleeper under Hammerdeep" and of a foreman who digs for them.', effects: [flag('ip_cult_plan_known'), flag('ip_brask_suspect')] }],
         fail: [{ text: 'A sentry steps on your hand.', effects: [fight('dragon_cultist', [loot('loot_t2')], [hp(-8)])] }],
       } },
@@ -161,7 +161,7 @@ export default content('event', [
     text: 'The summit splits with a sound like the world tearing. Out of the crater crawls a young dragon, red as a forge, blinking at the light. It has not noticed you. Yet.',
     choices: [
       { text: 'Challenge it now, while it is weak', outcomes: [{ text: 'Madness. Glorious madness.', effects: [fight('young_dragon', [fame(20), flag('great_deed'), loot('loot_t5', 2), ifDragon([doom(-8)])], [hp(-20)], true)] }] },
-      { text: 'Watch, and learn where it nests', check: { dc: 18, using: [AGI, WIL, { spellTag: 'veil' } as never] }, outcomes: {
+      { text: 'Watch, and learn where it nests', check: { dc: 18, using: [AGI, WIL, { itemTag: 'veil', bonus: 4 }] }, outcomes: {
         success: [{ text: 'It flies to a cave on the northern face. Knowledge the Thane would pay dearly for.', effects: [flag('ip_dragon_nest_known'), ifDragon([doom(-3)]), prestige(3)] }],
         fail: [{ text: 'It notices you. Its breath misses you by the width of a prayer.', effects: [hp(-18), injury('burn_scars')] }],
       } },

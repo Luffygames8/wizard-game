@@ -46,7 +46,7 @@ export default content('npc', [
     skills: { martial: 8, 'style:red_ember': 4, tamer: 2 }, likes: ['battle_axe', 'fine_wine'], events: ['hl_al_colosseum_scout'],
   },
   {
-    id: 'hl_merchant_belcastre', name: 'Ines Belcastre', race: 'human', role: 'merchant', location: 'aldermere', faction: 'tide_consortium',
+    id: 'hl_merchant_belcastre', name: 'Ines Belcastre', race: 'human', role: 'merchant', location: 'aldermere',
     desc: 'Auctioneer and Merchants\' Consortium factor in the capital. She can price anything in a glance, from a sword to a reputation.',
     values: ['prestige', 'reputation'], personality: ['ambitious', 'cautious'], morality: 0, honor: 5,
     skills: { trade: 9, intrigue: 4 }, likes: ['pearl', 'gemstone', 'fine_wine'], events: ['hl_al_auction'],

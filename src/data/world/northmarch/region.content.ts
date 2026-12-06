@@ -1,7 +1,7 @@
 import { content } from '../../schemas';
 import {
   gold, pay, hp, sta, san, mana, time, injury, honor, fame, infamy, morality, rep, clan, crown, piety, flag, unflag, enc, item, loot,
-  fight, mxp, schXp, sxp, MARTIAL, TALK, WILL, AGILE, HUNT,
+  fight, rel, mxp, schXp, sxp, MARTIAL, TALK, WILL, AGILE, HUNT,
 } from './fx';
 
 /** Northmarch region-wide and road events. Road events (deck `road`) are gated to arrivals in the Northmarch. */
@@ -110,7 +110,7 @@ export default content('event', [
     choices: [
       { text: 'Take his coin and report', badge: 'Betrayal', outcomes: [{ text: 'Aldermere is grateful. If the clans ever learn of it...', effects: [gold(40), crown(8), honor(-6), flag('nm_crown_informant')] }] },
       { text: 'Feed him lies', check: { dc: 15, using: TALK }, outcomes: {
-        success: [{ text: 'He pays for fiction. The jarl laughs when you tell her.', effects: [gold(20), clan(4), rel_jarl()] }],
+        success: [{ text: 'He pays for fiction. The jarl laughs when you tell her.', effects: [gold(20), clan(4), rel('nm_jarl_ragna', 5)] }],
         fail: [{ text: 'He sees through it and marks you as hostile.', effects: [crown(-5)] }],
       } },
       { text: 'Expose him to the clans', outcomes: [{ text: 'He is put on a ship south with no boots.', effects: [clan(5), crown(-6), honor(2)] }] },
@@ -118,4 +118,3 @@ export default content('event', [
   },
 ]);
 
-function rel_jarl() { return { op: 'rel', npc: 'nm_jarl_ragna', amount: 5 } as const; }

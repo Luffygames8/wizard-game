@@ -34,7 +34,7 @@ export default content('dungeon', [
     id: 'mire_sunken_temple', name: 'The Sunken Temple of the Mire',
     desc: 'A temple of a forgotten sea god, half swallowed by the Mangrove Mire. Its bells still ring at low tide, though no one alive pulls the ropes.',
     tier: 3, theme: 'sunken_temple', floors: 7, modifiers: ['flooded', 'poison_air'], location: 'mangrove_mire', discovery: 'always',
-    roomTags: ['water', 'undead'], boss: 'drowned_hierophant', loot: 'loot_t3', firstClearFeat: 'deep_delver',
+    roomTags: ['water', 'undead'], boss: 'drowned_hierophant', loot: 'loot_t3', firstClearFeat: 'dungeon_delver',
   },
   {
     id: 'hammerdeep_sealed_halls', name: 'The Sealed Halls of Hammerdeep',
@@ -52,7 +52,7 @@ export default content('dungeon', [
     id: 'ashen_necropolis', name: 'The Hollow Necropolis',
     desc: 'On the far bank of the River of Ash lies the buried city of the first king of the dead. Morrowen sealed it; the seals are tired. Twelve levels down, a throne is waiting for its owner to stand up.',
     tier: 6, theme: 'necropolis', floors: 12, modifiers: ['cursed', 'darkness'], location: 'river_of_ash', discovery: 'always',
-    roomTags: ['undead', 'deep'], boss: 'hollow_king', loot: 'loot_t6', firstClearFeat: 'underworld_survivor',
+    roomTags: ['undead', 'deep'], boss: 'hollow_king', loot: 'loot_t6', firstClearFeat: 'deep_delver',
   },
   {
     id: 'cinderpass_void_scar', name: 'The Void Scar',

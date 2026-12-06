@@ -61,7 +61,7 @@ export default content('event', [
     id: 'dg_lost_map', title: 'Scratched on the Wall', kind: 'mystery', decks: ALL,
     text: 'Someone carved a map into the wall with a knife: corridors, a cross marked “HERE”, and under it, “DON’T”.',
     choices: [
-      { text: 'Follow the map to the cross', check: { dc: 15, using: [{ attr: 'intellect' }, { attr: 'luck' }, { itemTag: 'map', bonus: 3 }], label: 'navigate' }, outcomes: { crit: [{ text: 'You find the cache and the reason for the warning — and avoid it.', effects: [loot(3)] }], success: [{ text: 'A cache! The warning was about the gas around it; you hold your breath.', effects: [loot(2), hp(-4)] }], fail: [{ text: 'You find what “DON’T” meant. It nearly kills you.', effects: [hp(-16), san(-6)] }] } },
+      { text: 'Follow the map to the cross', check: { dc: 15, using: [{ attr: 'intellect' }, { attr: 'luck' }], label: 'navigate' }, outcomes: { crit: [{ text: 'You find the cache and the reason for the warning — and avoid it.', effects: [loot(3)] }], success: [{ text: 'A cache! The warning was about the gas around it; you hold your breath.', effects: [loot(2), hp(-4)] }], fail: [{ text: 'You find what “DON’T” meant. It nearly kills you.', effects: [hp(-16), san(-6)] }] } },
       { text: 'Copy the map for later', outcomes: [{ text: 'A careful copy. Someone at the guild might pay for it.', effects: [{ op: 'item', id: 'map_fragment' }] }] },
       { text: 'Respect the warning', outcomes: [{ text: 'Whoever wrote it probably knew.', effects: [san(2)] }] },
     ],
