@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { ATTRS, SEASONS, TIMES, type Attr, type Effect } from '../data/schemas';
 import { all, find, get } from './db';
 import {
-  registerAction, registerActionOptions, registerCheckProvider, registerCondition, registerEffect, registerLossCheck, registerSeasonHook, type Ctx,
+  registerAction, registerActionOptions, registerCheckProvider, registerCondition, registerEffect, registerLossCheck, registerPostAction, registerSeasonHook, type Ctx,
 } from './registry';
 import { chance, weighted } from './rng';
 import { bump, log, type RunState } from './state';
@@ -168,6 +168,8 @@ export function installCore() {
   // Exact odds come only from systems (§1): Divination (B), beast-sense (F), allies (H), scouting (K).
 
   // ------------------------------------------------------------ season hooks (order: lower first)
+  // Keep every resource within its modified maximum (a lost modifier, e.g. dropped gear, can shrink the max).
+  registerPostAction('core:clampRes', s => { for (const [id, r] of Object.entries(s.res)) { const m = resMax(s, id); if (r.cur > m) r.cur = m; } });
   registerSeasonHook('core:regen', 100, s => {
     for (const ps of all('powerSystem')) {
       const r = s.res[ps.resource.id];

@@ -125,7 +125,7 @@ export default [
           fail: { text: 'The salamander fights back.', effects: [fight('ash_salamander', [{ op: 'flag', id: 'dragonbane', value: true }, ...adv(CH, 'cult')], [hurt(10)])] },
         }),
         checked({
-          text: 'Brew a dragonfire salve instead of a blade', badge: 'Alchemy', show: { alchemyRank: { min: 2 } }, dc: 18, using: USING.alchemy, label: 'alchemy',
+          text: 'Brew a dragonfire salve instead of a blade', badge: 'Alchemy', show: { alchemyRank: { min: 2 } }, dc: 16, using: USING.alchemy, label: 'alchemy',
           win: { text: 'A salve that makes skin shrug off flame. The dwarves sniff at it, then ask for the recipe.', effects: [{ op: 'alchemyXp', amount: 60 }, { op: 'flag', id: 'dragonbane', value: true }, ...adv(CH, 'cult')] },
           fail: { text: 'The salve is flammable. You find out the hard way.', effects: [hurt(12)] },
         }),
