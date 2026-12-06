@@ -95,7 +95,7 @@ export function villainChoice(o: {
   partial: string; fail: string; champion: string;
 }): Ch {
   return checked({
-    text: o.text, badge: 'Villain', show: o.show ?? VILLAIN, dc: 22, using: o.using, label: o.label ?? 'dominate',
+    text: o.text, badge: 'Villain', show: o.show ?? VILLAIN, dc: 20, using: o.using, label: o.label ?? 'dominate',
     hint: 'The rite takes its price whether or not you master it.',
     cost: [{ op: 'res', id: 'corruption', amount: 10 }, { op: 'res', id: 'sanity', amount: -15 }, { op: 'res', id: 'health', amount: -15 }],
     win: { text: o.win, effects: darkLord(o.darkLord) },
@@ -103,10 +103,6 @@ export function villainChoice(o: {
     fail: { text: o.fail, effects: [{ op: 'doom', amount: 5 }, fight(o.champion, [{ op: 'log', text: 'You cut your way out of the dark with nothing to show for it but scars.', tone: 'bad' }], [], true)] },
   });
 }
-
-/** A way out of a final confrontation, at a price (Phase 4 tuning: every finale has a retreat). */
-export const retreat = (text = 'Withdraw while you still can', out = 'You fall back to lick your wounds. The enemy grows bolder while you do.'): Ch =>
-  plain(text, { text: out, effects: [{ op: 'res', id: 'stamina', amount: -10 }, { op: 'doom', amount: 1 }] });
 
 export const hintCond = (calamity: string, extra: Cond = {}): Cond => ({ calamity, notFlag: 'calamity_averted', ...extra });
 export const stepCond = (calamity: string, chain: string, step: string): Cond => ({ calamity, chain: { id: chain, step }, notFlag: 'calamity_averted' });

@@ -5,7 +5,7 @@
  */
 import { content } from '../schemas';
 import {
-  SHOW, USING, VILLAIN, adv, villainChoice, canStart, checked, darkLord, doom, fame, fight, gold, hintCond, hurt, plain, rep, shaken,
+  SHOW, USING, VILLAIN, adv, villainChoice, canStart, checked, doom, fame, fight, gold, hintCond, hurt, plain, rep, shaken,
   start, stepCond, time, tired, victory,
 } from './kit';
 
@@ -125,7 +125,7 @@ export default [
           fail: { text: 'The salamander fights back.', effects: [fight('ash_salamander', [{ op: 'flag', id: 'dragonbane', value: true }, ...adv(CH, 'cult')], [hurt(10)])] },
         }),
         checked({
-          text: 'Brew a dragonfire salve instead of a blade', badge: 'Alchemy', show: { alchemyRank: { min: 3 } }, dc: 18, using: USING.alchemy, label: 'alchemy',
+          text: 'Brew a dragonfire salve instead of a blade', badge: 'Alchemy', show: { alchemyRank: { min: 2 } }, dc: 18, using: USING.alchemy, label: 'alchemy',
           win: { text: 'A salve that makes skin shrug off flame. The dwarves sniff at it, then ask for the recipe.', effects: [{ op: 'alchemyXp', amount: 60 }, { op: 'flag', id: 'dragonbane', value: true }, ...adv(CH, 'cult')] },
           fail: { text: 'The salve is flammable. You find out the hard way.', effects: [hurt(12)] },
         }),
@@ -157,13 +157,18 @@ export default [
           win: { text: 'Bread, ale, and the truth about what the cult does with its "chosen". The town rises and the priest flees toward the slopes, leading you straight to the lair.', effects: [rep(10), ...adv(CH, 'lair')] },
           fail: { text: 'The townsfolk are more afraid of the cult than of you.', effects: [rep(-3)] },
         }),
+        checked({
+          text: 'Dose the temple’s sacred incense with a dreamless draught', badge: 'Alchemy', show: SHOW.alchemy, cost: [{ op: 'ingredient', id: '*', qty: -2 }], dc: 16, using: USING.alchemy, label: 'alchemy',
+          win: { text: 'The faithful nod off mid-hymn. The high priest’s map of the slopes is still on the altar when you leave.', effects: [{ op: 'alchemyXp', amount: 25 }, ...adv(CH, 'lair')] },
+          fail: { text: 'The smoke goes the wrong way. You wake in an alley with a cultist’s boot in your ribs.', effects: [hurt(8), { op: 'res', id: 'toxicity', amount: 8 }] },
+        }),
         plain('Join them, for now', { text: 'You take the mark of the scale. It burns for days, and the cultists trust you completely.', effects: [{ op: 'res', id: 'corruption', amount: 10 }, { op: 'meter', id: 'morality', amount: -8 }, { op: 'flag', id: 'dragon_cult_marked', value: true }, ...adv(CH, 'lair', 0)] }),
       ],
     },
     {
       id: 'dragon_c_lair', title: 'The Ember Tyrant',
       text: 'The lair is a caldera full of gold and fire. Vharoskar uncoils from his hoard, vast as a cathedral, and his voice shakes ash from the walls. "Little thing. You are the bravest of them. You will burn last."',
-      decks: ['ashen_slopes'], kind: 'chain', cooldown: 2, cond: step('lair'),
+      decks: ['ashen_slopes'], kind: 'chain', rarity: 'uncommon', cooldown: 2, cond: step('lair'),
       choices: [
         checked({
           text: 'Drive dragonbane into the soft scales under his throat', badge: 'Dragonbane', show: { flag: 'dragonbane' }, dc: 20, using: [...USING.martial, { smithing: true }, { alchemy: true }, { tamer: true }, { attr: 'agility' }], label: 'strike',
@@ -173,12 +178,12 @@ export default [
         }),
         plain('Fight the Tyrant’s brood-guard first', { text: 'A young dragon drops from the caldera wall to defend its sire.', effects: [fight('young_dragon', [{ op: 'flag', id: 'dragonbane', value: true }, doom(-4), fame(10)], [hurt(20), doom(2)])] }, { badge: 'Martial', show: { notFlag: 'dragonbane' } }),
         checked({
-          text: 'Freeze the caldera and the dragon in it', badge: 'Ice', show: { any: [{ school: { id: 'ice', rank: 4 } }, { school: { id: 'water', rank: 5 } }] }, cost: [{ op: 'res', id: 'mana', amount: -40 }], dc: 21, using: [{ school: 'ice' }, { school: 'water' }], label: 'arcana',
+          text: 'Freeze the caldera and the dragon in it', badge: 'Ice', show: { any: [{ school: { id: 'ice', rank: 4 } }, { school: { id: 'water', rank: 5 } }] }, cost: [{ op: 'res', id: 'mana', amount: -40 }], dc: 22, using: [{ school: 'ice' }, { school: 'water' }], label: 'arcana',
           win: { text: 'Frost races across gold and scale. The Tyrant’s fire fails in his chest, and his heart stops beating under a mountain of ice.', effects: [{ op: 'schoolXp', school: '*', amount: 100 }, ...victory(CH)] },
           fail: { text: 'The ice melts as fast as you make it. You are scalded by the steam.', effects: [hurt(25)] },
         }),
         checked({
-          text: 'Speak to him as kin, and offer the dragons a peace', badge: 'Dragon', show: DRAGON_TONGUE, dc: 21, using: [{ school: 'dragon' }, ...USING.diplomacy], label: 'persuade',
+          text: 'Speak to him as kin, and offer the dragons a peace', badge: 'Dragon', show: DRAGON_TONGUE, dc: 22, using: [{ school: 'dragon' }, ...USING.diplomacy], label: 'persuade',
           win: { text: 'He listens for a day and a night. In the end he takes the Ashen Slopes as his kingdom forever, and swears the old oath never to leave them.', effects: [rep(20, 'faction:crown_of_aldermere'), { op: 'flag', id: 'dragon_peace', value: true }, ...victory(CH)] },
           fail: { text: '"You speak like a dragon. You think like a mouse." He breathes.', effects: [hurt(30), doom(2)] },
         }),

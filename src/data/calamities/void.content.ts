@@ -5,7 +5,7 @@
  */
 import { content } from '../schemas';
 import {
-  SHOW, USING, adv, villainChoice, canStart, checked, darkLord, doom, fame, fight, gold, hintCond, hurt, plain, rep, shaken,
+  SHOW, USING, adv, villainChoice, canStart, checked, doom, fame, fight, gold, hintCond, hurt, plain, rep, shaken,
   start, stepCond, time, tired, victory,
 } from './kit';
 
@@ -170,16 +170,16 @@ export default [
     {
       id: 'void_c_seal', title: 'The Wound in the World',
       text: 'At the old stone circle in Deepwood there is no forest any more, only a grey hush and a hole hung in the air like a torn curtain. Beyond it is nothing, and the nothing is hungry. The anchor-stone hums against your back.',
-      decks: ['deepwood'], kind: 'chain', cooldown: 2, cond: step('seal'),
+      decks: ['deepwood'], kind: 'chain', rarity: 'uncommon', cooldown: 2, cond: step('seal'),
       choices: [
         checked({
-          text: 'Drive the anchor into the heart of the circle', dc: 20, using: [{ attr: 'might' }, { attr: 'willpower' }, { martial: true }, { smithing: true }], label: 'anchor',
+          text: 'Drive the anchor into the heart of the circle', dc: 21, using: [{ attr: 'might' }, { attr: 'willpower' }, { martial: true }, { smithing: true }], label: 'anchor',
           win: { text: 'Stone meets nothing with a sound like the world taking breath. The edges of the rift pull shut, and colour floods back into the trees.', effects: victory(CH) },
           partial: { text: 'The anchor holds the rift half-closed. It will need finishing.', effects: [hurt(15), doom(-6)] },
           fail: { text: 'The rift spits a void-spawn at you as the anchor slips.', effects: [fight('void_spawn', [], [hurt(20)]), doom(2)] },
         }),
         checked({
-          text: 'Fold space around the wound and stitch it shut', badge: 'Space', show: { any: [{ school: { id: 'space', rank: 3 } }, { school: { id: 'void', rank: 3 } }, { school: { id: 'gravity', rank: 3 } }] }, cost: [{ op: 'res', id: 'mana', amount: -35 }], dc: 21, using: [{ school: 'space' }, { school: 'void' }, { school: 'gravity' }, ...USING.magic], label: 'arcana',
+          text: 'Fold space around the wound and stitch it shut', badge: 'Space', show: { any: [{ school: { id: 'space', rank: 3 } }, { school: { id: 'void', rank: 3 } }, { school: { id: 'gravity', rank: 3 } }] }, cost: [{ op: 'res', id: 'mana', amount: -35 }], dc: 22, using: [{ school: 'space' }, { school: 'void' }, { school: 'gravity' }, ...USING.magic], label: 'arcana',
           win: { text: 'You pull the edges together one thread of reality at a time. When you finish there is only a scar in the air, and then not even that.', effects: [{ op: 'schoolXp', school: '*', amount: 100 }, ...victory(CH)] },
           fail: { text: 'For a moment you are nowhere. You come back with parts of your memory missing.', effects: [shaken(25), doom(2)] },
         }),

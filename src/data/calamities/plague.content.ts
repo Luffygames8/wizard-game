@@ -6,7 +6,7 @@
  */
 import { content } from '../schemas';
 import {
-  SHOW, USING, adv, villainChoice, canStart, checked, darkLord, doom, fame, fight, gold, hintCond, hurt, plain, rep, shaken,
+  SHOW, USING, adv, villainChoice, canStart, checked, doom, fame, fight, gold, hintCond, hurt, plain, rep, shaken,
   start, stepCond, time, tired, victory,
 } from './kit';
 
@@ -166,7 +166,7 @@ export default [
     {
       id: 'plague_c_cathedral', title: 'The Hushed Cathedral',
       text: 'Aldermere’s great cathedral is full of the silent, kneeling in rows. At the altar stands the Hush: a drowned woman in a veil of seaweed, mouth sewn shut, wearing the stolen voices of thousands like a cloak that whispers. She turns her blind face to you.',
-      decks: ['aldermere'], kind: 'chain', cooldown: 2, cond: step('cathedral'),
+      decks: ['aldermere'], kind: 'chain', rarity: 'uncommon', cooldown: 2, cond: step('cathedral'),
       choices: [
         checked({
           text: 'Brew the cure here, at the altar, from moonbloom and bell-bronze', badge: 'Alchemy', show: { alchemyRank: { min: 2 } }, dc: 20, using: USING.alchemy, label: 'alchemy',
@@ -175,12 +175,12 @@ export default [
           fail: { text: 'The brew boils away into silence.', effects: [sick(15), doom(2)] },
         }),
         checked({
-          text: 'Ring the cathedral bells with the note of the Drowned Bell', show: { flag: 'bell_rung' }, dc: 18, using: [{ attr: 'might' }, { attr: 'willpower' }, { school: 'sound' }, { smithing: true }, { martial: true }], label: 'ring',
+          text: 'Ring the cathedral bells with the note of the Drowned Bell', show: { flag: 'bell_rung' }, dc: 20, using: [{ attr: 'might' }, { attr: 'willpower' }, { school: 'sound' }, { smithing: true }, { martial: true }], label: 'ring',
           win: { text: 'The bells of Aldermere sing the old prison-note. The Hush screams without a mouth, and is dragged back down into the deep forever.', effects: victory(CH) },
           fail: { text: 'The rope tears through your hands. The bells answer her instead of you.', effects: [hurt(15), shaken(10)] },
         }),
         checked({
-          text: 'Shout her back into silence with a voice of your own', badge: 'Sound', show: { any: [{ school: { id: 'sound', rank: 3 } }, { school: { id: 'light', rank: 4 } }] }, cost: [{ op: 'res', id: 'mana', amount: -35 }], dc: 21, using: [{ school: 'sound' }, { school: 'light' }, ...USING.magic], label: 'arcana',
+          text: 'Shout her back into silence with a voice of your own', badge: 'Sound', show: { any: [{ school: { id: 'sound', rank: 3 } }, { school: { id: 'light', rank: 4 } }] }, cost: [{ op: 'res', id: 'mana', amount: -35 }], dc: 22, using: [{ school: 'sound' }, { school: 'light' }, ...USING.magic], label: 'arcana',
           win: { text: 'Your voice fills the cathedral, then the city. Every stolen voice tears loose from her cloak and flies home.', effects: [{ op: 'schoolXp', school: '*', amount: 100 }, ...victory(CH)] },
           fail: { text: 'She takes your voice too, for a while.', effects: [shaken(20)] },
         }),

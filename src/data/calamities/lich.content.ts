@@ -5,7 +5,7 @@
  */
 import { content } from '../schemas';
 import {
-  SHOW, USING, adv, villainChoice, canStart, checked, darkLord, doom, fame, fight, gold, hintCond, hurt, plain, rep, shaken,
+  SHOW, USING, adv, villainChoice, canStart, checked, doom, fame, fight, gold, hintCond, hurt, plain, rep, shaken,
   start, stepCond, time, tired, victory,
 } from './kit';
 
@@ -102,7 +102,7 @@ export default [
           fail: { text: 'Your beasts balk at the stench of the grave. The acolyte laughs and keeps singing.', effects: [{ op: 'beastBond', amount: -5, beast: '*' }, doom(1)] },
         }),
         checked({
-          text: 'Seal the barrow mouths with fire and salts', badge: 'Alchemy', show: SHOW.alchemy, cost: [{ op: 'potion', id: 'fire_bomb', qty: -1 }], dc: 14, using: USING.alchemy, label: 'alchemy',
+          text: 'Seal the barrow mouths with fire and salts', badge: 'Alchemy', show: SHOW.alchemy, cost: [{ op: 'ingredient', id: '*', qty: -2 }], dc: 14, using: USING.alchemy, label: 'alchemy',
           win: { text: 'The barrows burn from within. Whatever was waking does not wake again.', effects: [{ op: 'alchemyXp', amount: 25 }, ...adv(CH, 'millbrook')] },
           fail: { text: 'The fumes catch you before they catch the dead.', effects: [{ op: 'res', id: 'toxicity', amount: 10 }, hurt(6)] },
         }),
@@ -171,10 +171,10 @@ export default [
     {
       id: 'lich_c_phylactery', title: 'The Hollow King',
       text: 'In a vault of black glass beneath the Hollow Deep, a lead casket beats like a heart. Ossian Vire rises from his throne of femurs to meet you, crown half-made, eyes like cold stars. "I offered your world forever," he says. "It is ungrateful."',
-      decks: ['bonegate', 'duskhallow', 'river_of_ash'], kind: 'chain', cooldown: 2, cond: step('phylactery'),
+      decks: ['bonegate', 'duskhallow', 'river_of_ash'], kind: 'chain', rarity: 'uncommon', cooldown: 2, cond: step('phylactery'),
       choices: [
         checked({
-          text: 'Speak his true name and unmake the casket’s seals', badge: 'Magic', show: SHOW.magic, cost: [{ op: 'res', id: 'mana', amount: -30 }], dc: 21, using: USING.magic, label: 'arcana',
+          text: 'Speak his true name and unmake the casket’s seals', badge: 'Magic', show: SHOW.magic, cost: [{ op: 'res', id: 'mana', amount: -30 }], dc: 22, using: USING.magic, label: 'arcana',
           win: { text: 'The name cracks the air like a bell. The casket splits; Vire screams for two hundred years in a single breath and is gone.', effects: victory(CH) },
           partial: { text: 'The seals hold, but Vire staggers. You flee with his curse burning in your blood.', effects: [shaken(15), { op: 'res', id: 'corruption', amount: 5 }, doom(-5)] },
           fail: { text: 'He catches your spell in his fist and throws it back.', effects: [hurt(25), shaken(10), doom(3)] },
@@ -213,7 +213,7 @@ export default [
       decks: ['calamity:queued'], kind: 'chain', rarity: 'rare', cond: { flag: 'lich_guard_down' },
       choices: [
         checked({
-          text: 'Strike the casket with everything you have', badge: 'Martial', dc: 18, using: [...USING.martial, { smithing: true }], label: 'strike',
+          text: 'Strike the casket with everything you have', badge: 'Martial', dc: 19, using: [...USING.martial, { smithing: true }], label: 'strike',
           win: { text: 'Steel bites lead. Something inside screams, and the Hollow King comes apart like ash in wind.', effects: [{ op: 'unflag', id: 'lich_guard_down' }, ...victory(CH)] },
           fail: { text: 'His spell hurls you across the vault. When you rise, he has fled deeper into the dark with his heart.', effects: [{ op: 'unflag', id: 'lich_guard_down' }, hurt(20), doom(-4)] },
         }),
