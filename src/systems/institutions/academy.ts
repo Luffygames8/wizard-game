@@ -11,6 +11,7 @@ import {
   type RunState, type Ctx,
 } from '../../core';
 import { st, meter, meterVal, type Enrollment } from './state';
+import { readyToGraduate, onLeave } from './academylife';
 
 const O = 'institutions';
 export const OLDER_AGE = 25;
@@ -42,6 +43,22 @@ export function seasonTuition(s: RunState, a: AcademyDef, scholarship: number) {
   return Math.round(a.tuition * ageTuitionMult(s) * (1 - scholarship));
 }
 export const enrollment = (s: RunState) => st(s).academy;
+/** What can pay a fee: your gold, or for a child, the family purse set aside for them. */
+export const purse = (s: RunState) => s.gold + (s.hero.class ? 0 : ((s.sys.childhood as { inheritance?: number } | undefined)?.inheritance ?? 0));
+export function payFee(s: RunState, amount: number, ctx: Ctx) {
+  const fromGold = Math.min(s.gold, amount);
+  if (fromGold > 0) applyEffects(s, [{ op: 'gold', amount: -fromGold }], ctx);
+  const rest = amount - fromGold;
+  const ch = s.sys.childhood as { inheritance?: number } | undefined;
+  if (rest > 0 && ch && !s.hero.class) ch.inheritance = Math.max(0, (ch.inheritance ?? 0) - rest);
+}
+/** Admission ages (roadmap §6.9): from 10; Tier 4–5 academies take students only up to 18. */
+export function admissionAge(s: RunState, a: AcademyDef): true | string {
+  const age = ageYears(s);
+  if (age < 10) return 'Too young: academies admit students from age 10';
+  if (a.tier >= 4 && age > 18) return 'This academy only admits students aged 10 to 18';
+  return true;
+}
 const atAcademy = (s: RunState, a: AcademyDef) => s.location === a.location || !!find('location', s.location)?.services.includes(`academy:${a.id}`);
 
 /** Scholarship fraction from exam result, sponsors, talent and Prestige. Consumes sponsor flags. */
@@ -60,7 +77,10 @@ export function doEnroll(s: RunState, id: string, scholarship: number, ctx: Ctx)
   if (!a) return false;
   if (S.academy) { ctx.notes.push('Already enrolled elsewhere'); return false; }
   if (S.graduated.includes(id) || S.expelled.includes(id)) { ctx.notes.push('Cannot enroll there again'); return false; }
-  S.academy = { id, credits: 0, status: 'good', strikes: 0, probationPasses: 0, taken: {}, passed: [], fails: 0, capstone: false, clubs: [], scholarship, enrolledTurn: s.clock.turn };
+  S.academy = { id, credits: 0, status: 'good', strikes: 0, probationPasses: 0, taken: {}, passed: [], fails: 0, capstone: false, clubs: [], scholarship, enrolledTurn: s.clock.turn, year: 1, yearStart: s.clock.turn, prep: 0, absences: 0 };
+  // students live at the academy
+  if (s.location !== a.location && find('location', a.location)) { s.location = a.location; if (!s.discovered.includes(a.location)) s.discovered.push(a.location); }
+  s.hero.char?.education.push({ kind: 'academy', place: a.id, fromTurn: s.clock.turn });
   delete S.admitted[id];
   ctx.notes.push(`Enrolled at ${a.name}`);
   log(s, `You enroll at ${a.name}.`, 'good');
@@ -97,6 +117,8 @@ export function checkGraduation(s: RunState) {
   const S = st(s); const e = S.academy; if (!e) return;
   const a = find('academy', e.id); if (!a) return;
   if (e.credits < a.creditsToGraduate || !(e.capstone || s.flags[`capstone:${a.id}`])) return;
+  // four academic years: graduation comes in the final term of year 4 (roadmap §6.9)
+  if (!readyToGraduate(s, e)) return;
   S.academy = undefined; S.graduated.push(a.id);
   s.flags[`graduated:${a.id}`] = true; s.flags.graduated = true;
   const ctx = newCtx({ source: 'graduation' });
@@ -105,6 +127,8 @@ export function checkGraduation(s: RunState) {
     const feat = [`graduate_${a.id}`, `graduate_${a.type}`, 'academy_graduate'].find(f => find('feat', f));
     if (feat) applyEffects(s, [{ op: 'feat', id: feat }], ctx);
   }
+  for (const ed of s.hero.char?.education ?? []) if (ed.kind === 'academy' && ed.place === a.id && ed.toTurn === undefined) { ed.toTurn = s.clock.turn; ed.result = 'graduated'; }
+  if (e.mentor) { meter(s, 'prestige', 5); s.flags[`recommendation:${e.mentor}`] = true; }
   log(s, `You graduate from ${a.name}!`, 'gold');
 }
 
@@ -155,18 +179,20 @@ export function installAcademy() {
       if (!p?.academy) return 'Choose an academy';
       const a = find('academy', p.academy); if (!a) return 'Unknown academy';
       const S = st(s);
-      if (!atAcademy(s, a)) return 'You must be at the academy';
+      const age = admissionAge(s, a); if (age !== true) return age;
+      // a child applies by letter or referral; adults sit the exam in person
+      if (s.hero.class && !atAcademy(s, a)) return 'You must be at the academy';
       if (S.academy) return 'Already enrolled';
       if (S.graduated.includes(a.id)) return 'Already graduated';
       if (S.expelled.includes(a.id)) return 'Expelled; they will not have you back';
       if (S.admitted[a.id] !== undefined) return 'Already admitted';
       if (S.rejected[a.id] !== undefined && s.clock.turn - S.rejected[a.id] < REAPPLY_COOLDOWN) return 'Rejected recently; try again later';
-      if (s.gold < 5 * a.tier) return `Exam fee: ${5 * a.tier} gold`;
+      if (purse(s) < 5 * a.tier) return `Exam fee: ${5 * a.tier} gold`;
       return true;
     },
     run: (s, p, ctx) => {
       const a = get('academy', p.academy); const S = st(s);
-      applyEffects(s, [{ op: 'gold', amount: -5 * a.tier }], ctx);
+      payFee(s, 5 * a.tier, ctx);
       const r = rollCheck(s, examCheck(a, a.examDc, 'academy_exam'));
       if (r.tier === 'fail' || r.tier === 'partial') {
         S.rejected[a.id] = s.clock.turn;
@@ -176,7 +202,7 @@ export function installAcademy() {
       S.admitted[a.id] = sch;
       const fee = seasonTuition(s, a, sch);
       let msg = `Admitted to ${a.name}${sch ? ` with a ${Math.round(sch * 100)}% scholarship` : ''}.`;
-      if (s.gold >= fee) { applyEffects(s, [{ op: 'gold', amount: -fee }], ctx); doEnroll(s, a.id, sch, ctx); msg += ` First tuition paid (${fee}).`; }
+      if (purse(s) >= fee) { payFee(s, fee, ctx); doEnroll(s, a.id, sch, ctx); msg += ` First tuition paid (${fee}).`; }
       else msg += ` You cannot pay the first tuition (${fee}) yet.`;
       return { ok: true, msg };
     },
@@ -189,11 +215,11 @@ export function installAcademy() {
       if (!p?.academy || S.admitted[p.academy] === undefined) return 'Choose an academy that admitted you';
       if (S.academy) return 'Already enrolled';
       const a = get('academy', p.academy);
-      return s.gold >= seasonTuition(s, a, S.admitted[a.id]) ? true : 'Cannot afford tuition';
+      return purse(s) >= seasonTuition(s, a, S.admitted[a.id]) ? true : 'Cannot afford tuition';
     },
     run: (s, p, ctx) => {
       const a = get('academy', p.academy); const fee = seasonTuition(s, a, st(s).admitted[a.id]);
-      applyEffects(s, [{ op: 'gold', amount: -fee }], ctx);
+      payFee(s, fee, ctx);
       doEnroll(s, a.id, st(s).admitted[a.id], ctx);
       return { ok: true, msg: `Enrolled at ${a.name}.` };
     },
@@ -216,7 +242,8 @@ export function installAcademy() {
       if (e.passed.includes(c.id)) return { ok: true, msg: `You revisit ${c.name}. No new credits.` };
       let tier: string = 'success';
       if (c.examDc !== undefined) {
-        const check = examCheck(a, c.examDc - (p.cheat ? 5 : 0), 'course_exam');
+        const prep = Math.floor((e.prep ?? 0) / 2); e.prep = 0;
+        const check = examCheck(a, c.examDc - (p.cheat ? 5 : 0) - prep, 'course_exam');
         tier = rollCheck(s, check).tier;
         if (p.cheat && rollCheck(s, { dc: 12, using: [{ attr: 'agility' }, { attr: 'luck' }], label: 'cheat' }).tier === 'fail') {
           s.flags['misconduct:cheating'] = true; processMisconduct(s);
@@ -295,8 +322,9 @@ export function installAcademy() {
     processMisconduct(s);
     const e = enrollment(s); if (!e) return;
     const a = find('academy', e.id); if (!a) return;
+    if (onLeave(s, e)) return; // no tuition while on approved leave
     const fee = seasonTuition(s, a, e.scholarship);
-    if (s.gold >= fee) { s.gold -= fee; return; }
+    if (purse(s) >= fee) { payFee(s, fee, newCtx()); return; }
     log(s, `You cannot pay tuition at ${a.name} (${fee} gold).`, 'bad');
     strike(s, 'unpaid tuition');
   });

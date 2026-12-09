@@ -7,6 +7,8 @@ import { get } from '../../core';
 
 beforeEach(world);
 const smart = (o = {}) => { const s = hero(o); s.hero.attrs.intellect = 30; return s; };
+/** Put the enrolled student in the final term of year 4. */
+const finalTerm = (s: ReturnType<typeof hero>) => { const e = st(s).academy!; e.year = 4; e.yearStart = s.clock.turn - 2; };
 
 it('entrance exam admits a strong candidate, charges fee + first tuition, and enrolled condition holds', () => {
   const s = smart();
@@ -53,6 +55,7 @@ it('courses award credits once; graduation needs credits + capstone and grants P
   doAction(s, 'academy_course', { course: 'practicum' });
   expect(st(s).academy!.credits).toBe(6);
   expect(st(s).academy).toBeDefined(); // capstone still missing
+  finalTerm(s);
   const p0 = getMeter(s, 'prestige');
   expect(doAction(s, 'academy_capstone').ok).toBe(true);
   expect(st(s).academy).toBeUndefined();
@@ -64,7 +67,8 @@ it('courses award credits once; graduation needs credits + capstone and grants P
 
 it('credits op and capstone flag from an event also graduate', () => {
   const s = smart();
-  applyEffects(s, [{ op: 'enroll', academy: 'arcanum' }, { op: 'flag', id: 'capstone:arcanum' }, { op: 'credits', amount: 6 }]);
+  applyEffects(s, [{ op: 'enroll', academy: 'arcanum' }]); finalTerm(s);
+  applyEffects(s, [{ op: 'flag', id: 'capstone:arcanum' }, { op: 'credits', amount: 6 }]);
   expect(s.flags['graduated:arcanum']).toBe(true);
 });
 

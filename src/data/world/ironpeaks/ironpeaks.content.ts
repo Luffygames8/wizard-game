@@ -16,6 +16,7 @@ export default [
     "kind": "city",
     "tier": 2,
     "connections": {
+      "anvilspire": 2,
       "cinderpass": 1,
       "ashen_slopes": 1
     },

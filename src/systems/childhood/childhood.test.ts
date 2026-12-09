@@ -45,7 +45,7 @@ describe('childhood', () => {
     expect(character(s).level).toBeGreaterThan(1);
   });
   it('children cannot take adult actions, even by direct call', () => {
-    const s = born('commoner'); playTo(s, 8);
+    const s = born('commoner'); playTo(s, 8); s.pending = undefined;
     const r = doAction(s, 'travel', { to: s.discovered.find(d => d !== s.location) });
     expect(r.ok).toBe(false); expect(r.msg).toMatch(/Children/);
     expect(doAction(s, 'explore').ok).toBe(false);

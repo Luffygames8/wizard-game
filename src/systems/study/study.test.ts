@@ -13,7 +13,7 @@ import type { RunState } from '../../core/state';
 boot();
 const adult = (seed = 1, cls = 'swordsman') => {
   const s = newRun({ mode: 'custom', seed, startAge: 16, class: cls, race: 'human' });
-  s.location = all('location').find(l => l.services.some(x => x.startsWith('library') || x.startsWith('academy')))?.id ?? s.location;
+  s.location = all('location').find(l => (l.tier ?? 1) < 5 && l.services.some(x => x.startsWith('library') || x.startsWith('academy')))?.id ?? s.location;
   return s;
 };
 
@@ -52,6 +52,7 @@ describe('ranks need accomplishments', () => {
     for (let i = 0; i < 4000 && t.rank < 5 && s.status === 'active'; i++) {
       const r = doAction(s, 'study', { key: 'research', span: 'week' });
       if (t.ready) doAction(s, 'take_examination', { key: 'research' });
+      if (r.msg?.includes('prove it')) gainXp(s, 'research', 5, 'mentor'); // an accomplishment: a mentor's commission
       if (!r.ok || r.msg?.includes('nothing new')) endSeason(s);
       s.res.stamina.cur = s.res.stamina.max; s.res.sanity.cur = s.res.sanity.max; s.res.health.cur = s.res.health.max;
     }

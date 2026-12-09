@@ -9,7 +9,7 @@
 import { SEASONS, TIMES } from '../data/schemas';
 import { REG } from './registry';
 import type { RunState } from './state';
-import { accrueStoryPace } from './modes';
+import { accrueStoryPace, syncMode } from './modes';
 
 export const SLOTS_PER_SEASON = 4;
 export const START_SEASON = 0; // runs begin in spring
@@ -93,4 +93,5 @@ export function seasonTick(s: RunState) {
   s.caps = {};
   for (const h of REG.seasonHooks) { if (s.status === 'ended') break; h.fn(s); }
   s.calamity.pace = 0;
+  syncMode(s); // breaks, leave and coming of age change the mode with the calendar
 }

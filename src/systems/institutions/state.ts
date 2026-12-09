@@ -21,7 +21,22 @@ export interface Enrollment {
   clubs: string[];
   scholarship: number;
   enrolledTurn: number;
+  /** academic year 1..4 (roadmap Phase 4); missing on older saves, derived from credits on first access */
+  year?: number;
+  /** turn the current academic year began (moved forward while on leave) */
+  yearStart?: number;
+  /** approved leave of absence until this turn */
+  leaveUntil?: number;
+  /** faculty mentor (NPC id) */
+  mentor?: string;
+  /** exam preparation from lectures, spent on the next course exam */
+  prep?: number;
+  /** term seasons missed without leave */
+  absences?: number;
+  /** years repeated */
+  heldBack?: number;
 }
+export interface FacultyMember { npc: string; position: string; specialty: string; research: number; teaching: number }
 export interface GuildMembership {
   id: string;
   /** progress toward the next promotion (guildRep op, guild contracts) */

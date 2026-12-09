@@ -110,7 +110,8 @@ const ACT = (o: { id: string; name: string; desc: string; minAge: number; maxAge
 export function install() {
   registerMode({
     id: 'childhood', name: 'Childhood', priority: 40, pace: 0.25, active: inChildhood,
-    allows: (s, a) => (a.category === 'childhood' || a.id === 'end_season' || a.id === 'use_item' || a.id === 'allocate_stat' || s.flags[`child_exception:${a.id}`]
+    // from 10, children may apply to academies (by letter or referral)
+    allows: (s, a) => (a.category === 'childhood' || (a.category === 'academy' && ageYears(s) >= 10) || a.id === 'end_season' || a.id === 'use_item' || a.id === 'allocate_stat' || s.flags[`child_exception:${a.id}`]
       ? true : 'Children cannot do that yet.'),
   });
   registerCondition('family', (s, a: string | string[]) => (Array.isArray(a) ? a : [a]).includes(s.hero.family ?? ''), { owner: O, schema: z.union([z.string(), z.array(z.string())]) });

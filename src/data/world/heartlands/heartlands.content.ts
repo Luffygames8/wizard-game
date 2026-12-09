@@ -16,6 +16,7 @@ export default [
     "kind": "city",
     "tier": 3,
     "connections": {
+      "aetherfall": 2,
       "millbrook": 1,
       "greywood": 1,
       "frostford": 2,
