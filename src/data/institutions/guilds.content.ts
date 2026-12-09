@@ -2,7 +2,7 @@ import { content } from '../schemas';
 
 /**
  * GUILDS (§16) — the ten guilds. Halls are location services `guild:<id>` (see src/data/world).
- * Ranks 1–6: dues per season, cumulative passive mods, rank-gated services (`@<rank>`).
+ * Any number of ranks (the Adventurers' Guild runs F to S): dues per season, cumulative passive mods, rank-gated services (`@<rank>`).
  * `ranks[5].trial` is the Grandmaster trial (event in trials.content.ts) for promotion INTO rank 6;
  * lower promotions use the built-in trial check (DC 10 + 2×rank).
  * Hostility is listed on both sides; guild wars break out between hostile guilds.
@@ -12,13 +12,23 @@ export default content('guild', [
     id: 'adventurers_guild', name: "Adventurers' Guild",
     desc: 'A crowded hall in Aldermere with a notice board three walls long. Anyone with a blade, a spell or a dog can sign; few live to see the upper floor.',
     region: 'heartlands', hostileTo: ['shadowhand'],
+    evaluation: true,
     ranks: [
-      { name: 'Copper Badge', dues: 3, perks: ['Guild board contracts', 'Bunk in the hall'] },
-      { name: 'Iron Badge', dues: 6, perks: ['Lanterns and climbing gear at the guild counter'], mods: [{ target: 'check:contract', add: 1 }] },
-      { name: 'Silver Badge', dues: 12, perks: ['Breathing masks and charts', 'Senior trainers'], mods: [{ target: 'combat:hp', mul: 1.05 }] },
-      { name: 'Gold Badge', dues: 20, perks: ['Map fragments from dead members', 'Your name on the wall'], mods: [{ target: 'meter:fame', mul: 1.1 }] },
-      { name: 'Platinum Badge', dues: 30, perks: ['First pick of every hard contract'], mods: [{ target: 'check:contract', add: 1 }] },
-      { name: 'Guildmaster', dues: 40, perks: ['A seat on the Crown’s monster council', 'Lead or seize the Guild'], trial: 'trial_adventurers_guild', mods: [{ target: 'gold:income', mul: 1.05 }] },
+      { name: 'F Rank', dues: 3, perks: ['Guild board contracts', 'Bunk in the hall'] },
+      { name: 'E Rank', dues: 5, perks: ['Lanterns and climbing gear at the guild counter'], mods: [{ target: 'check:contract', add: 1 }], reward: 20 },
+      { name: 'D Rank', dues: 9, perks: ['Special assignments from the officials', 'Senior trainers'], mods: [{ target: 'combat:hp', mul: 1.05 }], reward: 50 },
+      { name: 'C Rank', dues: 14, perks: ['Breathing masks and charts', 'Escort and regional work'], mods: [{ target: 'meter:fame', mul: 1.05 }], reward: 90 },
+      { name: 'B Rank', dues: 20, perks: ['Map fragments from dead members', 'Your name on the wall'], mods: [{ target: 'meter:fame', mul: 1.05 }], reward: 150 },
+      { name: 'A Rank', dues: 28, perks: ['First pick of every hard contract'], mods: [{ target: 'check:contract', add: 1 }], reward: 250 },
+      { name: 'S Rank', dues: 36, perks: ['A seat on the Crown’s monster council', 'Lead or seize the Guild'], trial: 'trial_adventurers_guild', mods: [{ target: 'gold:income', mul: 1.05 }], reward: 500 },
+    ],
+    assignments: [
+      { id: 'monster_census', name: 'Monster census of the frontier', using: ['agility', 'intellect'] },
+      { id: 'missing_caravan', name: 'Find the missing caravan', using: ['intellect', 'charisma'] },
+      { id: 'map_the_deep', name: 'Map an uncharted ruin', using: ['intellect', 'agility'] },
+      { id: 'escort_official', name: 'Escort a Crown official', using: ['might', 'charisma'], combat: true },
+      { id: 'cull_the_nest', name: 'Cull a monster nest', using: ['might', 'agility'], combat: true },
+      { id: 'relief_effort', name: 'Organise relief for a stricken village', using: ['charisma', 'willpower'] },
     ],
     services: [
       'hall', 'trainer:martial', 'trainer:school:*@3',
@@ -200,5 +210,50 @@ export default content('guild', [
       'shop:grave_salts', 'shop:bonemeal_reagent', 'shop:underworld_writ@2', 'shop:ossuary_lexicon@4', 'shop:forbidden_codex@4',
     ],
     art: { color: '#9a9ab0', color2: '#16141e' },
+  },
+  {
+    id: 'royal_mage_association', name: 'Royal Mage Association',
+    desc: 'The Crown’s licensing body for mages, seated in Aetherfall. Its members examine, certify and, when ordered, hunt other mages.',
+    region: 'heartlands', hostileTo: ['necromancers_court'],
+    joinCond: { anySchool: { rank: 2 } },
+    obligation: { every: 8, penalty: 25 },
+    ranks: [
+      { name: 'Licensed Mage', dues: 8, perks: ['A royal licence to practise', 'Association library'], mods: [{ target: 'xp:magic', mul: 1.03 }] },
+      { name: 'Certified Mage', dues: 14, perks: ['Exclusive mentors', 'Grimoires at the counter'], mods: [{ target: 'res:mana:max', add: 10 }], reward: 60 },
+      { name: 'Royal Examiner', dues: 22, perks: ['You examine others', 'Restricted recipes'], mods: [{ target: 'meter:prestige', mul: 1.05 }], reward: 150 },
+      { name: 'Court Mage', dues: 32, perks: ['A stipend and a seat at court'], mods: [{ target: 'gold:income', mul: 1.05 }], reward: 300 },
+      { name: 'Archmage Royal', dues: 45, perks: ['Lead or seize the Association'], mods: [{ target: 'xp:magic', mul: 1.05 }], reward: 600 },
+    ],
+    assignments: [
+      { id: 'certify_hedge_mages', name: 'Certify the hedge mages of a province', using: ['intellect', 'charisma'] },
+      { id: 'seal_a_rift', name: 'Seal a leaking rift', using: ['willpower', 'intellect'], combat: true },
+      { id: 'audit_tower', name: 'Audit a renegade tower', using: ['intellect', 'willpower'] },
+    ],
+    services: ['hall', 'trainer:school:*', 'trainer:school:warding@2', 'trainer:school:divination@3', 'shop:reagent_pouch', 'shop:old_tome@2', 'shop:mana_crystal@3', 'shop:frost_grimoire@4', 'shop:runic_primer@4'],
+    art: { color: '#8aa8ff', color2: '#18214a' },
+  },
+  {
+    id: 'imperial_sword_order', name: 'Imperial Sword Order',
+    desc: 'Knights sworn to the throne rather than to any lord. Eight steps from squire to Sword of the Empire, each bought with service.',
+    region: 'heartlands', hostileTo: ['shadowhand'],
+    joinCond: { meter: { id: 'honor', min: 5 } },
+    obligation: { every: 6, penalty: 20 },
+    ranks: [
+      { name: 'Squire', dues: 4, perks: ['Drill yard', 'Arms masters'] },
+      { name: 'Sworn Blade', dues: 7, perks: ['Order mentors'], mods: [{ target: 'xp:martial', mul: 1.03 }], reward: 30 },
+      { name: 'Knight', dues: 11, perks: ['Order armour at the quartermaster'], mods: [{ target: 'combat:def', mul: 1.03 }], reward: 60 },
+      { name: 'Knight-Captain', dues: 16, perks: ['Command of a lance'], mods: [{ target: 'combat:atk', mul: 1.03 }], reward: 100 },
+      { name: 'Knight-Commander', dues: 22, perks: ['Order manuals'], mods: [{ target: 'xp:style', mul: 1.04 }], reward: 160 },
+      { name: 'Lord Marshal', dues: 30, perks: ['A banner of your own'], mods: [{ target: 'meter:honor', mul: 1.05 }], reward: 250 },
+      { name: 'Paladin of the Throne', dues: 38, perks: ['Audience with the throne'], mods: [{ target: 'combat:hp', mul: 1.05 }], reward: 400 },
+      { name: 'Sword of the Empire', dues: 48, perks: ['Lead or seize the Order'], mods: [{ target: 'meter:prestige', mul: 1.05 }], reward: 700 },
+    ],
+    assignments: [
+      { id: 'hold_the_pass', name: 'Hold a mountain pass', using: ['might', 'willpower'], combat: true },
+      { id: 'carry_dispatches', name: 'Carry dispatches through hostile country', using: ['agility', 'willpower'] },
+      { id: 'judge_a_dispute', name: 'Judge a dispute between lords', using: ['charisma', 'intellect'] },
+    ],
+    services: ['hall', 'trainer:martial', 'shop:torch', 'shop:rations', 'shop:potion:healing_draught', 'shop:climbing_gear@2'],
+    art: { color: '#c9b37a', color2: '#2a2412' },
   },
 ]);

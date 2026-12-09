@@ -12,6 +12,7 @@ import {
   registerAction, registerActionOptions, registerPostAction, find, all, tracks, track, openTrack, gainXp, recordAccomplishment, capped,
   gainCharXp, rollCheck, applyEffects, newCtx, sys, log, HOUR, DAY, WEEK, xpToNext, type RunState, type Track,
 } from '../../core';
+import { registerCapability } from '../../core/capabilities';
 
 const O = 'study';
 /** Disciplines anyone can open by studying (single-track systems). Magic schools, styles, bonds and faiths open through their own systems. */
@@ -64,6 +65,14 @@ function studyKeys(s: RunState): { key: string; system: string }[] {
 const label = (key: string) => key.replace(/^[a-z]+:/, '').replace(/_/g, ' ');
 
 export function install() {
+  // contracts and events can ask for any discipline, or for a plain attribute (roadmap Phase 5: non-combat work)
+  registerCapability('discipline', (s, cap: { discipline: string; rank: number }) => Object.entries(tracks(s))
+    .filter(([k, t]) => t.rank >= cap.rank && (cap.discipline === '*' || k === cap.discipline || t.system === cap.discipline))
+    .map(([k, t]) => ({ id: `discipline:${k}`, label: `${label(k)} (rank ${t.rank})`, system: 'study', bonus: t.rank })));
+  registerCapability('attrMin', (s, cap: { attrMin: string; min: number }) => {
+    const v = (s.hero.attrs as Record<string, number>)[cap.attrMin] ?? 0;
+    return v >= cap.min ? [{ id: `attr:${cap.attrMin}`, label: `${cap.attrMin[0].toUpperCase()}${cap.attrMin.slice(1)} ${v}`, system: 'hero', bonus: Math.floor(v / 6) }] : [];
+  });
   registerAction<{ key: string; span: Span }>({
     id: 'study', name: 'Study or train', category: 'study', slots: 1, fatigueKey: (_s, p) => (p?.key ? `study:${p.key}` : undefined),
     minutes: (_s, p) => SPANS[p?.span ?? 'day'] ?? DAY,

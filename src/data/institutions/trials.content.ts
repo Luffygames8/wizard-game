@@ -41,7 +41,7 @@ export default content('event', [
   // ================================================================ guild Grandmaster trials
   {
     id: 'trial_adventurers_guild', title: 'The Guildmaster’s Hunt', kind: 'guild', decks: ['trial'],
-    text: 'The council hands you a sealed bounty: a beast that has killed three Gold Badges. Bring back its head, or don’t come back.',
+    text: 'The council hands you a sealed bounty: a beast that has killed three B-rank adventurers. Bring back its head, or don’t come back.',
     choices: [
       trialChoice('adventurers_guild', 'Track it to its lair and fight it on your terms.', { dc: 22, using: [{ martial: true }, { school: '*' }, { attr: 'might' }] },
         { win: 'Its head hangs in the hall by nightfall.', lose: 'It gets away, and so do you, barely.', bonus: [{ op: 'meter', id: 'fame', amount: 5 }] }),

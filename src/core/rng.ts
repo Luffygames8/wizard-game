@@ -32,3 +32,13 @@ export function hash(str: string): number {
 export function seedFromString(str: string): number { return /^-?\d+$/.test(str.trim()) ? (+str | 0) : (hash(str.trim()) | 0); }
 /** An independent generator derived from a holder without advancing it (e.g. for previews). */
 export function fork(s: RngHolder, salt: string): RngHolder { return { rng: (s.rng ^ hash(salt)) | 0 }; }
+
+/**
+ * Run `fn` with the run's random stream swapped for a stream derived from `key`, so content generated on the side
+ * (NPCs for a faculty or a guild hall) does not shift the rolls of the main run.
+ */
+export function withDerivedRng<T>(s: { rng: number; seed: number }, key: string, fn: () => T): T {
+  const saved = s.rng;
+  s.rng = seedFromString(`${s.seed}:${key}`);
+  try { return fn(); } finally { s.rng = saved; }
+}

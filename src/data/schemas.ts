@@ -118,6 +118,7 @@ export interface EffectOps {
   credits: { amount: number };
   joinGuild: { guild: string };
   guildRep: { amount: number };
+  guildOfficials: { amount: number };
   offerContract: { contract: string };
   // --- Agent J: dungeons (§18)
   enterDungeon: { dungeon: string };
@@ -233,6 +234,10 @@ export const Capability = z.union([
   z.object({ spellTag: z.string() }).strict(),
   z.object({ techniqueTag: z.string() }).strict(),
   z.object({ ally: z.object({ role: z.string().optional(), minTier: z.string().optional() }).strict() }).strict(),
+  /** any discipline track (roadmap §6.7) at a rank; "*" = the best one */
+  z.object({ discipline: z.string(), rank: z.number() }).strict(),
+  /** plain ability: an attribute at a minimum (work anyone capable can do) */
+  z.object({ attrMin: Attr, min: z.number() }).strict(),
 ]);
 export type Capability = z.infer<typeof Capability>;
 export const Requirement = z.object({ id: Id, label: text, anyOf: z.array(Capability).min(1), optional: z.boolean().optional() }).strict();
@@ -434,8 +439,17 @@ export const Egg = z.object({
 // ---------------------------------------------------------------- organizations & work
 export const Guild = z.object({
   id: Id, name: text, desc: text, region: z.string().optional(), hostileTo: z.array(z.string()).default([]), joinCond: CondZ.optional(),
-  ranks: z.array(z.object({ name: text, dues: z.number(), perks: z.array(text), trial: z.string().optional(), mods: z.array(Modifier).default([]) }).strict()).length(6),
+  // any number of ranks (roadmap Phase 5): the Adventurers' Guild runs F to S, other organisations differ
+  ranks: z.array(z.object({ name: text, dues: z.number(), perks: z.array(text), trial: z.string().optional(), mods: z.array(Modifier).default([]),
+    /** gold paid on reaching this rank */
+    reward: z.number().optional() }).strict()).min(2).max(12),
   services: z.array(z.string()).default([]), art: ArtRef.optional(),
+  /** registration evaluates applicants and may place them above the first rank */
+  evaluation: z.boolean().default(false),
+  /** special assignments (missions) this organisation hands out; empty = generic guild business */
+  assignments: z.array(z.object({ id: Id, name: text, using: z.array(z.string()), combat: z.boolean().default(false) }).strict()).default([]),
+  /** members must serve (a guild contract or assignment) every `every` seasons, or lose `penalty` standing */
+  obligation: z.object({ every: z.number(), penalty: z.number() }).strict().optional(),
 }).strict();
 export const CONTRACT_TYPES = ['escort', 'hunt', 'investigate', 'enchant', 'heal', 'ward', 'smuggle', 'assassinate', 'diplomacy', 'research', 'delve', 'capture', 'tutor', 'court', 'forge', 'supply', 'bodyguard', 'arena_fix', 'labor'] as const;
 export const Contract = z.object({

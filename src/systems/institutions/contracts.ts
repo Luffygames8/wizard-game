@@ -14,6 +14,7 @@ import {
 import { st, meter, meterVal } from './state';
 import { mainGuild, guildRank, guildContractDone, guildPenalty, atWar } from './guilds';
 import { awardXp } from './xp';
+import { adventurerContractDone, partyPayMult, contractCategory } from './adventurers';
 
 const O = 'institutions';
 type ContractDef = ReturnType<typeof get<'contract'>>;
@@ -114,7 +115,7 @@ export function contractOdds(s: RunState, c: ContractDef, asg: Record<string, st
 export function contractView(s: RunState, id: string, asg?: Record<string, string>) {
   const c = get('contract', id);
   const a = asg ?? bestAssignments(s, c);
-  return { id, title: c.title, desc: c.desc, type: c.type, slots: c.slots, risk: c.risk, illegal: c.illegal, guild: c.guild,
+  return { id, title: c.title, desc: c.desc, type: c.type, category: contractCategory(c.type), slots: c.slots, risk: c.risk, illegal: c.illegal, guild: c.guild,
     pay: payFor(s, c), stamina: staminaCost(c), requirements: requirementViews(s, c), assignments: a,
     valid: validateAssignments(s, c, a), odds: contractOdds(s, c, a) };
 }
@@ -129,7 +130,7 @@ export function resolveContract(s: RunState, c: ContractDef, asg: Record<string,
   applyEffects(s, [{ op: 'res', id: 'stamina', amount: -staminaCost(c) }], ctx);
   const list = tier === 'crit' ? (c.outcomes.crit ?? c.outcomes.success) : tier === 'success' ? c.outcomes.success : tier === 'partial' ? (c.outcomes.partial ?? c.outcomes.fail) : c.outcomes.fail;
   applyEffects(s, list, ctx);
-  const pay = Math.round(payFor(s, c) * TIER_MULT[tier] * ctx.scale);
+  const pay = Math.round(payFor(s, c) * TIER_MULT[tier] * ctx.scale * partyPayMult(s));
   if (pay > 0) applyEffects(s, [{ op: 'gold', amount: pay }], ctx);
   // complications
   if (tier === 'partial') applyEffects(s, [{ op: 'res', id: 'health', amount: -2 * c.risk }], ctx);
@@ -140,6 +141,7 @@ export function resolveContract(s: RunState, c: ContractDef, asg: Record<string,
   const xp = (8 + 4 * c.risk) * XP_TIER[tier] * ctx.scale * tm;
   for (const opt of Object.values(asg)) awardXp(s, opt, xp, 'contract', ctx.notes);
   guildContractDone(s, c.guild, c.risk, TIER_MULT[tier]);
+  adventurerContractDone(s, c, TIER_MULT[tier]);
   (S.history[c.type] ??= []).push(s.clock.turn);
   S.doneThisSeason.push(c.id);
   delete S.offers[c.id];

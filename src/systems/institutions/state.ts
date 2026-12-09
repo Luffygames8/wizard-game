@@ -50,7 +50,18 @@ export interface GuildMembership {
   /** rank a promotion trial event is running for (set while the trial event is pending) */
   trialFor?: number;
   lastTrialTurn?: number;
+  /** reputation with the organisation's officials (roadmap Phase 5), -100..100 */
+  officials?: number;
+  /** special assignments completed */
+  assignments?: number;
+  lastAssignmentTurn?: number;
+  /** last turn of service (guild contract or assignment), for obligations */
+  lastServiceTurn?: number;
+  /** adventuring party: NPC ids */
+  party?: string[];
 }
+/** Another adventurer of the guild: a rival or a possible party member. Ranks follow the guild's scale. */
+export interface Peer { npc: string; guild: string; rank: number; progress: number; skill: number; rival: boolean; party?: boolean }
 export interface ActiveContract { id: string; assignments: Record<string, string>; acceptedTurn: number; deadline: number }
 export interface InstState {
   academy?: Enrollment;
@@ -74,6 +85,8 @@ export interface InstState {
   active?: ActiveContract;
   /** contract type -> turns it was completed (anti-grind) */
   history: Record<string, number[]>;
+  /** adventurers of the guild you know (rivals, hall-mates, party members) */
+  peers?: Peer[];
 }
 export const st = (s: RunState) => sys<InstState>(s, SYS, () => ({
   admitted: {}, rejected: {}, graduated: [], expelled: [], dropouts: [], guildExpelled: {}, boards: {}, doneThisSeason: [], offers: {}, history: {},

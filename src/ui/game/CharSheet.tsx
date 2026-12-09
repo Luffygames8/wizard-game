@@ -126,9 +126,12 @@ function body(s: RunState, tab: T) {
       const av = en ? academyView(s, en.id) : undefined;
       return <>
         <h3>Guild</h3>
-        {g ? <div className="small"><b>{g.name}</b>: {g.rankName} (rank {g.rank}) · dues {g.dues} gold{g.membership.leader ? ' · guild master' : ''}{g.promotion && !g.promotion.ok ? <div className="muted">Next rank: {g.promotion.why}</div> : null}</div> : <Empty text="No guild." />}
+        {g ? <div className="small"><b>{g.name}</b>: {g.rankName} (rank {g.rank}) · dues {g.dues} gold{g.membership.leader ? ' · guild master' : ''}{g.promotion && !g.promotion.ok ? <div className="muted">Next rank: {g.promotion.why}</div> : null}
+          <div className="muted">Officials' trust {g.membership.officials ?? 0} · special assignments {g.membership.assignments ?? 0}{g.membership.party?.length ? ` · party: ${g.membership.party.map(id => s.npcs[id]?.name ?? id).join(', ')}` : ''}</div>
+          {(inst?.peers ?? []).filter(p => p.guild === g.id && p.rival && s.npcs[p.npc]?.alive).map(p => <div key={p.npc} className="muted">Rival: {s.npcs[p.npc]?.name}, {find('guild', p.guild)?.ranks[p.rank - 1]?.name}</div>)}</div> : <Empty text="No guild." />}
         <h3>Academy</h3>
         {av && en ? <div className="small"><b>{av.name}</b>: {en.credits}/{av.creditsToGraduate} credits · {en.status}{en.clubs.length ? ` · clubs: ${en.clubs.map(nice).join(', ')}` : ''}</div> : <Empty text={inst?.graduated?.length ? `Graduated: ${inst.graduated.map(id => nameOf('academy', id)).join(', ')}` : 'Not enrolled.'} />}
+        {en && <div className="small muted">Year {en.year ?? 1}{en.mentor ? ` · mentor ${s.npcs[en.mentor]?.name ?? ''}` : ''}{en.leaveUntil !== undefined && en.leaveUntil > s.clock.turn ? ' · on leave' : ''}</div>}
         {inst?.active && <><h3>Contract</h3><div className="small">{nameOf('contract', inst.active.id)} (due by season {inst.active.deadline + 1})</div></>}
       </>;
     }

@@ -12,7 +12,7 @@
  */
 import {
   registerAction, registerActionOptions, registerMode, registerSeasonHook, find, get, applyEffects, newCtx, addRel, log, chance,
-  drawEvent, startEvent, seedFromString, rint, pick, gainCharXp, WEEK, type RunState,
+  drawEvent, startEvent, seedFromString, withDerivedRng, rint, pick, gainCharXp, WEEK, type RunState,
 } from '../../core';
 import { generateNpc } from '../social/npcs';
 import { st, type Enrollment, type FacultyMember } from './state';
@@ -64,7 +64,8 @@ export function faculty(s: RunState, academyId: string): FacultyMember[] {
   const a = get('academy', academyId);
   const h = { rng: seedFromString(`${s.seed}:faculty:${academyId}`) };
   const list: FacultyMember[] = POSITIONS.map((position, i) => {
-    const n = generateNpc(s, { role: ROLE_FOR[a.type] ?? 'scholar', location: a.location, age: 30 + rint(h, 0, 40) + (i === 0 ? 10 : 0) });
+    const age = 30 + rint(h, 0, 40) + (i === 0 ? 10 : 0);
+    const n = withDerivedRng(s, `faculty:${academyId}:${i}`, () => generateNpc(s, { role: ROLE_FOR[a.type] ?? 'scholar', location: a.location, age }));
     // research skill and teaching quality are independent: a great researcher can be a poor teacher
     const research = Math.min(10, rint(h, 3, 8) + Math.floor(a.tier / 2) + (i === 0 ? 1 : 0));
     const teaching = rint(h, 1, 10);

@@ -16,7 +16,7 @@ export function browserStorage(): Storage {
   } catch { return memoryStorage(); }
 }
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 export const SLOTS = ['auto', '1', '2', '3'] as const;
 export type Slot = (typeof SLOTS)[number];
 const key = (slot: Slot) => `arcane-life:run:v2:${slot}`;
@@ -53,7 +53,20 @@ const MIGRATIONS: Record<number, (f: any) => any> = {
     }
     return { ...f, version: 4, run: r };
   },
+  /**
+   * v4 -> v5 (roadmap Phase 5): guilds may have any number of ranks; the Adventurers' Guild's six badges
+   * (Copper..Platinum, Guildmaster) map onto its seven ranks F..S. A Guildmaster keeps the leadership at S.
+   */
+  4: (f: any) => {
+    const r = f.run;
+    r.version = 5;
+    const ranks = r.meters?.guild_rank;
+    if (ranks && typeof ranks === 'object' && ranks.adventurers_guild) ranks.adventurers_guild = ADVENTURER_BADGE_TO_RANK[ranks.adventurers_guild] ?? ranks.adventurers_guild;
+    return { ...f, version: 5, run: r };
+  },
 };
+/** Old badge (1 Copper .. 6 Guildmaster) -> new rank (1 F .. 7 S). */
+export const ADVENTURER_BADGE_TO_RANK = [0, 1, 2, 3, 5, 6, 7];
 
 export function summarize(s: RunState): SaveSummary {
   return { name: s.hero.name, class: s.hero.class, race: s.hero.race, turn: s.clock.turn, ageYears: Math.floor(s.hero.ageSeasons / 4), status: s.status };

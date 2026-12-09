@@ -101,7 +101,7 @@ export default content('meter', [
     tension: 'Helping one faction usually hurts a rival faction.',
   },
   {
-    id: 'guild_rank', name: 'Guild Rank', desc: 'Standing in a guild: 0 = not a member, 1–6 = ranks.', scope: 'keyed', keyKind: 'guild', min: 0, max: 6, start: 0,
+    id: 'guild_rank', name: 'Guild Rank', desc: 'Standing in a guild: 0 = not a member, then its ranks (the Adventurers’ Guild runs F to S).', scope: 'keyed', keyKind: 'guild', min: 0, max: 12, start: 0,
     ladder: ['Not a member', 'Rank 1', 'Rank 2', 'Rank 3', 'Rank 4', 'Rank 5', 'Rank 6'],
     sources: ['Guild contracts', 'Feats', 'Promotion trials'],
     uses: ['Guild services, shop and trainers', 'Influence each season', 'Leading the guild at rank 6'],

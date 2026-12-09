@@ -10,7 +10,7 @@ export default [
     { id: 'aetherfall', name: 'Aetherfall', region: 'heartlands', kind: 'city', tier: 5, danger: 1,
       desc: 'A city of white stone held in the sky by old wards, its towers linked by bridges of light. Every second citizen is a scholar.',
       connections: { aldermere: 2 },
-      services: ['market', 'inn', 'library', 'temple:solenne', 'academy:concordium_arcanum', 'guild:mages_conclave'] },
+      services: ['market', 'inn', 'library', 'temple:solenne', 'academy:concordium_arcanum', 'guild:mages_conclave', 'guild:royal_mage_association', 'guild:imperial_sword_order'] },
     { id: 'anvilspire', name: 'Anvilspire', region: 'ironpeaks', kind: 'city', tier: 5, danger: 1,
       desc: 'A forge-city built up the inside of a dead volcano. The smoke never clears and the hammers never stop.',
       connections: { hammerdeep: 2 },

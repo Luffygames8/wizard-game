@@ -1,5 +1,5 @@
 /**
- * Guilds (§16): one main guild, ranks 1–6 on the keyed meter 'guild_rank' (key = guild id, 0 = not a member),
+ * Guilds (§16): one main guild, ranks 1..N (any number per guild) on the keyed meter 'guild_rank' (key = guild id, 0 = not a member),
  * dues per season by rank, promotion (progress + guild contracts + feats + trial), services (shop, trainers, hall),
  * politics (elections, guild wars) and leadership at rank 6 (election via Influence, or seizure by force).
  */
@@ -16,6 +16,10 @@ import { awardXp } from './xp';
 const O = 'institutions';
 /** Promotion progress needed to leave rank r (index = current rank). */
 export const PROMO_PROGRESS = [0, 30, 60, 100, 150, 220];
+/** Progress needed to leave a rank: any number of ranks. */
+export const promoProgress = (rank: number) => PROMO_PROGRESS[rank] ?? 220 + 80 * (rank - 5);
+/** Highest rank of a guild (its rank count). */
+export const topRank = (g: { ranks: unknown[] }) => g.ranks.length;
 export const EXPEL_COOLDOWN = 12;
 export const TRIAL_COOLDOWN = 2;
 export const UNPAID_LIMIT = 3;
@@ -25,6 +29,9 @@ type GuildDef = ReturnType<typeof get<'guild'>>;
 export const mainGuild = (s: RunState) => st(s).guild;
 export function guildRank(s: RunState, id: string): number { return find('meter', 'guild_rank') ? getMeter(s, 'guild_rank', id) : (mainGuild(s)?.id === id ? 1 : 0); }
 let internal = false;
+/** Called after joining (registration evaluation, rivals). */
+export const joinHooks: ((s: RunState, id: string) => void)[] = [];
+export function setGuildRank(s: RunState, id: string, rank: number) { setRank(s, id, rank); }
 function setRank(s: RunState, id: string, rank: number) {
   if (!find('meter', 'guild_rank')) return;
   internal = true;
@@ -49,8 +56,9 @@ export function joinGuild(s: RunState, id: string, ctx?: Ctx) {
   const g = get('guild', id); const S = st(s);
   if (S.guild?.id === id) return;
   if (S.guild) leaveGuild(s, 'joined another guild');
-  S.guild = { id, progress: s.flags.dropout ? -20 : 0, contracts: 0, unpaid: 0, joinedTurn: s.clock.turn, leader: false };
+  S.guild = { id, progress: s.flags.dropout ? -20 : 0, contracts: 0, unpaid: 0, joinedTurn: s.clock.turn, leader: false, officials: 0, assignments: 0, lastServiceTurn: s.clock.turn, party: [] };
   setRank(s, id, 1);
+  for (const f of joinHooks) f(s, id);
   meter(s, 'reputation', 10, `guild:${id}`);
   const hostile = new Set([...g.hostileTo, ...all('guild').filter(o => o.hostileTo.includes(id)).map(o => o.id)]);
   for (const h of hostile) meter(s, 'reputation', -15, `guild:${h}`);
@@ -75,15 +83,19 @@ export function expelFromGuild(s: RunState, why: string) {
 
 export function promotionNeeds(s: RunState) {
   const m = mainGuild(s); if (!m) return undefined;
-  const rank = guildRank(s, m.id);
-  if (rank >= 6) return { target: 7, progress: 0, contracts: 0, feats: 0, ok: false, why: 'Highest rank' };
+  const rank = guildRank(s, m.id); const g = get('guild', m.id); const top = topRank(g);
+  if (rank >= top) return { target: top + 1, progress: 0, contracts: 0, feats: 0, officials: 0, ok: false, why: 'Highest rank' };
   const target = rank + 1;
-  const featsNeed = REG.effects.has('feat') && target >= 4 ? target - 3 : 0;
-  const need = { target, progress: PROMO_PROGRESS[rank], contracts: rank, feats: featsNeed };
+  // the upper third of ranks wants deeds: feats or completed special assignments (a scout's deeds count like a fighter's)
+  const featsNeed = REG.effects.has('feat') && target >= Math.ceil(top * 0.6) ? target - Math.ceil(top * 0.6) + 1 : 0;
+  const deeds = (s.stats.feats ?? 0) + (m.assignments ?? 0);
+  const officialsNeed = g.evaluation && target >= 4 ? 5 * (target - 3) : 0;
+  const need = { target, progress: promoProgress(rank), contracts: rank, feats: featsNeed, officials: officialsNeed };
   let why: string | undefined;
   if (m.progress < need.progress) why = `Needs ${need.progress} guild standing (${m.progress})`;
   else if (m.contracts < need.contracts) why = `Needs ${need.contracts} guild contracts at this rank (${m.contracts})`;
-  else if ((s.stats.feats ?? 0) < featsNeed) why = `Needs ${featsNeed} feats`;
+  else if (deeds < featsNeed) why = `Needs ${featsNeed} deeds (feats or special assignments)`;
+  else if ((m.officials ?? 0) < officialsNeed) why = `The officials do not yet trust you (${m.officials ?? 0}/${officialsNeed})`;
   else if (m.lastTrialTurn !== undefined && s.clock.turn - m.lastTrialTurn < TRIAL_COOLDOWN) why = 'Recently failed a trial';
   else if (m.trialFor) why = 'Trial under way';
   return { ...need, ok: !why, why };
@@ -94,7 +106,10 @@ export function promote(s: RunState) {
   m.progress = 0; m.contracts = 0; m.trialFor = undefined;
   setRank(s, m.id, r);
   meter(s, 'prestige', 2 * r);
-  log(s, `Promoted to ${g.ranks[r - 1].name} of ${g.name}.`, 'gold');
+  const reward = g.ranks[r - 1].reward ?? 0;
+  if (reward) s.gold += reward;
+  m.officials = Math.min(100, (m.officials ?? 0) + 5);
+  log(s, `Promoted to ${g.ranks[r - 1].name} of ${g.name}.${reward ? ` The guild pays you ${reward} gold.` : ''}`, 'gold');
 }
 function failTrial(s: RunState) {
   const m = mainGuild(s)!;
@@ -107,7 +122,7 @@ const trialCheck = (target: number): CheckDef => ({ dc: 10 + 2 * target, label: 
 /** Called by contracts when a guild contract resolves. tierMult: crit 1.5, success 1, partial 0.5, fail 0. */
 export function guildContractDone(s: RunState, guildId: string | undefined, risk: number, tierMult: number) {
   const m = mainGuild(s); if (!m || !guildId || m.id !== guildId) return;
-  if (tierMult > 0) { m.contracts++; m.progress += Math.round((10 + 5 * risk) * tierMult); }
+  if (tierMult > 0) { m.contracts++; m.progress += Math.round((10 + 5 * risk) * tierMult); m.lastServiceTurn = s.clock.turn; m.officials = Math.min(100, (m.officials ?? 0) + 1); }
 }
 export function guildPenalty(s: RunState, guildId: string | undefined, amount: number) {
   const m = mainGuild(s); if (!m || !guildId || m.id !== guildId) return;
@@ -254,9 +269,9 @@ export function installGuilds() {
   const leadCheck: CheckDef = { dc: 18, label: 'guild_election', using: [{ attr: 'charisma' }, { meter: 'influence', per: 0.1 }, { meter: 'prestige', per: 0.05 }] };
   registerAction({
     id: 'guild_lead', name: 'Stand for guild master', category: 'guild', slots: 2, fatigueKey: 'guild_lead',
-    desc: 'At rank 6, campaign for leadership. Costs 10 Influence; win big Influence each season.',
+    desc: 'At the top rank, campaign for leadership. Costs 10 Influence; win big Influence each season.',
     available: s => {
-      const m = mainGuild(s); if (!m || guildRank(s, m.id) < 6 || m.leader) return 'hidden';
+      const m = mainGuild(s); if (!m || guildRank(s, m.id) < topRank(get('guild', m.id)) || m.leader) return 'hidden';
       if (!atHall(s, m.id)) return 'Visit the guild hall';
       return meterVal(s, 'influence') >= 10 || !find('meter', 'influence') ? true : 'Needs 10 Influence';
     },
@@ -270,8 +285,8 @@ export function installGuilds() {
   const seizeCheck: CheckDef = { dc: 20, label: 'guild_seize', using: [{ attr: 'might' }, { martial: true }, { school: '*' }, { meter: 'infamy', per: 0.1 }] };
   registerAction({
     id: 'guild_seize', name: 'Seize the guild by force', category: 'guild', slots: 2, fatigueKey: 'guild_seize',
-    desc: 'At rank 6, take the guild by force: Infamy and Honor loss either way; failure means expulsion.',
-    available: s => { const m = mainGuild(s); if (!m || guildRank(s, m.id) < 6 || m.leader) return 'hidden'; return atHall(s, m.id) ? true : 'Visit the guild hall'; },
+    desc: 'At the top rank, take the guild by force: Infamy and Honor loss either way; failure means expulsion.',
+    available: s => { const m = mainGuild(s); if (!m || guildRank(s, m.id) < topRank(get('guild', m.id)) || m.leader) return 'hidden'; return atHall(s, m.id) ? true : 'Visit the guild hall'; },
     run: (s, _p, ctx) => {
       const r = rollCheck(s, seizeCheck);
       meter(s, 'honor', -20);
