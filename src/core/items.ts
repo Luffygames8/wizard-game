@@ -42,6 +42,15 @@ export function salePrice(s: RunState, v: ItemView, qty = 1) {
   const base = h?.price ? h.price(s, v, qty) : v.value * SELL_FRACTION * qty;
   return Math.max(0, Math.round(h?.price ? base : modded(s, 'price:sell', base)));
 }
+/** What the merchants here will pay (roadmap §6.15): specialty, demand, reputation and the like, from offer mods. */
+export type OfferMod = (s: RunState, v: ItemView) => number;
+const OFFER_MODS: OfferMod[] = [];
+export function registerOfferMod(fn: OfferMod) { OFFER_MODS.push(fn); }
+const SALE_HOOKS: ((s: RunState, v: ItemView, qty: number) => void)[] = [];
+export function registerSaleHook(fn: (s: RunState, v: ItemView, qty: number) => void) { SALE_HOOKS.push(fn); }
+export function merchantOffer(s: RunState, v: ItemView, qty = 1) {
+  return Math.max(0, Math.round(salePrice(s, v, qty) * OFFER_MODS.reduce((m, f) => m * f(s, v), 1)));
+}
 export function provenanceNow(s: RunState, origin: string, by?: string): Provenance {
   return { origin, turn: s.clock.turn, by, place: s.location };
 }
@@ -59,20 +68,28 @@ export function canSellItem(s: RunState, ref: string, qty = 1): true | string {
   if (qty < 1 || qty > v.qty) return 'You do not have that many';
   return hasMarket(s) ? true : 'No buyers out here';
 }
-export function sellItem(s: RunState, ref: string, qty = 1, scale = 1): { ok: boolean; msg: string; gold: number } {
+export function sellItem(s: RunState, ref: string, qty = 1, scale = 1, mult = 1): { ok: boolean; msg: string; gold: number } {
   const ok = canSellItem(s, ref, qty);
   if (ok !== true) return { ok: false, msg: ok, gold: 0 };
   const v = itemByRef(s, ref)!;
   const h = HOLDERS.get(v.holder)!;
-  const price = Math.round(salePrice(s, v, qty) * scale);
+  const price = Math.round(merchantOffer(s, v, qty) * scale * mult);
   if (v.unique) releaseUnique(s, v.id, 'sold', s.location);
   if (!h.remove(s, v, qty)) return { ok: false, msg: 'Could not part with it', gold: 0 };
   h.sold?.(s, v, qty);
+  for (const f of SALE_HOOKS) f(s, v, qty);
   if (price > 0) applyEffects(s, [{ op: 'gold', amount: price }]);
   if (v.unique) log(s, `You sell ${v.name}. It passes out of your hands, and will not come back as another copy.`, 'info');
   return { ok: true, msg: `Sold ${qty > 1 ? `${qty}× ` : ''}${v.name} for ${price} gold.`, gold: price };
 }
 
+/** Part with an item without selling it (donated, given): uniques keep their identity and history. */
+export function takeItem(s: RunState, ref: string, qty: number, release?: { state: 'transferred' | 'lost' | 'destroyed'; to?: string }): ItemView | undefined {
+  const v = itemByRef(s, ref); if (!v || v.qty < qty) return undefined;
+  const h = HOLDERS.get(v.holder)!;
+  if (v.unique) releaseUnique(s, v.id, release?.state ?? 'transferred', release?.to ?? s.location);
+  return h.remove(s, v, qty) ? v : undefined;
+}
 /** The core inventory (s.inventory) as a holder. Artifacts in it are the world's unique items. */
 const coreHolder: ItemHolder = {
   id: 'core',
@@ -114,6 +131,6 @@ export function installItems(owner: string) {
   });
   registerActionOptions<{ ref: string; qty?: number }>('sell_item', s => allItems(s).filter(v => canSellItem(s, v.ref) === true)
     .map(v => ({ label: `${v.name}${v.qty > 1 ? ` (x${v.qty})` : ''}`, params: { ref: v.ref, qty: 1 }, group: v.category,
-      hint: `${v.quality !== 'normal' ? `${v.quality} · ` : ''}about ${salePrice(s, v, 1)} gold${v.unique ? ' · unique' : ''}` })));
+      hint: `${v.quality !== 'normal' ? `${v.quality} · ` : ''}offered ${merchantOffer(s, v, 1)} gold${v.unique ? ' · unique' : ''}` })));
   void z; void owner;
 }

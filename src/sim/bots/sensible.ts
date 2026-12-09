@@ -394,6 +394,10 @@ function breakthroughs(s: RunState): Scored[] {
 // ---------------------------------------------------------------- institutions
 function institutions(s: RunState, cfg: ClassCfg): Scored[] {
   const out: Scored[] = [];
+  // knowledge: read the books you carry, learn the patterns of the gear you own, buy books when rich
+  for (const c of candidatesFor(s, 'study_tome')) out.push(sc(s, c, 34));
+  for (const c of candidatesFor(s, 'smith_study_pattern')) out.push(sc(s, c, 30));
+  if (gold(s) > reserve(s) + 400) for (const c of candidatesFor(s, 'buy_book')) out.push(sc(s, c, 22));
   const gv = guildView(s);
   // crafters live off their guild (trainers, reagents, judges): join as soon as the fee is affordable
   const crafter = ['alchemist', 'blacksmith', 'beast_tamer'].includes(s.hero.class);

@@ -9,8 +9,9 @@ import { REG } from '../../core/registry';
 import { track } from '../../core/progress';
 import { z } from 'zod';
 import {
-  st, gradeIdx, gearById, equippedWeapon, equippedArmor, isMartial, smithRank, smithBonus, syncEquipFlags, TRACK, type GearInst,
+  st, gradeIdx, gearById, equippedWeapon, equippedArmor, isMartial, smithRank, smithBonus, syncEquipFlags, TRACK, EQUIP_SLOTS, type GearInst, type EquipSlot,
 } from './state';
+import { TWO_HANDED } from '../../data/schemas';
 
 const O = 'smithing';
 const KINDS = ['attack', 'defend', 'heal', 'buff', 'debuff', 'control', 'summon', 'flee', 'utility'] as const;
@@ -22,24 +23,56 @@ export function weaponFactor(s: RunState, g: GearInst | undefined, withMods = tr
 }
 type RunState = import('../../core/state').RunState;
 
+export const templateOf = (g: GearInst) => find('weapon', g.tpl) ?? find('armor', g.tpl);
+export const isTwoHanded = (g: GearInst | undefined) => !!g && g.kind === 'weapon' && (TWO_HANDED as readonly string[]).includes(g.type ?? '');
+/** Everything worn: main weapon, off-hand (shield or weapon), armour and accessories (barding is the mount's). */
+export function equippedAll(s: RunState): GearInst[] {
+  const E = st(s).equipped;
+  return (EQUIP_SLOTS.filter(k => k !== 'barding') as EquipSlot[]).map(k => gearById(s, E[k])).filter((g): g is GearInst => !!g);
+}
+/** Where a piece goes: weapons to the main hand (or the off-hand), armour to its slot; a second accessory fills slot two. */
+export function slotFor(s: RunState, g: GearInst, offhand = false): EquipSlot {
+  if (g.kind === 'weapon') return offhand ? 'shield' : 'weapon';
+  if (g.slot === 'accessory') { const E = st(s).equipped; return E.accessory && E.accessory !== g.uid && !E.accessory2 ? 'accessory2' : 'accessory'; }
+  return (g.slot ?? 'body') as EquipSlot;
+}
+export function canEquip(s: RunState, g: GearInst, offhand = false): true | string {
+  const req = templateOf(g)?.requires;
+  if (req && (s.hero.attrs[req.attr] ?? 0) < req.min) return `Needs ${req.attr} ${req.min}`;
+  const main = gearById(s, st(s).equipped.weapon);
+  if (offhand) {
+    if (g.kind !== 'weapon') return 'Only a weapon goes in the off-hand this way';
+    if (isTwoHanded(g)) return 'It needs both hands';
+    if (main?.uid === g.uid) return 'Already in your main hand';
+  }
+  if (slotFor(s, g, offhand) === 'shield' && isTwoHanded(main)) return `${main!.name} needs both hands`;
+  return true;
+}
+
 export function installGear() {
-  registerAction<{ uid: string }>({
+  registerAction<{ uid: string; offhand?: boolean }>({
     id: 'smith_equip', name: 'Equip', category: 'gear', slots: 0,
     available: (s, p) => {
       if (!st(s).gear.length) return 'hidden';
       if (!p?.uid) return 'Choose gear';
-      return gearById(s, p.uid) ? true : 'You do not have that';
+      const g = gearById(s, p.uid); if (!g) return 'You do not have that';
+      return canEquip(s, g, !!p.offhand);
     },
     run: (s, p) => {
       const g = gearById(s, p.uid)!;
       const cur = gearById(s, st(s).equipped.weapon);
-      if (g.kind === 'weapon' && cur?.corrupting && cur !== g) return { ok: false, msg: `${cur.name} will not let go of your hand.` };
-      st(s).equipped[g.kind === 'weapon' ? 'weapon' : g.slot ?? 'body'] = g.uid;
+      const slot = slotFor(s, g, !!p.offhand);
+      if (slot === 'weapon' && cur?.corrupting && cur !== g) return { ok: false, msg: `${cur.name} will not let go of your hand.` };
+      const E = st(s).equipped;
+      for (const k of Object.keys(E) as EquipSlot[]) if (E[k] === g.uid) delete E[k];
+      E[slot] = g.uid;
+      // two hands: a two-handed weapon empties the off-hand
+      if (slot === 'weapon' && isTwoHanded(g)) delete E.shield;
       syncEquipFlags(s);
-      return { ok: true, msg: `Equipped ${g.name}.` };
+      return { ok: true, msg: `Equipped ${g.name}${slot === 'shield' && g.kind === 'weapon' ? ' in your off-hand' : ''}.` };
     },
   });
-  registerAction<{ slot: 'weapon' | 'body' | 'head' | 'shield' | 'barding' }>({
+  registerAction<{ slot: EquipSlot }>({
     id: 'smith_unequip', name: 'Unequip', category: 'gear', slots: 0,
     available: (s, p) => (!Object.keys(st(s).equipped).length ? 'hidden' : p?.slot && st(s).equipped[p.slot] ? true : 'Nothing there'),
     run: (s, p) => {
@@ -59,7 +92,8 @@ export function installGear() {
       const w = equippedWeapon(s);
       const f = weaponFactor(s, w);
       const def = equippedArmor(s).reduce((a, g) => a + g.power, 0);
-      const spd = w?.type === 'dagger' ? 2 : w?.type === 'greatsword' || w?.type === 'hammer' ? -1 : 0;
+      // wands are quick, tomes are slow but deep (their mods carry the spellwork); heavy weapons are slow
+      const spd = w?.type === 'dagger' ? 2 : w?.type === 'wand' ? 1 : w?.type === 'greatsword' || w?.type === 'hammer' || w?.type === 'tome' ? -1 : 0;
       return { atk: w ? Math.round(w.power * f) : 0, def, spd };
     },
     options: s => {
@@ -90,6 +124,12 @@ export function installGear() {
       for (const id of w.abilities) for (const m of find('weaponAbility', id)?.mods ?? []) out.push(f >= 1 ? m : scaleMod(m, f));
     }
     for (const g of equippedArmor(s)) for (const id of g.abilities) out.push(...(find('weaponAbility', id)?.mods ?? []));
+    // what each piece does beyond its power (trade-offs), and set bonuses (roadmap §6.15)
+    const worn = equippedAll(s);
+    for (const g of worn) if (!g.dormant) out.push(...templateOf(g)?.mods ?? []);
+    const sets: Record<string, number> = {};
+    for (const g of worn) { const set = templateOf(g)?.set; if (set) sets[set] = (sets[set] ?? 0) + 1; }
+    for (const [id, n] of Object.entries(sets)) for (const b of find('itemSet', id)?.bonuses ?? []) if (n >= b.count) out.push(...b.mods);
     return out;
   });
 

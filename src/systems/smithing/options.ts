@@ -1,4 +1,5 @@
 /** Parameter choices for smithing and gear actions (UI pickers, bots). Behaviour lives in forge/gear/ancient/commissions. */
+import { isTwoHanded } from './gear';
 import { find, all } from '../../core/db';
 import { registerActionOptions, type ActionOption } from '../../core/registry';
 import { modded } from '../../core/mods';
@@ -50,7 +51,8 @@ export function installOptions() {
     .map(g => ({ label: gearLabel(g), params: { uid: g.uid }, hint: gearHint(g) })));
   registerActionOptions('smith_awaken', s => st(s).gear.filter(g => g.dormant).map(g => ({ label: gearLabel(g), params: { uid: g.uid }, hint: gearHint(g) })));
   registerActionOptions('smith_equip', s => st(s).gear.filter(g => !Object.values(st(s).equipped).includes(g.uid))
-    .map(g => ({ label: gearLabel(g), params: { uid: g.uid }, hint: gearHint(g) })));
+    .flatMap(g => [{ label: gearLabel(g), params: { uid: g.uid } as { uid: string; offhand?: boolean }, hint: gearHint(g) },
+      ...(g.kind === 'weapon' && !isTwoHanded(g) ? [{ label: `${gearLabel(g)} (off-hand)`, params: { uid: g.uid, offhand: true }, hint: gearHint(g) }] : [])]));
   registerActionOptions('smith_unequip', s => Object.entries(st(s).equipped).filter(([, uid]) => uid)
     .map(([slot, uid]) => ({ label: `${slot}: ${st(s).gear.find(g => g.uid === uid)?.name ?? uid}`, params: { slot: slot as 'weapon' } })));
   registerActionOptions('smith_give_weapon', s => {

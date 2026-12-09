@@ -13,12 +13,14 @@ import { installAncient, awaken } from './ancient';
 import { installGear } from './gear';
 import { installOptions } from './options';
 import { installSmithingItems } from './items';
+import { installBlueprints } from './blueprints';
 
 const O = 'smithing';
 
 export function install() {
   installOptions();
   installSmithingItems();
+  installBlueprints();
   registerEffect('smithXp', (s, e, ctx) => { ensureTrack(s); gainXp(s, TRACK, e.amount, e.source ?? 'event', ctx.scale); },
     { owner: O, schema: z.object({ op: z.literal('smithXp'), amount: z.number(), source: z.string().optional() }).strict() });
   registerEffect('material', (s, e, ctx) => {

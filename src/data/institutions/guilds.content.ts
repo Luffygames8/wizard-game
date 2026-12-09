@@ -53,7 +53,7 @@ export default content('guild', [
     services: [
       'hall', 'trainer:school:*', 'trainer:school:warding@3', 'trainer:school:divination@4',
       'shop:reagent_pouch', 'shop:old_tome@2', 'shop:primer_of_tides@2', 'shop:windward_folio@2',
-      'shop:stormcaller_notes@3', 'shop:mana_crystal@4', 'shop:runic_primer@5', 'shop:frost_grimoire@5',
+      'shop:stormcaller_notes@3', 'shop:mana_crystal@4', 'shop:runic_primer@5', 'shop:frost_grimoire@5', 'shop:codex_of_ember_crowns@4',
     ],
     art: { color: '#6a8cff', color2: '#1e2350' },
   },

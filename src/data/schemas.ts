@@ -20,7 +20,8 @@ export const Id = z.string().regex(/^[a-z0-9_:-]+$/, 'ids are lower_snake_case')
 export const ATTRS = ['might', 'agility', 'intellect', 'willpower', 'charisma', 'luck'] as const;
 export const Attr = z.enum(ATTRS);
 export type Attr = z.infer<typeof Attr>;
-export const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary'] as const;
+/** Availability classes (roadmap §6.15): how often a thing exists in the world. Quality, uniqueness and power are separate. */
+export const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythical', 'one_of_a_kind'] as const;
 export const Rarity = z.enum(RARITIES);
 export const BEAST_RARITIES = ['common', 'uncommon', 'rare', 'epic', 'mythic', 'legendary', 'primordial'] as const;
 export const BeastRarity = z.enum(BEAST_RARITIES);
@@ -32,7 +33,11 @@ export const TimeOfDay = z.enum(TIMES);
 export const CORE_RESOURCES = ['health', 'stamina', 'sanity', 'corruption', 'toxicity', 'stagnation'] as const;
 export const ELEMENTS = ['fire', 'water', 'earth', 'air', 'lightning', 'ice', 'nature', 'light', 'shadow', 'metal', 'sound', 'blood', 'death', 'mind', 'spirit', 'void', 'time', 'arcane', 'none'] as const;
 export const Element = z.enum(ELEMENTS);
-export const WEAPON_TYPES = ['sword', 'greatsword', 'spear', 'axe', 'bow', 'dagger', 'unarmed', 'staff', 'hammer', 'mace'] as const;
+export const WEAPON_TYPES = ['sword', 'greatsword', 'spear', 'axe', 'bow', 'dagger', 'unarmed', 'staff', 'hammer', 'mace', 'wand', 'tome'] as const;
+/** Equipment slots for armour-like gear (the off-hand is "shield": a shield, or a one-handed off-hand weapon). */
+export const ARMOR_SLOTS = ['body', 'head', 'shield', 'barding', 'hands', 'feet', 'cloak', 'accessory'] as const;
+/** Weapons that need both hands: the off-hand stays empty. */
+export const TWO_HANDED = ['greatsword', 'bow', 'staff', 'hammer'] as const;
 export const WeaponType = z.enum(WEAPON_TYPES);
 export const WEAPON_GRADES = ['common', 'fine', 'masterwork', 'unique', 'ancient', 'legendary'] as const;
 export const WeaponGrade = z.enum(WEAPON_GRADES);
@@ -119,10 +124,11 @@ export interface EffectOps {
   joinGuild: { guild: string };
   guildRep: { amount: number };
   guildOfficials: { amount: number };
+  learnBlueprint: { template: string };
   offerContract: { contract: string };
   // --- Agent J: dungeons (§18)
   enterDungeon: { dungeon: string };
-  loot: { table: string; rolls?: number };
+  loot: { table: string; rolls?: number; source?: string };
   // --- Agent K: arena (§19)
   arenaInvite: { bracket?: string };
   // --- Agent L: combat (§3)
@@ -356,6 +362,8 @@ export const Spell = z.object({
   id: Id, school: z.string(), rank: z.number().int().min(1).max(7), name: text, desc: text,
   kind: z.enum(SPELL_KINDS), cost: z.number(), power: z.number(),
   utility: z.object({ desc: text, tag: z.string() }).strict().optional(),  // tag usable by Choice.show / Capability.spellTag
+  /** lost knowledge: never learned by rank, only granted (a rare tome, a mentor, a ruin) */
+  lost: z.boolean().default(false),
 }).strict();
 export const MartialStyle = z.object({
   id: Id, name: text, weapon: WeaponType, desc: text, honorMin: z.number().optional(), dishonorable: z.boolean().default(false),
@@ -397,6 +405,9 @@ export const WeaponAbility = z.object({
 export const Weapon = z.object({
   id: Id, name: text, desc: text, type: WeaponType, grade: WeaponGrade, material: z.string().optional(),
   power: z.number(), abilities: z.array(z.string()).default([]), value: z.number(), magical: z.boolean().default(false),
+  /** what wielding it does beyond its power: trade-offs and drawbacks, so builds differ (roadmap §6.15) */
+  mods: z.array(Modifier).default([]), requires: z.object({ attr: Attr, min: z.number() }).strict().optional(), set: z.string().optional(),
+  rarity: Rarity.optional(),
   ancient: z.object({
     lore: text, dormant: z.boolean(), awaken: z.object({ desc: text, cond: CondZ.optional() }).strict(),
     sentient: z.object({ morality: z.number(), honor: z.number().optional(), agenda: text, loyalty: z.number() }).strict().optional(),
@@ -405,13 +416,21 @@ export const Weapon = z.object({
   art: ArtRef.optional(),
 }).strict();
 export const Armor = z.object({
-  id: Id, name: text, desc: text, slot: z.enum(['body', 'head', 'shield', 'barding']), grade: WeaponGrade, material: z.string().optional(),
+  id: Id, name: text, desc: text, slot: z.enum(ARMOR_SLOTS), grade: WeaponGrade, material: z.string().optional(),
   defense: z.number(), abilities: z.array(z.string()).default([]), value: z.number(), art: ArtRef.optional(),
+  mods: z.array(Modifier).default([]), requires: z.object({ attr: Attr, min: z.number() }).strict().optional(), set: z.string().optional(),
+  rarity: Rarity.optional(),
+}).strict();
+/** A set of gear: wearing `count` pieces grants the bonus mods (roadmap §6.15). */
+export const ItemSet = z.object({
+  id: Id, name: text, desc: text, bonuses: z.array(z.object({ count: z.number().int().min(2), mods: z.array(Modifier).min(1), desc: text }).strict()).min(1),
 }).strict();
 export const Item = z.object({
   id: Id, name: text, desc: text, kind: z.enum(['consumable', 'tool', 'tome', 'manual', 'key', 'food', 'trade', 'gem', 'catalyst', 'supply', 'misc']),
   value: z.number(), rarity: Rarity.default('common'), effects: Effects.default([]), tags: z.array(z.string()).default([]),
   mods: z.array(Modifier).default([]), stack: z.boolean().default(true), illegal: z.boolean().default(false), art: ArtRef.optional(),
+  /** tomes and blueprints: studying it (study_tome) takes time and a check, keeps the book, and applies these once */
+  study: z.object({ days: z.number().default(7), dc: z.number().default(12), effects: Effects.min(1), subject: z.string().optional() }).strict().optional(),
 }).strict();
 export const Artifact = z.object({
   id: Id, name: text, desc: text, lore: text, rarity: Rarity, mods: z.array(Modifier).default([]), tags: z.array(z.string()).default([]),
@@ -482,8 +501,15 @@ export const Enemy = z.object({
   weak: z.array(z.string()).default([]), resist: z.array(z.string()).default([]), named: z.boolean().default(false),
   loot: z.string().optional(), evil: z.boolean().default(false), art: ArtRef.optional(),
 }).strict();
+/**
+ * Loot tables (roadmap §6.15): explicit weights (probability = weight / total), optional quantity ranges and
+ * conditions, a uniqueness guard (an entry naming a unique artifact is skipped once that artifact is claimed), and
+ * pity counters for chase rewards (never on unique entries). `saved` tables are rolled once per source and kept.
+ */
 export const LootTable = z.object({
-  id: Id, entries: z.array(z.object({ weight: z.number(), effects: Effects }).strict()).min(1),
+  id: Id, saved: z.boolean().default(false),
+  entries: z.array(z.object({ weight: z.number(), effects: Effects, qty: z.tuple([z.number().int(), z.number().int()]).optional(), cond: CondZ.optional(),
+    unique: z.string().optional(), pity: z.number().int().min(2).optional() }).strict()).min(1),
 }).strict();
 export const DUNGEON_ROOMS = ['combat', 'elite', 'trap', 'puzzle', 'treasure', 'shrine', 'merchant', 'rest', 'secret', 'event', 'boss'] as const;
 export const DungeonRoom = z.object({
@@ -586,7 +612,7 @@ export const SCHEMAS = {
   class: Class, race: Race, background: Background, family: FamilyStatus, gift: Gift, flaw: Flaw, powerSystem: PowerSystem,
   school: School, spell: Spell, martialStyle: MartialStyle, technique: Technique,
   recipe: Recipe, potion: Potion, ingredient: Ingredient,
-  material: Material, weaponAbility: WeaponAbility, weapon: Weapon, armor: Armor, item: Item, artifact: Artifact,
+  material: Material, weaponAbility: WeaponAbility, weapon: Weapon, armor: Armor, item: Item, artifact: Artifact, itemSet: ItemSet,
   beast: Beast, egg: Egg, guild: Guild, contract: Contract, academy: Academy,
   enemy: Enemy, lootTable: LootTable, dungeon: Dungeon, dungeonRoom: DungeonRoom, arenaFighter: ArenaFighter, arenaEvent: ArenaEvent,
   event: Event, eventChain: EventChain, feat: Feat, title: Title, nobleRank: NobleRank, meter: Meter, faction: Faction,

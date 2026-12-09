@@ -64,7 +64,38 @@ function studyKeys(s: RunState): { key: string; system: string }[] {
 }
 const label = (key: string) => key.replace(/^[a-z]+:/, '').replace(/_/g, ' ');
 
+/** Tomes in your pack that you can study (roadmap §6.16). */
+export const studiableTomes = (s: RunState) => s.inventory.filter(i => i.qty > 0 && find('item', i.id)?.study);
+export function installTomes() {
+  registerAction<{ item: string }>({
+    id: 'study_tome', name: 'Study a tome', category: 'study', slots: 0, fatigueKey: (_s, p) => `tome:${p?.item}`,
+    minutes: (s: RunState, p?: { item: string }) => (find('item', p?.item)?.study?.days ?? 7) * DAY,
+    desc: 'Work through a book until you understand it. You keep the book.',
+    available: (s, p) => {
+      if (!studiableTomes(s).length) return 'hidden';
+      if (!p?.item) return 'Choose a tome';
+      const d = find('item', p.item);
+      if (!d?.study || !s.inventory.some(i => i.id === p.item && i.qty > 0)) return 'You do not have that book';
+      return s.flags[`studied:${p.item}`] ? 'You have learned all it can teach' : true;
+    },
+    run: (s, p, ctx) => {
+      const d = find('item', p!.item)!; const st = d.study!;
+      const tries = (s.flags[`tome_tries:${d.id}`] as number | undefined) ?? 0;
+      const subj = st.subject ? tracks(s)[st.subject] ?? tracks(s)[`school:${st.subject}`] : undefined;
+      const r = rollCheck(s, { dc: Math.max(6, st.dc - 2 * tries - (subj?.rank ?? 0)), label: 'study_tome', using: [{ attr: 'intellect' }, { attr: 'willpower' }] });
+      if (r.tier === 'fail') { s.flags[`tome_tries:${d.id}`] = tries + 1; return { ok: true, msg: `${d.name} defeats you for now, but each reading gets you further.` }; }
+      applyEffects(s, st.effects as never, ctx);
+      s.flags[`studied:${d.id}`] = true;
+      gainCharXp(s, 15 + 10 * ['common', 'uncommon', 'rare', 'epic', 'legendary'].indexOf(d.rarity), 'study');
+      return { ok: true, msg: `You master ${d.name}.` };
+    },
+  });
+  registerActionOptions<{ item: string }>('study_tome', s => studiableTomes(s).filter(i => !s.flags[`studied:${i.id}`])
+    .map(i => { const d = find('item', i.id)!; return { label: d.name, params: { item: i.id }, hint: `${d.rarity} · ${d.study!.days} days` }; }));
+}
+
 export function install() {
+  installTomes();
   // contracts and events can ask for any discipline, or for a plain attribute (roadmap Phase 5: non-combat work)
   registerCapability('discipline', (s, cap: { discipline: string; rank: number }) => Object.entries(tracks(s))
     .filter(([k, t]) => t.rank >= cap.rank && (cap.discipline === '*' || k === cap.discipline || t.system === cap.discipline))

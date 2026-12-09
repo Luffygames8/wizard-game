@@ -39,7 +39,7 @@ export interface RunResult {
 }
 
 export interface RunState {
-  version: 6;
+  version: 7;
   runId: string; seed: number; rng: number;
   mode: 'preset' | 'custom' | 'random';
   status: 'prologue' | 'active' | 'ended';

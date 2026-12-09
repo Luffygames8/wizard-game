@@ -15,7 +15,10 @@ export const SYS = 'smithing';
 export const TRACK = 'smithing';
 export type Grade = (typeof WEAPON_GRADES)[number];
 export type GearKind = 'weapon' | 'armor';
-export type ArmorSlot = 'body' | 'head' | 'shield' | 'barding';
+export type ArmorSlot = typeof import('../../data/schemas').ARMOR_SLOTS[number];
+/** Equipment slots: main weapon, off-hand ("shield"), head, body, hands, feet, cloak, two accessories, barding. */
+export const EQUIP_SLOTS = ['weapon', 'shield', 'head', 'body', 'hands', 'feet', 'cloak', 'accessory', 'accessory2', 'barding'] as const;
+export type EquipSlot = typeof EQUIP_SLOTS[number];
 export type Quality = 'superb' | 'normal' | 'flawed' | 'cursed';
 
 /** One concrete weapon or armor piece the hero owns (or gave away). Plain JSON. */
@@ -49,7 +52,7 @@ export interface SmithState {
   gear: GearInst[];
   /** gear given to NPCs */
   wielded: GearInst[];
-  equipped: { weapon?: string; body?: string; head?: string; shield?: string; barding?: string };
+  equipped: Partial<Record<EquipSlot, string>>;
   forge: { location?: string; cold: boolean; unpaid: number };
   project?: Project;
   commissions: Commission[];
@@ -58,6 +61,8 @@ export interface SmithState {
   /** item ids of tools the hero forged (count as better tools) */
   tools: string[];
   forged: number;
+  /** blueprints learned (roadmap §6.16): fine and better patterns need one; common patterns are known to every smith */
+  blueprints?: string[];
 }
 export const st = (s: RunState) => sys<SmithState>(s, SYS, () => ({
   materials: {}, gear: [], wielded: [], equipped: {}, forge: { cold: false, unpaid: 0 }, commissions: [], glut: {}, tools: [], forged: 0,
@@ -106,7 +111,8 @@ export function gearById(s: RunState, uid: string | undefined) { return uid ? st
 export function equippedWeapon(s: RunState) { return gearById(s, st(s).equipped.weapon); }
 export function equippedArmor(s: RunState) {
   const e = st(s).equipped;
-  return (['body', 'head', 'shield'] as const).map(k => gearById(s, e[k])).filter((g): g is GearInst => !!g);
+  // the off-hand counts as armour only when it holds armour (a shield); an off-hand weapon is read by gearMods
+  return (['body', 'head', 'shield', 'hands', 'feet', 'cloak', 'accessory', 'accessory2'] as const).map(k => gearById(s, e[k])).filter((g): g is GearInst => !!g && g.kind === 'armor');
 }
 export function removeGear(s: RunState, uid: string): GearInst | undefined {
   const S = st(s);
@@ -227,4 +233,18 @@ export function uniqueFromTier(s: RunState, p: { base: string; material: string;
   }
   const g = makeGear(s, p.base, { material: p.material, quality: 'flawed', grade: 'fine', forgedBy: by });
   return g && { gear: g, text: 'The work shatters. You salvage a plain blade from the pieces.' };
+}
+
+// ------------------------------------------------------------------ blueprints (roadmap §6.16)
+/** Is this pattern known? Common patterns are; anything finer needs a learned blueprint. */
+export function knowsBlueprint(s: RunState, tplId: string) {
+  const t = find('weapon', tplId) ?? find('armor', tplId);
+  if (!t) return false;
+  return t.grade === 'common' || (st(s).blueprints ?? []).includes(tplId);
+}
+export function learnBlueprint(s: RunState, tplId: string): boolean {
+  const S = st(s); S.blueprints ??= [];
+  if (S.blueprints.includes(tplId)) return false;
+  S.blueprints.push(tplId);
+  return true;
 }

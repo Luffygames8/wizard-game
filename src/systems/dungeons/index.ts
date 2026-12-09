@@ -31,7 +31,7 @@ export function install() {
   installOptions();
   // ------------------------------------------------------------ effects
   registerEffect('loot', (s, e, ctx) => lootOp(s, e, ctx), {
-    owner: O, schema: z.object({ op: z.literal('loot'), table: z.string(), rolls: z.number().int().min(1).optional() }).strict(),
+    owner: O, schema: z.object({ op: z.literal('loot'), table: z.string(), rolls: z.number().int().min(1).optional(), source: z.string().optional() }).strict(),
   });
   registerEffect('enterDungeon', (s, e, ctx) => {
     const d = find('dungeon', e.dungeon);

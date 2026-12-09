@@ -135,6 +135,8 @@ export function spellUsable(s: RunState, sp: SpellDef | undefined): boolean {
   if (!sp) return false;
   const r = schoolRank(s, sp.school);
   if (r < 1) return false;
+  // lost spells are never learned by rank: only granted (a rare tome, a mentor, a ruin)
+  if (sp.lost) return ms(s).granted.includes(sp.id) && r >= sp.rank - 1;
   return r >= sp.rank || (ms(s).granted.includes(sp.id) && r >= sp.rank - 1);
 }
 export const usableSpells = (s: RunState) => all('spell').filter(sp => spellUsable(s, sp));

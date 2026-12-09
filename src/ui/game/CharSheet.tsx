@@ -3,7 +3,9 @@
  * standing (meters, feats, titles) and injuries. Reads system state without creating it (peek), so viewing is side-effect free.
  */
 import { useState } from 'react';
-import { all, find, attr, getMeter, npcAge, type RunState } from '../../core';
+import { all, find, attr, getMeter, npcAge, allItems, type RunState } from '../../core';
+import { itemDetail } from '../../systems/trade';
+import { smithingJournal } from '../../systems/smithing/blueprints';
 import { ATTRS } from '../../data/schemas';
 import { progressView } from '../../systems/creation';
 import { knownSchools, usableSpells, rankLabel, schoolName } from '../../systems/magic';
@@ -19,7 +21,7 @@ import { standingView } from '../../systems/standing';
 import Sheet, { Bar } from './Sheet';
 import { nameOf, nice } from './engine';
 
-const TABS = ['Self', 'Skills', 'Magic', 'Martial', 'Alchemy', 'Gear', 'Beasts', 'People', 'Orders', 'Standing'] as const;
+const TABS = ['Self', 'Skills', 'Magic', 'Martial', 'Alchemy', 'Gear', 'Items', 'Journals', 'Beasts', 'People', 'Orders', 'Standing'] as const;
 type T = (typeof TABS)[number];
 const peek = <X,>(s: RunState, key: string) => s.sys[key] as X | undefined;
 const ATTR_NAMES: Record<string, string> = { might: 'Might', agility: 'Agility', intellect: 'Intellect', willpower: 'Willpower', charisma: 'Charisma', luck: 'Luck' };
@@ -98,6 +100,33 @@ function body(s: RunState, tab: T) {
         <h3>Pack</h3>
         {s.inventory.filter(i => i.qty > 0).length ? s.inventory.filter(i => i.qty > 0).map(i => <div key={i.id} className="small">{nameOf('item', i.id)} x{i.qty} <span className="muted">{find('item', i.id)?.desc}</span></div>) : <Empty text="Your pack is empty." />}
         {mats.length > 0 && <><h3>Materials</h3><div className="row wrap gap">{mats.map(([id, q]) => <span key={id} className="tag">{nameOf('material', id)} x{q}</span>)}</div></>}
+      </>;
+    }
+    case 'Items': {
+      // every item, whichever system holds it; open one for its full detail (unknown properties stay hidden)
+      const items = allItems(s);
+      return items.length ? <>{items.map(v => (
+        <details key={v.ref} className="card tight">
+          <summary><b>{v.name}</b>{v.qty > 1 ? ` x${v.qty}` : ''} <span className="small muted">{v.category}{v.unique ? ' · one of a kind' : ''}{v.equipped ? ' · equipped' : ''}</span></summary>
+          {itemDetail(s, v.ref).map(d => <div key={d.label} className="small"><span className="muted">{d.label}:</span> {d.value}</div>)}
+        </details>
+      ))}</> : <Empty text="You carry nothing." />;
+    }
+    case 'Journals': {
+      // journals show exactly what the character knows: never an undiscovered recipe or pattern
+      const a = peek<{ recipes: string[] }>(s, 'alchemy');
+      const sj = peek<SmithState>(s, 'smithing') ? smithingJournal(s) : undefined;
+      const lost = (peek<{ granted: string[] }>(s, 'magic')?.granted ?? []).filter(id => find('spell', id)?.lost);
+      const read = s.inventory.filter(i => s.flags[`studied:${i.id}`]).map(i => i.id);
+      return <>
+        <h3>Alchemy recipes</h3>
+        {a?.recipes.length ? a.recipes.map(id => <div key={id} className="small">{nameOf('recipe', id)}</div>) : <Empty text="No recipes in your journal." />}
+        <h3>Smithing patterns</h3>
+        {sj && (sj.weapons.length + sj.armor.length) ? [...sj.weapons.map(w => ({ ...w, what: w.type })), ...sj.armor.map(x => ({ ...x, what: x.slot }))].map(x => <div key={x.id} className="small">{x.name} <span className="muted">{x.grade} {x.what}</span></div>) : <Empty text="No patterns in your journal." />}
+        <h3>Lost spells</h3>
+        {lost.length ? lost.map(id => <div key={id} className="small">{nameOf('spell', id)}</div>) : <Empty text="None recovered." />}
+        <h3>Books studied</h3>
+        {read.length ? read.map(id => <div key={id} className="small">{nameOf('item', id)}</div>) : <Empty text="None yet." />}
       </>;
     }
     case 'Beasts': {

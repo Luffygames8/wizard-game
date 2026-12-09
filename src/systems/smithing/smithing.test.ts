@@ -185,6 +185,7 @@ describe('anti-grind', () => {
   });
   it('forge-and-sell loops glut the market: the 5th cycle is not profitable', () => {
     const s = smith({ rank: 7, gold: 2000 });
+    applyEffects(s, [{ op: 'learnBlueprint', template: 'mw_sword' } as never]); // fine+ patterns need a blueprint (roadmap §6.16)
     const nets: number[] = [];
     for (let i = 0; i < 6; i++) {
       s.res.heat.cur = 60;

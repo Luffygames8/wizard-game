@@ -10,7 +10,7 @@ import { gainXp, breakthrough, track } from '../../core/progress';
 import { rollCheck } from '../../core/checks';
 import {
   st, TRACK, gradeIdx, smithRank, ensureTrack, forgeLevel, setForgeLevel, syncForge, atForge, isBlacksmith, hasHeat, spendHeat,
-  matQty, addMat, gearById, addGear, makeGear, rollAbilities, catalystTags, forgeCheck, uniqueFromTier, removeGear, RANK_NAMES,
+  matQty, addMat, gearById, addGear, makeGear, rollAbilities, catalystTags, forgeCheck, uniqueFromTier, removeGear, RANK_NAMES, knowsBlueprint, learnBlueprint,
   type GearInst, type GearKind,
 } from './state';
 
@@ -147,6 +147,7 @@ export function installForge() {
         if (!t) return 'Not a forgeable pattern';
         const need = Math.max(1, gradeIdx(t.grade) + 1);
         if (smithRank(s) < need) return `${t.grade} work needs ${RANK_NAMES[need]} rank`;
+        if (!knowsBlueprint(s, t.id)) return 'You do not know this pattern: find or study a blueprint';
       }
       const m = materialOk(s, p.material, MAT_QTY[p.kind] ?? 2); if (m !== true) return m;
       return hasHeat(s, 10) ? true : 'Not enough heat';

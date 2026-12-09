@@ -1,6 +1,8 @@
 /** Run saves: 3 slots + autosave, versioned, exportable as a text code. Meta lives elsewhere (meta.ts). */
 import { newCharacter, levelFromRanks } from './character';
 import type { RunState } from './state';
+import { all } from './db';
+import { WEAPON_GRADES } from '../data/schemas';
 
 export interface Storage { get(k: string): string | null; set(k: string, v: string): void; remove(k: string): void; keys(): string[] }
 
@@ -16,7 +18,7 @@ export function browserStorage(): Storage {
   } catch { return memoryStorage(); }
 }
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 export const SLOTS = ['auto', '1', '2', '3'] as const;
 export type Slot = (typeof SLOTS)[number];
 const key = (slot: Slot) => `arcane-life:run:v2:${slot}`;
@@ -82,6 +84,27 @@ const MIGRATIONS: Record<number, (f: any) => any> = {
       }
     }
     return { ...f, version: 6, run: r };
+  },
+  /**
+   * v6 -> v7 (roadmap Phase 7): fine and masterwork smithing patterns now need a learned blueprint. A smith is
+   * credited with every pattern their rank already let them forge, and with the pattern of every piece they own,
+   * so no one loses what they could make. New equipment slots start empty; items keep their identity.
+   */
+  6: (f: any) => {
+    const r = f.run;
+    r.version = 7;
+    const sm = r.sys?.smithing;
+    if (sm) {
+      const rank = r.sys?.progress?.smithing?.rank ?? 0;
+      const known = new Set<string>(sm.blueprints ?? []);
+      for (const t of [...all('weapon'), ...all('armor')]) {
+        const g = WEAPON_GRADES.indexOf(t.grade);
+        if (g >= 1 && g <= 2 && g + 1 <= rank) known.add(t.id);
+      }
+      for (const g of sm.gear ?? []) known.add(g.tpl);
+      sm.blueprints = [...known];
+    }
+    return { ...f, version: 7, run: r };
   },
 };
 /** Old badge (1 Copper .. 6 Guildmaster) -> new rank (1 F .. 7 S). */
