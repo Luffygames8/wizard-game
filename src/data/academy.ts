@@ -1,6 +1,12 @@
 import type { AcademyDef, ClassDef } from '../engine/types';
 
 export const ACADEMIES: AcademyDef[] = [
+  { id: 'concordium', name: 'Concordium Arcanum', location: 'aetherfall', realm: 'surface', tuition: 1600, prestige: 85, scholarshipTalent: 5, econ: ['rich'],
+    desc: 'The premier academy of controlled magic, astral theory and guild leadership.',
+    classes: ['combat', 'theory', 'enchanting', 'astral', 'history', 'dueling', 'statecraft'] },
+  { id: 'forge_collegium', name: 'Grand Forge Collegium', location: 'anvilspire', realm: 'surface', tuition: 1400, prestige: 80, scholarshipTalent: 4, econ: ['rich'],
+    desc: 'A Tier 5 forge university for runecraft, alchemy and martial smithing.',
+    classes: ['combat', 'runecraft', 'alchemy', 'enchanting', 'theory', 'commerce', 'dueling'] },
   { id: 'royal', name: 'Royal Academy of Aurelion', location: 'aurelion', realm: 'surface', tuition: 1200, prestige: 60, scholarshipTalent: 4, econ: ['rich'],
     desc: 'The most prestigious school in the world. Nobles, prodigies and politics.', classes: ['combat', 'theory', 'etiquette', 'healing', 'enchanting', 'history', 'dueling', 'statecraft', 'astral'] },
   { id: 'leafspire', name: 'Leafspire Conservatory', location: 'sylvaran', realm: 'surface', tuition: 500, prestige: 40, scholarshipTalent: 3,

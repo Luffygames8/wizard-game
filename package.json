@@ -7,7 +7,9 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
     "typecheck": "tsc --noEmit",
-    "sim": "node scripts/run-sim.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "sim": "node scripts/run-sim.mjs",
+    "fixtures": "node scripts/generate-fixtures.mjs"
   },
   "license": "UNLICENSED",
   "dependencies": {

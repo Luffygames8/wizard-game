@@ -12,6 +12,7 @@ import {
 } from './core';
 import { applyEffect, startRandomEvent } from './effects';
 import { startCombat } from './combat';
+import { ageStage, syncMode } from './foundations';
 
 export interface NewGameOpts {
   name: string; seed: number; race: string; lineage?: string; background: string; birthplace: string; talent: string;
@@ -35,16 +36,34 @@ export function newGame(o: NewGameOpts): GameState {
   }
   const h = { rng: o.seed };
   const s: GameState = {
-    version: 1, seed: o.seed, rng: o.seed, phase: 'childhood', ageDays: 6 * DAYS_PER_YEAR, day: 0,
+    version: 3, seed: o.seed, rng: o.seed, phase: 'childhood', mode: 'childhood',
+    ageDays: 0, day: 0,
+    calendar: { minuteOfDay: 480, dayOfYear: 0, year: 0, plannedBlock: 'morning' },
+    calamity: { started: false, progress: 0, triggerAge: rint(h, 15, 22), paceMultiplier: 0.25 },
     player: {
       name: o.name || 'Nameless', race: o.race, lineage: o.lineage, background: o.background, birthplace: o.birthplace, talent: o.talent,
       stats, statPoints: 0, hp: 1, mana: 1, level: 1, xp: 0, gold: b.gold, morality: b.morality, prestige: b.prestige, infamy: 0, bounty: 0,
-      affinities, inventory: [], equipment: {}, artifacts: [], titles: [],
+      affinities, inventory: [], itemInstances: [], ageStage: 'birth', traits: [...r.traits, ...(lin?.traits ?? []), ...b.traits],
+      gifts: [], achievements: [],
+      disciplines: {},
+      equipment: {}, artifacts: [], titles: [],
       looks: { skin: rint(h, 0, 99), hair: rint(h, 0, 99), hairStyle: rint(h, 0, 5), eyes: rint(h, 0, 99) },
     },
     location: o.birthplace, log: [], flags: {}, childhoodYear: 0, childStep: 'event',
     npcs: {}, market: {}, properties: [], licenses: [], eggs: [], creatures: [], apprentices: [],
     stats: { kills: 0, earned: 0, explored: 0, deeds: 0, crimes: 0, weeks: 0 }, nextId: 1,
+    guild: { rank: 0, reputation: 0, contracts: 0, nonCombatContributions: 0, rivalIds: [], partyIds: [], specialAssignments: [] },
+    factions: {},
+    knownRecipes: ['healing_draught'],
+    journalEntries: ['Birth recorded.', 'The Calamity is not a fixed date.'],
+    discoveries: [],
+    folktales: [],
+    monsterEcology: {},
+    innateTraits: [],
+    awakenedPaths: [],
+    hybridClasses: [],
+    victory: { secured: false, continuing: false, legacyAwarded: false, institutionalContinuity: [] },
+    meta: { achievements: [], hiddenAchievements: [], discoveries: [], chronicle: [], legacy: 0 },
   };
   s.rng = h.rng;
   if (b.econ === 'rich') s.flags.noble_blood = true;
@@ -78,15 +97,21 @@ export function childFocus(s: GameState, id: string) {
   if (id === 'friends') { const n = genNpc(s, 'friend', s.location); changeRel(s, n.id, 35); notes.push(`Befriended ${n.name}`); }
   log(s, `Age ${age(s)}: ${f.name}. ${notes.join(', ')}`);
   s.ageDays += DAYS_PER_YEAR; s.day += DAYS_PER_YEAR; s.childhoodYear++;
-  if (age(s) >= 13) { enterAcademy(s); return; }
+  s.player.ageStage = ageStage(age(s));
+  if (age(s) >= 10) { enterAcademy(s); return; }
   startChildYear(s);
 }
 
 // ---------------- Academy (ages 13–17, 8 terms) ----------------
 function enterAcademy(s: GameState) {
   s.phase = 'academy';
-  s.academy = { id: '', term: 1, step: 'choose', grades: [], classmates: [] };
-  log(s, `At 13, letters arrive from the academies of the ${LOC[s.location].realm === 'underworld' ? 'Underworld' : 'realm'}.`, 'good');
+  s.mode = 'academy';
+  s.academy = {
+    id: '', term: 1, step: 'choose', grades: [], classmates: [],
+    year: 1, breaks: 0, status: 'enrolled',
+    facultyQuality: 1, departments: [],
+  };
+  log(s, `At 10, letters arrive from the academies of the ${LOC[s.location].realm === 'underworld' ? 'Underworld' : 'realm'}.`, 'good');
 }
 export function academyOptions(s: GameState) {
   const realm = LOC[s.player.birthplace].realm;
@@ -107,6 +132,8 @@ export function chooseAcademy(s: GameState, id: string) {
   if (!opt || !opt.ok || !s.academy) return;
   s.player.gold -= opt.cost;
   s.academy.id = id;
+  s.academy.facultyQuality = opt.a.prestige >= 60 ? 1.25 : opt.a.prestige >= 25 ? 1.1 : 1;
+  s.academy.departments = opt.a.classes.slice(0, 4);
   s.location = opt.a.location;
   s.player.prestige += Math.round(opt.a.prestige / 3);
   for (let i = 0; i < 4; i++) {
@@ -150,7 +177,7 @@ export function takeClasses(s: GameState, ids: string[]) {
       if (other !== top) practice(s, other, c.anyMain / 2);
     }
     const roll = rint(s, 1, 20) + stat(s, 'intellect') + Math.round(affLevel(s, strongestAff(s, true)) / 5);
-    gradeSum += roll;
+    gradeSum += Math.round(roll * (s.academy.facultyQuality ?? 1));
     notes.push(c.name);
   }
   const avg = gradeSum / 3;
@@ -185,7 +212,47 @@ export function freeTime(s: GameState, id: string, npc?: string) {
   s.ageDays += Math.round(DAYS_PER_YEAR / 2); s.day += Math.round(DAYS_PER_YEAR / 2);
   s.academy.term++;
   s.academy.step = s.academy.term > 8 ? 'graduate' : 'classes';
+  s.academy.year = Math.ceil(s.academy.term / 2);
+  s.academy.status = 'enrolled';
   s.player.hp = maxHp(s); s.player.mana = maxMana(s);
+}
+
+export function takeAcademyBreak(s: GameState) {
+  if (!s.academy || s.academy.status !== 'enrolled') return false;
+  s.academy.breaks++;
+  s.academy.status = 'on_break';
+  s.ageDays += Math.round(DAYS_PER_YEAR / 2);
+  s.day += Math.round(DAYS_PER_YEAR / 2);
+  log(s, 'You took an academy break. Your place may remain open for up to four years.', 'info');
+  return true;
+}
+
+export function returnFromAcademyBreak(s: GameState) {
+  if (!s.academy || s.academy.status !== 'on_break') return false;
+  s.academy.status = 'enrolled';
+  log(s, 'You returned from your break and resumed the academy schedule.', 'good');
+  return true;
+}
+
+export function withdrawFromAcademy(s: GameState) {
+  if (!s.academy) return false;
+  s.academy.status = 'withdrawn';
+  s.phase = 'adventure';
+  s.mode = 'world';
+  s.location = LOC[s.player.birthplace].id;
+  log(s, 'You withdrew from the academy.', 'bad');
+  return true;
+}
+
+export function dismissFromAcademy(s: GameState) {
+  if (!s.academy) return false;
+  s.academy.status = 'dismissed';
+  s.phase = 'adventure';
+  s.mode = 'world';
+  s.location = LOC[s.player.birthplace].id;
+  s.player.prestige = Math.max(-100, s.player.prestige - 15);
+  log(s, 'You were dismissed from the academy.', 'bad');
+  return true;
 }
 
 export function graduationRank(s: GameState) {
@@ -212,6 +279,7 @@ export function graduate(s: GameState) {
     n.skill = (n.skill ?? 10) + 25;
   }
   s.phase = 'adventure';
+  s.mode = 'world';
   s.player.hp = maxHp(s); s.player.mana = maxMana(s);
   log(s, `You graduated from ${ac.name} as ${rank}! The world is yours to explore.`, 'good');
 }

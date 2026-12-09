@@ -17,6 +17,13 @@ let r = 12345;
 const R = () => { r = (r * 1103515245 + 12345) & 0x7fffffff; return r / 0x7fffffff; };
 const pick = <T,>(a: T[]) => a[Math.floor(R() * a.length)];
 
+const args = process.argv.slice(2);
+function arg(name: string, fallback: number) {
+  const i = args.indexOf(name);
+  return i >= 0 ? Number(args[i + 1]) || fallback : fallback;
+}
+const RUNS = arg('--runs', 60);
+
 function resolve(s: GameState) {
   let guard = 0;
   while ((s.combat || s.pending) && guard++ < 200) {
@@ -40,8 +47,9 @@ function resolve(s: GameState) {
   }
 }
 
-let lives = 0, maxAge = 0; const endings: Record<string, number> = {};
-for (let run = 0; run < 60; run++) {
+let lives = 0, maxAge = 0, totalAge = 0, totalGold = 0, totalEarned = 0, totalExplored = 0;
+const endings: Record<string, number> = {};
+for (let run = 0; run < RUNS; run++) {
   const race = pick(RACES);
   const realm = race.realm === 'underworld' ? 'underworld' : 'surface';
   const bgs = BACKGROUNDS.filter(b => b.realm === realm || b.realm === 'any');
@@ -86,8 +94,18 @@ for (let run = 0; run < 60; run++) {
   }
   resolve(s);
   if (s.phase !== 'ended') A.retire(s);
-  lives++; maxAge = Math.max(maxAge, age(s));
+  lives++; const finalAge = age(s); maxAge = Math.max(maxAge, finalAge); totalAge += finalAge;
+  totalGold += s.player.gold;
+  totalEarned += s.stats.earned;
+  totalExplored += s.stats.explored;
   endings[s.ending!.title] = (endings[s.ending!.title] ?? 0) + 1;
   JSON.parse(JSON.stringify(s));
 }
-console.log(`OK: ${lives} lives simulated. Oldest: ${maxAge}.`, endings);
+console.log(`OK: ${lives} lives simulated.`, {
+  oldest: maxAge,
+  averageLifeYears: +(totalAge / lives).toFixed(1),
+  averageGold: +(totalGold / lives).toFixed(1),
+  averageEarned: +(totalEarned / lives).toFixed(1),
+  averageExplored: +(totalExplored / lives).toFixed(1),
+  endings,
+});

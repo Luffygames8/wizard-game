@@ -1,0 +1,773 @@
+{
+  "game": "arcane-life",
+  "savedAt": 1765296000000,
+  "state": {
+    "version": 1,
+    "seed": 2001,
+    "rng": 537591274,
+    "phase": "adventure",
+    "mode": "childhood",
+    "ageDays": 12775,
+    "day": 12775,
+    "calendar": {
+      "minuteOfDay": 480,
+      "dayOfYear": 0,
+      "year": 0,
+      "plannedBlock": "morning"
+    },
+    "calamity": {
+      "started": false,
+      "progress": 0,
+      "triggerAge": 15,
+      "paceMultiplier": 0.25
+    },
+    "player": {
+      "name": "Seren Voss",
+      "race": "human",
+      "background": "scholar",
+      "birthplace": "aurelion",
+      "talent": "gifted",
+      "stats": {
+        "might": 5,
+        "agility": 5,
+        "intellect": 16,
+        "willpower": 14,
+        "charisma": 6,
+        "luck": 6
+      },
+      "statPoints": 0,
+      "hp": 320,
+      "mana": 240,
+      "level": 18,
+      "xp": 120,
+      "gold": 4200,
+      "morality": 3,
+      "prestige": 180,
+      "infamy": 0,
+      "bounty": 0,
+      "affinities": {
+        "fire": {
+          "lvl": 72,
+          "main": true
+        },
+        "water": {
+          "lvl": 0,
+          "main": false
+        },
+        "ice": {
+          "lvl": 0,
+          "main": false
+        },
+        "storm": {
+          "lvl": 0,
+          "main": false
+        },
+        "earth": {
+          "lvl": 0,
+          "main": false
+        },
+        "wind": {
+          "lvl": 0,
+          "main": false
+        },
+        "nature": {
+          "lvl": 0,
+          "main": false
+        },
+        "light": {
+          "lvl": 4.8,
+          "main": false
+        },
+        "shadow": {
+          "lvl": 0,
+          "main": false
+        },
+        "blood": {
+          "lvl": 0,
+          "main": false
+        },
+        "arcane": {
+          "lvl": 54,
+          "main": true
+        },
+        "death": {
+          "lvl": 0,
+          "main": false
+        },
+        "mind": {
+          "lvl": 1.7999999999999998,
+          "main": false
+        }
+      },
+      "inventory": [
+        {
+          "id": "old_tome",
+          "qty": 1
+        },
+        {
+          "id": "minor_heal",
+          "qty": 3
+        },
+        {
+          "id": "mana_potion",
+          "qty": 2
+        }
+      ],
+      "itemInstances": [
+        {
+          "instanceId": "item-1-old_tome",
+          "itemId": "old_tome",
+          "qty": 1,
+          "provenance": "acquired",
+          "acquiredAt": 0
+        },
+        {
+          "instanceId": "item-2-minor_heal",
+          "itemId": "minor_heal",
+          "qty": 3,
+          "provenance": "acquired",
+          "acquiredAt": 12775
+        },
+        {
+          "instanceId": "item-3-mana_potion",
+          "itemId": "mana_potion",
+          "qty": 2,
+          "provenance": "acquired",
+          "acquiredAt": 12775
+        }
+      ],
+      "ageStage": "birth",
+      "traits": [
+        "Versatile: +10% learning in every affinity",
+        "Welcome in most surface cities",
+        "Bookworm: study gains +15%"
+      ],
+      "gifts": [],
+      "achievements": [],
+      "disciplines": {},
+      "equipment": {},
+      "artifacts": [],
+      "titles": [
+        "knight"
+      ],
+      "looks": {
+        "skin": 48,
+        "hair": 48,
+        "hairStyle": 3,
+        "eyes": 7
+      }
+    },
+    "location": "aurelion",
+    "log": [
+      {
+        "day": 0,
+        "text": "Seren Voss was born in Aurelion, the Royal Capital to a scholar's household family. Talent: Gifted.",
+        "tone": "info"
+      }
+    ],
+    "flags": {
+      "ev_c_first_spark": true
+    },
+    "childhoodYear": 7,
+    "childStep": "focus",
+    "npcs": {
+      "king_aldric": {
+        "id": "king_aldric",
+        "name": "King Aldric IV",
+        "race": "human",
+        "location": "aurelion",
+        "role": "monarch",
+        "rel": 0,
+        "met": false,
+        "seed": 326899392,
+        "morality": 30,
+        "likes": [
+          "gems",
+          "artifact",
+          "wine"
+        ]
+      },
+      "archbishop": {
+        "id": "archbishop",
+        "name": "Archbishop Selene",
+        "race": "human",
+        "location": "aurelion",
+        "role": "priest",
+        "rel": 0,
+        "met": false,
+        "seed": 179222997,
+        "morality": 50,
+        "likes": [
+          "herbs",
+          "gems"
+        ]
+      },
+      "magister_vey": {
+        "id": "magister_vey",
+        "name": "Magister Vey",
+        "race": "elf",
+        "location": "aurelion",
+        "role": "mentor",
+        "rel": 0,
+        "met": false,
+        "seed": 415989288,
+        "morality": 20,
+        "likes": [
+          "mana_crystal",
+          "artifact"
+        ],
+        "affinity": "arcane"
+      },
+      "old_bram": {
+        "id": "old_bram",
+        "name": "Old Bram",
+        "race": "human",
+        "location": "thornvale",
+        "role": "mentor",
+        "rel": 0,
+        "met": false,
+        "seed": 50059367,
+        "morality": 25,
+        "likes": [
+          "wine",
+          "grain"
+        ],
+        "affinity": "fire"
+      },
+      "mayor_hilde": {
+        "id": "mayor_hilde",
+        "name": "Mayor Hilde",
+        "race": "human",
+        "location": "thornvale",
+        "role": "official",
+        "rel": 0,
+        "met": false,
+        "seed": 198110811,
+        "morality": 15,
+        "likes": [
+          "timber",
+          "grain"
+        ]
+      },
+      "captain_maro": {
+        "id": "captain_maro",
+        "name": "Captain Maro",
+        "race": "beastfolk",
+        "location": "saltmere",
+        "role": "merchant",
+        "rel": 0,
+        "met": false,
+        "seed": 66718814,
+        "morality": 0,
+        "likes": [
+          "spices",
+          "wine"
+        ]
+      },
+      "guildmaster_osk": {
+        "id": "guildmaster_osk",
+        "name": "Guildmaster Osk",
+        "race": "human",
+        "location": "saltmere",
+        "role": "official",
+        "rel": 0,
+        "met": false,
+        "seed": 383976299,
+        "morality": -5,
+        "likes": [
+          "gems",
+          "silk"
+        ]
+      },
+      "lady_ilyra": {
+        "id": "lady_ilyra",
+        "name": "Lady Ilyra",
+        "race": "elf",
+        "location": "sylvaran",
+        "role": "noble",
+        "rel": 0,
+        "met": false,
+        "seed": 743367740,
+        "morality": 25,
+        "likes": [
+          "herbs",
+          "mana_crystal"
+        ],
+        "affinity": "nature"
+      },
+      "thane_borin": {
+        "id": "thane_borin",
+        "name": "Thane Borin Ironvow",
+        "race": "dwarf",
+        "location": "khazgrund",
+        "role": "official",
+        "rel": 0,
+        "met": false,
+        "seed": 787330926,
+        "morality": 15,
+        "likes": [
+          "ore",
+          "wine"
+        ],
+        "affinity": "earth"
+      },
+      "chief_rukka": {
+        "id": "chief_rukka",
+        "name": "Chieftain Rukka",
+        "race": "beastfolk",
+        "location": "wildmarch",
+        "role": "official",
+        "rel": 0,
+        "met": false,
+        "seed": 325530476,
+        "morality": 10,
+        "likes": [
+          "furs",
+          "wine"
+        ],
+        "affinity": "wind"
+      },
+      "elder_vyrax": {
+        "id": "elder_vyrax",
+        "name": "Elder Vyrax",
+        "race": "dragonkin",
+        "location": "emberspire",
+        "role": "mentor",
+        "rel": 0,
+        "met": false,
+        "seed": 442570271,
+        "morality": 5,
+        "likes": [
+          "dragonscale",
+          "gems"
+        ],
+        "affinity": "storm"
+      },
+      "countess_mirel": {
+        "id": "countess_mirel",
+        "name": "Countess Mirelle Vane",
+        "race": "vampire",
+        "location": "duskmoor",
+        "role": "noble",
+        "rel": 0,
+        "met": false,
+        "seed": 595474622,
+        "morality": -15,
+        "likes": [
+          "silk",
+          "wine",
+          "nightbloom"
+        ],
+        "affinity": "blood"
+      },
+      "nyx": {
+        "id": "nyx",
+        "name": "Nyx the Fence",
+        "race": "beastfolk",
+        "location": "duskmoor",
+        "role": "criminal",
+        "rel": 0,
+        "met": false,
+        "seed": 333958933,
+        "morality": -40,
+        "likes": [
+          "gems",
+          "soul_ember"
+        ],
+        "affinity": "shadow"
+      },
+      "lich_sovereign": {
+        "id": "lich_sovereign",
+        "name": "The Lich Sovereign Morvain",
+        "race": "undead",
+        "location": "velmor",
+        "role": "monarch",
+        "rel": 0,
+        "met": false,
+        "seed": 346886396,
+        "morality": -10,
+        "likes": [
+          "soul_ember",
+          "artifact",
+          "mana_crystal"
+        ]
+      },
+      "warden_kesh": {
+        "id": "warden_kesh",
+        "name": "Warden Kesh",
+        "race": "undead",
+        "location": "bonehollow",
+        "role": "official",
+        "rel": 0,
+        "met": false,
+        "seed": 645528062,
+        "morality": 15,
+        "likes": [
+          "grain",
+          "bone_dust"
+        ],
+        "affinity": "death"
+      },
+      "ferrywoman_ola": {
+        "id": "ferrywoman_ola",
+        "name": "Ferrywoman Ola",
+        "race": "undead",
+        "location": "styx",
+        "role": "merchant",
+        "rel": 0,
+        "met": false,
+        "seed": 413693458,
+        "morality": 5,
+        "likes": [
+          "spices",
+          "herbs"
+        ],
+        "affinity": "water"
+      }
+    },
+    "market": {
+      "aetherfall": {
+        "grain": 1.1109842239646242,
+        "fish": 0.9532783660572022,
+        "timber": 0.8852436663350091,
+        "furs": 0.9299515262478962,
+        "ore": 0.9541099547874182,
+        "herbs": 1.0422516128281132,
+        "wine": 0.9786029706010595,
+        "spices": 1.1265036951517686,
+        "silk": 1.1068029682151974,
+        "gems": 0.9973441762384027,
+        "mana_crystal": 1.1278717018663884,
+        "dragonscale": 0.8688336616614833,
+        "nightbloom": 1.1254412695067004,
+        "bone_dust": 1.0454329299507663,
+        "soul_ember": 1.0416929605882614
+      },
+      "anvilspire": {
+        "grain": 1.0967291322769597,
+        "fish": 0.9016669419361278,
+        "timber": 0.8716033025179059,
+        "furs": 1.0931585520273075,
+        "ore": 0.9343818266410381,
+        "herbs": 0.9952375870896503,
+        "wine": 0.8566244990797713,
+        "spices": 1.1486305946251378,
+        "silk": 1.070148558774963,
+        "gems": 1.0110404581064358,
+        "mana_crystal": 1.0946059828624128,
+        "dragonscale": 0.9086605071090161,
+        "nightbloom": 1.1410518755903467,
+        "bone_dust": 0.88582444624044,
+        "soul_ember": 0.9330955144250765
+      },
+      "aurelion": {
+        "grain": 0.9437036188784986,
+        "fish": 1.1210037631215528,
+        "timber": 0.9716490004910155,
+        "furs": 1.0541749020805582,
+        "ore": 0.8635524792131036,
+        "herbs": 0.980423951218836,
+        "wine": 0.8715436565456912,
+        "spices": 0.9967963810078799,
+        "silk": 1.075900849653408,
+        "gems": 0.892386646894738,
+        "mana_crystal": 0.949453691067174,
+        "dragonscale": 1.0725126706529409,
+        "nightbloom": 1.0910348577192053,
+        "bone_dust": 1.1404354057507589,
+        "soul_ember": 0.867176923668012
+      },
+      "thornvale": {
+        "grain": 0.9783284637611359,
+        "fish": 1.0948561973404138,
+        "timber": 1.0803691098699346,
+        "furs": 1.077793801901862,
+        "ore": 0.9556384609779343,
+        "herbs": 0.9943514625541865,
+        "wine": 1.1365820326609537,
+        "spices": 0.9820803383598103,
+        "silk": 1.1350461887428538,
+        "gems": 1.1043705917429179,
+        "mana_crystal": 0.8945717366877943,
+        "dragonscale": 1.0214137026807293,
+        "nightbloom": 0.9352498857304453,
+        "bone_dust": 1.0346698394976557,
+        "soul_ember": 1.0732651685830206
+      },
+      "saltmere": {
+        "grain": 0.8761211018078029,
+        "fish": 0.9242919343989342,
+        "timber": 1.0041919860523194,
+        "furs": 0.9489188609644771,
+        "ore": 0.8671503826510161,
+        "herbs": 1.1436818019952626,
+        "wine": 0.9540812766645104,
+        "spices": 0.8532329022884368,
+        "silk": 0.9516640848480165,
+        "gems": 0.9726094137644394,
+        "mana_crystal": 0.8997558024944737,
+        "dragonscale": 0.9498360143275931,
+        "nightbloom": 0.9514792346162722,
+        "bone_dust": 1.0848633046727627,
+        "soul_ember": 0.9139690871350467
+      },
+      "sylvaran": {
+        "grain": 1.008078418765217,
+        "fish": 1.130766247329302,
+        "timber": 0.9285366252996027,
+        "furs": 1.0087625144980847,
+        "ore": 1.035654117516242,
+        "herbs": 0.945430270396173,
+        "wine": 0.9339973465772345,
+        "spices": 1.0795710595790298,
+        "silk": 0.9828199977986514,
+        "gems": 1.0325866555562242,
+        "mana_crystal": 1.1496102261357009,
+        "dragonscale": 1.0887591418111697,
+        "nightbloom": 1.0220196116017177,
+        "bone_dust": 1.0827978884102776,
+        "soul_ember": 1.1003745968686416
+      },
+      "khazgrund": {
+        "grain": 1.1104141602525488,
+        "fish": 0.9279945504385978,
+        "timber": 1.0008831357583403,
+        "furs": 0.9427042320603505,
+        "ore": 0.914443523529917,
+        "herbs": 0.985528278723359,
+        "wine": 0.9947897074278443,
+        "spices": 0.974610401969403,
+        "silk": 1.0018032441614195,
+        "gems": 1.1296470996690915,
+        "mana_crystal": 1.1430097579723224,
+        "dragonscale": 0.8563933653058484,
+        "nightbloom": 0.9047829785617069,
+        "bone_dust": 0.9645089452154934,
+        "soul_ember": 1.0575267907232047
+      },
+      "wildmarch": {
+        "grain": 0.9481358464807271,
+        "fish": 1.1317482626531272,
+        "timber": 1.0292181135388092,
+        "furs": 0.9184587495634332,
+        "ore": 0.920901233702898,
+        "herbs": 0.9284607163397595,
+        "wine": 0.9957048948854208,
+        "spices": 1.030510536232032,
+        "silk": 0.9966500097187235,
+        "gems": 1.1341557763749734,
+        "mana_crystal": 0.8589669525390491,
+        "dragonscale": 0.936595974676311,
+        "nightbloom": 0.9300300745293498,
+        "bone_dust": 1.0093826512806117,
+        "soul_ember": 0.9701028276234864
+      },
+      "emberspire": {
+        "grain": 1.0290898989886046,
+        "fish": 1.0780757803004235,
+        "timber": 0.8573207637295127,
+        "furs": 1.0451002181274816,
+        "ore": 1.0860343015985563,
+        "herbs": 0.8579149613156914,
+        "wine": 1.0486022259574383,
+        "spices": 0.9430963218444958,
+        "silk": 0.9080156625714153,
+        "gems": 0.8822693057358265,
+        "mana_crystal": 0.9703616966959089,
+        "dragonscale": 0.9855915317079051,
+        "nightbloom": 1.0577937102643773,
+        "bone_dust": 0.868836255511269,
+        "soul_ember": 0.8613510716008023
+      },
+      "duskmoor": {
+        "grain": 0.9842935053631663,
+        "fish": 0.9990591563750058,
+        "timber": 0.9523053647717461,
+        "furs": 1.077815122390166,
+        "ore": 0.9084253801265731,
+        "herbs": 0.9346922439988702,
+        "wine": 0.9945073815993964,
+        "spices": 1.0502620222279802,
+        "silk": 0.928543774294667,
+        "gems": 1.1397773162694649,
+        "mana_crystal": 0.9428433554479853,
+        "dragonscale": 0.8923072716686874,
+        "nightbloom": 0.9711548613151535,
+        "bone_dust": 0.930390318739228,
+        "soul_ember": 1.1202271915972233
+      },
+      "greywood": {
+        "grain": 1.1319948614574968,
+        "fish": 0.869385146535933,
+        "timber": 1.012549503473565,
+        "furs": 1.1495728640118614,
+        "ore": 1.0361669190693648,
+        "herbs": 1.0078554674750193,
+        "wine": 1.0810328521765769,
+        "spices": 0.9270779114449397,
+        "silk": 1.0730078582651914,
+        "gems": 1.0339146923972293,
+        "mana_crystal": 0.8933170398231596,
+        "dragonscale": 0.8570865073474124,
+        "nightbloom": 0.9079203615197912,
+        "bone_dust": 0.9773574446560814,
+        "soul_ember": 0.9710930292028933
+      },
+      "frostfang": {
+        "grain": 1.141226173355244,
+        "fish": 1.1456861527403817,
+        "timber": 1.000641323509626,
+        "furs": 0.948619571281597,
+        "ore": 0.9670063523342832,
+        "herbs": 1.0751333541236818,
+        "wine": 1.1397424986818805,
+        "spices": 1.1051785801071674,
+        "silk": 0.8780765361851081,
+        "gems": 1.098675573989749,
+        "mana_crystal": 0.9559596682200208,
+        "dragonscale": 1.1250568497925997,
+        "nightbloom": 1.0574729486601426,
+        "bone_dust": 1.0516841598320752,
+        "soul_ember": 0.8713086759671569
+      },
+      "ruins": {
+        "grain": 0.9251223023748025,
+        "fish": 1.0488367745187133,
+        "timber": 0.8700903453864157,
+        "furs": 1.1406914048595354,
+        "ore": 1.013838368258439,
+        "herbs": 1.1433525977190584,
+        "wine": 0.9458307867869734,
+        "spices": 0.8931681508896873,
+        "silk": 1.0019178265240043,
+        "gems": 1.134547313163057,
+        "mana_crystal": 0.9266237288014963,
+        "dragonscale": 0.8643088826909661,
+        "nightbloom": 0.8993680162588135,
+        "bone_dust": 0.9440602788468823,
+        "soul_ember": 1.0682553918799385
+      },
+      "bonehollow": {
+        "grain": 1.056409319024533,
+        "fish": 0.9898121499223634,
+        "timber": 1.0412844735663385,
+        "furs": 1.1473901159828528,
+        "ore": 0.994591978401877,
+        "herbs": 1.0672931072069332,
+        "wine": 1.0408360168803483,
+        "spices": 0.8728855894645676,
+        "silk": 1.116873651300557,
+        "gems": 0.9747522554127499,
+        "mana_crystal": 0.9128553056390956,
+        "dragonscale": 0.9163399219280108,
+        "nightbloom": 1.0392271687509491,
+        "bone_dust": 1.0138741810573264,
+        "soul_ember": 0.8598683873191476
+      },
+      "velmor": {
+        "grain": 1.0585606414126232,
+        "fish": 1.0949479521485046,
+        "timber": 1.0413793064886705,
+        "furs": 1.0365370818646624,
+        "ore": 0.9454827752662822,
+        "herbs": 0.8938594234175979,
+        "wine": 1.0172905563609675,
+        "spices": 1.1192238313378766,
+        "silk": 0.9583757367217913,
+        "gems": 0.914040760579519,
+        "mana_crystal": 1.0266430262243376,
+        "dragonscale": 1.039324063062668,
+        "nightbloom": 1.0460250909440219,
+        "bone_dust": 1.0579430231824518,
+        "soul_ember": 1.0347350954078138
+      },
+      "styx": {
+        "grain": 0.8918054038891569,
+        "fish": 1.0513324598548934,
+        "timber": 0.9250376029638573,
+        "furs": 0.9878494767937809,
+        "ore": 1.0957433195319026,
+        "herbs": 0.9188155708834529,
+        "wine": 0.8927775870310143,
+        "spices": 1.0561169764026999,
+        "silk": 0.9144495110027492,
+        "gems": 1.1434968284098432,
+        "mana_crystal": 1.0964532031677663,
+        "dragonscale": 1.0846772927092387,
+        "nightbloom": 1.1135372974677011,
+        "bone_dust": 1.0733627379173414,
+        "soul_ember": 0.9241028200136497
+      },
+      "palelands": {
+        "grain": 1.0934826452983544,
+        "fish": 1.127869692025706,
+        "timber": 1.1374255320755764,
+        "furs": 0.8582665456924587,
+        "ore": 0.9505747959017753,
+        "herbs": 1.0925379584310577,
+        "wine": 0.9075664536794648,
+        "spices": 1.0049304477870464,
+        "silk": 1.1412055661669,
+        "gems": 1.1410813240800053,
+        "mana_crystal": 1.0506065033609047,
+        "dragonscale": 1.1323130620410666,
+        "nightbloom": 0.9158986463677138,
+        "bone_dust": 0.8539012854453176,
+        "soul_ember": 0.961049973219633
+      }
+    },
+    "properties": [],
+    "licenses": [],
+    "eggs": [],
+    "creatures": [],
+    "apprentices": [],
+    "stats": {
+      "kills": 48,
+      "earned": 0,
+      "explored": 0,
+      "deeds": 0,
+      "crimes": 0,
+      "weeks": 0
+    },
+    "nextId": 4,
+    "guild": {
+      "rank": 0,
+      "reputation": 0,
+      "contracts": 0,
+      "nonCombatContributions": 0,
+      "rivalIds": [],
+      "partyIds": [],
+      "specialAssignments": []
+    },
+    "factions": {},
+    "knownRecipes": [
+      "healing_draught"
+    ],
+    "journalEntries": [
+      "Birth recorded.",
+      "The Calamity is not a fixed date."
+    ],
+    "discoveries": [],
+    "folktales": [],
+    "monsterEcology": {},
+    "innateTraits": [],
+    "awakenedPaths": [],
+    "hybridClasses": [],
+    "victory": {
+      "secured": false,
+      "continuing": false,
+      "legacyAwarded": false,
+      "institutionalContinuity": []
+    },
+    "meta": {
+      "achievements": [],
+      "hiddenAchievements": [],
+      "discoveries": [],
+      "chronicle": [],
+      "legacy": 0
+    },
+    "pending": {
+      "id": "c_first_spark"
+    }
+  }
+}

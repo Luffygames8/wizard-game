@@ -11,6 +11,7 @@ import {
 import { rint } from './rng';
 import { passDays } from './world';
 import { onWinHook } from './adventure';
+import { syncMode } from './foundations';
 
 export function startCombat(s: GameState, enemyId: string, context: CombatState['context'], pay?: number, morality?: number) {
   const e = ENEMY[enemyId];
@@ -23,6 +24,7 @@ export function startCombat(s: GameState, enemyId: string, context: CombatState[
     log: [`A ${e.name} appears! ${e.desc}`], shield: 0, stunned: 0, dot: 0, dotTurns: 0, context, pay, turn: 0, morality,
   };
   if (s.player.lineage === 'hawk') s.combat.log.push('Hawk eye: you strike first.');
+  syncMode(s);
 }
 
 export interface SpellOption { aff: string; spell: SpellDef; usable: boolean }
@@ -93,6 +95,8 @@ function checkEnd(s: GameState, c: CombatState) {
 
 function win(s: GameState, c: CombatState) {
   const e = ENEMY[c.enemy];
+  s.monsterEcology ??= {};
+  s.monsterEcology[c.enemy] = (s.monsterEcology[c.enemy] ?? 0) + 1;
   c.over = 'win';
   const rewards: string[] = [];
   gainXp(s, e.xp); rewards.push(`+${e.xp} XP`);
@@ -229,4 +233,4 @@ export function flee(s: GameState) {
   c.log.push('You fail to escape!');
   enemyTurn(s, c); checkEnd(s, c);
 }
-export function endCombat(s: GameState) { s.combat = undefined; }
+export function endCombat(s: GameState) { s.combat = undefined; syncMode(s); }

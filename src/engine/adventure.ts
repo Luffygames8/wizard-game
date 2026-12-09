@@ -14,6 +14,9 @@ import {
 import { passDays, endGame } from './world';
 import { startCombat } from './combat';
 import { startRandomEvent } from './effects';
+import { isDungeonMode } from './foundations';
+import { addGuildProgress, changeFactionReputation } from './guild';
+import { enterDungeon } from './dungeons';
 
 type Result = { ok: boolean; msg: string };
 const fail = (msg: string): Result => ({ ok: false, msg });
@@ -21,6 +24,7 @@ const okr = (msg: string): Result => ({ ok: true, msg });
 
 // ---------------- travel ----------------
 export function travelCheck(s: GameState, dest: string): Result {
+  if (isDungeonMode(s)) return fail('You cannot travel while inside a dungeon or combat.');
   const here = loc(s), to = LOC[dest];
   if (!here.connections[dest]) return fail('No direct route.');
   if (s.player.race === 'undead' && to.realm === 'surface') return fail('The undead cannot leave the Underworld. The Black Gate will not let you pass.');
@@ -142,6 +146,8 @@ export function acceptContract(s: GameState, id: string): Result {
   const k = s.contracts?.list.find(x => x.id === id); if (!k) return fail('Contract gone');
   s.contracts!.list = s.contracts!.list.filter(x => x !== k);
   passDays(s, k.days);
+  addGuildProgress(s, { reputation: k.pay ? Math.ceil(k.pay / 250) : 1, contract: true });
+  changeFactionReputation(s, k.evil ? 'shadow_network' : 'adventurers_guild', k.evil ? 2 : 4);
   if (s.phase !== 'adventure') return okr('');
   startCombat(s, k.enemy, 'contract', k.pay, k.morality || undefined);
   return okr(`Contract accepted: ${k.title}`);
@@ -206,7 +212,10 @@ export function useItem(s: GameState, id: string): Result {
 export function equip(s: GameState, id: string) {
   const it = ITEM[id]; if (!it || !itemCount(s, id)) return;
   if (it.kind === 'staff' || it.kind === 'robe' || it.kind === 'hat' || it.kind === 'trinket') {
-    s.player.equipment[it.kind] = s.player.equipment[it.kind] === id ? undefined : id;
+    const slot = it.slot ?? it.kind;
+    if (slot === 'staff' || slot === 'robe' || slot === 'hat' || slot === 'trinket') {
+      s.player.equipment[slot] = s.player.equipment[slot] === id ? undefined : id;
+    }
     clampVitals(s);
   }
 }

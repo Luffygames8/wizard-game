@@ -4,6 +4,7 @@ export const STATS: StatId[] = ['might', 'agility', 'intellect', 'willpower', 'c
 export type Realm = 'surface' | 'underworld';
 export type Econ = 'poor' | 'middle' | 'rich';
 export type Phase = 'childhood' | 'academy' | 'adventure' | 'ended';
+export type GameMode = 'childhood' | 'academy' | 'world' | 'dungeon' | 'event' | 'ended';
 
 export interface AffinityDef {
   id: string; name: string; archetype: string; color: string; color2: string; desc: string; adjacent: string[];
@@ -88,6 +89,10 @@ export interface ItemDef {
   stats?: Partial<Record<StatId, number>>; aff?: Record<string, number>; // equipment/artifact bonuses (aff = bonus % to spell power)
   heal?: number; restore?: number; rarity?: 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
   realm?: Realm; capacity?: number;
+  availability?: 'ubiquitous' | 'common' | 'uncommon' | 'rare' | 'elite' | 'legendary' | 'unique';
+  slot?: 'weapon' | 'wand' | 'staff' | 'tome' | 'armor' | 'robe' | 'hat' | 'trinket';
+  setId?: string;
+  uniqueScope?: 'life' | 'world';
 }
 export interface LootTable { id: string; entries: { item?: string; egg?: string | true; artifact?: true; gold?: [number, number]; w: number }[] }
 
@@ -102,6 +107,7 @@ export interface CreatureDef {
   id: string; name: string; affinity: string; body: 'dragon' | 'bird' | 'feline' | 'serpent' | 'wyrm' | 'beast';
   color: string; color2: string; eggColor: string; eggSpots: string; hatchDays: number; growDays: [number, number];
   stages: [string, string, string]; power: number; desc: string; rarity: number; realm?: Realm;
+  bondCondition?: 'combat' | 'exploration' | 'study' | 'social' | 'rest';
 }
 
 export interface ArtifactDef {
@@ -136,13 +142,49 @@ export interface TitleDef {
 
 // ---------- Runtime state ----------
 export interface AffinityState { lvl: number; main: boolean }
+export interface DisciplineState {
+  rank: number;
+  xp: number;
+  accomplishments: number;
+  mentor?: string;
+}
 export interface Stack { id: string; qty: number }
+export interface ItemInstance {
+  instanceId: string;
+  itemId: string;
+  qty: number;
+  provenance?: string;
+  uniqueScope?: 'life' | 'world';
+  acquiredAt: number;
+}
+export interface CalendarState {
+  minuteOfDay: number;
+  dayOfYear: number;
+  year: number;
+  plannedBlock?: 'morning' | 'afternoon' | 'evening' | 'night';
+}
+export interface CalamityState {
+  started: boolean;
+  progress: number;
+  triggeredAge?: number;
+  triggerAge: number;
+  paceMultiplier: number;
+}
 export interface Player {
   name: string; race: string; lineage?: string; background: string; birthplace: string; talent: string;
   stats: Record<StatId, number>; statPoints: number; hp: number; mana: number; level: number; xp: number;
   gold: number; morality: number; prestige: number; infamy: number; bounty: number;
   affinities: Record<string, AffinityState>; inventory: Stack[];
-  equipment: { staff?: string; robe?: string; hat?: string; trinket?: string };
+  itemInstances: ItemInstance[];
+  ageStage: 'birth' | 'childhood' | 'academy' | 'adult';
+  traits: string[];
+  gifts: string[];
+  achievements: string[];
+  disciplines: Record<string, DisciplineState>;
+  equipment: {
+    staff?: string; wand?: string; weapon?: string; tome?: string;
+    robe?: string; armor?: string; hat?: string; trinket?: string;
+  };
   artifacts: string[]; titles: string[]; looks: { skin: number; hair: number; hairStyle: number; eyes: number };
 }
 export interface NpcState {
@@ -150,32 +192,127 @@ export interface NpcState {
   dynamic?: 'mentor' | 'rival' | 'ally' | 'apprentice' | 'nemesis' | 'classmate' | 'graduate' | 'patron';
   affinity?: string; skill?: number; seed: number; generated?: boolean; morality: number; likes: string[];
   lastTalk?: number;
+  age?: number;
+  career?: string;
+  alive?: boolean;
 }
 export interface Property {
   id: string; location: string; kind: 'land' | 'business'; business?: string; level: number; name: string;
   earned: number;
 }
 export interface EggState { id: string; creature: string; progress: number }
-export interface CreatureState { id: string; creature: string; name: string; stage: 0 | 1 | 2; growth: number; bond: number }
+export interface CreatureState {
+  id: string;
+  creature: string;
+  name: string;
+  stage: 0 | 1 | 2;
+  growth: number;
+  bond: number;
+  affinity?: string;
+  personality?: 'bold' | 'cautious' | 'playful' | 'loyal';
+  variant?: 'common' | 'rare';
+}
 export interface Contract { id: string; title: string; enemy: string; pay: number; days: number; desc: string; morality: number; evil?: boolean }
+export interface GuildState {
+  rank: number;
+  reputation: number;
+  contracts: number;
+  nonCombatContributions: number;
+  rivalIds: string[];
+  partyIds: string[];
+  specialAssignments: string[];
+}
 export interface CombatState {
   enemy: string; name: string; ehp: number; emax: number; eatk: number; edef: number; log: string[]; shield: number; stunned: number;
   dot: number; dotTurns: number; usedUndying?: boolean;
   context: 'encounter' | 'contract' | 'event' | 'duel'; pay?: number; turn: number; fx?: { aff: string; key: number; target: 'enemy' | 'self' };
   over?: 'win' | 'lose' | 'fled'; rewards?: string[]; morality?: number; onWin?: string; npc?: string;
 }
+export interface DungeonState {
+  id: string;
+  name: string;
+  category: 'ruin' | 'cavern' | 'vault' | 'crypt';
+  depth: number;
+  floors: number;
+  clearedFloors: number;
+  resetModel: 'never' | 'story' | 'daily';
+  repeatModifier: number;
+  lootSeed: number;
+  discovered: boolean;
+}
 export interface LogEntry { day: number; text: string; tone?: 'good' | 'bad' | 'info' | 'gold' }
 export interface PendingEvent { id: string; npc?: string; result?: string; resultTone?: 'good' | 'bad' | 'info' }
+export interface InnateTraitState {
+  id: string;
+  tier: 'basic' | 'advanced' | 'rare' | 'divine' | 'profane';
+  classified: boolean;
+  awakening: number;
+}
+export interface Recipe {
+  id: string;
+  name: string;
+  result: string;
+  ingredients: Record<string, number>;
+  disciplineRank: number;
+  goldCost: number;
+}
+export interface VictoryState {
+  secured: boolean;
+  continuing: boolean;
+  legacyAwarded: boolean;
+  successorId?: string;
+  institutionalContinuity: string[];
+}
+export interface ChronicleEntry {
+  id: string;
+  title: string;
+  text: string;
+  lifeSeed: number;
+  age: number;
+  day: number;
+}
 
 export interface GameState {
-  version: 1; seed: number; rng: number; phase: Phase; ageDays: number; day: number;
+  version: 3; seed: number; rng: number; phase: Phase; mode: GameMode;
+  ageDays: number; day: number; calendar: CalendarState; calamity: CalamityState;
   player: Player; location: string; log: LogEntry[]; flags: Record<string, number | boolean>;
   pending?: PendingEvent; childhoodYear: number; childStep: 'event' | 'focus';
-  academy?: { id: string; term: number; step: 'choose' | 'affinity' | 'classes' | 'event' | 'free' | 'graduate'; grades: number[]; classmates: string[]; graduatedRank?: string };
+  academy?: {
+    id: string;
+    term: number;
+    step: 'choose' | 'affinity' | 'classes' | 'event' | 'free' | 'graduate';
+    grades: number[];
+    classmates: string[];
+    graduatedRank?: string;
+    year: number;
+    breaks: number;
+    status: 'enrolled' | 'on_break' | 'withdrawn' | 'dismissed';
+    facultyQuality: number;
+    departments: string[];
+  };
   npcs: Record<string, NpcState>; market: Record<string, Record<string, number>>;
   properties: Property[]; licenses: string[]; eggs: EggState[]; creatures: CreatureState[]; activeCreature?: string;
   apprentices: string[]; combat?: CombatState; contracts?: { loc: string; day: number; list: Contract[] };
   stats: { kills: number; earned: number; explored: number; deeds: number; crimes: number; weeks: number };
   ending?: { title: string; text: string; score: number };
   nextId: number;
+  guild: GuildState;
+  factions: Record<string, { reputation: number; rank: number }>;
+  knownRecipes: string[];
+  journalEntries: string[];
+  dungeon?: DungeonState;
+  discoveries: string[];
+  folktales: string[];
+  monsterEcology: Record<string, number>;
+  innateTraits: InnateTraitState[];
+  awakenedPaths: string[];
+  hybridClasses: string[];
+  victory: VictoryState;
+  meta: {
+    achievements: string[];
+    hiddenAchievements: string[];
+    discoveries: string[];
+    chronicle: ChronicleEntry[];
+    legacy: number;
+  };
 }

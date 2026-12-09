@@ -1,4 +1,4 @@
-import type { GameState } from './types';
+import type { CreatureState, GameState } from './types';
 import { rand, chance } from './rng';
 import { BUSINESS, INCOME_TIER_MULT } from '../data/economy';
 import { LOC, LOCATIONS } from '../data/locations';
@@ -8,11 +8,20 @@ import {
   log, age, lifespan, maxHp, maxMana, clampVitals, hasTrait, hasSpecial, attitude, affLevel, strongestAff, rankName,
   moralityLabel, DAYS_PER_YEAR,
 } from './core';
+import { advanceMinutes, ageStage, MINUTES_PER_DAY, syncMode } from './foundations';
 
 /** Advance the clock. Weekly ticks (income, market, eggs, apprentices) and birthdays happen here. */
 export function passDays(s: GameState, n: number) {
+  syncMode(s);
   for (let i = 0; i < n; i++) {
-    s.day++; s.ageDays++;
+    advanceMinutes(s, MINUTES_PER_DAY);
+    s.player.ageStage = ageStage(age(s));
+    if (!s.calamity.started && age(s) >= s.calamity.triggerAge) {
+      s.calamity.started = true;
+      s.calamity.triggeredAge = age(s);
+      s.calamity.progress = 0;
+      log(s, `The Calamity has begun to stir. Doom now advances on a story pace.`, 'bad');
+    }
     if (s.phase !== 'adventure') continue;
     if (s.day % 7 === 0) weeklyTick(s);
     if (s.ageDays % DAYS_PER_YEAR === 0) birthday(s);
@@ -71,6 +80,22 @@ function weeklyTick(s: GameState) {
     s.market[l.id][g] = up ? 1.65 : 0.6;
     log(s, `Market news: ${up ? 'shortage' : 'glut'} of ${g.replace('_', ' ')} in ${l.name}!`, 'info');
   }
+  // NPC careers and lifecycles continue while the player is elsewhere.
+  for (const npc of Object.values(s.npcs)) {
+    npc.alive ??= true;
+    npc.age ??= 20 + Math.floor(rand(s) * 30);
+    npc.career ??= npc.role;
+    if (npc.alive && npc.age >= 65 + Math.floor(rand(s) * 40) && chance(s, 0.02)) {
+      npc.alive = false;
+      npc.career = 'deceased';
+      log(s, `${npc.name} has died. Their career as ${npc.role} comes to an end.`, 'info');
+    } else if (npc.alive) {
+      npc.age++;
+    }
+  }
+  for (const [species, pressure] of Object.entries(s.monsterEcology)) {
+    s.monsterEcology[species] = Math.max(0, pressure - 1);
+  }
   // eggs
   for (const egg of [...s.eggs]) {
     const def = CREATURE[egg.creature];
@@ -81,7 +106,14 @@ function weeklyTick(s: GameState) {
     if (egg.progress >= def.hatchDays) {
       s.eggs = s.eggs.filter(e => e !== egg);
       const names = ['Ember', 'Pip', 'Sable', 'Nimbus', 'Thorn', 'Wisp', 'Bramble', 'Onyx', 'Sol', 'Rime', 'Echo', 'Fang'];
-      const cr = { id: `cr${s.nextId++}`, creature: def.id, name: names[Math.floor(rand(s) * names.length)], stage: 0 as const, growth: 0, bond: 10 };
+      const personalities: CreatureState['personality'][] = ['bold', 'cautious', 'playful', 'loyal'];
+      const cr = {
+        id: `cr${s.nextId++}`, creature: def.id, name: names[Math.floor(rand(s) * names.length)],
+        stage: 0 as const, growth: 0, bond: 10,
+        affinity: def.affinity,
+        personality: personalities[Math.floor(rand(s) * personalities.length)],
+        variant: rand(s) < 0.08 ? 'rare' as const : 'common' as const,
+      };
       s.creatures.push(cr);
       if (!s.activeCreature) s.activeCreature = cr.id;
       log(s, `Your egg hatched! Meet ${cr.name}, a ${def.name} ${def.stages[0]}.`, 'good');

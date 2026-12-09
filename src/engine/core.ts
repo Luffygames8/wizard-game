@@ -182,12 +182,30 @@ export function itemCount(s: GameState, id: string) { return s.player.inventory.
 export function addItem(s: GameState, id: string, qty = 1) {
   const st = s.player.inventory.find(x => x.id === id);
   if (st) st.qty += qty; else s.player.inventory.push({ id, qty });
+  s.player.itemInstances ??= [];
+  const def = ITEM[id];
+  const existing = s.player.itemInstances.find(x => x.itemId === id);
+  if (existing) existing.qty += qty;
+  else s.player.itemInstances.push({
+    instanceId: `item-${s.nextId++}-${id}`,
+    itemId: id,
+    qty,
+    provenance: 'acquired',
+    acquiredAt: s.day,
+    uniqueScope: def?.rarity === 'legendary' ? 'life' : undefined,
+  });
 }
 export function removeItem(s: GameState, id: string, qty = 1): boolean {
   const st = s.player.inventory.find(x => x.id === id);
   if (!st || st.qty < qty) return false;
   st.qty -= qty;
   if (st.qty <= 0) s.player.inventory = s.player.inventory.filter(x => x !== st);
+  s.player.itemInstances ??= [];
+  const instance = s.player.itemInstances.find(x => x.itemId === id);
+  if (instance) {
+    instance.qty = Math.max(0, instance.qty - qty);
+    if (instance.qty === 0) s.player.itemInstances = s.player.itemInstances.filter(x => x !== instance);
+  }
   return true;
 }
 export function cargoUsed(s: GameState) {

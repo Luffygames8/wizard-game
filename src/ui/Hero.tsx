@@ -10,6 +10,7 @@ import { spendStat } from '../engine/adventure';
 import { LOC } from '../data/locations';
 import { RANKS } from '../data/economy';
 import { ACADEMY } from '../data/academy';
+import { DISCIPLINES, DISCIPLINE_RANKS, disciplineRank } from '../engine/disciplines';
 
 export function AffinityList({ compact }: { compact?: boolean }) {
   const { s } = useGame();
@@ -59,6 +60,14 @@ export function Hero() {
         <div className="small muted">HP {maxHp(s)} · Mana {maxMana(s)} · XP {p.xp}/{xpToNext(p.level)}</div>
       </Section>
       <Section title="Affinities"><p className="small muted">Main affinities grow fastest. Branch into neighbours once a main affinity reaches 15.</p><AffinityList /></Section>
+      <Section title="Disciplines">
+        <div className="stack-s">{DISCIPLINES.map(id => (
+          <div className="row between small" key={id}>
+            <span className="cap">{id.replace('_', ' ')}</span>
+            <b>{DISCIPLINE_RANKS[disciplineRank(s, id)]}</b>
+          </div>
+        ))}</div>
+      </Section>
       <Section title="Traits"><ul className="traits">{[...R.traits, ...(lin?.traits ?? []), ...B.traits].map(t => <li key={t}>{t}</li>)}</ul></Section>
       {(p.titles.length > 0 || p.artifacts.length > 0) && <Section title="Titles & relics">
         <div className="row wrap gap">{p.titles.map(t => <span key={t} className="tag gold-tag">{TITLE[t]?.name ?? ({ monarch: 'Monarch', sovereign: 'Sovereign of the Dead', dark_lord: 'Dark Lord' } as Record<string, string>)[t] ?? t}</span>)}
