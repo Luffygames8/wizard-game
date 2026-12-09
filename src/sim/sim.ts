@@ -66,8 +66,8 @@ function creation(o: SimOpts, seed: number, metaKind: 'none' | 'all') {
   const race = o.race ?? pick(h, races);
   if (metaKind === 'none') return { mode: 'custom' as const, seed, class: cls, race };
   // with unlocks the "sensible" player also spends the creation budget well: gentry family + a fitting talent
-  const talent = cls === 'wizard' ? 'dragon_dreamer' : cls === 'beast_tamer' ? 'beast_star' : cls === 'alchemist' ? 'quick_study' : 'iron_constitution';
-  return { mode: 'custom' as const, seed, class: cls, race, family: 'gentry', talent };
+  const gift = cls === 'wizard' ? 'dragon_dreamer' : cls === 'beast_tamer' ? 'beast_star' : cls === 'alchemist' ? 'quick_study' : 'iron_constitution';
+  return { mode: 'custom' as const, seed, class: cls, race, family: 'gentry', gift };
 }
 
 export function runOne(o: SimOpts, seed: number): RunRecord {

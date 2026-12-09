@@ -111,8 +111,74 @@ describe('save migration v2 -> v3', () => {
     v2.version = 2; v2.run.version = 2; delete v2.run.clock.minute; delete v2.run.gameMode;
     v2.run.calamity = { id: s.calamity.id, doom: 12, stage: 0 };
     const r = deserialize(JSON.stringify(v2));
-    expect(r.version).toBe(3); expect(r.clock.minute).toBe(0); expect(r.gameMode).toBe('world');
+    expect(r.version).toBe(4); expect(r.hero.char.level).toBeGreaterThanOrEqual(1); expect(r.clock.minute).toBe(0); expect(r.gameMode).toBe('world');
     expect(r.calamity.started).toBe(true); expect(r.calamity.doom).toBe(12);
     expect(doAction(r, 'end_season').ok).toBe(true);
+  });
+});
+
+import { character, gainCharXp, xpForLevel, ageStageOf, CHAR_XP_WEIGHT } from '../character';
+import { uniques, claimUnique, canClaimUnique } from '../uniques';
+import { applyEffects } from '../effects';
+import { travelMinutes, TRAVEL_DAYS_PER_STEP } from '../clock';
+
+describe('character model', () => {
+  it('a non-combat scholar levels up and gets stat points that survive save and load', () => {
+    const s = fresh(21);
+    gainCharXp(s, xpForLevel(1) + xpForLevel(2), 'study');
+    expect(character(s).level).toBe(3);
+    expect(character(s).statPoints).toBe(2);
+    const a0 = s.hero.attrs.intellect;
+    expect(doAction(s, 'allocate_stat', { attr: 'intellect' }).ok).toBe(true);
+    const r = deserialize(serialize(s));
+    expect(r.hero.attrs.intellect).toBe(a0 + 1);
+    expect(character(r).statPoints).toBe(1);
+  });
+  it('combat is not the richest source of character XP', () => {
+    expect(CHAR_XP_WEIGHT.combat).toBeLessThan(CHAR_XP_WEIGHT.study);
+    expect(CHAR_XP_WEIGHT.combat).toBeLessThan(CHAR_XP_WEIGHT.research);
+  });
+  it('age stages follow the roadmap bands', () => {
+    expect([0, 4, 7, 10, 14, 17, 40].map(ageStageOf)).toEqual(['infant', 'early_child', 'child', 'youth', 'adolescent', 'adult', 'adult']);
+  });
+  it('v3 saves rename talent to gift and gain a character model', () => {
+    const s = fresh(5) as any;
+    const f = JSON.parse(serialize(s));
+    f.version = 3; f.run.version = 3; f.run.hero.talent = f.run.hero.gift ?? 'quick_study'; delete f.run.hero.gift; delete f.run.hero.char;
+    const r = deserialize(JSON.stringify(f)) as any;
+    expect(r.hero.talent).toBeUndefined();
+    expect(r.hero.gift).toBe(f.run.hero.talent);
+    expect(r.hero.char.level).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe('unique items', () => {
+  it('each life places every artifact, in different places across lives', () => {
+    const a = uniques(fresh(1)), b = uniques(fresh(2));
+    const ids = Object.keys(a);
+    expect(ids.length).toBeGreaterThan(0);
+    expect(ids.every(id => a[id].state === 'placed' && a[id].location)).toBe(true);
+    expect(ids.some(id => a[id].location !== b[id].location)).toBe(true);
+  });
+  it('a unique can be gained once per life; selling or losing it never produces a second copy', () => {
+    const s = fresh(4);
+    const id = Object.keys(uniques(s))[0];
+    applyEffects(s, [{ op: 'artifact', id }]);
+    expect(s.inventory.filter(i => i.id === id).length).toBe(1);
+    applyEffects(s, [{ op: 'item', id, qty: -1 }]);
+    expect(uniques(s)[id].state).toBe('transferred');
+    applyEffects(s, [{ op: 'artifact', id }]);
+    expect(s.inventory.some(i => i.id === id)).toBe(false);
+    expect(canClaimUnique(s, id)).toBe(false);
+    expect(claimUnique(s, id)).toBe(false);
+    expect(uniques(s)[id].history.length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('durations', () => {
+  it('travel time depends on distance and mount speed', () => {
+    expect(travelMinutes(2)).toBe(2 * travelMinutes(1));
+    expect(travelMinutes(2, 4)).toBeLessThan(travelMinutes(2));
+    expect(travelMinutes(1)).toBe(TRAVEL_DAYS_PER_STEP * DAY);
   });
 });

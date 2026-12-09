@@ -71,9 +71,9 @@ it('family statuses span the social ladder; talents include the Beast Star; flaw
   const fam = all('family').map(f => f.socialClass).sort();
   expect(fam).toEqual([0, 1, 2, 3, 4, 5]);
   expect(find('family', 'destitute')!.cost).toBeLessThan(find('family', 'noble')!.cost);
-  expect(all('talent').length).toBeGreaterThanOrEqual(8);
+  expect(all('gift').length).toBeGreaterThanOrEqual(8);
   expect(all('flaw').length).toBeGreaterThanOrEqual(8);
-  expect(find('talent', 'beast_star')!.startEffects).toContainEqual({ op: 'slotsMod', amount: 1 });
+  expect(find('gift', 'beast_star')!.startEffects).toContainEqual({ op: 'slotsMod', amount: 1 });
   expect(all('flaw').every(f => f.refund > 0)).toBe(true);
 });
 

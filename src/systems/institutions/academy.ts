@@ -49,7 +49,7 @@ function scholarshipFor(s: RunState, a: AcademyDef, tier: string, margin: number
   let sch = 0;
   if (tier === 'crit') sch += 0.5;
   if (s.flags[`sponsor:${a.id}`] || s.flags.sponsor) { sch += 0.5; delete s.flags[`sponsor:${a.id}`]; delete s.flags.sponsor; }
-  if (s.hero.talent && margin >= 5) sch += 0.25;
+  if (s.hero.gift && margin >= 5) sch += 0.25;
   if (meterVal(s, 'prestige') >= 100) sch += 0.25;
   return Math.min(0.9, sch);
 }

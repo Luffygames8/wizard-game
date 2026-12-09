@@ -137,7 +137,7 @@ export interface CondLeaves {
   meter: { id: string; key?: string; min?: number; max?: number };
   flag: string; notFlag: string; flagIs: { id: string; value: number | boolean | string };
   class: string | string[]; race: string | string[]; lineage: string | string[]; background: string | string[];
-  talent: string; flaw: string;
+  gift: string; flaw: string;
   location: string | string[]; region: string | string[]; locationKind: string | string[]; realm: string;
   service: string;                                           // current location offers a service
   season: string | string[]; time: string | string[];
@@ -318,7 +318,7 @@ export const Race = z.object({
   trait: z.object({ name: text, desc: text }).strict(), mods: z.array(Modifier).default([]),
   welcome: z.record(z.string(), z.number()).default({}),  // region/faction id -> -3..3
   lineages: z.array(Lineage).optional(), startEffects: Effects.default([]),
-  realm: z.enum(['surface', 'underworld', 'any']).default('surface'), talentRerolls: z.number().default(0),
+  realm: z.enum(['surface', 'underworld', 'any']).default('surface'), giftRerolls: z.number().default(0),
   unlock: z.string().optional(), art: ArtRef.optional(),
 }).strict();
 export const Background = z.object({
@@ -326,12 +326,12 @@ export const Background = z.object({
   /** preset = complete bundle (§2.1 mode 1); upbringing = custom-mode part */
   kind: z.enum(['preset', 'upbringing']),
   race: z.string().optional(), lineage: z.string().optional(), class: z.string().optional(), region: z.string().optional(),
-  family: z.string().optional(), talent: z.string().optional(),
+  family: z.string().optional(), gift: z.string().optional(),
   cost: z.number().default(0), startEffects: Effects.default([]), mods: z.array(Modifier).default([]),
   unlock: z.string().optional(),
 }).strict();
 export const FamilyStatus = z.object({ id: Id, name: text, desc: text, socialClass: z.number().int(), cost: z.number(), startEffects: Effects.default([]) }).strict();
-export const Talent = z.object({ id: Id, name: text, desc: text, cost: z.number(), mods: z.array(Modifier).default([]), startEffects: Effects.default([]), unlock: z.string().optional() }).strict();
+export const Gift = z.object({ id: Id, name: text, desc: text, cost: z.number(), mods: z.array(Modifier).default([]), startEffects: Effects.default([]), unlock: z.string().optional() }).strict();
 export const Flaw = z.object({ id: Id, name: text, desc: text, refund: z.number(), mods: z.array(Modifier).default([]), startEffects: Effects.default([]) }).strict();
 
 // ---------------------------------------------------------------- magic & martial
@@ -556,7 +556,7 @@ export const MetaUnlock = z.object({
 
 // ---------------------------------------------------------------- registry of content types
 export const SCHEMAS = {
-  class: Class, race: Race, background: Background, family: FamilyStatus, talent: Talent, flaw: Flaw, powerSystem: PowerSystem,
+  class: Class, race: Race, background: Background, family: FamilyStatus, gift: Gift, flaw: Flaw, powerSystem: PowerSystem,
   school: School, spell: Spell, martialStyle: MartialStyle, technique: Technique,
   recipe: Recipe, potion: Potion, ingredient: Ingredient,
   material: Material, weaponAbility: WeaponAbility, weapon: Weapon, armor: Armor, item: Item, artifact: Artifact,

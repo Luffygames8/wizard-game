@@ -11,7 +11,7 @@ export default content('background', [
   {
     id: 'orphan_of_the_docks', name: 'Orphan of the Docks', kind: 'preset',
     desc: 'You grew up under Saltmere\'s piers, fighting gulls and bigger children for scraps. You know every alley and owe a few of them.',
-    race: 'human', class: 'swordsman', family: 'destitute', talent: 'fortunate', region: 'tidelands',
+    race: 'human', class: 'swordsman', family: 'destitute', gift: 'fortunate', region: 'tidelands',
     startEffects: [
       { op: 'weapon', id: 'dagger' }, { op: 'item', id: 'lockpicks' },
       { op: 'meter', id: 'infamy', amount: 5 }, { op: 'meter', id: 'reputation', key: 'tidelands', amount: 5 },
@@ -21,7 +21,7 @@ export default content('background', [
   {
     id: 'smiths_apprentice', name: 'Smith\'s Apprentice', kind: 'preset',
     desc: 'Seven years of bellows and burns in a Hammerdeep forge. Your master sent you off with a hammer, three bars of iron and a bill for them.',
-    race: 'dwarf', class: 'blacksmith', family: 'commoner', talent: 'keen_senses', region: 'ironpeaks',
+    race: 'dwarf', class: 'blacksmith', family: 'commoner', gift: 'keen_senses', region: 'ironpeaks',
     startEffects: [
       { op: 'material', id: 'iron', qty: 3 }, { op: 'smithXp', amount: 20, source: 'mentor' },
       { op: 'meter', id: 'reputation', key: 'faction:deep_holds', amount: 10 }, { op: 'debt', amount: 25 },
@@ -31,7 +31,7 @@ export default content('background', [
   {
     id: 'disgraced_noble', name: 'Disgraced Noble', kind: 'preset',
     desc: 'A scandal stripped your house of its seat but not its pride. You kept your tutors\' lessons, a ring, a pile of creditors and a few dangerous enemies.',
-    race: 'human', class: 'wizard', family: 'noble', talent: 'silver_tongue', region: 'heartlands',
+    race: 'human', class: 'wizard', family: 'noble', gift: 'silver_tongue', region: 'heartlands',
     startEffects: [
       { op: 'item', id: 'silver_ring' }, { op: 'item', id: 'fine_wine' }, { op: 'debt', amount: 120 },
       { op: 'meter', id: 'honor', amount: -10 }, { op: 'meter', id: 'infamy', amount: 5 },
@@ -42,7 +42,7 @@ export default content('background', [
   {
     id: 'temple_foundling', name: 'Temple Foundling', kind: 'preset',
     desc: 'Left on the steps of Solenne\'s temple, raised among herbs, prayers and the sick. You learned to mix remedies before you could read.',
-    race: 'halfling', class: 'alchemist', family: 'peasant', talent: 'iron_constitution', region: 'heartlands',
+    race: 'halfling', class: 'alchemist', family: 'peasant', gift: 'iron_constitution', region: 'heartlands',
     startEffects: [
       { op: 'item', id: 'holy_symbol' }, { op: 'potion', id: 'healing_draught', qty: 2 },
       { op: 'meter', id: 'piety', key: 'solenne', amount: 15 }, { op: 'meter', id: 'morality', amount: 10 },
@@ -53,7 +53,7 @@ export default content('background', [
   {
     id: 'nomad_beastherd', name: 'Nomad Beastherd', kind: 'preset',
     desc: 'Your pack followed the herds across the Northmarch. You can track a thunder ram for a week, but towns make your hackles rise.',
-    race: 'beastfolk', lineage: 'lupine', class: 'beast_tamer', family: 'peasant', talent: 'beast_star', region: 'northmarch',
+    race: 'beastfolk', lineage: 'lupine', class: 'beast_tamer', family: 'peasant', gift: 'beast_star', region: 'northmarch',
     startEffects: [
       { op: 'item', id: 'rations', qty: 3 }, { op: 'potion', id: 'beast_feed', qty: 2 },
       { op: 'meter', id: 'reputation', key: 'faction:clans_of_northmarch', amount: 5 },
@@ -63,7 +63,7 @@ export default content('background', [
   {
     id: 'sylvan_ward', name: 'Ward of the Sylvan Court', kind: 'preset',
     desc: 'A minor scion fostered among the starlit courts of Lumenhal. Elegant, well-read, and expected to bring honour back home.',
-    race: 'elf', class: 'wizard', family: 'gentry', talent: 'arcane_spark', region: 'sylvara',
+    race: 'elf', class: 'wizard', family: 'gentry', gift: 'arcane_spark', region: 'sylvara',
     startEffects: [
       { op: 'flag', id: 'magic:access:nature' }, { op: 'item', id: 'letter_of_introduction' },
       { op: 'meter', id: 'reputation', key: 'faction:sylvan_court', amount: 15 }, { op: 'meter', id: 'prestige', amount: 5 },
@@ -74,7 +74,7 @@ export default content('background', [
   {
     id: 'ash_cult_runaway', name: 'Ash-Cult Runaway', kind: 'preset',
     desc: 'The dragon cult on the Ashen Slopes raised you as a sacred vessel. You ran the night before the rite. They have not stopped looking.',
-    race: 'dragonkin', class: 'wizard', family: 'destitute', talent: 'battle_born', region: 'ironpeaks',
+    race: 'dragonkin', class: 'wizard', family: 'destitute', gift: 'battle_born', region: 'ironpeaks',
     startEffects: [
       { op: 'learnSchool', school: 'dragon', rank: 1 }, { op: 'item', id: 'map_fragment' },
       { op: 'flag', id: 'dragon_cult_hunted' }, { op: 'res', id: 'sanity', amount: -10 },
@@ -84,7 +84,7 @@ export default content('background', [
   {
     id: 'pit_fighter', name: 'Pit Fighter', kind: 'preset',
     desc: 'Sold to the pits under the Grand Colosseum at fourteen. You won your freedom with a borrowed axe, and the crowd still remembers.',
-    race: 'orc', class: 'swordsman', family: 'destitute', talent: 'iron_constitution', region: 'heartlands',
+    race: 'orc', class: 'swordsman', family: 'destitute', gift: 'iron_constitution', region: 'heartlands',
     startEffects: [
       { op: 'weapon', id: 'battle_axe' }, { op: 'meter', id: 'fame', amount: 10 }, { op: 'meter', id: 'honor', amount: -5 },
       { op: 'flag', id: 'arena_veteran' },
@@ -94,7 +94,7 @@ export default content('background', [
   {
     id: 'clan_shieldbearer', name: 'Clan Shieldbearer', kind: 'preset', unlock: 'bg_clan_shieldbearer',
     desc: 'You carried your jarl\'s shield at the Skaldhold moot. Now the clan sends you south to win glory, or to settle an old feud.',
-    race: 'clanborn', class: 'swordsman', family: 'commoner', talent: 'battle_born', region: 'northmarch',
+    race: 'clanborn', class: 'swordsman', family: 'commoner', gift: 'battle_born', region: 'northmarch',
     startEffects: [
       { op: 'weapon', id: 'iron_spear' }, { op: 'meter', id: 'honor', amount: 10 },
       { op: 'meter', id: 'reputation', key: 'faction:clans_of_northmarch', amount: 10 },
@@ -104,14 +104,14 @@ export default content('background', [
   {
     id: 'risen_sentinel', name: 'Risen Sentinel', kind: 'preset', unlock: 'bg_risen_sentinel',
     desc: 'You died holding the Bonegate and woke still at your post. The Pale Court pays you in grave salts and asks no questions.',
-    race: 'revenant', class: 'swordsman', family: 'peasant', talent: 'iron_constitution', region: 'underworld',
+    race: 'revenant', class: 'swordsman', family: 'peasant', gift: 'iron_constitution', region: 'underworld',
     startEffects: [{ op: 'item', id: 'grave_salts', qty: 1 }, { op: 'meter', id: 'honor', amount: 5 }, { op: 'meter', id: 'reputation', key: 'faction:pale_court', amount: 10 }],
     mods: [],
   },
   {
     id: 'ossuary_scribe', name: 'Ossuary Scribe', kind: 'preset', unlock: 'bg_ossuary_scribe',
     desc: 'You catalogue the bones of the Ossuary Athenaeum, and sometimes the bones answer back.',
-    race: 'wight', class: 'wizard', family: 'burgher', talent: 'quick_study', region: 'underworld',
+    race: 'wight', class: 'wizard', family: 'burgher', gift: 'quick_study', region: 'underworld',
     startEffects: [{ op: 'item', id: 'forbidden_codex' }, { op: 'meter', id: 'prestige', amount: 5 }, { op: 'res', id: 'corruption', amount: 5 }],
     mods: [],
   },

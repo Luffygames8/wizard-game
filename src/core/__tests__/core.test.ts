@@ -56,9 +56,9 @@ describe('run creation', () => {
     expect(s.discovered).not.toContain('ruin'); // hidden
   });
   it('enforces the custom point budget', () => {
-    expect(creationCost({ mode: 'custom', background: 'noble_heir', family: 'rich', talent: 'quick' }).cost).toBe(13);
-    expect(() => run({ background: 'noble_heir', family: 'rich', talent: 'quick' })).toThrow(/budget/);
-    expect(() => run({ background: 'noble_heir', family: 'rich', talent: 'quick', flaw: 'frail' })).not.toThrow();
+    expect(creationCost({ mode: 'custom', background: 'noble_heir', family: 'rich', gift: 'quick' }).cost).toBe(13);
+    expect(() => run({ background: 'noble_heir', family: 'rich', gift: 'quick' })).toThrow(/budget/);
+    expect(() => run({ background: 'noble_heir', family: 'rich', gift: 'quick', flaw: 'frail' })).not.toThrow();
   });
   it('preset mode fills everything from the preset', () => {
     const s = newRun({ mode: 'preset', preset: 'hedge_mage', seed: 1 });
@@ -128,7 +128,7 @@ describe('effects & modifiers', () => {
     expect(s.gold).toBe(0); expect(s.debt.amount).toBe(20);
   });
   it('modifiers from race, talent, flaw stack', () => {
-    const s = run({ race: 'dwarf', talent: 'quick', flaw: 'frail' });
+    const s = run({ race: 'dwarf', gift: 'quick', flaw: 'frail' });
     expect(resMax(s, 'health')).toBe(35); // 30 + 10 - 5
     expect(attr(s, 'agility')).toBe(7);
   });

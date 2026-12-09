@@ -8,7 +8,7 @@ import { newMeta } from '../../core/meta';
 import { cs } from './state';
 
 export const RANDOM = 'random';
-export const CREATION_PARTS = ['class', 'race', 'lineage', 'background', 'family', 'talent', 'flaw'] as const;
+export const CREATION_PARTS = ['class', 'race', 'lineage', 'background', 'family', 'gift', 'flaw'] as const;
 export type CreationPart = (typeof CREATION_PARTS)[number] | 'preset';
 
 export interface CreationOption {
@@ -34,7 +34,7 @@ export function creationOptions(part: CreationPart, meta: MetaState = newMeta(),
     case 'background': list = all('background').filter(b => b.kind === 'upbringing').map(b => opt(b, b.cost, meta)); break;
     case 'preset': list = all('background').filter(b => b.kind === 'preset').map(b => opt(b, b.cost, meta)); break;
     case 'family': list = all('family').map(f => opt(f, f.cost, meta)); break;
-    case 'talent': list = all('talent').map(t => opt(t, t.cost, meta)); break;
+    case 'gift': list = all('gift').map(t => opt(t, t.cost, meta)); break;
     case 'flaw': list = all('flaw').map(f => opt(f, -f.refund, meta)); break;
   }
   if ((o.mode ?? 'custom') === 'custom' && part !== 'preset') {
@@ -58,7 +58,7 @@ export function resolveRandomParts(o: NewRunOpts, meta: MetaState = newMeta()): 
   const ok = (x: { unlock?: string }) => isUnlocked(meta, x.unlock);
   const isR = (k: keyof NewRunOpts) => out[k] === RANDOM;
   const spent = () => creationCost(out).cost; // parts still set to RANDOM resolve to nothing and cost 0
-  const roll = (k: 'class' | 'race' | 'lineage' | 'background' | 'family' | 'talent' | 'flaw', pool: { id: string }[]) => {
+  const roll = (k: 'class' | 'race' | 'lineage' | 'background' | 'family' | 'gift' | 'flaw', pool: { id: string }[]) => {
     rolled.push(k);
     (out as unknown as Record<string, unknown>)[k] = pool.length ? pick(r, pool).id : undefined;
   };
@@ -68,12 +68,12 @@ export function resolveRandomParts(o: NewRunOpts, meta: MetaState = newMeta()): 
     roll('lineage', find('race', out.race)?.lineages ?? []);
   }
   if (isR('flaw')) roll('flaw', all('flaw'));
-  for (const k of ['background', 'family', 'talent'] as const) {
+  for (const k of ['background', 'family', 'gift'] as const) {
     if (!isR(k)) continue;
     const left = CREATION_BUDGET - spent();
     const pool: { id: string }[] = k === 'background' ? all('background').filter(b => b.kind === 'upbringing' && ok(b) && b.cost <= left)
       : k === 'family' ? all('family').filter(f => f.cost <= left)
-      : all('talent').filter(t => ok(t) && t.cost <= left);
+      : all('gift').filter(t => ok(t) && t.cost <= left);
     roll(k, pool);
   }
   return { opts: out, rolled };

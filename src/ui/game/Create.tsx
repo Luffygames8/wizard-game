@@ -10,7 +10,7 @@ import { useToast } from './App';
 type Mode = 'random' | 'preset' | 'custom';
 const PARTS: { part: Exclude<CreationPart, 'preset'>; label: string }[] = [
   { part: 'class', label: 'Class' }, { part: 'race', label: 'Race' }, { part: 'lineage', label: 'Lineage' }, { part: 'background', label: 'Upbringing' },
-  { part: 'family', label: 'Family' }, { part: 'talent', label: 'Talent' }, { part: 'flaw', label: 'Flaw' },
+  { part: 'family', label: 'Family' }, { part: 'gift', label: 'Gift' }, { part: 'flaw', label: 'Flaw' },
 ];
 const ATTR_NAMES: Record<string, string> = { might: 'Might', agility: 'Agility', intellect: 'Intellect', willpower: 'Willpower', charisma: 'Charisma', luck: 'Luck' };
 
@@ -24,7 +24,7 @@ export default function Create({ onBack, onStart }: { onBack: () => void; onStar
   const { toast } = useToast();
   const [mode, setMode] = useState<Mode>('custom');
   const [name, setName] = useState('');
-  const [pick, setPick] = useState<Record<string, string>>({ class: RANDOM, race: RANDOM, lineage: RANDOM, background: RANDOM, family: RANDOM, talent: RANDOM, flaw: '' });
+  const [pick, setPick] = useState<Record<string, string>>({ class: RANDOM, race: RANDOM, lineage: RANDOM, background: RANDOM, family: RANDOM, gift: RANDOM, flaw: '' });
   const [preset, setPreset] = useState<string>('');
   const [attrBuy, setAttrBuy] = useState<Partial<Record<Attr, number>>>({});
   const [open, setOpen] = useState<CreationPart | null>(null);
@@ -81,7 +81,7 @@ export default function Create({ onBack, onStart }: { onBack: () => void; onStar
           <input value={name} maxLength={24} onChange={e => setName(e.target.value)} placeholder="Leave empty for a random name" />
         </label>
 
-        {mode === 'random' && <div className="card"><p>Fate picks everything: class, race, upbringing, family, talent and maybe a flaw.</p><p className="small gold-text">Fully random lives earn +15% Legacy.</p></div>}
+        {mode === 'random' && <div className="card"><p>Fate picks everything: class, race, upbringing, family, gift and maybe a flaw.</p><p className="small gold-text">Fully random lives earn +15% Legacy.</p></div>}
 
         {mode === 'preset' && (
           <div className="stack-s">
@@ -126,7 +126,7 @@ export default function Create({ onBack, onStart }: { onBack: () => void; onStar
                   </div>
                 </div>
               ))}
-              <p className="small muted">Upbringing, family and talent cost points; a flaw refunds some. Parts left on Random are rolled within the budget.</p>
+              <p className="small muted">Upbringing, family and gift cost points; a flaw refunds some. Parts left on Random are rolled within the budget.</p>
             </div>
           </>
         )}

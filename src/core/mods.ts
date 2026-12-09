@@ -18,7 +18,7 @@ export function collectMods(s: RunState): Modifier[] {
   push(race?.mods);
   if (s.hero.lineage) push(race?.lineages?.find(l => l.id === s.hero.lineage)?.mods);
   push(find('background', s.hero.background)?.mods);
-  push(find('talent', s.hero.talent)?.mods);
+  push(find('gift', s.hero.gift)?.mods);
   push(find('flaw', s.hero.flaw)?.mods);
   for (const inj of s.injuries) push(find('injury', inj)?.mods);
   for (const st of s.inventory) push(find('item', st.id)?.mods);

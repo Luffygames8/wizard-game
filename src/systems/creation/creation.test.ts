@@ -12,9 +12,9 @@ it('lists options per part with Random first in custom mode, and marks locked it
   expect(classes.find(c => c.id === 'secret')!.locked).toBe(true);
   expect(classes.find(c => c.id === 'wizard')!.locked).toBe(false);
   expect(creationOptions('class', meta, { mode: 'preset' })[0].id).not.toBe(RANDOM);
-  expect(creationOptions('talent', meta).find(t => t.id === 'dragon_dreamer')!.locked).toBe(true);
+  expect(creationOptions('gift', meta).find(t => t.id === 'dragon_dreamer')!.locked).toBe(true);
   meta.unlocks.push('talent_dragon_dreamer');
-  expect(creationOptions('talent', meta).find(t => t.id === 'dragon_dreamer')!.locked).toBe(false);
+  expect(creationOptions('gift', meta).find(t => t.id === 'dragon_dreamer')!.locked).toBe(false);
   expect(creationOptions('flaw', meta).find(f => f.id === 'frail')!.cost).toBe(-3);
   expect(creationOptions('family', meta).map(f => f.id)).toContain('noble');
   expect(creationOptions('lineage', meta, { race: 'beastfolk' }).map(l => l.id)).toEqual([RANDOM, 'lupine', 'feline']);
@@ -26,36 +26,36 @@ it('lists options per part with Random first in custom mode, and marks locked it
 
 it('resolves per-part Random deterministically, never locked, always within budget', () => {
   const meta = newMeta();
-  const base = { mode: 'custom' as const, class: RANDOM, race: RANDOM, lineage: RANDOM, background: RANDOM, family: RANDOM, talent: RANDOM, flaw: RANDOM };
+  const base = { mode: 'custom' as const, class: RANDOM, race: RANDOM, lineage: RANDOM, background: RANDOM, family: RANDOM, gift: RANDOM, flaw: RANDOM };
   const a = resolveRandomParts({ ...base, seed: 'abc' }, meta);
   const b = resolveRandomParts({ ...base, seed: 'abc' }, meta);
   expect(a).toEqual(b);
-  expect(a.rolled).toEqual(['class', 'race', 'lineage', 'flaw', 'background', 'family', 'talent']);
+  expect(a.rolled).toEqual(['class', 'race', 'lineage', 'flaw', 'background', 'family', 'gift']);
   const classes = new Set<string>();
   for (let seed = 1; seed <= 60; seed++) {
     const { opts } = resolveRandomParts({ ...base, seed }, meta);
     classes.add(opts.class!);
     expect(opts.class).not.toBe('secret');
-    expect(opts.talent).not.toBe('dragon_dreamer');
+    expect(opts.gift).not.toBe('dragon_dreamer');
     expect(creationCost(opts).cost).toBeLessThanOrEqual(CREATION_BUDGET);
-    for (const k of ['class', 'race', 'background', 'family', 'talent', 'flaw'] as const) expect(opts[k]).not.toBe(RANDOM);
+    for (const k of ['class', 'race', 'background', 'family', 'gift', 'flaw'] as const) expect(opts[k]).not.toBe(RANDOM);
     if (opts.lineage) expect(find('race', opts.race)!.lineages!.some(l => l.id === opts.lineage)).toBe(true);
   }
   expect(classes.size).toBeGreaterThan(3);
 });
 
 it('fixed parts are kept and costed before random ones fill the rest of the budget', () => {
-  const { opts, rolled } = resolveRandomParts({ mode: 'custom', seed: 3, class: 'swordsman', race: 'human', family: 'noble', talent: RANDOM, attrBuy: { might: 3 } });
-  expect(rolled).toEqual(['talent']);
+  const { opts, rolled } = resolveRandomParts({ mode: 'custom', seed: 3, class: 'swordsman', race: 'human', family: 'noble', gift: RANDOM, attrBuy: { might: 3 } });
+  expect(rolled).toEqual(['gift']);
   expect(opts.class).toBe('swordsman'); expect(opts.family).toBe('noble');
   // 6 (noble) + 3 (attrs) leaves 1 point: no talent costs that little
-  expect(opts.talent).toBeUndefined();
+  expect(opts.gift).toBeUndefined();
   expect(creationCost(opts).cost).toBeLessThanOrEqual(CREATION_BUDGET);
 });
 
 it('startRun builds a real run, records rolled parts, and leaves preset/random modes to core', () => {
-  const s = startRun({ mode: 'custom', seed: 9, class: RANDOM, race: 'human', background: 'farmhand', family: 'peasant', talent: RANDOM });
-  expect(creationState(s).randomParts).toEqual(['class', 'talent']);
+  const s = startRun({ mode: 'custom', seed: 9, class: RANDOM, race: 'human', background: 'farmhand', family: 'peasant', gift: RANDOM });
+  expect(creationState(s).randomParts).toEqual(['class', 'gift']);
   expect(s.flags.random_mode).toBeUndefined(); // partial random gets no Legacy bonus
   expect(s.meters.social_class).toBe(1);
   const r = startRun({ mode: 'random', seed: 9 });

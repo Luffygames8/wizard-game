@@ -28,7 +28,7 @@ export function setup() {
     { id: 'hedge_mage', name: 'Hedge Mage', desc: 'Preset', kind: 'preset', race: 'human', class: 'wizard', region: 'vale', startEffects: [{ op: 'item', id: 'herb', qty: 2 }] },
   ]);
   registerContent('family', [{ id: 'poor', name: 'Poor', desc: 'd', socialClass: 1, cost: 0 }, { id: 'rich', name: 'Rich', desc: 'd', socialClass: 3, cost: 4 }]);
-  registerContent('talent', [{ id: 'quick', name: 'Quick', desc: 'd', cost: 3, mods: [{ target: 'attr:agility', add: 2 }] }]);
+  registerContent('gift', [{ id: 'quick', name: 'Quick', desc: 'd', cost: 3, mods: [{ target: 'attr:agility', add: 2 }] }]);
   registerContent('flaw', [{ id: 'frail', name: 'Frail', desc: 'd', refund: 3, mods: [{ target: 'res:health:max', add: -5 }] }]);
   registerContent('region', [
     { id: 'vale', name: 'Vale', desc: 'd', realm: 'surface', wealth: 3 },

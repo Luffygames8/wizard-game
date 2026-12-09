@@ -5,7 +5,7 @@ import { install } from './index';
 import powerSystems from '../../data/creation/power_systems.content';
 import classes from '../../data/creation/classes.content';
 import families from '../../data/creation/family.content';
-import talents from '../../data/creation/talents.content';
+import talents from '../../data/creation/gifts.content';
 import flaws from '../../data/creation/flaws.content';
 import winPaths from '../../data/creation/win_paths.content';
 

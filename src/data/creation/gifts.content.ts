@@ -1,7 +1,7 @@
 /** Talents (§2.1): one per character in custom mode; cost creation points. */
 import { content } from '../schemas';
 
-export default content('talent', [
+export default content('gift', [
   { id: 'beast_star', name: 'Born under the Beast Star', desc: 'Beasts sense a kindred spirit in you. +1 beast slot.', cost: 3,
     startEffects: [{ op: 'slotsMod', amount: 1 }] },
   { id: 'quick_study', name: 'Quick Study', desc: 'You learn everything a little faster. +10% XP in every power system.', cost: 4,

@@ -11,7 +11,7 @@ export default content('race', [
   {
     id: 'human', name: 'Human',
     desc: 'Short-lived next to elves and dwarves, but everywhere: in every court, guild and gutter. Humans adapt.',
-    lifespan: 80, attrs: { charisma: 1 }, talentRerolls: 1,
+    lifespan: 80, attrs: { charisma: 1 }, giftRerolls: 1,
     trait: { name: 'Adaptable', desc: '+5% XP in every power system and one extra talent reroll. No magic affinities of note.' },
     mods: [{ target: 'xp:*', mul: 1.05 }],
     welcome: { heartlands: 2, tidelands: 1, northmarch: 1, sylvara: -1, underworld: -2 },

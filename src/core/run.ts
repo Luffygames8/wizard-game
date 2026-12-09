@@ -8,6 +8,8 @@ import { chance, pick, rint, seedFromString, shuffle, weighted } from './rng';
 import { log, type RunState, type RunResult, type NpcRuntime } from './state';
 import { applyEffects, newCtx } from './effects';
 import { initMeters, getMeter } from './meters';
+import { newCharacter } from './character';
+import { placeUniques } from './uniques';
 import { isUnlocked, type MetaState, newMeta } from './meta';
 
 export const CREATION_BUDGET = 10;      // custom-mode points (§2.1)
@@ -24,7 +26,7 @@ export interface NewRunOpts {
   /** preset mode */
   preset?: string;
   /** custom mode (random mode ignores these) */
-  class?: string; race?: string; lineage?: string; background?: string; family?: string; talent?: string; flaw?: string;
+  class?: string; race?: string; lineage?: string; background?: string; family?: string; gift?: string; flaw?: string;
   attrBuy?: Partial<Record<Attr, number>>;
   ascension?: number;
   /** continue the family of a previous character (EchoRecord.runId) */
@@ -38,7 +40,7 @@ export function creationCost(o: NewRunOpts): { cost: number; budget: number; par
   const parts: Record<string, number> = {};
   if (o.background) parts.background = find('background', o.background)?.cost ?? 0;
   if (o.family) parts.family = find('family', o.family)?.cost ?? 0;
-  if (o.talent) parts.talent = find('talent', o.talent)?.cost ?? 0;
+  if (o.gift) parts.gift = find('gift', o.gift)?.cost ?? 0;
   if (o.flaw) parts.flaw = -(find('flaw', o.flaw)?.refund ?? 0);
   parts.attributes = Object.values(o.attrBuy ?? {}).reduce((a, b) => a + (b ?? 0), 0) * ATTR_POINT_COST;
   return { cost: Object.values(parts).reduce((a, b) => a + b, 0), budget: CREATION_BUDGET, parts };
@@ -52,24 +54,24 @@ export function resolveCreation(o: NewRunOpts, meta: MetaState, rngHolder: { rng
     const p = get('background', o.preset ?? '');
     if (p.kind !== 'preset') throw new Error(`${p.id} is not a preset`);
     if (!ok(p)) throw new Error(`${p.name} is locked`);
-    c = { ...c, background: p.id, race: p.race ?? c.race, lineage: p.lineage ?? c.lineage, class: p.class ?? c.class, family: p.family ?? c.family, talent: p.talent ?? c.talent, attrBuy: {} };
+    c = { ...c, background: p.id, race: p.race ?? c.race, lineage: p.lineage ?? c.lineage, class: p.class ?? c.class, family: p.family ?? c.family, gift: p.gift ?? c.gift, attrBuy: {} };
   } else if (o.mode === 'random') {
     const r = rngHolder;
     const race = pick(r, all('race').filter(ok));
     const lins = race.lineages ?? [];
-    const talents = all('talent').filter(ok);
+    const talents = all('gift').filter(ok);
     c = {
       ...c, class: pick(r, all('class').filter(ok)).id, race: race.id, lineage: lins.length ? pick(r, lins).id : undefined,
       background: pick(r, all('background').filter(b => b.kind === 'upbringing' && ok(b)))?.id,
       family: all('family').length ? pick(r, all('family')).id : undefined,
-      talent: talents.length ? pick(r, talents).id : undefined,
+      gift: talents.length ? pick(r, talents).id : undefined,
       flaw: all('flaw').length && rint(r, 0, 1) ? pick(r, all('flaw')).id : undefined,
       attrBuy: {},
     };
   }
   if (!c.class || !find('class', c.class)) throw new Error('Choose a class');
   if (!c.race || !find('race', c.race)) throw new Error('Choose a race');
-  for (const [type, id] of [['class', c.class], ['race', c.race], ['background', c.background], ['talent', c.talent]] as const) {
+  for (const [type, id] of [['class', c.class], ['race', c.race], ['background', c.background], ['gift', c.gift]] as const) {
     const d = id ? find(type, id) : undefined;
     if (d && !ok(d)) throw new Error(`${d.name} is locked`);
   }
@@ -109,12 +111,13 @@ export function newRun(o: NewRunOpts, meta: MetaState = newMeta()): RunState {
 
   const asc = Math.max(0, Math.min(o.ascension ?? 0, meta.ascension.unlocked));
   const s: RunState = {
-    version: 3, runId: `r${(seed >>> 0).toString(36)}${Date.now().toString(36)}`, seed, rng: holder.rng, mode: o.mode, status: 'active',
+    version: 4, runId: `r${(seed >>> 0).toString(36)}${Date.now().toString(36)}`, seed, rng: holder.rng, mode: o.mode, status: 'active',
     clock: { turn: 0, slot: 0, minute: 0, startYear: o.startYear ?? 1200 + rint(holder, 0, 300) }, gameMode: 'world',
     hero: {
       name: o.name?.trim() || pick(holder, NAMES), class: cls.id, race: race.id, lineage: lineage?.id, background: c.background, family: c.family,
-      talent: c.talent, flaw: c.flaw, birthplace: home.id, ageSeasons: START_AGE_YEARS * 4, attrs,
+      gift: c.gift, flaw: c.flaw, birthplace: home.id, ageSeasons: START_AGE_YEARS * 4, attrs,
       beastSlots: Math.min(6, cls.beastSlots + race.beastSlots + (lineage?.beastSlots ?? 0)),
+      char: newCharacter(),
     },
     res, gold: 0, debt: { amount: 0, overdue: 0 }, location: home.id, discovered: [home.id], meters: {},
     calamity: { id: '', doom: 0, stage: 0, started: false, triggerAge: 0, pace: 0 }, ascension: asc, inventory: [], injuries: [], flags: {}, chains: {}, npcs: {}, relations: {},
@@ -130,11 +133,12 @@ export function newRun(o: NewRunOpts, meta: MetaState = newMeta()): RunState {
   applyEffects(s, bg?.startEffects, ctx);
   applyEffects(s, find('family', c.family)?.startEffects, ctx);
   if (find('family', c.family) && find('meter', 'social_class')) s.meters.social_class = find('family', c.family)!.socialClass;
-  applyEffects(s, find('talent', c.talent)?.startEffects, ctx);
+  applyEffects(s, find('gift', c.gift)?.startEffects, ctx);
   applyEffects(s, find('flaw', c.flaw)?.startEffects, ctx);
   applyEffects(s, cls.startEffects, ctx);
 
   rollCalamity(s, meta);
+  placeUniques(s);
   spawnEchoes(s, meta);
   if (o.heirOf) applyHeir(s, meta, o.heirOf);
   for (const h of REG.runStart) h.fn(s);

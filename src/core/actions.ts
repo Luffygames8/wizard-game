@@ -115,10 +115,14 @@ export function afterChange(s: RunState) {
   runLossChecks(s);
 }
 
+/** Default duration of an action that used to cost no time. */
+export const QUICK_ACTION_MINUTES = 15;
 /** Duration of an action in minutes: its own `minutes` function if it has one, else its block cost. */
 export function actionMinutes(s: RunState, a: { slots: number | ((s: RunState, p: any) => number); minutes?: number | ((s: RunState, p: any) => number) }, params?: unknown) {
   if (a.minutes !== undefined) return Math.max(0, Math.round(typeof a.minutes === 'function' ? a.minutes(s, params) : a.minutes));
   const slots = typeof a.slots === 'function' ? a.slots(s, params) : a.slots;
+  // quick actions (a purchase, a word, a drink) are not free: they take a short real duration
+  if (slots <= 0) return QUICK_ACTION_MINUTES;
   return Math.max(0, Math.round(slots * SLOT_MINUTES));
 }
 

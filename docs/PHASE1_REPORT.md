@@ -15,10 +15,35 @@ Implements part of roadmap Phase 1 (Core foundations) on the 2.0.0-alpha source.
 - **Save v2 → v3 migration**: adds the minute field and the mode. Existing v2 runs count their Calamity as already started.
 - **Tests**: 10 new tests in `src/core/__tests__/foundations.test.ts`. 6 old tests asserted that doom runs from the first day or that travel ends a delve; they were updated to the new rules. 430/430 pass, and typecheck and build pass.
 
+## Done in the second pass
+- **Durations**: actions that used to cost no time now take 15 minutes (`QUICK_ACTION_MINUTES`); "Let the season pass" takes none. Travel now takes real journey time: 6 days on foot per unit of road distance (`travelMinutes`), so a 1-step trip is 6 days instead of a 22.5-day block. Flying on a beast is 4 times faster.
+- **Gifts**: the 9 purchasable "talent" perks are now **Gifts**. The content type, the hero field (`hero.gift`), backgrounds, conditions, creation, the UI and the tests were all renamed. "Talent" now means the seven-level discipline potential.
+- **Character model** (`src/core/character.ts`), stored at `hero.char`:
+  - level, XP and unspent stat points; an `allocate_stat` action allocates them
+  - seven-level talent per discipline (`TALENT_LEVELS`, `TALENT_MULT`, hidden until `revealTalent`)
+  - discipline affinities, traits (tier and awakened), achievements and an education record
+  - age stages (`ageStage`, bands 0–3, 4–6, 7–9, 10–13, 14–16, 17+)
+  - new effects `charXp`, `achievement` and `revealTalent`; new conditions `ageStage` and `charLevel`
+  - Discipline XP also gives character XP at half weight. Combat XP weight (0.5) is below study (1) and research (1.2).
+- **Unique-item registry** (`src/core/uniques.ts`):
+  - each life places every artifact at a location chosen from a seed-derived stream, so placement differs per life
+  - the registry records place, owner, state (`placed`, `owned`, `sold`, `transferred`, `lost`, `destroyed`) and history
+  - the `artifact` effect refuses a second copy from any source; removing an owned artifact records it as transferred or sold
+  - exploring where an artifact lies has a 20% chance to uncover it
+- **Save v3 → v4**: `talent` becomes `gift`; the character model is added, with the starting level taken from existing discipline ranks.
+- **Tests**: 17 foundation tests; 437/437 pass. Typecheck and build pass.
+
+## Simulator check (24 runs per bot, same seeds, `--meta all`)
+| bot | baseline win | now win | baseline outcomes → now |
+|---|---|---|---|
+| sensible_wizard | 20.8% | 29.2% | calamity losses 8 → 6 |
+| sensible_swordsman | 41.7% | 58.3% | calamity losses 11 → 6 |
+
+No crashes. Win rates rise because the doom clock now starts at age 15–22 and runs slower in dungeons and academies. Tuning is left for Phase 13. Expect it to change again once lives start at birth (Phase 2).
+
 ## Not done yet (remaining Phase 1 scope)
-- Converting existing actions from `slots` to real minute durations. The mechanism exists, but every action still costs whole blocks.
-- Unified item model with instances, a unique-item registry and provenance (§5.4).
-- Character model fields: age stage, level, talent, affinities, traits, achievements. Renaming perks to "Gifts" (§5.5).
+- Per-action durations for the remaining block-cost actions (study, crafting, contracts), which still cost whole blocks until the study model arrives in Phase 3.
+- Merging the three inventories (core stacks, smithing gear, alchemy maps) into one instance-based item system with quality, condition and provenance on every item (§5.4). The unique registry covers artifacts only so far.
 - Meta-state migration. v2 fixture saves from real play (several classes, mid-delve, enrolled student, guild member).
-- Simulator re-baseline: `npx vite-node src/sim/cli.ts -- --all --runs 200` has not been run since these changes. Because the doom clock now starts later and runs slower in dungeons and academies, win and loss rates will shift.
+- A full simulator re-baseline (`--all --runs 200`); only the two bots above were compared.
 - README still describes the old layout.

@@ -19,4 +19,6 @@ export * from './save';
 export * from './capabilities';
 export * from './combat';
 export * from './progress';
+export * from './character';
+export * from './uniques';
 export { installCore } from './builtins';

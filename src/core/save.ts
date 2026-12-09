@@ -1,4 +1,5 @@
 /** Run saves: 3 slots + autosave, versioned, exportable as a text code. Meta lives elsewhere (meta.ts). */
+import { newCharacter, levelFromRanks } from './character';
 import type { RunState } from './state';
 
 export interface Storage { get(k: string): string | null; set(k: string, v: string): void; remove(k: string): void; keys(): string[] }
@@ -15,7 +16,7 @@ export function browserStorage(): Storage {
   } catch { return memoryStorage(); }
 }
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 export const SLOTS = ['auto', '1', '2', '3'] as const;
 export type Slot = (typeof SLOTS)[number];
 const key = (slot: Slot) => `arcane-life:run:v2:${slot}`;
@@ -36,6 +37,21 @@ const MIGRATIONS: Record<number, (f: any) => any> = {
     r.gameMode ??= r.sys?.dungeons?.delve ? 'dungeon' : 'world';
     r.calamity = { ...r.calamity, started: r.calamity?.started ?? !!r.calamity?.id, triggerAge: r.calamity?.triggerAge ?? Math.floor((r.hero?.ageSeasons ?? 64) / 4), pace: r.calamity?.pace ?? 0 };
     return { ...f, version: 3, run: r };
+  },
+  /**
+   * v3 -> v4 (roadmap §5.5): character model (level, talent, affinities, traits, achievements, education) and the
+   * rename of the purchasable "talent" perks to Gifts. Adults from older saves get a level derived from their ranks.
+   */
+  3: (f: any) => {
+    const r = f.run;
+    r.version = 4;
+    if (r.hero.talent !== undefined && r.hero.gift === undefined) r.hero.gift = r.hero.talent;
+    delete r.hero.talent;
+    if (!r.hero.char) {
+      r.hero.char = newCharacter();
+      r.hero.char.level = levelFromRanks(r);
+    }
+    return { ...f, version: 4, run: r };
   },
 };
 

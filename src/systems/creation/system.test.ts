@@ -9,7 +9,7 @@ beforeEach(world);
 it('beast slot base comes from class + race + lineage; Beast Star talent adds one via slotsMod', () => {
   expect(beastSlotCap(run({ class: 'wizard' }))).toBe(1);
   expect(beastSlotCap(run({ class: 'wizard', race: 'beastfolk' }))).toBe(2);
-  const s = run({ class: 'wizard', race: 'beastfolk', talent: 'beast_star' });
+  const s = run({ class: 'wizard', race: 'beastfolk', gift: 'beast_star' });
   expect(beastSlotCap(s)).toBe(3);
   expect(modded(s, 'beastSlots', s.hero.beastSlots)).toBe(3); // the formula F reads
   expect(creationState(s).slotMod).toBe(1);
@@ -18,7 +18,7 @@ it('beast slot base comes from class + race + lineage; Beast Star talent adds on
 });
 
 it('the hard cap of 6 holds for everyone, including other systems\' beastSlots modifiers', () => {
-  const s = run({ class: 'beast_tamer', race: 'beastfolk', talent: 'beast_star' });
+  const s = run({ class: 'beast_tamer', race: 'beastfolk', gift: 'beast_star' });
   expect(s.hero.beastSlots).toBe(6);
   expect(beastSlotCap(s)).toBe(BEAST_SLOT_HARD_CAP);
   applyEffects(s, [{ op: 'slotsMod', amount: 3 }], newCtx());

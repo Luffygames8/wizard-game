@@ -48,6 +48,10 @@ export function formatTime(s: RunState) {
   const c = calendar(s);
   return `${c.season[0].toUpperCase()}${c.season.slice(1)} ${c.year}, day ${c.dayOfSeason}, ${String(c.hour).padStart(2, '0')}:${String(c.minute).padStart(2, '0')}`;
 }
+/** Days on foot per unit of road distance between connected places. */
+export const TRAVEL_DAYS_PER_STEP = 6;
+/** Journey time for a road distance; `speed` 1 = on foot, 4 = flying mount. */
+export const travelMinutes = (distance: number, speed = 1) => Math.max(HOUR, Math.round((Math.max(0, distance) * TRAVEL_DAYS_PER_STEP * DAY) / speed));
 /** Human duration: "45 min", "3 h", "4 days", "2 seasons". */
 export function formatDuration(min: number) {
   if (min < HOUR) return `${Math.round(min)} min`;

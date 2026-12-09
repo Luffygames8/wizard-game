@@ -12,6 +12,7 @@ import { find } from './db';
 import { capped } from './actions';
 import { moddedExact } from './mods';
 import { sys, log, type RunState } from './state';
+import { gainCharXp } from './character';
 
 export interface Track { system: string; rank: number; xp: number; mult: number; capBonus: number; ready: boolean; maxRank?: number }
 export const tracks = (s: RunState) => sys<Record<string, Track>>(s, 'progress', () => ({}));
@@ -75,6 +76,8 @@ export function gainXp(s: RunState, key: string, amount: number, source: string,
       log(s, `${ps?.name ?? t.system}: reached ${ps?.ranks[t.rank] ?? `rank ${t.rank}`} (${key}).`, 'good');
     }
   }
+  // discipline growth also counts towards broad personal growth (character level), at half weight
+  if (gained > 0) gainCharXp(s, gained, 'discipline');
   return { gained, rankUps, blocked };
 }
 /** Complete (or fail) a breakthrough trial. Systems run the trial event; this only applies the result. */

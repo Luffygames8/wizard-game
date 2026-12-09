@@ -1,5 +1,5 @@
 /** Player actions for beasts (§9). All repeatable ones declare a fatigueKey and scale gains with ctx.scale. */
-import { registerAction, REG, find, chance, applyEffects, bump, evalCond, track, breakthrough, rollCheck, addMeter, type RunState } from '../../core';
+import { registerAction, REG, find, travelMinutes, chance, applyEffects, bump, evalCond, track, breakthrough, rollCheck, addMeter, type RunState } from '../../core';
 import {
   st, findBeast, addBondXp, addLoyalty, tamerXp, tamerRank, removeBeast, checkCap, hasRoom, hasAbility, slotCap,
   BREED_MIN_RANK, TAMER_TRACK, rarityIdx, beastDef, type BeastInst,
@@ -199,7 +199,8 @@ export function installActions() {
 
   registerAction<{ to?: string }>({
     id: 'fly_travel', name: 'Fly on your beast', category: C, slots: 1, fatigueKey: 'travel',
-    desc: 'A flying beast (Bond 2+) carries you along any route in a single slot.',
+    desc: 'A flying beast (Bond 2+) carries you along any route four times faster than walking.',
+    minutes: (s, p) => travelMinutes(find('location', s.location)?.connections[p?.to ?? ''] ?? 1, 4),
     available: (s, p) => {
       if (!flyBeast(s)) return hidden;
       if (!p?.to) return 'Choose a destination';

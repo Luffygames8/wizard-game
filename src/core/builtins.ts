@@ -8,15 +8,17 @@ import {
 import { chance, weighted } from './rng';
 import { bump, log, type RunState } from './state';
 import { evalCond, inRange, oneOf } from './conditions';
-import { applyEffects } from './effects';
+import { applyEffects, newCtx } from './effects';
 import { addMeter, decayMeters, getMeter } from './meters';
 import { addRel, relation } from './relations';
-import { ageYears, seasonName, spendTime, timeOfDay, year, endSeason, SEASON_MINUTES } from './clock';
+import { ageYears, seasonName, spendTime, timeOfDay, year, endSeason, SEASON_MINUTES, formatDuration, travelMinutes } from './clock';
 import { attr, resMax, modded } from './mods';
 import { doomMax, endRun, startCalamity, updateCalamityStage } from './run';
 import { drawEvent, releaseScheduled, setChain, startEvent, pumpQueue } from './events';
 import { novelty, repeatMult } from './actions';
 import { hasCapability } from './capabilities';
+import { installCharacter } from './character';
+import { isUnique, claimUnique, releaseUnique, searchForUnique, announceUnique } from './uniques';
 
 const O = 'core';
 const range = z.object({ min: z.number().optional(), max: z.number().optional() }).strict();
@@ -41,6 +43,7 @@ let installed = false;
 export function installCore() {
   if (installed) return;
   installed = true;
+  installCharacter(O);
   // ------------------------------------------------------------ conditions
   registerCondition('all', (s, a: object[], c) => a.every(x => evalCond(s, x, c)), { owner: O });
   registerCondition('any', (s, a: object[], c) => a.some(x => evalCond(s, x, c)), { owner: O });
@@ -57,7 +60,7 @@ export function installCore() {
   registerCondition('race', (s, a) => oneOf(s.hero.race, a), { owner: O, schema: strOrArr });
   registerCondition('lineage', (s, a) => oneOf(s.hero.lineage, a), { owner: O, schema: strOrArr });
   registerCondition('background', (s, a) => oneOf(s.hero.background, a), { owner: O, schema: strOrArr });
-  registerCondition('talent', (s, a: string) => s.hero.talent === a, { owner: O, schema: z.string() });
+  registerCondition('gift', (s, a: string) => s.hero.gift === a, { owner: O, schema: z.string() });
   registerCondition('flaw', (s, a: string) => s.hero.flaw === a, { owner: O, schema: z.string() });
   registerCondition('location', (s, a) => oneOf(s.location, a), { owner: O, schema: strOrArr });
   registerCondition('region', (s, a) => oneOf(curLoc(s)?.region, a), { owner: O, schema: strOrArr });
@@ -118,6 +121,7 @@ export function installCore() {
     const qty = e.qty ?? 1;
     if (qty > 0 && find('artifact', e.id)) { applyEffects(s, [{ op: 'artifact', id: e.id }], c); return; } // artifacts are unique
     const st = s.inventory.find(i => i.id === e.id);
+    if (qty < 0 && st && isUnique(e.id) && st.qty + qty <= 0) releaseUnique(s, e.id, c.source?.includes('sell') ? 'sold' : 'transferred');
     if (qty > 0) { if (st) st.qty += qty; else s.inventory.push({ id: e.id, qty }); }
     else if (st) { st.qty += qty; if (st.qty <= 0) s.inventory.splice(s.inventory.indexOf(st), 1); }
     c.notes.push(`${qty > 0 ? '+' : ''}${qty} ${find('item', e.id)?.name ?? e.id}`);
@@ -125,6 +129,8 @@ export function installCore() {
   registerEffect('artifact', (s, e, c) => {
     const a = find('artifact', e.id);
     if (!a || s.inventory.some(i => i.id === e.id && i.qty > 0)) return;
+    // one per life: refuse duplicates from any source (chest, monster, merchant, repeat clear)
+    if (!claimUnique(s, e.id, c.source ?? 'found')) { c.notes.push(`${a.name} is already elsewhere in the world`); return; }
     s.inventory.push({ id: e.id, qty: 1 });
     c.notes.push(`Artifact: ${a.name}`);
     applyEffects(s, a.effectsOnGain, c);
@@ -272,6 +278,8 @@ export function installCore() {
       // repeat now finds something only with the repeat-curve chance (100/75/50/25/10%); the first visit always does.
       const rep = s.fatigue.last === `explore:${s.location}` ? s.fatigue.repeats : 0;
       if (rep > 0 && !chance(s, repeatMult(rep))) return { ok: true, msg: 'You have already combed this place; nothing new turns up.' };
+      const relic = searchForUnique(s);
+      if (relic) { applyEffects(s, [{ op: 'artifact', id: relic }], newCtx({ source: `explore:${s.location}` })); announceUnique(s, relic); return { ok: true }; }
       const id = drawEvent(s);
       if (!id) return { ok: true, msg: 'Nothing of note happens.' };
       startEvent(s, id);
@@ -281,6 +289,8 @@ export function installCore() {
   registerAction<{ to: string }>({
     id: 'travel', name: 'Travel', category: 'world', desc: 'Journey to a connected place.', fatigueKey: 'travel',
     slots: (s, p) => curLoc(s)?.connections[p?.to ?? ''] ?? 1,
+    // real journey time (roadmap §5.1): each unit of road distance is TRAVEL_DAYS_PER_STEP days on foot
+    minutes: (s, p) => travelMinutes(curLoc(s)?.connections[p?.to ?? ''] ?? 1),
     available: (s, p) => {
       if (!p?.to) return 'Choose a destination';
       const loc = curLoc(s);
@@ -314,7 +324,7 @@ export function installCore() {
     },
   });
   registerAction({
-    id: 'end_season', name: 'Let the season pass', category: 'self', slots: 0,
+    id: 'end_season', name: 'Let the season pass', category: 'self', slots: 0, minutes: 0,
     run: (s) => { endSeason(s); return { ok: true }; },
   });
 
@@ -324,7 +334,7 @@ export function installCore() {
     .map(i => ({ label: `${find('item', i.id)!.name} (x${i.qty})`, params: { item: i.id }, hint: find('item', i.id)!.desc })));
   registerActionOptions<{ to: string }>('travel', s => Object.entries(curLoc(s)?.connections ?? {})
     .filter(([id]) => s.discovered.includes(id) && find('location', id))
-    .map(([id, slots]) => { const l = find('location', id)!; return { label: l.name, params: { to: id }, hint: `${l.kind}${l.danger ? `, danger ${l.danger}` : ''} · ${find('region', l.region)?.name ?? l.region} · ${slots} slot${slots === 1 ? '' : 's'}` }; }));
+    .map(([id, slots]) => { const l = find('location', id)!; return { label: l.name, params: { to: id }, hint: `${l.kind}${l.danger ? `, danger ${l.danger}` : ''} · ${find('region', l.region)?.name ?? l.region} · ${formatDuration(travelMinutes(slots))}` }; }));
   registerActionOptions<{ amount: number }>('repay_debt', s => {
     if (s.debt.amount <= 0) return [];
     const all = Math.min(s.gold, s.debt.amount);

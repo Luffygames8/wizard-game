@@ -158,7 +158,7 @@ function body(s: RunState, tab: T) {
 
 function SelfTab({ s }: { s: RunState }) {
   const h = s.hero;
-  const parts: [string, string | undefined, string][] = [['Class', h.class, 'class'], ['Race', h.race, 'race'], ['Upbringing', h.background, 'background'], ['Family', h.family, 'family'], ['Talent', h.talent, 'talent'], ['Flaw', h.flaw, 'flaw']];
+  const parts: [string, string | undefined, string][] = [['Class', h.class, 'class'], ['Race', h.race, 'race'], ['Upbringing', h.background, 'background'], ['Family', h.family, 'family'], ['Gift', h.gift, 'gift'], ['Flaw', h.flaw, 'flaw']];
   const lineage = h.lineage ? find('race', h.race)?.lineages?.find(l => l.id === h.lineage)?.name : undefined;
   return <>
     <div className="card tight small">

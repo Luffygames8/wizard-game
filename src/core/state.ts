@@ -30,7 +30,7 @@ export interface RunResult {
 }
 
 export interface RunState {
-  version: 3;
+  version: 4;
   runId: string; seed: number; rng: number;
   mode: 'preset' | 'custom' | 'random';
   status: 'prologue' | 'active' | 'ended';
@@ -39,8 +39,10 @@ export interface RunState {
   /** current game mode (world, dungeon, academy...), derived by core/modes and stored for saves and the UI */
   gameMode: string;
   hero: {
-    name: string; class: string; race: string; lineage?: string; background?: string; family?: string; talent?: string; flaw?: string;
+    name: string; class: string; race: string; lineage?: string; background?: string; family?: string; /** purchasable perk (formerly "talent") */ gift?: string; flaw?: string;
     birthplace: string; ageSeasons: number; attrs: Record<Attr, number>; beastSlots: number;
+    /** level, talent, affinities, traits, achievements, education (core/character) */
+    char: import('./character').CharacterModel;
   };
   res: Record<string, Res>;
   gold: number;
