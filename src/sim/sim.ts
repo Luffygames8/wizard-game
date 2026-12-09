@@ -14,6 +14,7 @@ import { tracks } from '../core/progress';
 import { pick, hash, weighted } from '../core/rng';
 import type { RunState } from '../core/state';
 import { roomView, chooseRoom, closeRoom, dismissReport } from '../systems/dungeons';
+import { successors } from '../systems/succession';
 import { standingView } from '../systems/standing';
 import type { Bot, BotCtx } from './bots/types';
 import { bestEventChoice } from './policy';
@@ -26,6 +27,8 @@ export const PRIMARY_TRACK: Record<string, string> = { wizard: 'school:*', alche
 export interface RunRecord {
   bot: string; cls: string; race: string; seed: number; meta: 'none' | 'all';
   /** Phase 8: hidden dungeons found, tales heard, ancient knowledge recovered, combinations made */
+  /** Phase 11: grown apprentices able to succeed at the end, and whether a victory was lived past */
+  heirs?: number; livedOn?: boolean;
   hiddenFound?: number; traitTiers?: number[]; traitsAwake?: number; advClasses?: string[]; pathsDone?: number; businesses?: number; capitals?: number; talesHeard?: number; knowledge?: number; combos?: number;
   /** "win:<path>", "loss:<cause>", "cap" (step cap hit, still alive), "crash" */
   outcome: string; kind: 'win' | 'loss' | 'cap' | 'crash'; path?: string; cause?: string;
@@ -136,6 +139,11 @@ export function runOne(o: SimOpts, seed: number): RunRecord {
         onSeason();
         continue;
       }
+      if (s.victoryChoice) {
+        const c = o.bot.chooseVictory ? o.bot.chooseVictory(s, ctx) : 'end';
+        doAction(s, c === 'end' ? 'victory_end' : 'victory_continue');
+        continue;
+      }
       if (inDelve(s)) {
         const rv = roomView(s);
         if (rv) {
@@ -184,6 +192,7 @@ function finish(s: RunState, rec: RunRecord) {
       rec.outcome = s.result.kind === 'win' ? `win:${s.result.path}` : `loss:${s.result.cause}`;
     }
   }
+  rec.heirs = s.status === 'ended' ? successors(s).length : 0; rec.livedOn = !!s.victory && (s.result?.ageYears ?? 0) > s.victory.ageYears;
   rec.ageEnd = Math.floor(s.hero.ageSeasons / 4); rec.seasons = s.clock.turn; rec.endGold = s.gold;
   rec.events = Object.keys(s.seen).length;
   rec.chainsStarted = Object.keys(s.chains);

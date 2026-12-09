@@ -166,7 +166,7 @@ export function newRun(o: NewRunOpts, meta: MetaState = newMeta()): RunState {
 
   const asc = Math.max(0, Math.min(o.ascension ?? 0, meta.ascension.unlocked));
   const s: RunState = {
-    version: 10, runId: `r${(seed >>> 0).toString(36)}${Date.now().toString(36)}`, seed, rng: holder.rng, mode: o.mode, status: 'active',
+    version: 11, runId: `r${(seed >>> 0).toString(36)}${Date.now().toString(36)}`, seed, rng: holder.rng, mode: o.mode, status: 'active',
     clock: { turn: 0, slot: 0, minute: 0, startYear: o.startYear ?? 1200 + rint(holder, 0, 300) }, gameMode: 'world',
     hero: {
       name: o.name?.trim() || pick(holder, NAMES), class: adult ? cls.id : '', race: race.id, lineage: lineage?.id, background: c.background, family: c.family,
@@ -287,7 +287,7 @@ export function runLossChecks(s: RunState) {
 /** Legacy formula (§3.4). Visible to the player on the end screen as an itemized list. */
 export function computeLegacy(s: RunState, kind: 'win' | 'loss', path?: string): RunResult['legacy'] {
   const parts: Record<string, number> = {};
-  parts.years = Math.floor(s.clock.turn / 4) * 2;
+  parts.years = Math.floor((s.clock.turn - Number(s.flags.life_from ?? 0)) / 4) * 2;
   parts.discoveries = Math.max(0, s.discovered.length - 1);
   parts.fame = Math.floor(Math.max(0, s.stats.peak_fame ?? 0) / 25);
   parts.depth = s.stats.depth_legacy ?? 0; // dungeons, mastery and martial depth (systems add to this stat)
@@ -303,14 +303,36 @@ export function computeLegacy(s: RunState, kind: 'win' | 'loss', path?: string):
   return { total: Math.max(1, Math.round(base * mult)), parts };
 }
 
+/**
+ * Roadmap Phase 11: a win no longer ends the life. It is *secured* (kept whatever happens next) and the player chooses
+ * to end the story there or to go on living; the run ends only at death or that choice, and Legacy is computed once,
+ * then, with the secured victory counted.
+ */
 export function endRun(s: RunState, kind: 'win' | 'loss', causeOrPath: string, text?: string) {
   if (s.status === 'ended') return;
-  const legacy = computeLegacy(s, kind, kind === 'win' ? causeOrPath : undefined);
-  s.status = 'ended';
+  if (kind === 'win') {
+    if (s.victory) return; // one secured victory per life; later wins are deeds, not new endings
+    s.victory = {
+      path: causeOrPath, turn: s.clock.turn, ageYears: Math.floor(s.hero.ageSeasons / 4),
+      text: text ?? `Victory: ${find('winPath', causeOrPath)?.name ?? causeOrPath}.`,
+    };
+    s.victoryChoice = true;
+    log(s, `${s.victory.text} Your victory is secured: end your story here, or live on.`, 'gold');
+    return;
+  }
+  finishRun(s, causeOrPath, text);
+}
+/** Close the life for good: a loss, or (with a secured victory) a win however the life then ended. */
+export function finishRun(s: RunState, cause?: string, text?: string) {
+  if (s.status === 'ended') return;
+  const v = s.victory;
+  const kind: 'win' | 'loss' = v ? 'win' : 'loss';
+  const legacy = computeLegacy(s, kind, v?.path);
+  s.status = 'ended'; s.victoryChoice = undefined;
   s.pending = undefined; s.queue = [];
   s.result = {
-    kind, path: kind === 'win' ? causeOrPath : undefined, cause: kind === 'loss' ? causeOrPath : undefined,
-    text: text ?? (kind === 'win' ? `Victory: ${find('winPath', causeOrPath)?.name ?? causeOrPath}.` : `Your story ends (${causeOrPath}).`),
+    kind, path: v?.path, cause,
+    text: v ? (cause ? `${v.text} Later, ${s.hero.name}'s story ended (${cause}).` : v.text) : (text ?? `Your story ends (${cause}).`),
     turn: s.clock.turn, ageYears: Math.floor(s.hero.ageSeasons / 4), legacy,
   };
   log(s, s.result.text, kind === 'win' ? 'gold' : 'bad');

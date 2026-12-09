@@ -12,7 +12,7 @@ import { all, registerContent, validateContent, clearContent } from '../db';
 import { registerOddsRevealer } from '../registry';
 import { relTierOf } from '../relations';
 import { choiceViews, choose, closeEvent, drawEvent, startEvent, activeDecks } from '../events';
-import { endRun, computeLegacy, creationCost, newRun, raceBudget } from '../run';
+import { endRun, finishRun, computeLegacy, creationCost, newRun, raceBudget } from '../run';
 import { newMeta, recordRun, buyUnlock, canBuy, loadMeta, saveMeta } from '../meta';
 import { memoryStorage, saveRun, loadRun, exportCode, importCode, listSlots, deserialize } from '../save';
 
@@ -376,9 +376,14 @@ describe('losing and winning', () => {
     expect(win.total).toBe(loss.total + 80);
     s.ascension = 2;
     expect(computeLegacy(s, 'loss').total).toBeGreaterThan(loss.total);
+    // Phase 11 (replaces "endRun win ends the run"): the win is secured, the life continues, and a later death
+    // ends it as a win with the victory's Legacy counted once
     endRun(s, 'win', 'archmage');
-    expect(s.status).toBe('ended'); expect(s.result?.kind).toBe('win');
-    endRun(s, 'loss', 'death'); expect(s.result?.kind).toBe('win'); // first ending sticks
+    expect(s.status).toBe('active'); expect(s.victory?.path).toBe('archmage'); expect(s.victoryChoice).toBe(true);
+    endRun(s, 'win', 'throne'); expect(s.victory?.path).toBe('archmage'); // the first victory sticks
+    endRun(s, 'loss', 'death');
+    expect(s.status).toBe('ended'); expect(s.result).toMatchObject({ kind: 'win', path: 'archmage', cause: 'death' });
+    expect(s.result!.legacy.parts.victory).toBe(win.parts.victory);
   });
 });
 
@@ -396,7 +401,7 @@ describe('meta', () => {
     expect(buyUnlock(meta, 'asc_1')).toBe(true);
     expect(meta.legacy).toBe(60);
     expect(meta.ascension.unlocked).toBe(0);
-    const w = run({ seed: 9 }); endRun(w, 'win', 'archmage'); recordRun(meta, w);
+    const w = run({ seed: 9 }); endRun(w, 'win', 'archmage'); expect(recordRun(meta, w)).toBe(0); finishRun(w); recordRun(meta, w);
     expect(meta.ascension.unlocked).toBe(1);
     saveMeta(store, meta); saveRun(store, '1', s);
     expect(loadMeta(store)).toEqual(meta);

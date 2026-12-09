@@ -432,8 +432,8 @@ describe('Grand Champion and the royal tournament', () => {
     for (let i = 0; i < GRAND_CHAMPION_DEFENSES; i++) { doAction(s, 'end_season'); s.res.health.cur = s.res.health.max; doAction(s, 'arena_fight', { type: 'champion' }); }
     expect(ast(s).title.defenses).toBe(GRAND_CHAMPION_DEFENSES);
     expect(doAction(s, 'arena_retire').ok).toBe(true);
-    expect(s.status).toBe('ended');
-    expect(s.result).toMatchObject({ kind: 'win', path: 'grand_champion' });
+    expect(s.status).toBe('active'); // Phase 11: the win is secured, not the end of the life
+    expect(s.victory?.path).toBe('grand_champion');
   });
   it('losing a title bout loses the title', () => {
     const s = hero('capital');

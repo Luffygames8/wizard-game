@@ -122,10 +122,9 @@ describe('brewing', () => {
     s.sys.progress = { alchemy: { system: 'alchemy', rank: 7, xp: 0, mult: 1, capBonus: 0, ready: false } };
     applyEffects(s, [{ op: 'learnRecipe', recipe: 'r_stone' }]);
     give(s, { star_iron: 3, phoenix_ash: 3 });
-    for (let i = 0; i < 3 && s.status === 'active'; i++) doAction(s, 'alchemy_brew', { recipe: 'r_stone' });
-    expect(s.status).toBe('ended');
-    expect(s.result?.kind).toBe('win');
-    expect(s.result?.path).toBe('philosophers_stone');
+    for (let i = 0; i < 3 && !s.victory; i++) doAction(s, 'alchemy_brew', { recipe: 'r_stone' });
+    expect(s.status).toBe('active'); // Phase 11: the win is secured, not the end of the life
+    expect(s.victory?.path).toBe('philosophers_stone');
   });
 });
 

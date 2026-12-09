@@ -225,8 +225,8 @@ describe('taming', () => {
     expect(plan.dc).toBe(20 + 15 - 2);
     attemptTame(s, 'titan', -60, newCtx());
     doAction(s, 'rest');
-    expect(s.status).toBe('ended');
-    expect(s.result?.path).toBe('primordial_bond');
+    expect(s.status).toBe('active'); // Phase 11: the win is secured, not the end of the life
+    expect(s.victory?.path).toBe('primordial_bond');
   });
 });
 

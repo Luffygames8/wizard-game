@@ -41,7 +41,7 @@ export interface RunResult {
 }
 
 export interface RunState {
-  version: 10;
+  version: 11;
   runId: string; seed: number; rng: number;
   mode: 'preset' | 'custom' | 'random';
   status: 'prologue' | 'active' | 'ended';
@@ -94,6 +94,10 @@ export interface RunState {
   stats: Record<string, number>;
   nextId: number;
   result?: RunResult;
+  /** Phase 11: a secured victory (kept whatever happens next); the life goes on until death or the player ends it */
+  victory?: { path: string; text: string; turn: number; ageYears: number };
+  /** true while the end-or-continue choice after a fresh victory is open */
+  victoryChoice?: boolean;
 }
 
 export function sys<T>(s: RunState, key: string, init: () => T): T {

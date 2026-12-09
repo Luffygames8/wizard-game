@@ -19,6 +19,8 @@ export interface Bot {
   act(s: RunState, ctx: BotCtx): Decision;
   chooseEvent?(s: RunState, views: ChoiceView[], ctx: BotCtx): number;
   chooseRoom?(s: RunState, view: RoomView, ctx: BotCtx): number | string;
+  /** Phase 11: after a secured victory, end the story (default) or live on */
+  chooseVictory?(s: RunState, ctx: BotCtx): 'end' | 'continue';
   /** fixed class for this bot (sensible bots); otherwise the sim picks */
   cls?: string;
 }

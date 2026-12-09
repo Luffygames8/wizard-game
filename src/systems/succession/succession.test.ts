@@ -1,0 +1,101 @@
+import { it, expect, beforeEach, describe } from 'vitest';
+import { actionView, doAction, endRun, newMeta, recordRun, setMeter, rankOf, character, setNpcAge, serialize, deserialize, type RunState } from '../../core';
+import { world, mk, expert, setRel } from '../social/helpers.test-util';
+import { soc } from '../social/state';
+import { takeApprentice } from '../social/lineage';
+import { install } from './index';
+import { succeed, successors, GOLD_SHARE } from './index';
+
+beforeEach(() => { world(); install(); });
+
+function founder(): RunState {
+  const s = mk(); expert(s, 'martial', 7); s.gold = 100000; setMeter(s, 'influence', 1000);
+  expect(doAction(s, 'social_found', { kind: 'dojo' }).ok).toBe(true);
+  return s;
+}
+function grownApprentice(s: RunState) {
+  const n = takeApprentice(s)!;
+  n.young = false; setNpcAge(s, n, 24); n.skills.martial = 4; n.traits = [];
+  return n;
+}
+
+describe('secured victory (Phase 11)', () => {
+  it('a win opens the end-or-continue choice; nothing else can be done until it is made', () => {
+    const s = mk();
+    endRun(s, 'win', 'archmage');
+    expect(s.status).toBe('active');
+    expect(actionView(s, 'rest').ok).toBe(false);
+    expect(actionView(s, 'victory_continue').ok).toBe(true);
+    expect(doAction(s, 'victory_continue').ok).toBe(true);
+    expect(s.victoryChoice).toBeUndefined();
+    expect(actionView(s, 'victory_end').why).toBe('hidden');
+    expect(actionView(s, 'rest').ok).toBe(true);
+  });
+  it('continuing past a win and then dying keeps the win and awards Legacy once', () => {
+    const meta = newMeta(); const s = mk(); s.clock.turn = 20;
+    endRun(s, 'win', 'archmage'); doAction(s, 'victory_continue');
+    expect(recordRun(meta, s)).toBe(0);              // nothing is credited while the life goes on
+    s.clock.turn = 60;
+    endRun(s, 'loss', 'old age');
+    expect(s.status).toBe('ended');
+    expect(s.result).toMatchObject({ kind: 'win', path: 'archmage', cause: 'old age' });
+    const got = recordRun(meta, s);
+    expect(got).toBe(s.result!.legacy.total);
+    expect(s.result!.legacy.parts.years).toBe(30);   // the years lived after the victory count too
+    expect(recordRun(meta, s)).toBe(0);
+    expect(meta.stats.wins).toBe(1); expect(meta.legacy).toBe(got);
+  });
+  it('ending the story at the victory closes the life as a win', () => {
+    const s = mk(); endRun(s, 'win', 'archmage');
+    expect(doAction(s, 'victory_end').ok).toBe(true);
+    expect(s.status).toBe('ended'); expect(s.result).toMatchObject({ kind: 'win', path: 'archmage' });
+    expect(s.result!.cause).toBeUndefined();
+  });
+  it('a secured victory survives save and load', () => {
+    const s = mk(); endRun(s, 'win', 'archmage');
+    const r = deserialize(serialize(s));
+    expect(r.victory?.path).toBe('archmage'); expect(r.victoryChoice).toBe(true); expect(r.version).toBe(11);
+  });
+});
+
+describe('succession (Phase 11)', () => {
+  it('only grown, living apprentices of a finished life can succeed', () => {
+    const s = founder(); const n = grownApprentice(s);
+    const kid = takeApprentice(s)!; kid.young = true; setNpcAge(s, kid, 9);
+    expect(() => succeed(s, n.id)).toThrow(/not ended/);
+    endRun(s, 'loss', 'death');
+    expect(successors(s).map(x => x.id)).toEqual([n.id]);
+    expect(() => succeed(s, kid.id)).toThrow(/cannot succeed/);
+  });
+  it("a successor runs the founder's academy in the same world", () => {
+    const s = founder(); const n = grownApprentice(s);
+    s.clock.turn = 80; endRun(s, 'loss', 'death');
+    const inst = soc(s).institution!;
+    const h = succeed(s, n.id);
+    expect(h.status).toBe('active'); expect(h.runId).not.toBe(s.runId);
+    expect(soc(h).institution).toEqual(inst);
+    expect(h.flags.founded).toBe(s.flags.founded);
+    expect(actionView(h, 'social_found', { kind: 'dojo' }).why).toMatch(/already run/);
+    expect(h.clock.turn).toBe(80);                    // one continuous calendar
+    expect(h.sys.uniques).toEqual(s.sys.uniques);    // unique items stay where they are
+    expect(h.npcs[n.id]).toBeUndefined();            // they are the hero now
+    expect(h.flags.successor_of).toBe('Test');
+  });
+  it('a successor keeps their own identity and only part of the advantages', () => {
+    const s = founder(); const n = grownApprentice(s);
+    const friend = Object.keys(s.npcs).find(id => id !== n.id)!; setRel(s, friend, 80, 60);
+    s.gold = 1000; character(s).level = 20;
+    endRun(s, 'loss', 'death');
+    const h = succeed(s, n.id);
+    expect(h.hero.name).toBe(n.name); expect(h.hero.race).toBe(n.race);
+    expect(Math.floor(h.hero.ageSeasons / 4)).toBe(24);
+    expect(rankOf(h, 'martial')).toBe(4);            // their own skill, not the mentor's rank 7
+    expect(character(h).level).toBe(1);
+    expect(h.gold).toBeLessThanOrEqual(1000 * GOLD_SHARE + 200);
+    expect(h.gold).toBeGreaterThanOrEqual(1000 * GOLD_SHARE);
+    expect(h.relations[friend].value).toBe(40);
+    // a successor's Legacy counts only their own years
+    h.clock.turn += 8; endRun(h, 'loss', 'death');
+    expect(h.result!.legacy.parts.years).toBe(4);
+  });
+});

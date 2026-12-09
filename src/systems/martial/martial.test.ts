@@ -446,8 +446,8 @@ describe('Sword Saint & integration', () => {
     expect(actionView(s, 'martial_saint').why).toMatch(/Master a style/);
     track(s, 'style:flowing_river')!.rank = 5;
     expect(doAction(s, 'martial_saint').ok).toBe(true);
-    expect(s.status).toBe('ended');
-    expect(s.result?.path).toBe('sword_saint');
+    expect(s.status).toBe('active'); // Phase 11: the win is secured, not the end of the life
+    expect(s.victory?.path).toBe('sword_saint');
   });
   it('deck provider adds martial decks', async () => {
     const s = blade();

@@ -1,17 +1,19 @@
 /** End of a life: cause, age, itemized Legacy, credited to meta exactly once. */
 import { useMemo } from 'react';
-import { find, type RunState } from '../../core';
+import { find, npcAge, type RunState } from '../../core';
 import { finishLife, getMeta, nameOf } from './engine';
+import { successors, succeed } from '../../systems/succession';
 
 const PART_NAMES: Record<string, string> = {
   years: 'Years lived', discoveries: 'Places discovered', fame: 'Fame', depth: 'Mastery and depths', chains: 'Storylines finished',
   deeds: 'Deeds and feats', calamity: 'Calamity endured', victory: 'Victory', multiplier: 'Bonus (ascension, random life)',
 };
 
-export default function End({ run: s, onDone, onLegacy }: { run: RunState; onDone: () => void; onLegacy: () => void }) {
+export default function End({ run: s, onDone, onLegacy, onSucceed }: { run: RunState; onDone: () => void; onLegacy: () => void; onSucceed: (next: RunState) => void }) {
   const awarded = useMemo(() => finishLife(s), [s]);
   const r = s.result;
   const meta = getMeta();
+  const heirs = useMemo(() => successors(s), [s]);
   return (
     <div className="screen">
       <div className="pad stack">
@@ -32,6 +34,17 @@ export default function End({ run: s, onDone, onLegacy }: { run: RunState; onDon
           <div className="row between"><b>Total</b><b className="gold-text">{r?.legacy.total ?? 0}</b></div>
           <p className="small muted">{awarded ? `Added to your Legacy. You now have ${meta.legacy} to spend.` : 'Already recorded.'}</p>
         </div>
+        {heirs.length > 0 && (
+          <div className="card stack">
+            <h3>Succession</h3>
+            <p className="small muted">A grown apprentice can take up the work in this same world. They keep their own name and skills, and inherit the institution, the businesses, the estate and half the gold, but not your ranks or your standing in full.</p>
+            {heirs.map(n => (
+              <button key={n.id} className="btn" onClick={() => onSucceed(succeed(s, n.id, meta))}>
+                Continue as {n.name}, {nameOf('race', n.race)}, age {npcAge(s, n)} · {Object.entries(n.skills).filter(([, v]) => v > 0).map(([k, v]) => `${k.replace(/^\w+:/, '')} ${v}`).join(', ')}
+              </button>
+            ))}
+          </div>
+        )}
         <button className="btn primary big" onClick={onLegacy}>Spend Legacy</button>
         <button className="btn" onClick={onDone}>Back to title</button>
       </div>

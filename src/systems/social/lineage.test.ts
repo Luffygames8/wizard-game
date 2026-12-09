@@ -107,8 +107,8 @@ describe('lineage win (3 generations)', () => {
     expect(s.status).toBe('active');          // institution too young
     soc(s).institution!.founded -= LINEAGE_WIN_MIN_SEASONS;
     checkLineageWin(s);
-    expect(s.status).toBe('ended');
-    expect(s.result).toMatchObject({ kind: 'win', path: 'founder_lineage' });
+    expect(s.status).toBe('active'); // Phase 11: the win is secured, not the end of the life
+    expect(s.victory?.path).toBe('founder_lineage');
   });
   it('a defected link cuts the branch', () => {
     const s = mk(); expert(s); chain(s, 3);
@@ -122,7 +122,7 @@ describe('lineage win (3 generations)', () => {
     // so the loop re-takes an apprentice if one is lost and always advances the clock.
     const s = mk(5); expert(s, 'martial', 7); s.gold = 1e6; found(s);
     let seasons = 0;
-    while (s.status === 'active' && seasons < 200) {
+    while (!s.victory && s.status === 'active' && seasons < 200) {
       for (const m of members(s)) { m.personality = ['loyal', 'kind']; m.morality = 50; m.honor = 50; if (s.relations[m.id]) s.relations[m.id].loyalty = 100; }
       const n = members(s).find(m => m.mentor === HERO) ?? takeApprentice(s);
       const turn = s.clock.turn;
@@ -130,7 +130,7 @@ describe('lineage win (3 generations)', () => {
       if (s.status === 'active' && s.clock.turn === turn) endSeason(s);
       seasons++;
     }
-    expect(s.result?.path).toBe('founder_lineage');
+    expect(s.victory?.path).toBe('founder_lineage');
     expect(seasons).toBeGreaterThan(40);       // a long project even with a whole season of teaching every season
     expect(seasons).toBeLessThan(200);
   });

@@ -32,6 +32,7 @@ export const randomBot: Bot = {
     const en = views.filter(v => v.enabled);
     return en.length ? pick(ctx.rng, en).index : views[0].index;
   },
+  chooseVictory(_s, ctx) { return rint(ctx.rng, 0, 1) ? 'continue' : 'end'; },
   chooseRoom(_s, v, ctx) {
     const en = v.choices.filter(c => c.enabled);
     return en.length ? pick(ctx.rng, en).key : 'leave';

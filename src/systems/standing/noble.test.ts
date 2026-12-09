@@ -174,9 +174,8 @@ describe('monarch', () => {
     setMeter(s, 'reputation', 40, 'vale');
     expect(doAction(s, 'standing:coronation').ok).toBe(true);
     expect(s.flags.throne_won).toBe(true);
-    expect(s.status).toBe('ended');
-    expect(s.result?.kind).toBe('win');
-    expect(s.result?.path).toBe('throne');
+    expect(s.status).toBe('active'); // Phase 11: the win is secured, not the end of the life
+    expect(s.victory?.path).toBe('throne');
   });
   it('becoming Monarch alone is not the win', () => {
     const s = crown();

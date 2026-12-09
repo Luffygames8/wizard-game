@@ -138,6 +138,17 @@ export default function Play({ run: s, onEnd, onQuit }: { run: RunState; onEnd: 
           </div>
         </Sheet>
       )}
+      {s.victoryChoice && !s.pending && s.victory && (
+        <div className="modal-back">
+          <div className="modal pad stack" role="dialog" aria-modal="true">
+            <h2>Victory secured</h2>
+            <p className="event-text">{s.victory.text}</p>
+            <p className="small muted">The victory is yours whatever happens next. End the story here, or live on and keep writing it: Legacy is awarded once, when this life truly ends.</p>
+            <button className="btn primary big" onClick={() => perform('victory_end')}>End my story here</button>
+            <button className="btn" onClick={() => perform('victory_continue')}>Live on</button>
+          </div>
+        </div>
+      )}
       <EventModal s={s}
         onChoose={i => act(() => choose(s, i))}
         onClose={() => act(() => closeEvent(s))}

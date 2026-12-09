@@ -329,8 +329,8 @@ describe('legendary, masterpieces, win path', () => {
       equip(s, u.uid);
       applyEffects(s, [{ op: 'flag', id: 'calamity_averted' }]);
       doAction(s, 'rest');
-      expect(s.status).toBe('ended');
-      expect(s.result?.path).toBe('legendary_forging');
+      expect(s.status).toBe('active'); // Phase 11: the win is secured, not the end of the life
+      expect(s.victory?.path).toBe('legendary_forging');
       won = true;
     }
     expect(won).toBe(true);

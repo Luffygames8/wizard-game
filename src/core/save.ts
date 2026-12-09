@@ -18,7 +18,7 @@ export function browserStorage(): Storage {
   } catch { return memoryStorage(); }
 }
 
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 export const SLOTS = ['auto', '1', '2', '3'] as const;
 export type Slot = (typeof SLOTS)[number];
 const key = (slot: Slot) => `arcane-life:run:v2:${slot}`;
@@ -145,6 +145,8 @@ const MIGRATIONS: Record<number, (f: any) => any> = {
     }
     return { ...f, version: 10, run: r };
   },
+  // Phase 11: wins are secured rather than ending the life; existing saves carry no open victory
+  10: (f: any) => ({ ...f, version: 11, run: { ...f.run, version: 11 } }),
 };
 /** Old badge (1 Copper .. 6 Guildmaster) -> new rank (1 F .. 7 S). */
 export const ADVENTURER_BADGE_TO_RANK = [0, 1, 2, 3, 5, 6, 7];
