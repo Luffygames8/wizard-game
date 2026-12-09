@@ -111,7 +111,7 @@ describe('save migration v2 -> v3', () => {
     v2.version = 2; v2.run.version = 2; delete v2.run.clock.minute; delete v2.run.gameMode;
     v2.run.calamity = { id: s.calamity.id, doom: 12, stage: 0 };
     const r = deserialize(JSON.stringify(v2));
-    expect(r.version).toBe(8); expect(r.hero.char.level).toBeGreaterThanOrEqual(1); expect(r.clock.minute).toBe(0); expect(r.gameMode).toBe('world');
+    expect(r.version).toBe(9); expect(r.hero.char.level).toBeGreaterThanOrEqual(1); expect(r.clock.minute).toBe(0); expect(r.gameMode).toBe('world');
     expect(r.calamity.started).toBe(true); expect(r.calamity.doom).toBe(12);
     expect(doAction(r, 'end_season').ok).toBe(true);
   });

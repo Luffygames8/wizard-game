@@ -26,7 +26,7 @@ export const PRIMARY_TRACK: Record<string, string> = { wizard: 'school:*', alche
 export interface RunRecord {
   bot: string; cls: string; race: string; seed: number; meta: 'none' | 'all';
   /** Phase 8: hidden dungeons found, tales heard, ancient knowledge recovered, combinations made */
-  hiddenFound?: number; talesHeard?: number; knowledge?: number; combos?: number;
+  hiddenFound?: number; businesses?: number; capitals?: number; talesHeard?: number; knowledge?: number; combos?: number;
   /** "win:<path>", "loss:<cause>", "cap" (step cap hit, still alive), "crash" */
   outcome: string; kind: 'win' | 'loss' | 'cap' | 'crash'; path?: string; cause?: string;
   ageStart: number; ageEnd: number; seasons: number; steps: number; actions: number;
@@ -91,8 +91,11 @@ function childAction(s: RunState, ctx: BotCtx, cls: string): { id: string; param
   return { id, params };
 }
 
+/** capitals reached during the current run (Phase 9 check that the great cities are part of travel) */
+let capitalsSeen = new Set<string>();
 export function runOne(o: SimOpts, seed: number): RunRecord {
   ensureBoot();
+  capitalsSeen = new Set<string>();
   const metaKind = o.meta ?? 'none';
   const opts = creation(o, seed, metaKind);
   const s = newRun(opts, metaFor(metaKind));
@@ -121,6 +124,7 @@ export function runOne(o: SimOpts, seed: number): RunRecord {
   };
   try {
     for (; step < maxSteps && s.status === 'active'; step++) {
+      if (s.location === 'aetherfall' || s.location === 'anvilspire') capitalsSeen.add(s.location);
       if (s.pending) {
         if (s.pending.result) { closeEvent(s); continue; }
         const views = choiceViews(s);
@@ -192,6 +196,8 @@ function finish(s: RunState, rec: RunRecord) {
   const st = s.stats;
   rec.dungeonsCleared = st.dungeonsCleared ?? 0; rec.delves = st.delves ?? 0;
   const lr = s.sys.lore as { hiddenFound?: string[]; heard?: string[]; knowledge?: string[]; combos?: string[] } | undefined;
+  const bz = s.sys.business as { list?: { type: string; last?: { income: number } }[] } | undefined;
+  rec.businesses = bz?.list?.length ?? 0; rec.capitals = capitalsSeen.size;
   rec.hiddenFound = lr?.hiddenFound?.length ?? 0; rec.talesHeard = lr?.heard?.length ?? 0; rec.knowledge = lr?.knowledge?.length ?? 0; rec.combos = lr?.combos?.length ?? 0;
   rec.arenaFights = st.arenaFights ?? 0; rec.arenaWins = st.arenaWins ?? 0; rec.arenaBets = st.arenaBets ?? 0;
   rec.arenaStaked = st.arenaStaked ?? 0; rec.arenaBetWinnings = st.arenaBetWinnings ?? 0; rec.betProfit = rec.arenaBetWinnings - rec.arenaStaked;

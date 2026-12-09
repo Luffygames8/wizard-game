@@ -16,6 +16,8 @@ import {
 } from '../../core';
 import type { Modifier } from '../../data/schemas';
 
+import { merchantsAt, MERCHANT_LABEL, installMerchants } from './merchants';
+export * from './merchants';
 const O = 'trade';
 const RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythical', 'one_of_a_kind'];
 const rarityIdx = (r?: string) => Math.max(0, RARITY_ORDER.indexOf(r ?? 'common'));
@@ -43,6 +45,9 @@ export function merchantsHere(s: RunState): string[] {
   if (has(s, 'lab')) out.push('alchemy shop');
   if (has(s, 'stable')) out.push('beast specialist');
   if ((here(s)?.tier ?? 1) >= 3 && has(s, 'market')) out.push('rare-goods dealer');
+  // named merchants trading here this season (roadmap §6.17)
+  const NAMED: Record<string, string> = { blacksmith: 'weapon merchant', rare_materials: 'rare-goods dealer', magical_merchant: 'magical merchant', specialty_equipment: 'specialty equipment' };
+  for (const m of merchantsAt(s)) { const label = NAMED[m.type] ?? MERCHANT_LABEL(m.type); if (!out.includes(label)) out.push(label); }
   return out;
 }
 const SPECIALIST: Record<string, string> = {
@@ -111,6 +116,7 @@ export function bookshopStock(s: RunState): string[] {
 export const bookPrice = (s: RunState, id: string) => Math.round(modded(s, 'price:buy', (find('item', id)?.value ?? 0) * 1.3));
 
 export function install() {
+  installMerchants();
   registerOfferMod(specialtyMult);
   registerOfferMod(demandMult);
   registerOfferMod((s) => reputationMult(s));

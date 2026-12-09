@@ -1,5 +1,5 @@
 /** Apothecary property (§7): set-up cost, per-season upkeep and income, shelf stock, inspection risk. */
-import { applyEffects, chance, find, getMeter, log, newCtx, type RunState } from '../../core';
+import { applyEffects, chance, find, getMeter, log, modded, newCtx, type RunState } from '../../core';
 import { alc, addPotion, curLoc, curRegion, meterAdd, potionQty, rank, wealthMult, XP } from './state';
 import { xp } from './craft';
 
@@ -59,7 +59,8 @@ export function apothecarySeason(s: RunState) {
   const upkeep = Math.round(10 + 6 * (region?.wealth ?? 1));
   applyEffects(s, [{ op: 'pay', amount: upkeep, allowDebt: true }], ctx);
   const here = find('location', s.location)?.region === ap.region;
-  let income = Math.round((4 + 4 * rank(s)) * wm * (here ? 1 : 0.5));
+  // walk-in trade follows how well the shop is run as a business (roadmap §6.18; 1 with no business record)
+  let income = Math.round((4 + 4 * rank(s)) * wm * (here ? 1 : 0.5) * modded(s, 'business:apothecary', 1));
   let sold = 0;
   const slots = 2 + Math.floor(rank(s) / 2);
   const ids = Object.keys(ap.stock).sort((x, y) => (find('potion', y)?.value ?? 0) - (find('potion', x)?.value ?? 0) || x.localeCompare(y));

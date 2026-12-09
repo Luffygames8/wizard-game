@@ -23,6 +23,7 @@ import { profile } from '../policy';
 import { activeChains, believedP, chainStepLocations, distanceTo, healthFrac, meter, resFrac, stepToward } from '../world';
 import { dungeonsAt } from '../../systems/dungeons';
 import { lore, currentStep } from '../../systems/lore';
+import { bs as businesses } from '../../systems/business';
 import { bestContract, survival } from './common';
 import type { Bot, BotCtx, Decision } from './types';
 
@@ -33,7 +34,7 @@ interface ClassCfg {
   train: (s: RunState, m: Mem) => Scored[];
   money?: (s: RunState, m: Mem) => Scored[];
 }
-interface Mem { saving?: boolean; expKey?: string; exp?: string[]; lastDelve?: number; seasonActs: Record<string, number>; turn: number; chainTries: number; chainTurn: number; lastFail?: string; cool?: Record<string, number>; stepTries?: Record<string, number>; expedition?: string }
+interface Mem { saving?: boolean; expKey?: string; exp?: string[]; lastDelve?: number; lastCapital?: number; seasonActs: Record<string, number>; turn: number; chainTries: number; chainTurn: number; lastFail?: string; cool?: Record<string, number>; stepTries?: Record<string, number>; expedition?: string }
 type Scored = { d: Decision; score: number };
 
 const dec = (c: Cand): Decision => ({ id: c.id, params: c.params });
@@ -398,6 +399,14 @@ function institutions(s: RunState, cfg: ClassCfg): Scored[] {
   // knowledge: read the books you carry, learn the patterns of the gear you own, buy books when rich
   for (const c of candidatesFor(s, 'study_tome')) out.push(sc(s, c, 34));
   for (const c of candidatesFor(s, 'smith_study_pattern')) out.push(sc(s, c, 30));
+  // Phase 9: a business once there is money to spare; run it in person when there; staff and improve it
+  if (gold(s) > reserve(s) + 600 && !businesses(s).list.some(b => find('businessType', b.type)?.legacy !== 'institution' && !find('businessType', b.type)?.legacy))
+    for (const c of candidatesFor(s, 'found_business')) out.push(sc(s, c, 24));
+  for (const b of businesses(s).list.filter(x => x.location === s.location)) {
+    if (b.managed < s.clock.turn) out.push(sc(s, { id: 'manage_business', params: { id: b.id, focus: b.quality < 70 ? 'quality' : b.staff.length ? 'staff' : 'customers' } }, 30));
+    if (gold(s) > reserve(s) + 150) out.push(sc(s, { id: 'hire_staff', params: { id: b.id } }, 23));
+    if (gold(s) > reserve(s) + 400) for (const c of candidatesFor(s, 'upgrade_business').filter(c => c.params.id === b.id)) out.push(sc(s, c, 21));
+  }
   // Phase 8: listen for tales in towns; work recovered knowledge into new techniques
   if (lore(s).heard.length < 4 && can(s, 'hear_folktales')) out.push(sc(s, { id: 'hear_folktales' }, 20));
   for (const c of candidatesFor(s, 'combine_ancient')) out.push(sc(s, c, 36));
@@ -539,6 +548,14 @@ function decide(s: RunState, cfg: ClassCfg, m: Mem): Decision {
 
   const chain = chainMove(s, m);
   if (chain) return chain;
+  // Phase 9: now and then, the class's great city (books, steel, merchants)
+  const cap = ['wizard', 'alchemist', 'beast_tamer'].includes(s.hero.class) ? 'aetherfall' : 'anvilspire';
+  m.lastCapital ??= s.clock.turn;
+  if (s.location === cap) m.lastCapital = s.clock.turn;
+  else if (s.clock.turn - m.lastCapital > 16 && gold(s) > reserve(s) + 120 && healthFrac(s) > 0.7 && distanceTo(s, cap) <= 7) {
+    const step = stepToward(s, [cap]);
+    if (step) { m.expedition = 'capital'; return { id: 'travel', params: { to: step.to } }; }
+  }
   const tale = healthFrac(s) > 0.6 ? taleMove(s, m) : undefined;
   if (tale) return tale;
   const dv = delveMove(s, m);

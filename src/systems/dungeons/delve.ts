@@ -162,7 +162,16 @@ function roomUpkeep(s: RunState, d: Delve, ctx: Ctx) {
   if (m('cursed')) { ctx.notes.push('A curse whispers at the edge of your mind.'); res('sanity', -2); }
 }
 
-/** Enemy for a combat room: boss = the dungeon's boss; else an Enemy near the tier/depth target level. */
+/**
+ * Monster ecology (roadmap §6.20): creatures that live in this kind of place are far likelier to be met here; those
+ * with homes elsewhere rarely wander in. Rare variants carry a small `rarity` weight.
+ */
+export function habitatWeight(s: RunState, def: DungeonDef, e: { habitats: string[] }): number {
+  if (!e.habitats.length) return 1;
+  const here = [def.theme, ...def.roomTags, ...def.modifiers, find('location', def.location)?.region ?? ''];
+  return e.habitats.some(h => here.includes(h)) ? 4 : 0.25;
+}
+/** Enemy for a combat room: boss = the dungeon's boss; else an Enemy near the tier/depth target level, by habitat. */
 export function pickEnemy(s: RunState, def: DungeonDef, kind: string, floor: number): string | undefined {
   if (kind === 'boss') return def.boss;
   const frac = def.floors > 1 ? floor / (def.floors - 1) : 0;
@@ -173,7 +182,7 @@ export function pickEnemy(s: RunState, def: DungeonDef, kind: string, floor: num
   const near = pool.filter(e => dist(e.level) <= 2);
   const best = Math.min(...pool.map(e => dist(e.level)));
   const list = near.length ? near : pool.filter(e => dist(e.level) === best);
-  return weighted(s, list, e => (kind === 'elite' && e.named ? 3 : 1))?.id;
+  return weighted(s, list, e => (kind === 'elite' && e.named ? 3 : 1) * habitatWeight(s, def, e) * e.rarity)?.id;
 }
 export function eventDecks(def: DungeonDef): string[] {
   return [`dungeon:${def.id}`, `dungeon:theme:${def.theme}`, ...def.roomTags.map(t => `dungeon:tag:${t}`)];

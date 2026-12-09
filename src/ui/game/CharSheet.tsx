@@ -7,6 +7,8 @@ import { all, find, attr, getMeter, npcAge, allItems, type RunState } from '../.
 import { itemDetail } from '../../systems/trade';
 import { smithingJournal } from '../../systems/smithing/blueprints';
 import { currentStep, type LoreState } from '../../systems/lore';
+import { forecast, type BusinessState } from '../../systems/business';
+import { merchantsAt } from '../../systems/trade';
 import { ATTRS } from '../../data/schemas';
 import { progressView } from '../../systems/creation';
 import { knownSchools, usableSpells, rankLabel, schoolName } from '../../systems/magic';
@@ -22,7 +24,7 @@ import { standingView } from '../../systems/standing';
 import Sheet, { Bar } from './Sheet';
 import { nameOf, nice } from './engine';
 
-const TABS = ['Self', 'Skills', 'Magic', 'Martial', 'Alchemy', 'Gear', 'Items', 'Journals', 'Beasts', 'People', 'Orders', 'Standing'] as const;
+const TABS = ['Self', 'Skills', 'Magic', 'Martial', 'Alchemy', 'Gear', 'Items', 'Journals', 'Business', 'Beasts', 'People', 'Orders', 'Standing'] as const;
 type T = (typeof TABS)[number];
 const peek = <X,>(s: RunState, key: string) => s.sys[key] as X | undefined;
 const ATTR_NAMES: Record<string, string> = { might: 'Might', agility: 'Agility', intellect: 'Intellect', willpower: 'Willpower', charisma: 'Charisma', luck: 'Luck' };
@@ -137,6 +139,24 @@ function body(s: RunState, tab: T) {
         {lr?.combos.map(id => <div key={id} className="small">Technique: <b>{find('ancientCombination', id)?.name}</b></div>)}
         <h3>Books studied</h3>
         {read.length ? read.map(id => <div key={id} className="small">{nameOf('item', id)}</div>) : <Empty text="None yet." />}
+      </>;
+    }
+    case 'Business': {
+      // owned businesses (roadmap §6.18) and who is trading where you stand (§6.17)
+      const bz = peek<BusinessState>(s, 'business');
+      const here = merchantsAt(s);
+      return <>
+        {bz?.list.length ? bz.list.map(b => {
+          const f = forecast(s, b); const bt = find('businessType', b.type);
+          return <div key={b.id} className="card tight">
+            <b>{b.name}</b> <span className="small muted">{bt?.name} · {find('location', b.location)?.name}</span>
+            <div className="small">Quality {b.quality} · reputation {b.reputation} · {b.price} prices · {f.attended ? 'you are running it' : 'left to itself'}</div>
+            <div className="small">This season: about {f.income} gold in, {f.costs} out{b.last ? ` (last season ${b.last.income} in, ${b.last.costs} out)` : ''}</div>
+            <div className="small">Staff: {b.staff.length ? b.staff.map(x => `${x.name} (skill ${x.skill})`).join(', ') : 'none'} · improvements: {b.upgrades.length ? b.upgrades.map(u => bt?.upgrades.find(x => x.id === u)?.name).join(', ') : 'none'}</div>
+          </div>;
+        }) : <Empty text="You own no business." />}
+        <h3>Merchants here</h3>
+        {here.length ? here.map(m => <div key={m.id} className="small"><b>{m.name}</b> <span className="muted">{m.type.replace(/_/g, ' ')}, level {m.level}{m.route ? ', travelling' : ''}</span></div>) : <Empty text="No named merchants trade here this season." />}
       </>;
     }
     case 'Beasts': {

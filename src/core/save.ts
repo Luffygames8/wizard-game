@@ -18,7 +18,7 @@ export function browserStorage(): Storage {
   } catch { return memoryStorage(); }
 }
 
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 export const SLOTS = ['auto', '1', '2', '3'] as const;
 export type Slot = (typeof SLOTS)[number];
 const key = (slot: Slot) => `arcane-life:run:v2:${slot}`;
@@ -117,6 +117,22 @@ const MIGRATIONS: Record<number, (f: any) => any> = {
     if (d) { d.lootN ??= {}; r.gameMode = 'dungeon'; }
     r.sys ??= {}; r.sys.lore ??= { heard: [], step: {}, done: [], tries: {}, knowledge: [], combos: [], hiddenFound: [], explores: r.stats?.explores ?? 0 };
     return { ...f, version: 8, run: r };
+  },
+  /** v8 -> v9 (roadmap Phase 9): the old apothecary and the founded institution become businesses. */
+  8: (f: any) => {
+    const r = f.run;
+    r.version = 9;
+    r.sys ??= {};
+    const b = r.sys.business ??= { list: [], npc: [], next: 1 };
+    const add = (type: string, location: string, name: string, founded: number) => {
+      if (b.list.some((x: any) => x.type === type)) return;
+      b.list.push({ id: `b${b.next++}`, type, name, location, founded, quality: 45, reputation: 25, staff: [], upgrades: [], price: 'normal', managed: r.clock.turn, unpaid: 0 });
+    };
+    const ap = r.sys.alchemy?.apothecary;
+    if (ap) add('apothecary', ap.location, `${ap.location} Apothecary`, ap.openedTurn ?? r.clock.turn);
+    const inst = r.sys.social?.institution;
+    if (inst) add('private_academy', inst.location, inst.name, inst.founded ?? r.clock.turn);
+    return { ...f, version: 9, run: r };
   },
 };
 /** Old badge (1 Copper .. 6 Guildmaster) -> new rank (1 F .. 7 S). */

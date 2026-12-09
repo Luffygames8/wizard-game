@@ -11,6 +11,7 @@ import { board, contractView } from '../systems/institutions';
 import { serviceList } from '../systems/institutions/guilds';
 import { dungeonsAt } from '../systems/dungeons';
 import { lore, combinable } from '../systems/lore';
+import { bs } from '../systems/business';
 import { knownSchools, canStartSchool, spellUsable } from '../systems/magic';
 
 export interface Cand { id: string; params?: any; slots: number; category: string }
@@ -50,6 +51,8 @@ export const GENERATORS: Record<string, Gen> = {
   smith_study_pattern: s => smi(s).gear.map(g => ({ uid: g.uid })),
   investigate_folktale: s => lore(s).heard.map(tale => ({ tale })),
   combine_ancient: s => combinable(s).map(c => ({ combo: c.id })),
+  found_business: () => all('businessType').filter(b => !b.legacy).map(b => ({ type: b.id })),
+  upgrade_business: s => bs(s).list.flatMap(b => (find('businessType', b.type)?.upgrades ?? []).filter(u => !b.upgrades.includes(u.id)).map(u => ({ id: b.id, upgrade: u.id }))),
   repay_debt: () => [{}],
   treat_injury: s => s.injuries.map(injury => ({ injury })),
   alchemy_gather: () => [{}, { season: true }],

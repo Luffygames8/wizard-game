@@ -27,9 +27,9 @@ export function enemyDef(id: string): EnemyDef {
   const e = find('enemy', id);
   if (e) return e;
   const f = find('arenaFighter', id);
-  if (f) return { id: f.id, name: f.name, desc: f.desc, level: BRACKET_LEVEL[f.bracket] ?? 3, element: 'none', stats: f.stats, weak: [], resist: [], named: true, evil: f.honor < -30 } as EnemyDef;
+  if (f) return { id: f.id, name: f.name, desc: f.desc, level: BRACKET_LEVEL[f.bracket] ?? 3, element: 'none', stats: f.stats, weak: [], resist: [], named: true, evil: f.honor < -30, habitats: [], behaviour: 'solitary', rarity: 1 } as EnemyDef;
   const b = find('beast', id);
-  if (b) return { id: b.id, name: b.name, desc: b.desc, level: RARITY_LEVEL[b.rarity] ?? 3, element: b.element, stats: b.stats, weak: [], resist: [], named: false, evil: false } as EnemyDef;
+  if (b) return { id: b.id, name: b.name, desc: b.desc, level: RARITY_LEVEL[b.rarity] ?? 3, element: b.element, stats: b.stats, weak: [], resist: [], named: false, evil: false, habitats: [], behaviour: 'solitary', rarity: 1 } as EnemyDef;
   return get('enemy', id); // throws a clear "missing enemy" error
 }
 

@@ -500,6 +500,10 @@ export const Enemy = z.object({
   stats: z.object({ hp: z.number(), atk: z.number(), def: z.number(), spd: z.number() }).strict(),
   weak: z.array(z.string()).default([]), resist: z.array(z.string()).default([]), named: z.boolean().default(false),
   loot: z.string().optional(), evil: z.boolean().default(false), art: ArtRef.optional(),
+  /** monster ecology (roadmap §6.20): where it lives (dungeon themes, room tags, region ids), how often it turns up */
+  habitats: z.array(z.string()).default([]), behaviour: z.enum(['solitary', 'pack', 'territorial', 'ambush', 'swarm']).default('solitary'),
+  /** a rare variant of another enemy: picked with weight `rarity` (base enemies weigh 1) */
+  variantOf: z.string().optional(), rarity: z.number().min(0).default(1),
 }).strict();
 /**
  * Loot tables (roadmap §6.15): explicit weights (probability = weight / total), optional quantity ranges and
@@ -615,6 +619,30 @@ export const MetaUnlock = z.object({
   target: z.string().optional(), requires: z.array(z.string()).default([]),
 }).strict();
 
+// ---------------------------------------------------------------- merchants and businesses (roadmap §6.17, §6.18)
+export const MERCHANT_TYPES = ['general_store', 'bookshop', 'magical_merchant', 'weapon_merchant', 'blacksmith', 'alchemy_shop', 'rare_materials', 'beast_specialist', 'specialty_equipment'] as const;
+export const StockKind = z.enum(['item', 'weapon', 'ingredient', 'material', 'potion', 'egg']);
+export const Merchant = z.object({
+  id: Id, name: text, desc: text, type: z.enum(MERCHANT_TYPES), level: z.number().int().min(1).max(5),
+  /** where they trade; travelling merchants walk `route` instead, one stop per season */
+  location: z.string().optional(), route: z.array(z.string()).optional(),
+  /** finite stock: each line refills to `qty` every `restock` seasons */
+  stock: z.array(z.object({ kind: StockKind, id: z.string(), qty: z.number().int().min(1), price: z.number().optional() }).strict()).min(1),
+  restock: z.number().int().min(1).default(4),
+  /** who they will deal with at all (reputation, guild, a discovery) */
+  requires: CondZ.optional(), affiliation: z.string().optional(),
+}).strict();
+export const BusinessType = z.object({
+  id: Id, name: text, desc: text,
+  /** the owner's skill that drives quality: a progress track key (any of), or [] for none */
+  skills: z.array(z.string()).default([]), minRank: z.number().int().min(0).default(0),
+  cost: z.number(), upkeep: z.number(), base: z.number(), staffMax: z.number().int().min(0), wage: z.number(),
+  kinds: z.array(z.enum(['city', 'town'])).default(['city', 'town']), service: z.string().optional(),
+  upgrades: z.array(z.object({ id: z.string(), name: text, cost: z.number(), income: z.number().default(1), quality: z.number().default(0), staff: z.number().int().default(0) }).strict()).default([]),
+  /** run by another system (apothecary shelves, the lineage institution); the business adds management on top */
+  legacy: z.enum(['apothecary', 'institution']).optional(),
+}).strict();
+
 // ---------------------------------------------------------------- ancient history and folklore (roadmap §6.13)
 export const LORE_DOMAINS = ['magic', 'martial', 'alchemy', 'smithing', 'bonding'] as const;
 export const HistoricalFigure = z.object({
@@ -661,6 +689,7 @@ export const SCHEMAS = {
   event: Event, eventChain: EventChain, feat: Feat, title: Title, nobleRank: NobleRank, meter: Meter, faction: Faction,
   deity: Deity, decree: Decree, npc: NPC, location: Location, region: Region, calamity: Calamity, injury: Injury,
   winPath: WinPath, metaUnlock: MetaUnlock,
+  merchant: Merchant, businessType: BusinessType,
   historicalFigure: HistoricalFigure, ancientSystem: AncientSystem, folktale: Folktale, ancientCombination: AncientCombination,
 } as const;
 export type ContentType = keyof typeof SCHEMAS;

@@ -11,9 +11,20 @@ const stats = (L: number, m: Mul = {}) => ({
   hp: Math.round((14 + 12 * L) * (m.hp ?? 1)), atk: Math.round((5 + 3 * L) * (m.atk ?? 1)),
   def: Math.round((3 + 1.5 * L) * (m.def ?? 1)), spd: Math.round((6 + L) * (m.spd ?? 1)),
 });
+/** Monster ecology (roadmap §6.20): habitats follow the creature's family and element unless given. */
+const FAMILY: Record<string, string[]> = {
+  loot_bandit: ['bandits', 'bandit_den', 'road', 'heartlands', 'tidelands'], loot_beast: ['beast_nest', 'wild', 'elven_ruin', 'sylvara', 'northmarch'],
+  loot_undead: ['undead', 'crypt', 'necropolis', 'underworld'], loot_arcane: ['ruin', 'sunken_temple', 'void_tear', 'deep'],
+};
+const ELEMENT: Record<string, string[]> = {
+  water: ['water', 'sea_cave', 'flooded', 'tidelands'], fire: ['fire', 'dragon_lair', 'heat', 'ironpeaks'], ice: ['frozen', 'cold', 'northmarch'],
+  metal: ['deep', 'flooded_mine', 'ironpeaks'], nature: ['elven_ruin', 'beast_nest', 'sylvara'], death: ['undead', 'crypt'], void: ['void_tear'], shadow: ['necropolis', 'underworld'],
+};
+const BEHAVIOUR: Record<string, E['behaviour']> = { loot_bandit: 'pack', loot_beast: 'territorial', loot_undead: 'swarm', loot_arcane: 'ambush' };
 const foe = (id: string, name: string, level: number, desc: string, o: Omit<Partial<E>, 'stats'> & { m?: Mul } = {}): E => {
   const { m, ...rest } = o;
-  return { id, name, level, desc, stats: stats(level, m), ...rest };
+  const habitats = rest.habitats ?? [...new Set([...(FAMILY[rest.loot ?? ''] ?? []), ...(ELEMENT[rest.element ?? ''] ?? [])])];
+  return { id, name, level, desc, stats: stats(level, m), habitats, behaviour: rest.behaviour ?? (rest.named ? 'solitary' : BEHAVIOUR[rest.loot ?? ''] ?? 'solitary'), ...rest };
 };
 
 export default content('enemy', [
