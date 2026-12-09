@@ -63,7 +63,7 @@ describe('run creation', () => {
   it('preset mode fills everything from the preset', () => {
     const s = newRun({ mode: 'preset', preset: 'hedge_mage', seed: 1 });
     expect(s.hero.class).toBe('wizard');
-    expect(s.inventory).toEqual([{ id: 'herb', qty: 2 }]);
+    expect(s.inventory).toMatchObject([{ id: 'herb', qty: 2 }]); expect(s.inventory[0].prov?.[0].origin).toBeDefined();
   });
   it('random mode never picks locked content and flags the legacy bonus', () => {
     for (let i = 0; i < 30; i++) {
@@ -103,7 +103,7 @@ describe('effects & modifiers', () => {
     const s = run();
     const ctx = applyEffects(s, [{ op: 'gold', amount: 15 }, { op: 'item', id: 'herb', qty: 3 }, { op: 'res', id: 'health', amount: -10 }, { op: 'flag', id: 'x', value: 3 }, { op: 'injury', id: 'limp' }]);
     expect(s.gold).toBe(25);
-    expect(s.inventory[0]).toEqual({ id: 'herb', qty: 3 });
+    expect(s.inventory[0]).toMatchObject({ id: 'herb', qty: 3 });
     expect(s.res.health.cur).toBe(20);
     expect(s.flags.x).toBe(3);
     expect(attr(s, 'agility')).toBe(3); // 5 - 2 limp

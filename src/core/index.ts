@@ -21,4 +21,5 @@ export * from './combat';
 export * from './progress';
 export * from './character';
 export * from './uniques';
+export * from './items';
 export { installCore } from './builtins';

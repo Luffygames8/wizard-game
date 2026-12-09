@@ -182,3 +182,38 @@ describe('durations', () => {
     expect(travelMinutes(1)).toBe(TRAVEL_DAYS_PER_STEP * DAY);
   });
 });
+
+import { allItems, sellItem, canSellItem } from '../items';
+import { find } from '../db';
+
+describe('one item system', () => {
+  const market = (s: RunState) => { s.location = all('location').find(l => l.services.includes('market'))!.id; };
+  it('lists core goods, gear, materials, potions and ingredients in one shape and sells any of them', () => {
+    const s = fresh(31); market(s);
+    const item = all('item').find(i => i.kind === 'trade' || i.kind === 'gem')!;
+    applyEffects(s, [{ op: 'item', id: item.id, qty: 2 }]);
+    applyEffects(s, [{ op: 'material', id: all('material')[0].id, qty: 3 } as any]);
+    applyEffects(s, [{ op: 'ingredient', id: all('ingredient')[0].id, qty: 2 } as any]);
+    const items = allItems(s);
+    const holders = new Set(items.map(v => v.holder));
+    expect(holders.has('core')).toBe(true); expect(holders.has('smithing')).toBe(true);
+    for (const v of items) { expect(v.ref).toContain(':'); expect(v.condition).toBeGreaterThan(0); expect(Array.isArray(v.provenance)).toBe(true); }
+    const core = items.find(v => v.id === item.id)!;
+    expect(core.provenance.length).toBe(1);
+    const g0 = s.gold;
+    for (const v of items.filter(v => canSellItem(s, v.ref) === true)) expect(sellItem(s, v.ref, 1).ok).toBe(true);
+    expect(s.gold).toBeGreaterThan(g0);
+  });
+  it('selling a unique records the sale and it can never be gained again this life', () => {
+    const s = fresh(32); market(s);
+    const id = Object.keys(uniques(s))[1];
+    applyEffects(s, [{ op: 'artifact', id }]);
+    const v = allItems(s).find(x => x.id === id)!;
+    expect(v.unique).toBe(true);
+    expect(sellItem(s, v.ref).ok).toBe(true);
+    expect(uniques(s)[id].state).toBe('sold');
+    applyEffects(s, [{ op: 'artifact', id }]);
+    expect(allItems(s).some(x => x.id === id)).toBe(false);
+    expect(find('artifact', id)).toBeDefined();
+  });
+});

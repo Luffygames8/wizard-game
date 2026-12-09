@@ -32,6 +32,8 @@ export interface GearInst {
   wielder?: string;
   /** already judged as a guild masterpiece */
   judged?: boolean;
+  /** item system (roadmap §5.4): wear 0..100 and history of the piece */
+  condition?: number; prov?: import('../../core/items').Provenance[];
 }
 export interface Project {
   id: string; kind: GearKind; base: string; material: string; catalysts: string[]; tags: string[];
@@ -138,6 +140,7 @@ export function makeGear(s: RunState, tplId: string, o: { material?: string; qua
     uid: newId(s, 'g'), tpl: tpl.id, kind: w ? 'weapon' : 'armor', name: o.name ?? (mat && !tpl.material && o.material ? `${mat.name} ${tpl.name}` : tpl.name),
     type: w?.type, slot: a?.slot, grade: o.grade ?? tpl.grade, material: mat?.id, power, abilities: [...(o.abilities ?? tpl.abilities)],
     value: Math.max(1, Math.round(value * q.value)), magical: !!w?.magical, quality: o.quality ?? 'normal', forgedBy: o.forgedBy,
+    condition: 100, prov: [{ origin: o.forgedBy ? 'forged' : 'acquired', turn: s.clock.turn, by: o.forgedBy, place: s.location }],
   };
   if (w?.ancient) {
     g.ancient = true; g.dormant = w.ancient.dormant;

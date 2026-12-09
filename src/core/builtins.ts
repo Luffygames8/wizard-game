@@ -18,6 +18,7 @@ import { drawEvent, releaseScheduled, setChain, startEvent, pumpQueue } from './
 import { novelty, repeatMult } from './actions';
 import { hasCapability } from './capabilities';
 import { installCharacter } from './character';
+import { installItems, provenanceNow } from './items';
 import { isUnique, claimUnique, releaseUnique, searchForUnique, announceUnique } from './uniques';
 
 const O = 'core';
@@ -44,6 +45,7 @@ export function installCore() {
   if (installed) return;
   installed = true;
   installCharacter(O);
+  installItems(O);
   // ------------------------------------------------------------ conditions
   registerCondition('all', (s, a: object[], c) => a.every(x => evalCond(s, x, c)), { owner: O });
   registerCondition('any', (s, a: object[], c) => a.some(x => evalCond(s, x, c)), { owner: O });
@@ -122,7 +124,7 @@ export function installCore() {
     if (qty > 0 && find('artifact', e.id)) { applyEffects(s, [{ op: 'artifact', id: e.id }], c); return; } // artifacts are unique
     const st = s.inventory.find(i => i.id === e.id);
     if (qty < 0 && st && isUnique(e.id) && st.qty + qty <= 0) releaseUnique(s, e.id, c.source?.includes('sell') ? 'sold' : 'transferred');
-    if (qty > 0) { if (st) st.qty += qty; else s.inventory.push({ id: e.id, qty }); }
+    if (qty > 0) { if (st) st.qty += qty; else s.inventory.push({ id: e.id, qty, prov: [provenanceNow(s, c.source ?? 'acquired')] }); }
     else if (st) { st.qty += qty; if (st.qty <= 0) s.inventory.splice(s.inventory.indexOf(st), 1); }
     c.notes.push(`${qty > 0 ? '+' : ''}${qty} ${find('item', e.id)?.name ?? e.id}`);
   }, { owner: O, affordable: (s, e) => (e.qty ?? 1) >= 0 || (s.inventory.find(i => i.id === e.id)?.qty ?? 0) >= -(e.qty ?? 1) });

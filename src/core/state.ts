@@ -2,7 +2,11 @@ import type { Attr } from '../data/schemas';
 
 /** Runtime state of one run (one character's life). Plain JSON: cloned, saved and replayed. */
 export interface Res { cur: number; max: number }
-export interface Stack { id: string; qty: number }
+export interface Stack {
+  id: string; qty: number;
+  /** item-system fields (roadmap §5.4); stacks of ordinary goods share them */
+  quality?: string; condition?: number; prov?: import('./items').Provenance[];
+}
 export interface LogEntry { turn: number; text: string; tone?: 'good' | 'bad' | 'info' | 'gold' }
 
 export interface NpcRuntime {

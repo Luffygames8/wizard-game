@@ -33,6 +33,17 @@ Implements part of roadmap Phase 1 (Core foundations) on the 2.0.0-alpha source.
 - **Save v3 → v4**: `talent` becomes `gift`; the character model is added, with the starting level taken from existing discipline ranks.
 - **Tests**: 17 foundation tests; 437/437 pass. Typecheck and build pass.
 
+## Item system (third pass)
+- `src/core/items.ts`: one `ItemView` shape for every item the hero holds, with ref, definition, quantity, quality, condition, value, rarity, uniqueness, equipped state, legality, uses (`sell`, `equip`, `consume`, `craft`, `research`, `donate`, `study`) and provenance.
+- Each system registers an `ItemHolder`:
+  - core stacks
+  - smithing gear and materials (`systems/smithing/items.ts`)
+  - alchemy potions and ingredients (`systems/alchemy/items.ts`)
+- Storage stays where each system keeps it. Core lists, prices and sells through the holders.
+- **Sell anything**: the `sell_item` action (30 minutes, needs a market or a town) sells any holder's item, using that system's market rules (smithing gluts, alchemy saturation). Illegal goods still need a fence (`alchemy_sell`). Selling a unique records it as sold in the registry, so it can never return as a second copy.
+- Provenance: new core stacks record origin, turn and place. New gear records whether it was forged or acquired, who made it, when and where, and starts at full condition. Artifacts use the unique registry's history.
+- Remaining limitation: ordinary stacks share one quality and condition. Separate instances per stack are left for Phase 7 (items, equipment and loot).
+
 ## Simulator check (24 runs per bot, same seeds, `--meta all`)
 | bot | baseline win | now win | baseline outcomes → now |
 |---|---|---|---|

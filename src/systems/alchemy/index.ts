@@ -13,6 +13,7 @@ import {
   FOCUS, SICKNESS_AT, SYS, TRACK,
 } from './state';
 import { attemptBreakthrough, brew, canBreakthrough, canBrew, canExperiment, canTransmute, experiment, gather, rollIngredients, transmute, xp } from './craft';
+import { installAlchemyItems } from './items';
 import { buy, canBuy, canSell, decaySaturation, sell, type TradeParams } from './market';
 import { addToxicity, drinkPotion, sicknessRoll, toxicityOf, traitMods } from './toxicity';
 import { gatherPool } from './props';
@@ -46,6 +47,7 @@ export function matchingPotions(s: RunState, want: string): string[] {
 
 export function install() {
   installOptions();
+  installAlchemyItems();
   // ------------------------------------------------------------------ effects
   registerEffect('alchemyXp', (s, e, c) => {
     const r = xp(s, e.amount, e.source ?? 'event', c.scale);
