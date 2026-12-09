@@ -6,7 +6,7 @@
 import { boot } from '../core/boot';
 import { all, find } from '../core/db';
 import { newRun, creationCost } from '../core/run';
-import { newMeta, type MetaState } from '../core/meta';
+import { newMeta, recordRun, type MetaState } from '../core/meta';
 import { doAction, actionView } from '../core/actions';
 import { choiceViews, choose, closeEvent } from '../core/events';
 import { getMeter } from '../core/meters';
@@ -52,7 +52,9 @@ export interface RunRecord {
   actionCounts?: Record<string, number>;
   error?: string;
 }
-export interface SimOpts { bot: Bot; cls?: string; race?: string; seeds: number[]; meta?: 'none' | 'all'; maxSteps?: number; keepEvents?: boolean; keepActions?: boolean }
+export interface SimOpts { bot: Bot; cls?: string; race?: string; seeds: number[]; meta?: 'none' | 'all'; maxSteps?: number;
+  /** Phase 12: a meta carried across lives (campaign play); each finished life is recorded into it */
+  carry?: MetaState; keepEvents?: boolean; keepActions?: boolean }
 
 let booted = false;
 export function ensureBoot() { if (!booted) { const issues = boot(); booted = true; if (issues.length) console.warn('content issues', issues.length); } }
@@ -101,7 +103,7 @@ export function runOne(o: SimOpts, seed: number): RunRecord {
   capitalsSeen = new Set<string>();
   const metaKind = o.meta ?? 'none';
   const opts = creation(o, seed, metaKind);
-  const s = newRun(opts, metaFor(metaKind));
+  const s = newRun(opts, o.carry ?? metaFor(metaKind));
   const ctx: BotCtx = { rng: { rng: (seed ^ hash(`bot:${o.bot.id}`)) | 0 }, mem: {} };
   const maxSteps = o.maxSteps ?? 12000;
   const rec: RunRecord = {
@@ -166,6 +168,7 @@ export function runOne(o: SimOpts, seed: number): RunRecord {
   }
   rec.steps = step;
   finish(s, rec);
+  if (o.carry && s.status === 'ended') recordRun(o.carry, s);
   if (o.keepActions) rec.actionCounts = counts;
   if (o.keepEvents) rec.eventIds = Object.keys(s.seen);
   return rec;
@@ -227,4 +230,13 @@ function finish(s: RunState, rec: RunRecord) {
 export function simulate(o: SimOpts): RunRecord[] {
   ensureBoot();
   return o.seeds.map(seed => runOne(o, seed));
+}
+
+/** Phase 12: play `lives` lives in a row on one carried meta, so achievements and discovery chains can build up. */
+export function campaign(o: Omit<SimOpts, 'carry'>, lives: number, startSeed = 1): { meta: MetaState; records: RunRecord[] } {
+  ensureBoot();
+  const meta = newMeta();
+  const records: RunRecord[] = [];
+  for (let i = 0; i < lives; i++) records.push(runOne({ ...o, carry: meta }, startSeed + i));
+  return { meta, records };
 }

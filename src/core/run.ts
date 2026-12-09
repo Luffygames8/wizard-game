@@ -175,7 +175,7 @@ export function newRun(o: NewRunOpts, meta: MetaState = newMeta()): RunState {
       char: newCharacter(),
     },
     res, gold: 0, debt: { amount: 0, overdue: 0 }, location: home.id, discovered: [home.id], meters: {},
-    calamity: { id: '', doom: 0, stage: 0, started: false, triggerAge: 0, pace: 0 }, ascension: asc, inventory: [], injuries: [], flags: Object.fromEntries(meta.unlocks.map(u => [`unlock:${u}`, true])), chains: {}, npcs: {}, relations: {},
+    calamity: { id: '', doom: 0, stage: 0, started: false, triggerAge: 0, pace: 0 }, ascension: asc, inventory: [], injuries: [], flags: Object.fromEntries([...meta.unlocks.map(u => [`unlock:${u}`, true]), ...(meta.discovered ?? []).filter(d => !d.startsWith('unlock:')).map(d => [`meta:${d}`, true])]), chains: {}, npcs: {}, relations: {},
     scheduled: [], seen: {}, fatigue: { repeats: 0 }, caps: {}, queue: [], sys: {}, log: [], stats: {}, nextId: 1,
   };
   s.rng = holder.rng;
@@ -317,6 +317,7 @@ export function endRun(s: RunState, kind: 'win' | 'loss', causeOrPath: string, t
       text: text ?? `Victory: ${find('winPath', causeOrPath)?.name ?? causeOrPath}.`,
     };
     s.victoryChoice = true;
+    s.stats.victories = (s.stats.victories ?? 0) + 1;
     log(s, `${s.victory.text} Your victory is secured: end your story here, or live on.`, 'gold');
     return;
   }

@@ -159,6 +159,7 @@ export interface CondLeaves {
   stat: { id: string; min?: number; max?: number };          // run statistic (s.stats)
   injury: string;
   unlocked: string;                                          // meta unlock owned
+  metaKnown: string;                                         // Phase 12: a world discovery from a past life
   ascension: { min?: number; max?: number };
   rel: { npc: string; min?: number; max?: number };
   chain: { id: string; step?: string | string[] };
@@ -621,6 +622,28 @@ export const MetaUnlock = z.object({
   target: z.string().optional(), requires: z.array(z.string()).default([]),
 }).strict();
 
+// ---------------------------------------------------------------- achievements and discovery chains (roadmap §6.24)
+/** What an accomplishment opens for later lives: unlocks granted outright, unlocks revealed (buyable for Legacy) and
+ *  world discoveries (meta tags seeded into every later life as `meta:<tag>` flags). */
+const MetaGains = {
+  grants: z.array(z.string()).default([]), reveals: z.array(z.string()).default([]), world: z.array(z.string()).default([]),
+};
+export const Achievement = z.object({
+  id: Id, name: text, desc: text,
+  /** hidden achievements show as unknown until earned */
+  hidden: z.boolean().default(false),
+  /** checked on the life's final state */
+  cond: CondZ.optional(),
+  /** progress across lives: the sum of this run stat over every recorded life must reach `target` */
+  progress: z.object({ stat: z.string(), target: z.number().positive() }).strict().optional(),
+  ...MetaGains,
+}).strict();
+export const DiscoveryChain = z.object({
+  id: Id, name: text, desc: text,
+  /** steps in order; a life completes at most one step, so a chain always spans several lives */
+  steps: z.array(z.object({ id: Id, name: text, text, cond: CondZ, ...MetaGains }).strict()).min(2),
+}).strict();
+
 // ---------------------------------------------------------------- innate traits, paths and advanced classes (roadmap §6.8, §6.21)
 export const TRAIT_CLASSES = ['none', 'divine', 'profane'] as const;
 export const InnateTrait = z.object({
@@ -727,7 +750,7 @@ export const SCHEMAS = {
   enemy: Enemy, lootTable: LootTable, dungeon: Dungeon, dungeonRoom: DungeonRoom, arenaFighter: ArenaFighter, arenaEvent: ArenaEvent,
   event: Event, eventChain: EventChain, feat: Feat, title: Title, nobleRank: NobleRank, meter: Meter, faction: Faction,
   deity: Deity, decree: Decree, npc: NPC, location: Location, region: Region, calamity: Calamity, injury: Injury,
-  winPath: WinPath, metaUnlock: MetaUnlock,
+  winPath: WinPath, metaUnlock: MetaUnlock, achievement: Achievement, discoveryChain: DiscoveryChain,
   merchant: Merchant, businessType: BusinessType, innateTrait: InnateTrait, path: Path, advancedClass: AdvancedClass,
   historicalFigure: HistoricalFigure, ancientSystem: AncientSystem, folktale: Folktale, ancientCombination: AncientCombination,
 } as const;

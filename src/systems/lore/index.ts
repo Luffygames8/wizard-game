@@ -9,7 +9,7 @@
 import { z } from 'zod';
 import {
   all, applyEffects, chance, evalCond, find, gainCharXp, log, pick, registerAction, registerActionOptions, registerCombatProvider,
-  registerPostAction, rollCheck, sys, rankOf, withDerivedRng, fork, type RunState,
+  registerPostAction, rollCheck, sys, rankOf, withDerivedRng, fork, bump, type RunState,
 } from '../../core';
 import { DAY } from '../../core/clock';
 
@@ -44,23 +44,27 @@ export function currentStep(s: RunState, id: string) {
 /** Reveal a hidden dungeon or a hidden location. */
 export function revealSite(s: RunState, site: string) {
   const L = lore(s);
-  if (find('dungeon', site)) { s.flags[`dungeon:${site}`] = true; if (!L.hiddenFound.includes(site)) L.hiddenFound.push(site); }
+  if (find('dungeon', site)) { s.flags[`dungeon:${site}`] = true; if (!L.hiddenFound.includes(site)) { L.hiddenFound.push(site); bump(s, 'hiddenFound'); } }
   else if (find('location', site) && !s.discovered.includes(site)) s.discovered.push(site);
 }
 export function learnKnowledge(s: RunState, id: string) {
   const L = lore(s); if (L.knowledge.includes(id)) return false;
-  L.knowledge.push(id); return true;
+  L.knowledge.push(id); bump(s, 'ancientKnowledge'); return true;
 }
 /** Combinations you could work out now: ancient half recovered, modern half known. */
 export const combinable = (s: RunState) => all('ancientCombination').filter(c => lore(s).knowledge.includes(c.ancient) && !lore(s).combos.includes(c.id) && evalCond(s, c.modern));
 const knownCombos = (s: RunState) => lore(s).combos.map(id => find('ancientCombination', id)).filter(c => !!c);
 
+/** Phase 12: how much more likely a hidden dungeon found in an earlier life is to be found again. */
+export const RUIN_MEMORY = 4;
 /** The chance that one exploration finds a hidden dungeon here unaided (rare; better with exploration training). */
 export function hiddenChance(s: RunState, id: string) {
   const d = find('dungeon', id);
   if (!d?.hidden || d.location !== s.location || s.flags[`dungeon:${id}`]) return 0;
   if (d.hidden.needs && !evalCond(s, d.hidden.needs)) return 0;
-  return d.hidden.chance * (1 + 0.25 * rankOf(s, 'exploration'));
+  // Phase 12: a ruin found in a past life is remembered (a journal, a song, a map in an Echo's hand): far easier to find again
+  const remembered = s.flags[`meta:ruin:${id}`] ? RUIN_MEMORY : 1;
+  return Math.min(0.9, d.hidden.chance * (1 + 0.25 * rankOf(s, 'exploration')) * remembered);
 }
 
 export function install() {

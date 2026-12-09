@@ -83,6 +83,7 @@ export function installCore() {
   registerCondition('itemTag', (s, a: string) => s.inventory.some(i => i.qty > 0 && (find('item', i.id)?.tags.includes(a) ?? false)), { owner: O, schema: z.string() });
   registerCondition('injury', (s, a: string) => s.injuries.includes(a), { owner: O, schema: z.string() });
   registerCondition('unlocked', (s, a: string) => !!s.flags[`unlock:${a}`], { owner: O, schema: z.string() });
+  registerCondition('metaKnown', (s, a: string) => !!s.flags[`meta:${a}`], { owner: O, schema: z.string() });
   registerCondition('ascension', (s, a) => inRange(s.ascension, a), { owner: O, schema: range });
   registerCondition('rel', (s, a, c) => { const id = npcOf(a.npc, c); return !!id && inRange(relation(s, id).value, a); }, { owner: O, schema: range.extend({ npc: z.string() }) });
   registerCondition('chain', (s, a) => { const st = s.chains[a.id]; return a.step === undefined ? st !== undefined && st !== 'done' && st !== 'failed' : oneOf(st, a.step); },
