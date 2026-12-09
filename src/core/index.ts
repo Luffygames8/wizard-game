@@ -1,0 +1,26 @@
+/** Core barrel. NOTE: boot() is NOT exported here (it loads every system); import it from './boot'. */
+export * from './state';
+export * from './rng';
+export * from './registry';
+export * from './db';
+export * from './conditions';
+export * from './effects';
+export * from './mods';
+export * from './meters';
+export * from './relations';
+export * from './clock';
+export * from './modes';
+export * from './checks';
+export * from './actions';
+export * from './events';
+export * from './run';
+export * from './meta';
+export * from './save';
+export * from './capabilities';
+export * from './combat';
+export * from './progress';
+export * from './character';
+export * from './uniques';
+export * from './items';
+export * from './npcage';
+export { installCore } from './builtins';

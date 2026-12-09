@@ -1,0 +1,118 @@
+/* Arcane Life v2 game UI (on top of styles.css). Mobile first: 360-430px. */
+:root { --warn: #f0a040; --chip: #2c2442; --shadow: #0008; }
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f4efe6; --panel: #fffaf0; --panel2: #efe6d6; --line: #d6c8ae; --text: #2a2133; --muted: #6d6178;
+    --gold: #9a6a00; --good: #2a8a3a; --bad: #b8283c; --accent: #6a4cd8; --warn: #a85a00; --chip: #e8dcc6; --shadow: #0003;
+    color-scheme: light;
+  }
+  .status { background: linear-gradient(180deg, #ece2cf, #f4efe6) !important; }
+  .bottom-nav { background: #efe6d6; }
+  .bar { background: #e3d8c4 !important; border-color: #cbbb9e !important; }
+  .tag { background: #e8dcc6; }
+  .tag.neg { background: #f3d0d6; color: #8a1a2c; }
+  .gold-tag, .gold-chip { background: #f3e2b0 !important; color: #6a4a00 !important; }
+  .field input, .filter { background: #fffdf8 !important; color: var(--text) !important; }
+  .chip { background: var(--chip); }
+  .btn.primary { color: #fff; }
+  .modal-back { background: #0006; }
+  .title-hero h1 { color: #3a2a10 !important; text-shadow: none !important; }
+}
+
+.screen { min-height: 100%; }
+.app.play { height: 100%; }
+.btn-sub { display: block; font-size: 12.5px; font-weight: 400; opacity: .85; }
+.num { min-width: 28px; text-align: center; font-weight: 600; }
+.warn { color: var(--warn); }
+.seg { display: flex; gap: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
+.seg button { flex: 1; min-height: 40px; background: none; border: 0; border-radius: 9px; cursor: pointer; color: var(--muted); font-weight: 600; white-space: nowrap; padding: 0 8px; }
+.seg button.on { background: var(--panel2); color: var(--text); box-shadow: inset 0 0 0 1px var(--accent); }
+.seg.scroll-x { overflow-x: auto; scrollbar-width: none; }
+.seg.scroll-x button { flex: 0 0 auto; }
+.small-seg button { font-size: 13px; }
+
+/* title */
+.title-screen { justify-content: center; }
+.title-hero { text-align: center; padding: 48px 16px 8px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.title-hero h1 { font-size: 40px; color: #fff3cf; text-shadow: 0 2px 18px #8a6cff88; }
+.title-sigil { width: 88px; height: 88px; border-radius: 50%; border: 2px solid var(--gold); box-shadow: 0 0 30px #8a6cff66, inset 0 0 20px #8a6cff55;
+  background: radial-gradient(circle at 50% 50%, #8a6cff55 0 20%, transparent 21% 40%, #f0c41933 41% 43%, transparent 44%); }
+
+/* creation */
+.slot-btn { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 52px; padding: 8px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; cursor: pointer; text-align: left; color: var(--text); }
+.slot-btn b { text-align: right; }
+
+/* status header */
+.hero-btn { display: flex; flex-direction: column; align-items: flex-start; background: none; border: 0; padding: 2px 0; cursor: pointer; min-height: 44px; justify-content: center; min-width: 0; color: var(--text); text-align: left; }
+.hero-btn .small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.gold-chip { background: #4a3a10; color: var(--gold); white-space: nowrap; }
+.slots { display: inline-flex; gap: 3px; }
+.slots i { width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--accent); display: inline-block; }
+.slots i.used { background: var(--accent); }
+.loc-name { font-weight: 600; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
+
+/* bars */
+.bars { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 10px; }
+.bar-row { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.bar-name { font-size: 11px; color: var(--muted); }
+.bar { height: 15px; flex: none; }
+.meters { gap: 5px; }
+.meter-tag { font-size: 11.5px; }
+
+/* action panel */
+.cat-head { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; margin-top: 6px; font-family: system-ui, sans-serif; }
+.action-row { display: flex; flex-direction: column; gap: 3px; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; min-height: 48px; cursor: pointer; color: var(--text); }
+.action-row:active { background: var(--panel2); }
+.action-row.blocked { opacity: .62; }
+.choice { color: var(--text); min-height: 44px; }
+.choice .row b { flex: 1; }
+.filter { background: #0f0c18; border: 1px solid var(--line); color: var(--text); border-radius: 10px; padding: 10px; font-size: 16px; }
+
+/* sheet */
+.sheet { display: flex; flex-direction: column; max-height: 92vh; }
+.sheet-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 1; }
+.sheet-body { padding: 12px 14px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.sheet-foot { padding: 10px 14px; border-top: 1px solid var(--line); }
+.sheet-tab h3 { margin-top: 8px; }
+.card.tight { padding: 8px 10px; gap: 4px; }
+.card.owned { opacity: .6; }
+.person { padding: 6px 0; border-bottom: 1px solid var(--line); gap: 8px; }
+
+/* event */
+.modal.event { max-height: 92vh; }
+.event-head { padding: 16px 14px 8px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; align-items: flex-start;
+  background: radial-gradient(ellipse at top, #8a6cff22, transparent 70%); }
+.badge { background: #3a2f60; color: #e6dcff; }
+.odds-good { background: #1f4a2a; color: #b8f0c4; } .odds-mid { background: #4a3e16; color: #f6e2a0; } .odds-bad { background: #4a1f2a; color: #ffc0cc; }
+.tier { font-family: Georgia, serif; font-size: 18px; font-weight: 700; }
+.tier-crit { color: var(--gold); } .tier-success { color: var(--good); } .tier-partial { color: var(--warn); } .tier-fail { color: var(--bad); }
+.notes { margin: 0; padding-left: 18px; font-size: 13px; color: var(--muted); }
+.result.info { border-left: 4px solid var(--accent); }
+
+/* map */
+.road { display: flex; gap: 6px; align-items: stretch; }
+.road .btn { align-self: center; }
+
+/* delve: the dungeon screen, tinted by theme */
+.delve-screen { display: flex; flex-direction: column; gap: 6px; border-left: 4px solid var(--accent); background: linear-gradient(180deg, #00000022, transparent); }
+.delve-screen.theme-crypt, .delve-screen.theme-necropolis { border-color: #8a8fa8; background: linear-gradient(180deg, #4a4f6a33, transparent); }
+.delve-screen.theme-sea_cave, .delve-screen.theme-sunken_temple { border-color: #2f8fa8; background: linear-gradient(180deg, #1f5f7a33, transparent); }
+.delve-screen.theme-dragon_lair, .delve-screen.theme-flooded_mine { border-color: #c0502a; background: linear-gradient(180deg, #7a2f1f33, transparent); }
+.delve-screen.theme-elven_ruin, .delve-screen.theme-bandit_den { border-color: #4f9a4a; background: linear-gradient(180deg, #2f5f2a33, transparent); }
+.delve-screen.theme-void_tear { border-color: #8a4fd0; background: linear-gradient(180deg, #4a2f7a33, transparent); }
+.delve-screen.cat-mythical, .delve-screen.cat-ancient { box-shadow: inset 0 0 0 1px #f0c41955; }
+.delve-map { display: flex; gap: 4px; flex-wrap: wrap; }
+.room-dot { min-width: 30px; height: 26px; border-radius: 7px; border: 1px solid var(--line); display: grid; place-items: center; font-size: 11px; color: var(--muted); text-transform: capitalize; }
+.room-dot.seen { background: var(--panel2); color: var(--text); }
+
+/* end */
+.end-banner { text-align: center; padding: 24px 10px; border-radius: var(--radius); display: flex; flex-direction: column; gap: 10px; }
+.end-banner.win { background: radial-gradient(ellipse at top, #f0c41933, transparent 70%); }
+.end-banner.loss { background: radial-gradient(ellipse at top, #a0204033, transparent 70%); }
+
+/* toasts */
+.toasts { top: max(8px, env(safe-area-inset-top)); bottom: auto; }
+.toast { color: var(--text); background: var(--panel2); box-shadow: 0 4px 16px var(--shadow); }
+.toast-bad { border-color: var(--bad); } .toast-good { border-color: var(--good); }
+
+.log li { color: var(--text); }

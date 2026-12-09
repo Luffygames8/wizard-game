@@ -1,0 +1,67 @@
+/** Arcane Life v2 app shell: title, creation, play, end of life, legacy. Every engine call is guarded. */
+import { Component, createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
+import type { RunState } from '../../core';
+import { autosave, loadAuto } from './engine';
+import Title from './Title';
+import Create from './Create';
+import Play from './Play';
+import End from './End';
+import Legacy from './Legacy';
+
+export type Screen = { id: 'title' } | { id: 'create' } | { id: 'play'; run: RunState } | { id: 'end'; run: RunState } | { id: 'legacy' };
+
+interface ToastApi { toast: (text: string, tone?: 'bad' | 'good' | 'info') => void }
+const ToastCtx = createContext<ToastApi>({ toast: () => undefined });
+export const useToast = () => useContext(ToastCtx);
+
+class Boundary extends Component<{ children: ReactNode; onReset: () => void }, { err?: Error }> {
+  state: { err?: Error } = {};
+  static getDerivedStateFromError(err: Error) { return { err }; }
+  componentDidCatch(err: Error) { console.error(err); }
+  render() {
+    if (!this.state.err) return this.props.children;
+    return (
+      <div className="screen pad stack">
+        <h2>Something went wrong</h2>
+        <p className="muted small">{this.state.err.message}</p>
+        <p className="small">Your last autosave is kept. You can go back to the title screen and continue.</p>
+        <button className="btn primary" onClick={() => { this.setState({ err: undefined }); this.props.onReset(); }}>Back to title</button>
+      </div>
+    );
+  }
+}
+
+export default function App() {
+  const [screen, setScreen] = useState<Screen>({ id: 'title' });
+  const [toasts, setToasts] = useState<{ id: number; text: string; tone: string }[]>([]);
+  const nextId = useRef(1);
+  const toast = useCallback((text: string, tone: 'bad' | 'good' | 'info' = 'info') => {
+    const id = nextId.current++;
+    setToasts(t => [...t.slice(-2), { id, text, tone }]);
+    setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), tone === 'bad' ? 5000 : 2600);
+  }, []);
+
+  const go = (sc: Screen) => setScreen(sc);
+  const cont = () => {
+    try {
+      const s = loadAuto();
+      if (!s) { toast('No saved life found.', 'bad'); return; }
+      go(s.status === 'ended' ? { id: 'end', run: s } : { id: 'play', run: s });
+    } catch (e) { toast(`Could not load: ${(e as Error).message}`, 'bad'); }
+  };
+
+  let body: ReactNode;
+  switch (screen.id) {
+    case 'title': body = <Title onNew={() => go({ id: 'create' })} onContinue={cont} onLegacy={() => go({ id: 'legacy' })} />; break;
+    case 'create': body = <Create onBack={() => go({ id: 'title' })} onStart={run => { autosave(run); go({ id: 'play', run }); }} />; break;
+    case 'play': body = <Play key={screen.run.runId} run={screen.run} onEnd={run => go({ id: 'end', run })} onQuit={() => go({ id: 'title' })} />; break;
+    case 'end': body = <End run={screen.run} onDone={() => go({ id: 'title' })} onLegacy={() => go({ id: 'legacy' })} onSucceed={run => { autosave(run); go({ id: 'play', run }); }} />; break;
+    case 'legacy': body = <Legacy onBack={() => go({ id: 'title' })} />; break;
+  }
+  return (
+    <ToastCtx.Provider value={{ toast }}>
+      <Boundary onReset={() => go({ id: 'title' })}>{body}</Boundary>
+      <div className="toasts">{toasts.map(t => <div key={t.id} className={`toast toast-${t.tone}`}>{t.text}</div>)}</div>
+    </ToastCtx.Provider>
+  );
+}

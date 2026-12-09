@@ -1,0 +1,219 @@
+/**
+ * Childhood (roadmap Phase 2, spec §10, §12): every life starts at birth. Until coming of age the hero is in
+ * childhood mode: only age-appropriate actions are allowed (enforced in core), each a real stretch of time (a year as
+ * an infant, half a year in early childhood, a season from 7), so a life reaches 10 with several choices a year.
+ * Family, region and race shape the actions, events, schooling and people met; talent is innate and hidden until
+ * discovered; the profession (the old class) is chosen at 16 and childhood gains are kept.
+ */
+import { rollBirthTraits } from '../paths';
+import { z } from 'zod';
+import {
+  registerAction, registerActionOptions, registerCondition, registerMode, registerRunStart, registerSeasonHook, registerItemHolder,
+  find, all, get, sys, log, chance, rint, weighted, pick, applyEffects, newCtx, addRel, drawEvent, startEvent, gainCharXp,
+  character, revealTalent, setNpcAge, applyProfession, ageYears, ageStage, DAY, SEASON_MINUTES, COMING_OF_AGE, TALENT_LEVELS,
+  type RunState,
+} from '../../core';
+import { generateNpc } from '../social/npcs';
+
+void registerItemHolder;
+const O = 'childhood';
+export const DISCIPLINES = ['magic', 'martial', 'alchemy', 'smithing', 'bond', 'faith', 'exploration', 'research'] as const;
+export type Discipline = (typeof DISCIPLINES)[number];
+/** Which profession each discipline points towards at coming of age. */
+const PROFESSION_FOR: Partial<Record<Discipline, string>> = { magic: 'wizard', martial: 'swordsman', alchemy: 'alchemist', smithing: 'blacksmith', bond: 'beast_tamer' };
+
+export interface ChildState {
+  lessons: number; schooling?: string; friends: string[]; rival?: string; mentor?: string; family: string[];
+  /** practice per discipline */
+  practice: Record<string, number>;
+  omens: number[];
+  /** attribute points gained from childhood activities (capped per attribute) */
+  attrGains: Record<string, number>;
+  /** the family purse set aside for coming of age */
+  inheritance: number;
+}
+export const child = (s: RunState) => sys<ChildState>(s, O, () => ({ lessons: 0, friends: [], family: [], practice: {}, omens: [], attrGains: {}, inheritance: 0 }));
+export const inChildhood = (s: RunState) => !s.hero.class && s.status === 'active';
+const fam = (s: RunState) => find('family', s.hero.family)?.socialClass ?? 2;
+const realm = (s: RunState) => find('region', find('location', s.location)?.region)?.realm ?? 'surface';
+
+/** Real duration of one childhood step by age stage. */
+export function childStepMinutes(s: RunState) {
+  const st = ageStage(s);
+  return st === 'infant' ? 4 * SEASON_MINUTES : st === 'early_child' ? 2 * SEASON_MINUTES : SEASON_MINUTES;
+}
+/** Basic education kind by family wealth and realm (spec §12). */
+export function schoolingFor(s: RunState): { id: string; name: string; teaches: Discipline; quality: number } {
+  if (realm(s) === 'underworld') return { id: 'crypt_school', name: 'the crypt-school of the ossuary scribes', teaches: 'research', quality: 2 };
+  const c = fam(s);
+  if (c >= 4) return { id: 'tutor', name: 'a private tutor', teaches: 'research', quality: 3 };
+  if (c >= 2) return { id: 'village_school', name: 'the village school', teaches: 'research', quality: 2 };
+  return chance(s, 0.5) ? { id: 'temple_school', name: 'the temple charity school', teaches: 'faith', quality: 1 } : { id: 'home', name: 'whatever your family can teach', teaches: 'exploration', quality: 1 };
+}
+
+/** Most an attribute can grow from childhood activities (events can add more). */
+export const CHILD_ATTR_CAP = 3;
+function grow(s: RunState, attr: string, p = 1) {
+  const ch = child(s);
+  if (!chance(s, p) || (ch.attrGains[attr] ?? 0) >= CHILD_ATTR_CAP) return;
+  ch.attrGains[attr] = (ch.attrGains[attr] ?? 0) + 1;
+  applyEffects(s, [{ op: 'attr', id: attr as never, amount: 1 }], newCtx({ source: 'childhood' }));
+}
+const TALENT_WEIGHTS = [40, 28, 16, 9, 4.5, 2, 0.5];
+/** Birth: innate talent (hidden), affinities from race and heritage, innate traits, family. */
+function restoreStanding(s: RunState) {
+  const f = find('family', s.hero.family);
+  if (f && find('meter', 'social_class')) s.meters.social_class = Math.max(Number(s.meters.social_class ?? 0), f.socialClass);
+}
+export function birth(s: RunState) {
+  const c = character(s);
+  const race = find('race', s.hero.race);
+  for (const d of DISCIPLINES) {
+    let lvl = weighted(s, TALENT_WEIGHTS.map((w, i) => i), i => TALENT_WEIGHTS[i])!;
+    if (d === 'magic' && race && Object.values(race.affinities).some(v => v >= 15)) lvl = Math.min(6, lvl + (chance(s, 0.4) ? 1 : 0));
+    c.talent[d] = lvl;
+  }
+  for (const [aff, v] of Object.entries(race?.affinities ?? {})) c.affinities[aff] = Math.max(c.affinities[aff] ?? 0, Math.min(100, 20 + v));
+  const schools = all('school' as any) as { id: string }[];
+  if (schools.length) { const sc = pick(s, schools).id; c.affinities[sc] = Math.min(100, (c.affinities[sc] ?? 0) + rint(s, 10, 30)); }
+  // innate traits from content, by weight (roadmap §6.21; see systems/paths)
+  rollBirthTraits(s);
+  const ch = child(s);
+  const parent = generateNpc(s, { role: fam(s) >= 4 ? 'noble' : fam(s) <= 1 ? 'farmer' : pick(s, ['merchant', 'smith', 'farmer', 'healer']), race: s.hero.race, location: s.location });
+  parent.name = `${parent.name} (your parent)`;
+  setNpcAge(s, parent, rint(s, 18, 40));
+  ch.family.push(parent.id); addRel(s, parent.id, 40);
+  c.education.push({ kind: 'home', place: s.location, fromTurn: s.clock.turn });
+  // the family's money is not the child's: it is set aside and handed over at coming of age
+  ch.inheritance = s.gold; s.gold = 0;
+  log(s, `${s.hero.name} is born into a ${find('family', s.hero.family)?.name?.toLowerCase() ?? 'humble'} family.`, 'info');
+}
+
+function practise(s: RunState, d: Discipline, amount: number) {
+  const ch = child(s); const c = character(s);
+  const mult = [1, 1.15, 1.3, 1.5, 1.75, 2.05, 2.4][c.talent[d] ?? 0];
+  ch.practice[d] = (ch.practice[d] ?? 0) + amount * mult * (ch.mentor && find('location', s.location) ? 1.25 : 1);
+  if (ch.practice[d] >= 3 && !c.talentKnown.includes(d)) revealTalent(s, d);
+  gainCharXp(s, Math.round(20 * amount), 'training');
+}
+function maybeEvent(s: RunState, p = 0.35) {
+  if (!chance(s, p)) return;
+  const id = drawEvent(s, { only: ['childhood'] });
+  if (id) startEvent(s, id);
+}
+const ACT = (o: { id: string; name: string; desc: string; minAge: number; maxAge?: number; run: (s: RunState) => string; avail?: (s: RunState) => true | string }) =>
+  registerAction({
+    id: o.id, name: o.name, desc: o.desc, category: 'childhood', slots: 1, minutes: childStepMinutes, fatigueKey: o.id,
+    available: s => (!inChildhood(s) ? 'hidden' : ageYears(s) < o.minAge || (o.maxAge !== undefined && ageYears(s) > o.maxAge) ? 'hidden' : o.avail ? o.avail(s) : true),
+    run: s => { const msg = o.run(s); maybeEvent(s); return { ok: true, msg }; },
+  });
+
+export function install() {
+  registerMode({
+    id: 'childhood', name: 'Childhood', priority: 40, pace: 0.25, active: inChildhood,
+    // from 10, children may apply to academies (by letter or referral)
+    allows: (s, a) => (a.category === 'childhood' || (a.category === 'academy' && ageYears(s) >= 10) || a.id === 'end_season' || a.id === 'use_item' || a.id === 'allocate_stat' || s.flags[`child_exception:${a.id}`]
+      ? true : 'Children cannot do that yet.'),
+  });
+  registerCondition('family', (s, a: string | string[]) => (Array.isArray(a) ? a : [a]).includes(s.hero.family ?? ''), { owner: O, schema: z.union([z.string(), z.array(z.string())]) });
+  registerCondition('familyClass', (s, a: { min?: number; max?: number }) => fam(s) >= (a.min ?? -99) && fam(s) <= (a.max ?? 99), { owner: O, schema: z.object({ min: z.number().optional(), max: z.number().optional() }) });
+  registerRunStart('childhood:birth', 50, s => { if (!s.hero.class) birth(s); });
+
+  ACT({ id: 'child_grow', name: 'Grow up at home', desc: 'A year in your family\'s care. What the household is shapes who you become.', minAge: 0, maxAge: 3,
+    run: s => {
+      const c = fam(s); const ctx = newCtx({ source: 'childhood' });
+      if (c >= 4) { grow(s, chance(s, 0.5) ? 'intellect' : 'charisma'); return 'Nursemaids, picture-books and visitors in fine clothes.'; }
+      if (c <= 0) { grow(s, 'willpower'); applyEffects(s, [{ op: 'res', id: 'health', amount: -3 }], ctx); return 'Cold nights and thin soup. You learn to endure.'; }
+      grow(s, chance(s, 0.5) ? 'might' : 'luck'); return 'A noisy, ordinary, loving house.';
+    } });
+  ACT({ id: 'child_play', name: 'Play with other children', desc: 'Make friends (and a rival or two).', minAge: 4,
+    run: s => {
+      const ch = child(s);
+      if (ch.friends.length < 3 && chance(s, 0.6)) {
+        const f = generateNpc(s, { race: chance(s, 0.7) ? s.hero.race : undefined, location: s.location, young: true }); ch.friends.push(f.id); addRel(s, f.id, 25);
+        log(s, `You make a friend: ${f.name}.`, 'good');
+      } else if (!ch.rival && chance(s, 0.3)) {
+        const r = generateNpc(s, { location: s.location, young: true }); ch.rival = r.id; addRel(s, r.id, -20);
+        log(s, `${r.name} becomes your rival.`, 'info');
+      } else for (const f of ch.friends) addRel(s, f, 4);
+      grow(s, chance(s, 0.5) ? 'agility' : 'charisma', 0.35);
+      gainCharXp(s, 15, 'life');
+      return 'Games in the lanes until someone\'s mother calls.';
+    } });
+  ACT({ id: 'child_lessons', name: 'Lessons', desc: 'Basic education: what kind depends on your family and where you live.', minAge: 4,
+    run: s => {
+      const ch = child(s); const sc = schoolingFor(s); const c = character(s);
+      if (ch.schooling !== sc.id) { ch.schooling = sc.id; c.education.push({ kind: sc.id === 'tutor' ? 'tutor' : sc.id === 'home' ? 'home' : 'school', place: s.location, fromTurn: s.clock.turn }); }
+      ch.lessons++;
+      if (ch.lessons % (5 - sc.quality) === 0) grow(s, 'intellect');
+      practise(s, sc.teaches, 0.5 + 0.25 * sc.quality);
+      gainCharXp(s, 20 + 10 * sc.quality, 'study');
+      return `Lessons with ${sc.name}.`;
+    } });
+  ACT({ id: 'child_chores', name: 'Help the household', desc: 'Work for the family: field, shop or court, by birth.', minAge: 6,
+    run: s => {
+      const c = fam(s); const ctx = newCtx({ source: 'childhood' });
+      if (c >= 4) { grow(s, 'charisma', 0.4); gainCharXp(s, 15, 'work'); return 'Court manners, seating plans and bowing to the right people.'; }
+      if (c === 3 || c === 2) { applyEffects(s, [{ op: 'gold', amount: rint(s, 2, 6) }], ctx); practise(s, pick(s, ['smithing', 'alchemy'] as Discipline[]), 0.5); gainCharXp(s, 15, 'work'); return 'Sweeping the shop and learning the trade from the counter.'; }
+      grow(s, chance(s, 0.5) ? 'might' : 'willpower', 0.4); applyEffects(s, [{ op: 'gold', amount: rint(s, 1, 3) }], ctx);
+      practise(s, 'bond', 0.4); gainCharXp(s, 15, 'work');
+      return 'Fields, goats and blisters. Every coin goes into the family pot.';
+    } });
+  ACT({ id: 'child_wander', name: 'Wander and explore', desc: 'Roam beyond the houses. Discoveries, and trouble.', minAge: 7,
+    run: s => { practise(s, 'exploration', 0.8); if (chance(s, 0.15)) applyEffects(s, [{ op: 'res', id: 'health', amount: -4 }], newCtx()); maybeEvent(s, 0.3); return 'Streams, ruins and places you were told not to go.'; } });
+  registerAction<{ d: Discipline }>({
+    id: 'child_practice', name: 'Practise something', category: 'childhood', slots: 1, minutes: childStepMinutes, fatigueKey: (_s, p) => `child_practice:${p?.d}`,
+    desc: 'Spend time on whatever draws you. Talent shows itself through practice.',
+    available: (s, p) => (!inChildhood(s) || ageYears(s) < 7 ? 'hidden' : !p?.d ? 'Choose what to practise' : DISCIPLINES.includes(p.d) ? true : 'Unknown'),
+    run: (s, p) => { practise(s, p!.d, 1); maybeEvent(s, 0.2); return { ok: true, msg: `You practise ${p!.d}.` }; },
+  });
+  registerActionOptions<{ d: Discipline }>('child_practice', s => DISCIPLINES.map(d => {
+    const c = character(s); const known = c.talentKnown.includes(d);
+    return { label: d[0].toUpperCase() + d.slice(1), params: { d }, hint: known ? `Talent: ${TALENT_LEVELS[c.talent[d] ?? 0]}` : 'Talent unknown' };
+  }));
+  ACT({ id: 'child_mentor', name: 'Seek a mentor', desc: 'Find someone who will teach you properly.', minAge: 10,
+    avail: s => (child(s).mentor ? 'hidden' : true),
+    run: s => {
+      const ch = child(s);
+      const best = (Object.entries(ch.practice).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'research') as Discipline;
+      const role = best === 'magic' || best === 'research' ? 'scholar' : best === 'martial' ? 'knight' : best === 'alchemy' ? 'alchemist' : best === 'smithing' ? 'smith' : best === 'bond' ? 'tamer' : best === 'faith' ? 'priest' : 'adventurer';
+      const m = generateNpc(s, { role, location: s.location, age: 30 + (ch.lessons % 35) }); ch.mentor = m.id; addRel(s, m.id, 30);
+      character(s).education.push({ kind: 'apprenticeship', place: s.location, fromTurn: s.clock.turn, result: `mentored by ${m.name}` });
+      practise(s, best, 1);
+      return `${m.name} agrees to teach you ${best}.`;
+    } });
+  registerAction<{ profession: string }>({
+    id: 'come_of_age', name: 'Come of age', category: 'childhood', slots: 0, minutes: DAY,
+    desc: 'Choose the life you will lead. Your childhood is not lost: it is who you are.',
+    available: (s, p) => (!inChildhood(s) ? 'hidden' : ageYears(s) < COMING_OF_AGE ? 'hidden' : !p?.profession ? 'Choose a profession' : find('class', p.profession) ? true : 'Unknown profession'),
+    run: (s, p) => {
+      const ch = child(s);
+      for (const e of character(s).education) e.toTurn ??= s.clock.turn;
+      // a new chapter: childhood routine does not count as adult stagnation; the family's standing and purse pass on
+      if (s.res.stagnation) s.res.stagnation.cur = 0;
+      s.fatigue = { repeats: 0 };
+      restoreStanding(s);
+      applyProfession(s, p!.profession);
+      if (ch.inheritance > 0) { applyEffects(s, [{ op: 'gold', amount: ch.inheritance }], newCtx({ source: 'inheritance' })); ch.inheritance = 0; }
+      return { ok: true };
+    },
+  });
+  registerActionOptions<{ profession: string }>('come_of_age', s => {
+    const ch = child(s);
+    const leaning = Object.entries(ch.practice).sort((a, b) => b[1] - a[1]).map(([d]) => PROFESSION_FOR[d as Discipline]).filter(Boolean);
+    return all('class').map(c => ({ label: c.name, params: { profession: c.id }, hint: leaning[0] === c.id ? 'Where your childhood points' : c.desc }));
+  });
+  // the family's social standing is the child's until coming of age (no adult decay)
+  registerSeasonHook('childhood:standing', 960, s => { if (inChildhood(s)) restoreStanding(s); });
+  // childhood hooks: omens of the coming Calamity and the awakening of innate traits
+  registerSeasonHook('childhood:omens', 905, s => {
+    if (!inChildhood(s)) return;
+    const a = ageYears(s); const ch = child(s); const cal = find('calamity', s.calamity.id);
+    if (cal && (a === 7 || a === 12) && !ch.omens.includes(a)) {
+      ch.omens.push(a);
+      log(s, a === 7 ? `A strange dream: ${cal.name.toLowerCase()} and a world gone quiet. Your parents say it was only a dream.` : `Travellers speak of odd signs in far places. The old folk mutter about ${cal.name.toLowerCase()}.`, 'info');
+    }
+    // trait awakening now runs for every age in systems/paths (once a year, trigger-gated, not farmable)
+  });
+  void get;
+}
