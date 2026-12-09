@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { all, find, attr, getMeter, npcAge, allItems, type RunState } from '../../core';
 import { itemDetail } from '../../systems/trade';
 import { smithingJournal } from '../../systems/smithing/blueprints';
+import { currentStep, type LoreState } from '../../systems/lore';
 import { ATTRS } from '../../data/schemas';
 import { progressView } from '../../systems/creation';
 import { knownSchools, usableSpells, rankLabel, schoolName } from '../../systems/magic';
@@ -117,6 +118,7 @@ function body(s: RunState, tab: T) {
       const a = peek<{ recipes: string[] }>(s, 'alchemy');
       const sj = peek<SmithState>(s, 'smithing') ? smithingJournal(s) : undefined;
       const lost = (peek<{ granted: string[] }>(s, 'magic')?.granted ?? []).filter(id => find('spell', id)?.lost);
+      const lr = peek<LoreState>(s, 'lore');
       const read = s.inventory.filter(i => s.flags[`studied:${i.id}`]).map(i => i.id);
       return <>
         <h3>Alchemy recipes</h3>
@@ -125,6 +127,14 @@ function body(s: RunState, tab: T) {
         {sj && (sj.weapons.length + sj.armor.length) ? [...sj.weapons.map(w => ({ ...w, what: w.type })), ...sj.armor.map(x => ({ ...x, what: x.slot }))].map(x => <div key={x.id} className="small">{x.name} <span className="muted">{x.grade} {x.what}</span></div>) : <Empty text="No patterns in your journal." />}
         <h3>Lost spells</h3>
         {lost.length ? lost.map(id => <div key={id} className="small">{nameOf('spell', id)}</div>) : <Empty text="None recovered." />}
+        <h3>Tales and history</h3>
+        {lr?.heard.length ? lr.heard.map(id => {
+          const tl = find('folktale', id)!; const stp = currentStep(s, id); const fig = tl.figure ? find('historicalFigure', tl.figure) : undefined;
+          return <div key={id} className="small"><b>{tl.name}</b>{fig ? ` (${fig.name})` : ''}: {stp ? `next, ${find('location', stp.location)?.name}: ${stp.desc}` : 'finished'}</div>;
+        }) : <Empty text="You have heard no tales worth following." />}
+        <h3>Ancient knowledge</h3>
+        {lr?.knowledge.length ? lr.knowledge.map(id => { const a = find('ancientSystem', id)!; return <div key={id} className="small"><b>{a.name}</b>: {a.desc} <span className="muted">Needs {a.requiresText}.</span></div>; }) : <Empty text="None recovered." />}
+        {lr?.combos.map(id => <div key={id} className="small">Technique: <b>{find('ancientCombination', id)?.name}</b></div>)}
         <h3>Books studied</h3>
         {read.length ? read.map(id => <div key={id} className="small">{nameOf('item', id)}</div>) : <Empty text="None yet." />}
       </>;

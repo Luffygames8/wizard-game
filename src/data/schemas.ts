@@ -521,8 +521,16 @@ export const DungeonRoom = z.object({
 export const Dungeon = z.object({
   id: Id, name: text, desc: text, tier: z.number().int().min(1).max(6), theme: text, floors: z.number().int().min(1),
   modifiers: z.array(z.enum(['darkness', 'poison_air', 'anti_magic', 'beast_nest', 'flooded', 'cursed', 'cold', 'heat'])).default([]),
-  location: z.string(), discovery: z.enum(['always', 'rumor', 'calamity', 'chain']), cond: CondZ.optional(),
+  location: z.string(), discovery: z.enum(['always', 'rumor', 'calamity', 'chain', 'hidden']), cond: CondZ.optional(),
   roomTags: z.array(z.string()).default([]), boss: z.string(), loot: z.string(), firstClearFeat: z.string().optional(),
+  /** roadmap §6.14: what kind of place this is, and how it refills */
+  category: z.enum(['lair', 'story', 'ancient', 'boss', 'hidden', 'mythical']).default('story'),
+  /** repeatable: refills every visit (with a repeat modifier); seasonal: refills each year; once: emptied for good */
+  reset: z.enum(['repeatable', 'seasonal', 'once']).default('repeatable'),
+  /** hidden dungeons: the base chance per exploration of finding it unaided, and what must hold first */
+  hidden: z.object({ chance: z.number().min(0).max(1).default(0.01), needs: CondZ.optional(), clue: text }).strict().optional(),
+  /** granted the first time it is cleared, never again (any life in this save) */
+  firstClear: Effects.default([]),
 }).strict();
 export const ArenaFighter = z.object({
   id: Id, name: text, desc: text, race: z.string(), class: z.string(), bracket: z.enum(['bronze', 'silver', 'gold', 'champion']),
@@ -607,6 +615,41 @@ export const MetaUnlock = z.object({
   target: z.string().optional(), requires: z.array(z.string()).default([]),
 }).strict();
 
+// ---------------------------------------------------------------- ancient history and folklore (roadmap §6.13)
+export const LORE_DOMAINS = ['magic', 'martial', 'alchemy', 'smithing', 'bonding'] as const;
+export const HistoricalFigure = z.object({
+  id: Id, name: text, era: text, identity: text, desc: text, powers: z.array(text).min(1), significance: text,
+  /** the power they reached: the ceiling a living character can aspire to (1-10) */
+  ceiling: z.number().int().min(1).max(10), domain: z.enum(LORE_DOMAINS),
+}).strict();
+export const AncientSystem = z.object({
+  id: Id, name: text, domain: z.enum(LORE_DOMAINS), philosophy: text, desc: text,
+  /** what a character must have before its knowledge makes sense to them */
+  requires: CondZ.optional(), requiresText: text,
+}).strict();
+export const Folktale = z.object({
+  id: Id, name: text, region: z.string(), tale: text,
+  /** how much of the tale is true: exaggerated tales still lead somewhere, false ones lead nowhere */
+  truth: z.enum(['true', 'exaggerated', 'false']), figure: z.string().optional(),
+  steps: z.array(z.object({
+    location: z.string(), desc: text, dc: z.number().int(), clue: text,
+    using: z.array(z.enum(['intellect', 'willpower', 'charisma', 'agility', 'luck', 'might'])).default(['intellect']),
+  }).strict()).min(1),
+  /** the site it leads to (a hidden dungeon or location), revealed by the last step */
+  site: z.string().optional(),
+  /** knowledge recovered at the end (an ancient system id) and any other effects */
+  knowledge: z.string().optional(), reward: Effects.default([]), falseText: text.optional(),
+}).strict();
+export const COMBO_MECHANICS = ['drain', 'echo', 'ward', 'pierce', 'bind', 'surge'] as const;
+export const AncientCombination = z.object({
+  id: Id, name: text, desc: text, ancient: z.string(),
+  /** the modern half: a known spell, technique, recipe, school or style (any condition) */
+  modern: CondZ, modernText: text,
+  /** a mechanic neither parent has, applied in combat when used */
+  mechanic: z.enum(COMBO_MECHANICS), kind: z.enum(['attack', 'defend', 'heal', 'buff', 'debuff', 'control']),
+  power: z.number(), cost: Effects.default([]), days: z.number().int().min(1).default(10), dc: z.number().int().default(14),
+}).strict();
+
 // ---------------------------------------------------------------- registry of content types
 export const SCHEMAS = {
   class: Class, race: Race, background: Background, family: FamilyStatus, gift: Gift, flaw: Flaw, powerSystem: PowerSystem,
@@ -618,6 +661,7 @@ export const SCHEMAS = {
   event: Event, eventChain: EventChain, feat: Feat, title: Title, nobleRank: NobleRank, meter: Meter, faction: Faction,
   deity: Deity, decree: Decree, npc: NPC, location: Location, region: Region, calamity: Calamity, injury: Injury,
   winPath: WinPath, metaUnlock: MetaUnlock,
+  historicalFigure: HistoricalFigure, ancientSystem: AncientSystem, folktale: Folktale, ancientCombination: AncientCombination,
 } as const;
 export type ContentType = keyof typeof SCHEMAS;
 export type ContentOf<T extends ContentType> = z.infer<(typeof SCHEMAS)[T]>;

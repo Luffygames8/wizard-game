@@ -25,6 +25,8 @@ export const PRIMARY_TRACK: Record<string, string> = { wizard: 'school:*', alche
 
 export interface RunRecord {
   bot: string; cls: string; race: string; seed: number; meta: 'none' | 'all';
+  /** Phase 8: hidden dungeons found, tales heard, ancient knowledge recovered, combinations made */
+  hiddenFound?: number; talesHeard?: number; knowledge?: number; combos?: number;
   /** "win:<path>", "loss:<cause>", "cap" (step cap hit, still alive), "crash" */
   outcome: string; kind: 'win' | 'loss' | 'cap' | 'crash'; path?: string; cause?: string;
   ageStart: number; ageEnd: number; seasons: number; steps: number; actions: number;
@@ -189,6 +191,8 @@ function finish(s: RunState, rec: RunRecord) {
   rec.calamityAverted = !!s.flags.calamity_averted;
   const st = s.stats;
   rec.dungeonsCleared = st.dungeonsCleared ?? 0; rec.delves = st.delves ?? 0;
+  const lr = s.sys.lore as { hiddenFound?: string[]; heard?: string[]; knowledge?: string[]; combos?: string[] } | undefined;
+  rec.hiddenFound = lr?.hiddenFound?.length ?? 0; rec.talesHeard = lr?.heard?.length ?? 0; rec.knowledge = lr?.knowledge?.length ?? 0; rec.combos = lr?.combos?.length ?? 0;
   rec.arenaFights = st.arenaFights ?? 0; rec.arenaWins = st.arenaWins ?? 0; rec.arenaBets = st.arenaBets ?? 0;
   rec.arenaStaked = st.arenaStaked ?? 0; rec.arenaBetWinnings = st.arenaBetWinnings ?? 0; rec.betProfit = rec.arenaBetWinnings - rec.arenaStaked;
   for (const m of ['fame', 'prestige', 'infamy', 'honor', 'influence', 'morality', 'social_class', 'noble_rank']) if (find('meter', m)) rec.meters[m] = Math.round(getMeter(s, m));

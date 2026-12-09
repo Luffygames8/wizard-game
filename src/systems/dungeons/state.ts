@@ -44,6 +44,8 @@ export interface Delve {
   light: boolean;
   /** room kinds revealed so far, per floor (UI map) */
   seenKinds: string[][];
+  /** loot rolls made per room (keys each roll to its room, so reloads and detours cannot change it) */
+  lootN?: Record<string, number>;
   pending?: RoomPending;
 }
 export type DelveOutcome = 'extracted' | 'cleared' | 'fled' | 'died';

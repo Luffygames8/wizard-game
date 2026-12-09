@@ -135,7 +135,7 @@ describe("Adventurers' Guild", () => {
     (s.meters.guild_rank as Record<string, number>)[AG] = 4; // Gold Badge
     const file = JSON.stringify({ format: 'arcane-life', version: 4, savedAt: 0, summary: {}, run: s });
     const t = deserialize(file);
-    expect(t.version).toBe(7);
+    expect(t.version).toBe(8);
     expect(guildRank(t, AG)).toBe(5); // B rank
     void st;
   });

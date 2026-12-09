@@ -9,7 +9,7 @@ import {
 import { lootOp } from './loot';
 import {
   advance, atFloorEnd, canExtract, cleanupIfDead, dungeonAvailable, dungeonsAt, eligibleCompanions, endDelve, killCompanion,
-  panicFlight, startDelve, suggestedSupplies, supplyCost, useSupply,
+  panicFlight, startDelve, suggestedSupplies, supplyCost, useSupply, exhausted,
 } from './delve';
 import { SYS, delveOf, type Supply } from './state';
 
@@ -64,6 +64,7 @@ export function install() {
       if (!d) return 'Unknown dungeon';
       if (s.flags[`collapsed:${d.id}`]) return 'It has collapsed';
       if (!dungeonAvailable(s, d)) return 'You know of no such place';
+      if (exhausted(s, d)) return 'Nothing is left down there';
       if (d.location !== s.location) return 'Not here';
       const comps = p.companions ?? [];
       if (comps.length > MAX_COMPANIONS) return `At most ${MAX_COMPANIONS} companions`;

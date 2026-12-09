@@ -149,10 +149,17 @@ export function simulate(r: RngHolder, input: SimInput, hooks: SimHooks): SimOut
     const o = tryKinds('attack', x => x.eff * elementMult(enemy, x.element, x.tags));
     if (o) {
       const m = elementMult(enemy, o.element, o.tags);
-      let dmg = hit(r, hero.atk + o.eff, enemy.def) * m;
+      // ancient-and-modern combinations (roadmap §6.13) carry a mechanic no ordinary option has
+      const mech = o.tags?.find(x => x.startsWith('mech:'))?.slice(5);
+      let dmg = hit(r, hero.atk + o.eff, mech === 'pierce' ? 0 : enemy.def) * m;
       if (rand(r) < hero.crit) dmg *= B.CRIT_MULT;
       const d = damage(enemy, dmg);
-      log.push(`${o.name} hits ${enemy.name} for ${d}${m > 1 ? ' (weak!)' : m < 1 ? ' (resisted)' : ''}.`);
+      log.push(`${o.name} hits ${enemy.name} for ${d}${m > 1 ? ' (weak!)' : m < 1 ? ' (resisted)' : ''}${mech === 'pierce' ? ', through every guard' : ''}.`);
+      if (mech === 'drain') { const g = Math.min(hero.maxHp - hero.hp, Math.round(d / 2)); hero.hp += g; log.push(`${o.name}: you drink ${g} of it back.`); }
+      if (mech === 'echo' && enemy.hp > 0) log.push(`${o.name} strikes again, an echo of itself, for ${damage(enemy, d / 2)}.`);
+      if (mech === 'bind' && enemy.stun <= 0) { enemy.stun = 1; log.push(`${o.name}: ${enemy.name} is bound in place.`); }
+      if (mech === 'surge') { hero.atk += o.eff * B.BUFF_ATK_PER_POWER; log.push(`${o.name}: the power stays in your hands.`); }
+      if (mech === 'ward') { hero.shield += Math.round(o.eff * B.SHIELD_PER_POWER / 2); log.push(`${o.name}: a ward forms behind the blow.`); }
       return;
     }
     basicAttack();

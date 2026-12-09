@@ -166,7 +166,7 @@ export function newRun(o: NewRunOpts, meta: MetaState = newMeta()): RunState {
 
   const asc = Math.max(0, Math.min(o.ascension ?? 0, meta.ascension.unlocked));
   const s: RunState = {
-    version: 7, runId: `r${(seed >>> 0).toString(36)}${Date.now().toString(36)}`, seed, rng: holder.rng, mode: o.mode, status: 'active',
+    version: 8, runId: `r${(seed >>> 0).toString(36)}${Date.now().toString(36)}`, seed, rng: holder.rng, mode: o.mode, status: 'active',
     clock: { turn: 0, slot: 0, minute: 0, startYear: o.startYear ?? 1200 + rint(holder, 0, 300) }, gameMode: 'world',
     hero: {
       name: o.name?.trim() || pick(holder, NAMES), class: adult ? cls.id : '', race: race.id, lineage: lineage?.id, background: c.background, family: c.family,

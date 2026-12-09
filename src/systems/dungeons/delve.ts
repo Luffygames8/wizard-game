@@ -6,7 +6,7 @@
 import type { Capability, Choice, Cond, Effect, Outcome } from '../../data/schemas';
 import {
   REG, all, afterChange, applyEffect, applyEffects, bump, canAfford, drawEvent, evalCond, find, log, newCtx, noteActivity,
-  oddsView, relTierOf, relation, requirementOptions, rint, rollCheck, startEvent, tierIndex, weighted,
+  oddsView, relTierOf, relation, requirementOptions, rint, rollCheck, startEvent, tierIndex, weighted, fork, pick,
   type CapabilityOption, type CheckTier, type Ctx, type RunState,
 } from '../../core';
 import { generateFloors, roomDef } from './gen';
@@ -57,6 +57,10 @@ const SWIM: Capability[] = [{ itemTag: 'swim' }, { spellTag: 'water_breathing' }
 const WARD_HEAT: Capability[] = [{ itemTag: 'fire_ward' }, { spellTag: 'cold' }, { beastAbility: 'frost' }];
 
 // ---------------------------------------------------------------- start / end
+/** Modifiers a repeatable lair can gain on a return visit. */
+export const REPEAT_MODS: DungeonDef['modifiers'] = ['darkness', 'poison_air', 'beast_nest', 'cursed', 'cold', 'heat'];
+/** Emptied for good: a `once` dungeon that has been cleared. */
+export const exhausted = (s: RunState, d: DungeonDef) => d.reset === 'once' && (ds(s).clears[d.id] ?? 0) > 0;
 export interface StartOpts { supplies?: Partial<Record<Supply, number>>; companions?: string[]; beasts?: string[]; scale?: number }
 export function startDelve(s: RunState, d: DungeonDef, o: StartOpts = {}): Delve {
   const st = ds(s);
@@ -64,8 +68,14 @@ export function startDelve(s: RunState, d: DungeonDef, o: StartOpts = {}): Delve
   st.visits[d.id] = visit + 1;
   st.report = undefined;
   const floors = generateFloors(s, d, visit);
-  const setFlags = ['in_dungeon', ...d.modifiers.map(m => `dungeon_mod:${m}`)];
-  if (d.modifiers.includes('anti_magic')) setFlags.push('anti_magic');
+  // roadmap §6.14: a repeatable lair is never quite the same twice; each return adds one modifier (seeded per visit)
+  const mods = [...d.modifiers];
+  if (visit > 0 && d.reset === 'repeatable') {
+    const extra = REPEAT_MODS.filter(m => !mods.includes(m));
+    if (extra.length) mods.push(pick(fork({ rng: s.seed }, `${d.id}:repeat:${visit}`), extra));
+  }
+  const setFlags = ['in_dungeon', ...mods.map(m => `dungeon_mod:${m}`)];
+  if (mods.includes('anti_magic')) setFlags.push('anti_magic');
   const mine = setFlags.filter(f => !s.flags[f]);
   for (const f of mine) s.flags[f] = true;
   s.flags[`dungeon:${d.id}`] = true;
@@ -75,7 +85,7 @@ export function startDelve(s: RunState, d: DungeonDef, o: StartOpts = {}): Delve
     carriedGold: 0, carried: [],
     supplies: { torches: o.supplies?.torches ?? 0, food: o.supplies?.food ?? 0, potions: o.supplies?.potions ?? 0 },
     party: { companions: [...(o.companions ?? [])], beasts: [...(o.beasts ?? [])] },
-    modifiers: [...d.modifiers], setFlags: mine, scale: o.scale ?? 1, startTurn: s.clock.turn, roomsSeen: 0,
+    modifiers: mods, setFlags: mine, lootN: {}, scale: o.scale ?? 1, startTurn: s.clock.turn, roomsSeen: 0,
     light: hasAny(s, LIGHT, { itemTag: 'light' }), seenKinds: floors.map(() => []),
   };
   st.delve = delve;
@@ -102,6 +112,7 @@ export function endDelve(s: RunState, outcome: DelveOutcome, lose = 0, ctx: Ctx 
       s.stats.depth_legacy = (s.stats.depth_legacy ?? 0) + def.tier * 5;
       if (find('meter', 'fame')) applyEffect(s, { op: 'meter', id: 'fame', amount: def.tier * 4 }, ctx);
       if (def.firstClearFeat && REG.effects.has('feat')) applyEffect(s, { op: 'feat', id: def.firstClearFeat }, ctx);
+      if (def.firstClear.length) applyEffects(s, def.firstClear, ctx);
       log(s, `First clear of ${def.name}!`, 'gold');
     }
   }
@@ -399,7 +410,7 @@ export function delveView(s: RunState) {
   const d = delveOf(s); if (!d) return undefined;
   const def = find('dungeon', d.dungeon)!;
   return {
-    dungeon: { id: def.id, name: def.name, tier: def.tier, theme: def.theme, modifiers: d.modifiers },
+    dungeon: { id: def.id, name: def.name, desc: def.desc, tier: def.tier, theme: def.theme, category: def.category, reset: def.reset, modifiers: d.modifiers },
     floor: d.floor + 1, floors: d.floors.length, room: d.room, roomsOnFloor: d.floors[d.floor].length,
     map: d.floors[d.floor].map((_, i) => d.seenKinds[d.floor][i] ?? '?'),
     carried: { gold: d.carriedGold, items: d.carried.map(describe) },

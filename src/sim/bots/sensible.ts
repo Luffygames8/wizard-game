@@ -22,6 +22,7 @@ import { candidatesFor, can, type Cand } from '../candidates';
 import { profile } from '../policy';
 import { activeChains, believedP, chainStepLocations, distanceTo, healthFrac, meter, resFrac, stepToward } from '../world';
 import { dungeonsAt } from '../../systems/dungeons';
+import { lore, currentStep } from '../../systems/lore';
 import { bestContract, survival } from './common';
 import type { Bot, BotCtx, Decision } from './types';
 
@@ -397,6 +398,9 @@ function institutions(s: RunState, cfg: ClassCfg): Scored[] {
   // knowledge: read the books you carry, learn the patterns of the gear you own, buy books when rich
   for (const c of candidatesFor(s, 'study_tome')) out.push(sc(s, c, 34));
   for (const c of candidatesFor(s, 'smith_study_pattern')) out.push(sc(s, c, 30));
+  // Phase 8: listen for tales in towns; work recovered knowledge into new techniques
+  if (lore(s).heard.length < 4 && can(s, 'hear_folktales')) out.push(sc(s, { id: 'hear_folktales' }, 20));
+  for (const c of candidatesFor(s, 'combine_ancient')) out.push(sc(s, c, 36));
   if (gold(s) > reserve(s) + 400) for (const c of candidatesFor(s, 'buy_book')) out.push(sc(s, c, 22));
   const gv = guildView(s);
   // crafters live off their guild (trainers, reagents, judges): join as soon as the fee is affordable
@@ -476,6 +480,26 @@ function chainMove(s: RunState, m: Mem): Decision | undefined {
   return undefined;
 }
 
+// ---------------------------------------------------------------- folklore (Phase 8): follow a tale when its trail is near
+function taleMove(s: RunState, m: Mem): Decision | undefined {
+  m.cool ??= {}; m.stepTries ??= {};
+  for (const id of lore(s).heard) {
+    const st = currentStep(s, id); if (!st) continue;
+    const key = `tale:${id}`;
+    if ((m.cool[key] ?? -1) > s.clock.turn) continue;
+    if (s.location === st.location) {
+      m.stepTries[key] = (m.stepTries[key] ?? 0) + 1;
+      if (m.stepTries[key] > 6) { m.cool[key] = s.clock.turn + 8; m.stepTries[key] = 0; continue; }
+      if (can(s, 'investigate_folktale', { tale: id })) return { id: 'investigate_folktale', params: { tale: id } };
+      continue;
+    }
+    if (distanceTo(s, st.location) > 2) continue;
+    const step = stepToward(s, [st.location]);
+    if (step) { m.expedition = key; return { id: 'travel', params: { to: step.to } }; }
+  }
+  return undefined;
+}
+
 // ---------------------------------------------------------------- dungeons (a careful delve every few years)
 const topRank = (s: RunState) => Math.max(0, ...Object.values((s.sys.progress ?? {}) as Record<string, { rank: number }>).map(t => t.rank));
 /** Every ~10 seasons, when healthy, delve a known dungeon of a fitting tier at or near here (≤ 3 steps away). */
@@ -515,6 +539,8 @@ function decide(s: RunState, cfg: ClassCfg, m: Mem): Decision {
 
   const chain = chainMove(s, m);
   if (chain) return chain;
+  const tale = healthFrac(s) > 0.6 ? taleMove(s, m) : undefined;
+  if (tale) return tale;
   const dv = delveMove(s, m);
   if (dv) return dv;
 

@@ -10,6 +10,7 @@ import { cardView } from '../systems/arena';
 import { board, contractView } from '../systems/institutions';
 import { serviceList } from '../systems/institutions/guilds';
 import { dungeonsAt } from '../systems/dungeons';
+import { lore, combinable } from '../systems/lore';
 import { knownSchools, canStartSchool, spellUsable } from '../systems/magic';
 
 export interface Cand { id: string; params?: any; slots: number; category: string }
@@ -47,6 +48,8 @@ export const GENERATORS: Record<string, Gen> = {
   study_tome: s => s.inventory.filter(i => i.qty > 0 && find('item', i.id)?.study).map(i => ({ item: i.id })),
   buy_book: s => all('item').filter(i => i.kind === 'tome' && i.study).map(i => ({ item: i.id })),
   smith_study_pattern: s => smi(s).gear.map(g => ({ uid: g.uid })),
+  investigate_folktale: s => lore(s).heard.map(tale => ({ tale })),
+  combine_ancient: s => combinable(s).map(c => ({ combo: c.id })),
   repay_debt: () => [{}],
   treat_injury: s => s.injuries.map(injury => ({ injury })),
   alchemy_gather: () => [{}, { season: true }],

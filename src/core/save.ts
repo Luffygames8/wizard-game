@@ -18,7 +18,7 @@ export function browserStorage(): Storage {
   } catch { return memoryStorage(); }
 }
 
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 export const SLOTS = ['auto', '1', '2', '3'] as const;
 export type Slot = (typeof SLOTS)[number];
 const key = (slot: Slot) => `arcane-life:run:v2:${slot}`;
@@ -105,6 +105,18 @@ const MIGRATIONS: Record<number, (f: any) => any> = {
       sm.blueprints = [...known];
     }
     return { ...f, version: 7, run: r };
+  },
+  /**
+   * v7 -> v8 (roadmap Phase 8): an active delve resumes in dungeon mode, with its loot keyed per room from here on;
+   * the lore state starts empty and counts only explorations made after the upgrade.
+   */
+  7: (f: any) => {
+    const r = f.run;
+    r.version = 8;
+    const d = r.sys?.dungeons?.delve;
+    if (d) { d.lootN ??= {}; r.gameMode = 'dungeon'; }
+    r.sys ??= {}; r.sys.lore ??= { heard: [], step: {}, done: [], tries: {}, knowledge: [], combos: [], hiddenFound: [], explores: r.stats?.explores ?? 0 };
+    return { ...f, version: 8, run: r };
   },
 };
 /** Old badge (1 Copper .. 6 Guildmaster) -> new rank (1 F .. 7 S). */

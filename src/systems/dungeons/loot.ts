@@ -65,7 +65,7 @@ export function delveLootMult(s: RunState, d: Delve) {
  * Put rolled bundles into the delve's carried loot. Gold is pooled (×depth ×anti-grind); other bundles are kept whole,
  * except that on repeat clears each bundle survives only with chance = anti-grind multiplier ("picked over").
  */
-export function carry(s: RunState, d: Delve, bundles: Effect[][], ctx: Ctx) {
+export function carry(s: RunState, d: Delve, bundles: Effect[][], ctx: Ctx, rng: RngHolder = s) {
   const { depth, grind } = delveLootMult(s, d);
   for (const b of bundles) {
     const rest: Effect[] = [];
@@ -76,7 +76,7 @@ export function carry(s: RunState, d: Delve, bundles: Effect[][], ctx: Ctx) {
       } else rest.push(e);
     }
     if (!rest.length) continue;
-    if (grind < 1 && !chance(s, grind)) { ctx.notes.push('Someone has picked this place over before you.'); continue; }
+    if (grind < 1 && !chance(rng, grind)) { ctx.notes.push('Someone has picked this place over before you.'); continue; }
     d.carried.push(rest);
     ctx.notes.push(`Carried: ${describe(rest)}`);
   }
@@ -87,14 +87,26 @@ export function lootOp(s: RunState, e: { table: string; rolls?: number; source?:
   if (!table || !find('lootTable', table)) { ctx.notes.push('Nothing of value.'); return; }
   const d = delveOf(s);
   let rolls = e.rolls ?? 1;
-  const saved = e.source ?? (get('lootTable', table).saved ? `${s.location}${d ? `:${d.dungeon}:${d.floor}` : ''}` : undefined);
+  if (d && !e.source) {
+    // roadmap §6.14: every roll inside a delve is keyed to its room and the dungeon's reset period, rolled from the
+    // save seed and claimed once. Reloading, detours or other rolls cannot change it; a cleared chest stays empty.
+    const def = find('dungeon', d.dungeon);
+    const period = def?.reset === 'once' ? 'once' : def?.reset === 'seasonal' ? `y${Math.floor(s.clock.turn / 4)}` : `v${d.visit}`;
+    const rk = `${d.floor}:${d.room}`; d.lootN ??= {};
+    const n = d.lootN[rk] = (d.lootN[rk] ?? 0) + 1;
+    const src = `delve:${d.dungeon}:${period}:${rk}:${n}`;
+    if (chance(fork({ rng: s.seed }, `${src}:extra`), Math.min(0.6, d.floor * 0.08))) rolls++;
+    const got = rollSaved(s, table, src, rolls);
+    if (!got) { ctx.notes.push('Already emptied.'); return; }
+    carry(s, d, got, ctx, fork({ rng: s.seed }, `${src}:grind`)); return;
+  }
+  const saved = e.source ?? (get('lootTable', table).saved ? s.location : undefined);
   if (saved) {
     const got = rollSaved(s, table, saved, rolls);
     if (!got) { ctx.notes.push('Already emptied.'); return; }
     if (!d) { for (const b of got) applyEffects(s, b, ctx); return; }
     carry(s, d, got, ctx); return;
   }
-  if (d && chance(s, Math.min(0.6, d.floor * 0.08))) rolls++; // deeper floors: a chance of one extra roll
   const bundles = rollTable(s, table, rolls);
   if (!d) { for (const b of bundles) applyEffects(s, b, ctx); return; }
   carry(s, d, bundles, ctx);

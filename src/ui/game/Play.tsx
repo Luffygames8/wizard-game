@@ -102,22 +102,29 @@ export default function Play({ run: s, onEnd, onQuit }: { run: RunState; onEnd: 
         </section>
 
         {delve && (
-          <section className="card delve">
-            <div className="row between"><b>{delve.dungeon.name}</b><span className="small">Floor {delve.floor}/{delve.floors}</span></div>
+          // the dedicated dungeon screen (roadmap §6.14): the world map and log give way to the delve itself
+          <section className={`card delve-screen theme-${delve.dungeon.theme} cat-${delve.dungeon.category}`}>
+            <div className="row between"><b>{delve.dungeon.name}</b><span className="small cap">{delve.dungeon.category} · tier {delve.dungeon.tier}</span></div>
+            <p className="small muted">{delve.dungeon.desc}</p>
+            <div className="row between small"><span>Floor {delve.floor} of {delve.floors}</span><span>Room {Math.min(delve.room, delve.roomsOnFloor)} of {delve.roomsOnFloor}</span></div>
             <div className="delve-map">{delve.map.map((k, i) => <span key={i} className={`room-dot ${i < delve.room ? 'seen' : ''}`} title={k}>{k === '?' ? '?' : k.slice(0, 2)}</span>)}</div>
-            <div className="small muted">Carrying {delve.carried.gold} gold and {delve.carried.items.length} finds · torches {delve.supplies.torches}, food {delve.supplies.food}, potions {delve.supplies.potions}</div>
+            {delve.dungeon.modifiers.length > 0 && <div className="small">Conditions: <span className="cap">{delve.dungeon.modifiers.join(', ').replace(/_/g, ' ')}</span></div>}
+            <div className="small">Supplies: torches {delve.supplies.torches}, food {delve.supplies.food}, potions {delve.supplies.potions}{delve.light ? ' · you carry light' : ''}</div>
+            <div className="small">Carrying {delve.carried.gold} gold{delve.carried.items.length ? `, ${delve.carried.items.join('; ')}` : ''}</div>
+            {delve.party.length > 0 && <div className="small">With you: {delve.party.map(p => p.name).join(', ')}</div>}
+            <div className="small muted">{delve.dungeon.reset === 'once' ? 'What you take from here will not come back.' : delve.dungeon.reset === 'seasonal' ? 'This place refills each year.' : 'This place refills, and changes, every time.'}{delve.clears ? ` Cleared ${delve.clears} time(s).` : ''}</div>
           </section>
         )}
 
-        <nav className="tabs" role="tablist">
+        {!delve && <nav className="tabs" role="tablist">
           <button className={tab === 'act' ? 'on' : ''} onClick={() => setTab('act')}>Actions</button>
           <button className={tab === 'map' ? 'on' : ''} onClick={() => setTab('map')}>Map</button>
           <button className={tab === 'log' ? 'on' : ''} onClick={() => setTab('log')}>Log</button>
-        </nav>
+        </nav>}
 
-        {tab === 'act' && <ActionsPanel list={menuList} actTab={actTab} setActTab={setActTab} onAction={onAction} />}
-        {tab === 'map' && <MapPanel s={s} menu={menuList} onTravel={(id, p) => perform(id, p)} region={region?.name} />}
-        {tab === 'log' && <LogPanel s={s} />}
+        {(tab === 'act' || delve) && <ActionsPanel list={menuList} actTab={actTab} setActTab={setActTab} onAction={onAction} />}
+        {tab === 'map' && !delve && <MapPanel s={s} menu={menuList} onTravel={(id, p) => perform(id, p)} region={region?.name} />}
+        {tab === 'log' && !delve && <LogPanel s={s} />}
       </main>
 
       {picker && <Picker entry={picker} onPick={o => perform(picker.id, o.params)} onBare={() => perform(picker.id)} onClose={() => setPicker(null)} />}
