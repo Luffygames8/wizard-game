@@ -5,13 +5,13 @@
  */
 import { boot } from '../core/boot';
 import { all, find } from '../core/db';
-import { newRun } from '../core/run';
+import { newRun, creationCost } from '../core/run';
 import { newMeta, type MetaState } from '../core/meta';
-import { doAction } from '../core/actions';
+import { doAction, actionView } from '../core/actions';
 import { choiceViews, choose, closeEvent } from '../core/events';
 import { getMeter } from '../core/meters';
 import { tracks } from '../core/progress';
-import { pick, hash } from '../core/rng';
+import { pick, hash, weighted } from '../core/rng';
 import type { RunState } from '../core/state';
 import { roomView, chooseRoom, closeRoom, dismissReport } from '../systems/dungeons';
 import { standingView } from '../systems/standing';
@@ -67,7 +67,26 @@ function creation(o: SimOpts, seed: number, metaKind: 'none' | 'all') {
   if (metaKind === 'none') return { mode: 'custom' as const, seed, class: cls, race };
   // with unlocks the "sensible" player also spends the creation budget well: gentry family + a fitting talent
   const gift = cls === 'wizard' ? 'dragon_dreamer' : cls === 'beast_tamer' ? 'beast_star' : cls === 'alchemist' ? 'quick_study' : 'iron_constitution';
-  return { mode: 'custom' as const, seed, class: cls, race, family: 'gentry', gift };
+  const kit: { mode: 'custom'; seed: number; class: string; race: string; family?: string; gift?: string } = { mode: 'custom' as const, seed, class: cls, race, family: 'gentry', gift };
+  // each race has its own budget: drop the gift, then the family, until the kit fits
+  if (creationCost(kit).cost > creationCost(kit).budget) delete kit.gift;
+  if (creationCost(kit).cost > creationCost(kit).budget) delete kit.family;
+  return kit;
+}
+
+/** Childhood policy (Phase 2): every simulated life starts at birth. Leans into lessons and the discipline of the
+ *  profession the bot means to take, keeps friends, seeks a mentor, and comes of age into that profession. */
+const CHILD_DISCIPLINE: Record<string, string> = { wizard: 'magic', swordsman: 'martial', alchemist: 'alchemy', blacksmith: 'smithing', beast_tamer: 'bond' };
+function childAction(s: RunState, ctx: BotCtx, cls: string): { id: string; params?: unknown } {
+  if (actionView(s, 'come_of_age', { profession: cls }).ok) return { id: 'come_of_age', params: { profession: cls } };
+  const opts: [string, unknown, number][] = [
+    ['child_grow', undefined, 5], ['child_mentor', undefined, 6], ['child_lessons', undefined, 3],
+    ['child_practice', { d: CHILD_DISCIPLINE[cls] ?? 'research' }, 3], ['child_play', undefined, 2], ['child_chores', undefined, 1], ['child_wander', undefined, 1],
+  ];
+  const ok = opts.filter(([id, p]) => actionView(s, id, p).ok);
+  if (!ok.length) return { id: 'end_season' };
+  const [id, params] = weighted(ctx.rng, ok, x => x[2])!;
+  return { id, params };
 }
 
 export function runOne(o: SimOpts, seed: number): RunRecord {
@@ -122,7 +141,7 @@ export function runOne(o: SimOpts, seed: number): RunRecord {
         }
       }
       if ((s.sys.dungeons as { report?: unknown } | undefined)?.report) dismissReport(s);
-      const d = inDelve(s) && o.bot.id !== 'random' ? delveAction(s) : o.bot.act(s, ctx);
+      const d = s.gameMode === 'childhood' ? childAction(s, ctx, opts.class) : inDelve(s) && o.bot.id !== 'random' ? delveAction(s) : o.bot.act(s, ctx);
       const r = doAction(s, d.id, d.params);
       if (r.ok) { fails = 0; rec.actions++; rec.lastAction = d.id; counts[d.id] = (counts[d.id] ?? 0) + 1; }
       else if (++fails >= 3) { doAction(s, 'end_season'); fails = 0; }

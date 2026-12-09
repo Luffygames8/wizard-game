@@ -31,7 +31,7 @@ for (const cls of ['wizard', 'alchemist', 'beast_tamer', 'swordsman', 'blacksmit
   it(`a ${cls} survives 300 random actions without engine errors`, () => {
     expect(all('class').some(c => c.id === cls)).toBe(true);
     for (const seed of [1, 2]) {
-      const s = newRun({ mode: 'custom', seed, class: cls, race: 'test_human' });
+      const s = newRun({ startAge: 16, mode: 'custom', seed, class: cls, race: 'test_human' });
       for (let i = 0; i < 300 && s.status === 'active'; i++) {
         if (s.pending) {
           if (s.pending.result) closeEvent(s);

@@ -54,22 +54,22 @@ it('fixed parts are kept and costed before random ones fill the rest of the budg
 });
 
 it('startRun builds a real run, records rolled parts, and leaves preset/random modes to core', () => {
-  const s = startRun({ mode: 'custom', seed: 9, class: RANDOM, race: 'human', background: 'farmhand', family: 'peasant', gift: RANDOM });
+  const s = startRun({ startAge: 16, mode: 'custom', seed: 9, class: RANDOM, race: 'human', background: 'farmhand', family: 'peasant', gift: RANDOM });
   expect(creationState(s).randomParts).toEqual(['class', 'gift']);
   expect(s.flags.random_mode).toBeUndefined(); // partial random gets no Legacy bonus
   expect(s.meters.social_class).toBe(1);
-  const r = startRun({ mode: 'random', seed: 9 });
+  const r = startRun({ startAge: 16, mode: 'random', seed: 9 });
   expect(r.flags.random_mode).toBe(true);
   expect(creationState(r).randomParts).toEqual([]);
-  const same = (seed: number) => startRun({ mode: 'custom', seed, class: RANDOM, race: RANDOM }).hero;
+  const same = (seed: number) => startRun({ startAge: 16, mode: 'custom', seed, class: RANDOM, race: RANDOM }).hero;
   expect({ ...same(5), name: '' }).toEqual({ ...same(5), name: '' });
-  const p = startRun({ mode: 'preset', seed: 1, preset: 'hedge_mage' });
+  const p = startRun({ startAge: 16, mode: 'preset', seed: 1, preset: 'hedge_mage' });
   expect(p.hero.class).toBe('wizard');
 });
 
 it('family statuses set social class and starting gold', () => {
-  const rich = startRun({ mode: 'custom', seed: 1, class: 'wizard', race: 'human', family: 'noble' });
-  const poor = startRun({ mode: 'custom', seed: 1, class: 'wizard', race: 'human', family: 'destitute' });
+  const rich = startRun({ startAge: 16, mode: 'custom', seed: 1, class: 'wizard', race: 'human', family: 'noble' });
+  const poor = startRun({ startAge: 16, mode: 'custom', seed: 1, class: 'wizard', race: 'human', family: 'destitute' });
   expect(rich.meters.social_class).toBe(5);
   expect(poor.meters.social_class).toBe(0);
   expect(rich.gold).toBeGreaterThan(poor.gold);

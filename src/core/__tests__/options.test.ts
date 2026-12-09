@@ -29,14 +29,14 @@ function checkAll(s: RunState, where: string) {
 
 it('every class: options exist for param actions and never throw at run start', () => {
   for (const cls of all('class').map(c => c.id)) {
-    const s = newRun({ mode: 'custom', seed: 42, class: cls, race: 'human' });
+    const s = newRun({ startAge: 16, mode: 'custom', seed: 42, class: cls, race: 'human' });
     checkAll(s, `${cls} start`);
   }
 });
 
 it('picking random menu options through play never throws', () => {
   for (const cls of all('class').map(c => c.id)) {
-    const s = newRun({ mode: 'custom', seed: 7 + cls.length, class: cls, race: 'human' });
+    const s = newRun({ startAge: 16, mode: 'custom', seed: 7 + cls.length, class: cls, race: 'human' });
     for (let i = 0; i < 250 && s.status === 'active'; i++) {
       if (s.pending) {
         if (s.pending.result) closeEvent(s);

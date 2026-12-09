@@ -66,5 +66,5 @@ export function setup() {
 }
 
 export function run(o: Partial<NewRunOpts> = {}, meta: MetaState = newMeta()) {
-  return newRun({ mode: 'custom', seed: 42, name: 'Test', class: 'wizard', race: 'human', background: 'farmhand', family: 'poor', ...o }, meta);
+  return newRun({ startAge: 16, mode: 'custom', seed: 42, name: 'Test', class: 'wizard', race: 'human', background: 'farmhand', family: 'poor', ...o }, meta);
 }

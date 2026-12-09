@@ -12,7 +12,7 @@ import { all, registerContent, validateContent, clearContent } from '../db';
 import { registerOddsRevealer } from '../registry';
 import { relTierOf } from '../relations';
 import { choiceViews, choose, closeEvent, drawEvent, startEvent, activeDecks } from '../events';
-import { endRun, computeLegacy, creationCost, newRun } from '../run';
+import { endRun, computeLegacy, creationCost, newRun, raceBudget } from '../run';
 import { newMeta, recordRun, buyUnlock, canBuy, loadMeta, saveMeta } from '../meta';
 import { memoryStorage, saveRun, loadRun, exportCode, importCode, listSlots, deserialize } from '../save';
 
@@ -58,16 +58,20 @@ describe('run creation', () => {
   it('enforces the custom point budget', () => {
     expect(creationCost({ mode: 'custom', background: 'noble_heir', family: 'rich', gift: 'quick' }).cost).toBe(13);
     expect(() => run({ background: 'noble_heir', family: 'rich', gift: 'quick' })).toThrow(/budget/);
-    expect(() => run({ background: 'noble_heir', family: 'rich', gift: 'quick', flaw: 'frail' })).not.toThrow();
+    // each race has its own budget (roadmap §6.4): the fixture human's +1 Charisma costs a point, the dwarf's +2 Might and long life three
+    expect(raceBudget('human').budget).toBe(9); expect(raceBudget('dwarf').budget).toBe(8);
+    expect(raceBudget('dwarf').why.join(' ')).toMatch(/attributes/);
+    expect(() => run({ background: 'noble_heir', family: 'rich', gift: 'quick', flaw: 'frail' })).toThrow(/Over budget: 10\/9/);
+    expect(() => run({ background: 'noble_heir', family: 'rich', flaw: 'frail' })).not.toThrow();
   });
   it('preset mode fills everything from the preset', () => {
-    const s = newRun({ mode: 'preset', preset: 'hedge_mage', seed: 1 });
+    const s = newRun({ startAge: 16, mode: 'preset', preset: 'hedge_mage', seed: 1 });
     expect(s.hero.class).toBe('wizard');
     expect(s.inventory).toMatchObject([{ id: 'herb', qty: 2 }]); expect(s.inventory[0].prov?.[0].origin).toBeDefined();
   });
   it('random mode never picks locked content and flags the legacy bonus', () => {
     for (let i = 0; i < 30; i++) {
-      const s = newRun({ mode: 'random', seed: i });
+      const s = newRun({ startAge: 16, mode: 'random', seed: i });
       expect(s.hero.class).not.toBe('secret');
       expect(s.flags.random_mode).toBe(true);
     }

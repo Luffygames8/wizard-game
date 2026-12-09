@@ -93,6 +93,9 @@ export interface EffectOps {
   potion: { id: string; qty?: number };
   // --- Agent E: smithing (§8)
   smithXp: { amount: number; source?: string };
+  charXp: { amount: number; source?: string };
+  revealTalent: { discipline: string };
+  achievement: { id: string };
   material: { id: string; qty?: number };
   weapon: { id: string };                                    // grant a weapon (base or unique template)
   awakenWeapon: { weapon: string };
@@ -142,6 +145,7 @@ export interface CondLeaves {
   service: string;                                           // current location offers a service
   season: string | string[]; time: string | string[];
   age: { min?: number; max?: number };
+  ageStage: string | string[]; charLevel: { min?: number; max?: number }; family: string | string[]; familyClass: { min?: number; max?: number };
   year: { min?: number; max?: number };
   calamity: string | string[]; doom: { min?: number; max?: number; pct?: boolean }; calamityStage: { min?: number; max?: number };
   item: string | { id: string; qty?: number }; itemTag: string;

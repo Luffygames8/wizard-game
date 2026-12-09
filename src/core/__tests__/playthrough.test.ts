@@ -41,7 +41,7 @@ for (const cls of CLASSES) {
   it(`${cls}: whole random lives in the real world run without engine errors`, () => {
     const ages: number[] = [];
     RACES.forEach((race, i) => {
-      const s = newRun({ mode: 'custom', seed: 1000 + i * 7 + cls.length, class: cls, race });
+      const s = newRun({ startAge: 16, mode: 'custom', seed: 1000 + i * 7 + cls.length, class: cls, race });
       expect(find('location', s.location), `${cls}/${race} starts at a real location`).toBeTruthy();
       play(s, 2500);
       ages.push(ageYears(s));
@@ -54,7 +54,7 @@ for (const cls of CLASSES) {
 it('Undead races start in the Underworld and survive a while', () => {
   for (const race of ['revenant', 'wight', 'ghoul']) {
     const meta = { ...newMeta(), unlocks: all('metaUnlock').map(u => u.id) };
-    const s = newRun({ mode: 'custom', seed: 77, class: 'wizard', race }, meta);
+    const s = newRun({ startAge: 16, mode: 'custom', seed: 77, class: 'wizard', race }, meta);
     expect(find('location', s.location)?.region).toBe('underworld');
     play(s, 400);
   }
@@ -63,7 +63,7 @@ it('Undead races start in the Underworld and survive a while', () => {
 it('artifacts are granted once, count as items and apply their modifiers', async () => {
   const { applyEffects } = await import('../effects');
   const { collectMods } = await import('../mods');
-  const s = newRun({ mode: 'custom', seed: 5, class: 'wizard', race: 'human' });
+  const s = newRun({ startAge: 16, mode: 'custom', seed: 5, class: 'wizard', race: 'human' });
   const art = all('artifact').find(a => a.mods.length)!;
   const before = collectMods(s).length;
   applyEffects(s, [{ op: 'item', id: art.id }, { op: 'artifact', id: art.id }], { scale: 1, notes: [] });

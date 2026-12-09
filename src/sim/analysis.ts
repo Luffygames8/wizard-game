@@ -26,7 +26,7 @@ const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 export function midgameState(cls: string, seed: number, turn: number): RunState | undefined {
   ensureBoot();
   const bot = sensibleBot(cls);
-  const s = newRun({ mode: 'custom', seed, class: cls, race: 'human' });
+  const s = newRun({ startAge: 16, mode: 'custom', seed, class: cls, race: 'human' });
   const ctx: BotCtx = { rng: { rng: (seed ^ hash('bot:mid')) | 0 }, mem: {} };
   for (let i = 0; i < 20000 && s.status === 'active' && (s.clock.turn < turn || s.pending || s.clock.slot !== 0); i++) {
     if (s.pending) { if (s.pending.result) closeEvent(s); else { const v = choiceViews(s); if (v.some(x => x.enabled)) choose(s, bestEventChoice(s, v, bot.weights)); else closeEvent(s); } continue; }
@@ -115,7 +115,7 @@ export function arenaEV(seeds = 40, turnsPer = 12): ArenaEv {
   const locs = all('location').filter(l => l.services.some(x => x === 'arena' || x === 'grand_arena')).map(l => l.id);
   const acc = { n: 0, fav: 0, dog: 0, coin: 0, meth: 0, methN: 0, up: 0, ex: 0, exN: 0, sc: 0, scN: 0, ru: 0, ruN: 0, scm: 0, scmN: 0, rum: 0, rumN: 0 };
   for (let seed = 1; seed <= seeds; seed++) {
-    const s0 = newRun({ mode: 'custom', seed: 9000 + seed, class: 'swordsman', race: 'human' });
+    const s0 = newRun({ startAge: 16, mode: 'custom', seed: 9000 + seed, class: 'swordsman', race: 'human' });
     for (let t = 0; t < turnsPer; t++) for (const loc of locs) {
       const s = clone(s0); s.clock.turn = t * 3 + seed; s.location = loc;
       const card = getCard(s, loc); if (!card) continue;

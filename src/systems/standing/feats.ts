@@ -1,10 +1,11 @@
 /** Feats & titles (§12): feat/title ops and conditions, auto-granting after actions. */
 import { z } from 'zod';
 import {
-  all, find, addMeter, applyEffects, evalCond, log, bump, newCtx, registerCondition, registerEffect, getMeter,
+  all, find, addMeter, applyEffects, evalCond, log, bump, newCtx, registerCondition, registerEffect, getMeter, grantAchievement, gainCharXp,
   type Ctx, type RunState,
 } from '../../core';
 import { FEAT_FAME, SYS, TIERS, st, type FeatTier } from './state';
+import type { Attr } from '../../data/schemas';
 
 const tierIdx = (t: string) => TIERS.indexOf(t as FeatTier);
 /** Number of held feats of at least `tier`. */
@@ -30,8 +31,18 @@ export function grantFeat(s: RunState, id: string, ctx: Ctx = newCtx()): boolean
   ctx.notes.push(`Feat: ${f.name} (+${FEAT_FAME[f.tier]} Fame)`);
   log(s, `Feat — ${f.name}: ${f.desc}`, 'gold');
   applyEffects(s, f.rewards, ctx);
+  // feats are the first achievements (roadmap §6.6): recorded for life, with character XP, and for great and
+  // legendary milestones a permanent +1 to the attribute the feat leans on most
+  if (grantAchievement(s, `feat:${id}`)) {
+    gainCharXp(s, ACHIEVEMENT_XP[f.tier], 'discovery');
+    if (f.tier === 'great' || f.tier === 'legendary') {
+      const best = (Object.entries(s.hero.attrs) as [Attr, number][]).sort((x, y) => y[1] - x[1])[0][0];
+      applyEffects(s, [{ op: 'attr', id: best, amount: 1 }], ctx);
+    }
+  }
   return true;
 }
+const ACHIEVEMENT_XP: Record<FeatTier, number> = { minor: 40, notable: 100, great: 250, legendary: 600 };
 
 export function titleEarned(s: RunState, id: string): boolean {
   const S = st(s);

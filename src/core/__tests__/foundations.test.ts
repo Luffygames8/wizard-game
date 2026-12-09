@@ -12,7 +12,7 @@ import type { RunState } from '../state';
 
 boot();
 const fresh = (seed = 7): RunState => {
-  return newRun({ mode: 'random', seed } as any);
+  return newRun({ startAge: 16, mode: 'random', seed } as any);
 };
 
 describe('calendar', () => {

@@ -9,6 +9,7 @@ import { log, type RunState, type RunResult, type NpcRuntime } from './state';
 import { applyEffects, newCtx } from './effects';
 import { initMeters, getMeter } from './meters';
 import { newCharacter } from './character';
+import { syncMode } from './modes';
 import { placeUniques } from './uniques';
 import { isUnlocked, type MetaState, newMeta } from './meta';
 
@@ -16,7 +17,9 @@ export const CREATION_BUDGET = 10;      // custom-mode points (§2.1)
 export const ATTR_POINT_COST = 1;       // per +1 attribute
 export const MAX_ATTR_BUY = 3;          // per attribute in custom mode
 export const RANDOM_LEGACY_BONUS = 0.15;
+/** Age (years) at which the adult game begins and a profession is chosen (coming of age). */
 export const START_AGE_YEARS = 16;
+export const COMING_OF_AGE = START_AGE_YEARS;
 export const LIMITED_RES = ['corruption', 'toxicity', 'stagnation'] as const; // start 0, lose/penalize at 100
 
 export interface NewRunOpts {
@@ -32,6 +35,33 @@ export interface NewRunOpts {
   /** continue the family of a previous character (EchoRecord.runId) */
   heirOf?: string;
   startYear?: number;
+  /**
+   * Age in years the life starts at. Every real life starts at birth (0, the default); a profession (the old class) is
+   * chosen at coming of age. 16+ starts an adult directly with `class` as profession (tests, tools, imported saves).
+   */
+  startAge?: number;
+}
+/** Owner decision: every life begins at birth. */
+export const DEFAULT_START_AGE = 0;
+
+/**
+ * Per-race creation budget (roadmap §6.4) with a shown rationale: races with large innate bonuses (attributes,
+ * affinities) or very long lives get fewer points; short-lived or plain races get more. Content may override.
+ */
+export function raceBudget(raceId?: string): { budget: number; why: string[] } {
+  const r = raceId ? find('race', raceId) : undefined;
+  if (!r) return { budget: CREATION_BUDGET, why: ['Standard budget'] };
+  const why: string[] = [];
+  let b = CREATION_BUDGET;
+  const attrSum = Object.values(r.attrs).reduce((a, v) => a + v, 0);
+  if (attrSum) { b -= attrSum; why.push(`${attrSum > 0 ? '−' : '+'}${Math.abs(attrSum)} for innate attributes`); }
+  const aff = Math.floor(Object.values(r.affinities).reduce((a, v) => a + Math.max(0, v), 0) / 20);
+  if (aff) { b -= aff; why.push(`−${aff} for strong innate affinities`); }
+  if (r.lifespan >= 300) { b -= 1; why.push('−1 for a very long life'); } else if (r.lifespan <= 70) { b += 1; why.push('+1 for a short life'); }
+  if (r.beastSlots > 0) { b -= 1; why.push('−1 for a natural beast bond'); }
+  b = Math.max(6, Math.min(14, b));
+  if (!why.length) why.push('Standard budget');
+  return { budget: b, why };
 }
 
 const NAMES = ['Aldric', 'Brea', 'Corwin', 'Dara', 'Eamon', 'Fenna', 'Galen', 'Hesper', 'Ilsa', 'Joren', 'Kestrel', 'Lio', 'Maren', 'Nym', 'Orrin', 'Pell', 'Quill', 'Rhea', 'Soren', 'Tamsin', 'Ulric', 'Vesna', 'Wren', 'Yara', 'Zev'];
@@ -43,7 +73,7 @@ export function creationCost(o: NewRunOpts): { cost: number; budget: number; par
   if (o.gift) parts.gift = find('gift', o.gift)?.cost ?? 0;
   if (o.flaw) parts.flaw = -(find('flaw', o.flaw)?.refund ?? 0);
   parts.attributes = Object.values(o.attrBuy ?? {}).reduce((a, b) => a + (b ?? 0), 0) * ATTR_POINT_COST;
-  return { cost: Object.values(parts).reduce((a, b) => a + b, 0), budget: CREATION_BUDGET, parts };
+  return { cost: Object.values(parts).reduce((a, b) => a + b, 0), budget: raceBudget(o.race).budget, parts };
 }
 
 /** Resolve the final creation choices for any mode. Throws with a readable message if invalid. */
@@ -69,7 +99,9 @@ export function resolveCreation(o: NewRunOpts, meta: MetaState, rngHolder: { rng
       attrBuy: {},
     };
   }
-  if (!c.class || !find('class', c.class)) throw new Error('Choose a class');
+  const adult = (o.startAge ?? DEFAULT_START_AGE) >= COMING_OF_AGE;
+  if (!adult) c.class = undefined; // a newborn has no profession
+  else if (!c.class || !find('class', c.class)) throw new Error('Choose a class');
   if (!c.race || !find('race', c.race)) throw new Error('Choose a race');
   for (const [type, id] of [['class', c.class], ['race', c.race], ['background', c.background], ['gift', c.gift]] as const) {
     const d = id ? find(type, id) : undefined;
@@ -84,11 +116,34 @@ export function resolveCreation(o: NewRunOpts, meta: MetaState, rngHolder: { rng
   return c;
 }
 
+/** Before a profession is chosen: plain attributes, no class resources, no beast slots from a class. */
+const CHILD_CLASS = { id: '', name: 'Child', attrs: {} as Partial<Record<Attr, number>>, resources: {} as Record<string, number>, startEffects: [] as any[], beastSlots: 0 };
+
+/**
+ * Coming of age (roadmap §6.4): the chosen profession (an existing class) is applied on top of who the child became:
+ * its attribute leanings, resources, beast slots and starting kit. Childhood gains are kept.
+ */
+export function applyProfession(s: RunState, classId: string) {
+  const cls = get('class', classId);
+  if (s.hero.class) throw new Error('A profession is already chosen');
+  s.hero.class = cls.id;
+  for (const a of ATTRS) s.hero.attrs[a] = Math.max(1, Math.min(30, s.hero.attrs[a] + ((cls.attrs[a] ?? 5) - 5)));
+  for (const [id, max] of Object.entries(cls.resources)) {
+    const r = s.res[id];
+    if (r) { r.max = Math.max(r.max, max); r.cur = r.max; } else s.res[id] = { cur: max, max };
+  }
+  s.hero.beastSlots = Math.min(6, s.hero.beastSlots + cls.beastSlots);
+  applyEffects(s, cls.startEffects, newCtx({ source: 'profession' }));
+  log(s, `${s.hero.name} comes of age and takes up the life of a ${cls.name}.`, 'gold');
+}
+
 export function newRun(o: NewRunOpts, meta: MetaState = newMeta()): RunState {
   const seed = o.seed === undefined ? (Date.now() ^ Math.floor(Math.random() * 1e9)) | 0 : typeof o.seed === 'number' ? o.seed | 0 : seedFromString(o.seed);
   const holder = { rng: seed };
   const c = resolveCreation(o, meta, holder);
-  const cls = get('class', c.class!), race = get('race', c.race!);
+  const adult = (o.startAge ?? DEFAULT_START_AGE) >= COMING_OF_AGE;
+  const startAge = Math.max(0, Math.floor(o.startAge ?? DEFAULT_START_AGE));
+  const cls = adult ? get('class', c.class!) : CHILD_CLASS, race = get('race', c.race!);
   const lineage = race.lineages?.find(l => l.id === c.lineage);
 
   const attrs = {} as Record<Attr, number>;
@@ -114,8 +169,8 @@ export function newRun(o: NewRunOpts, meta: MetaState = newMeta()): RunState {
     version: 4, runId: `r${(seed >>> 0).toString(36)}${Date.now().toString(36)}`, seed, rng: holder.rng, mode: o.mode, status: 'active',
     clock: { turn: 0, slot: 0, minute: 0, startYear: o.startYear ?? 1200 + rint(holder, 0, 300) }, gameMode: 'world',
     hero: {
-      name: o.name?.trim() || pick(holder, NAMES), class: cls.id, race: race.id, lineage: lineage?.id, background: c.background, family: c.family,
-      gift: c.gift, flaw: c.flaw, birthplace: home.id, ageSeasons: START_AGE_YEARS * 4, attrs,
+      name: o.name?.trim() || pick(holder, NAMES), class: adult ? cls.id : '', race: race.id, lineage: lineage?.id, background: c.background, family: c.family,
+      gift: c.gift, flaw: c.flaw, birthplace: home.id, ageSeasons: startAge * 4, attrs,
       beastSlots: Math.min(6, cls.beastSlots + race.beastSlots + (lineage?.beastSlots ?? 0)),
       char: newCharacter(),
     },
@@ -135,14 +190,15 @@ export function newRun(o: NewRunOpts, meta: MetaState = newMeta()): RunState {
   if (find('family', c.family) && find('meter', 'social_class')) s.meters.social_class = find('family', c.family)!.socialClass;
   applyEffects(s, find('gift', c.gift)?.startEffects, ctx);
   applyEffects(s, find('flaw', c.flaw)?.startEffects, ctx);
-  applyEffects(s, cls.startEffects, ctx);
+  if (adult) applyEffects(s, cls.startEffects, ctx);
 
   rollCalamity(s, meta);
   placeUniques(s);
   spawnEchoes(s, meta);
   if (o.heirOf) applyHeir(s, meta, o.heirOf);
   for (const h of REG.runStart) h.fn(s);
-  log(s, `${s.hero.name}, a ${race.name} ${cls.name}, sets out from ${home.name}.`, 'info');
+  syncMode(s);
+  log(s, adult ? `${s.hero.name}, a ${race.name} ${cls.name}, sets out from ${home.name}.` : `${s.hero.name}, a ${race.name} child, is born in ${home.name}.`, 'info');
   return s;
 }
 
