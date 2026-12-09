@@ -1,7 +1,7 @@
 /** Main play screen: status header, bars, calamity, tabbed actions with option pickers, map, log, event modal. */
 import { useReducer, useState, type ReactNode } from 'react';
 import {
-  actionMenu, doAction, choose, closeEvent, afterChange, find, all, get, getMeter, resMax, seasonName, year, ageYears, doomMax, log,
+  actionMenu, doAction, choose, closeEvent, afterChange, find, all, get, getMeter, resMax, seasonName, year, formatTime, ageYears, doomMax, log,
   SLOTS_PER_SEASON, type RunState, type ActionMenuEntry, type ActionOptionView,
 } from '../../core';
 import { chooseRoom, closeRoom, dismissReport, delveView } from '../../systems/dungeons';
@@ -71,7 +71,7 @@ export default function Play({ run: s, onEnd, onQuit }: { run: RunState; onEnd: 
           <button className="btn small" onClick={() => setMenu(true)}>Menu</button>
         </div>
         <div className="row gap small between">
-          <span className="cap">{seasonName(s)}, year {year(s)}</span>
+          <span className="cap">{formatTime(s)}{s.gameMode && s.gameMode !== 'world' ? ` · ${s.gameMode}` : ''}</span>
           <span className="slots" aria-label={`time used ${s.clock.slot} of ${SLOTS_PER_SEASON}`}>
             {Array.from({ length: SLOTS_PER_SEASON }, (_, i) => <i key={i} className={i < s.clock.slot ? 'used' : ''} />)}
           </span>
@@ -90,7 +90,7 @@ export default function Play({ run: s, onEnd, onQuit }: { run: RunState; onEnd: 
           {cal && (
             <div className="bar-row" title={cal.desc}>
               <span className="bar-name">Doom</span>
-              <Bar cur={s.calamity.doom} max={doomMax(s)} color="#a02040" label={s.calamity.stage >= 0 ? cal.stages[s.calamity.stage]?.name : cal.name} />
+              <Bar cur={s.calamity.doom} max={doomMax(s)} color="#a02040" label={!s.calamity.started ? `${cal.name} (not yet begun)` : s.calamity.stage >= 0 ? cal.stages[s.calamity.stage]?.name : cal.name} />
             </div>
           )}
         </section>

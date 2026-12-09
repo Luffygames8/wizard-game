@@ -28,6 +28,10 @@ export interface ActionDef<P = any> {
   id: string; name: string; category: string; desc?: string;
   /** time cost in slots (4 slots = 1 season) */
   slots: number | ((s: RunState, p: P) => number);
+  /** real duration in minutes; when given it replaces `slots` (roadmap §5.1: context-dependent durations) */
+  minutes?: number | ((s: RunState, p: P) => number);
+  /** extra modes (besides those whose rules already allow it) in which this action may be used */
+  modes?: string[];
   /** availability; return a string to show why it's blocked */
   available?: (s: RunState, p: P) => true | string;
   /** consecutive repeats of the same key suffer diminishing returns (§1) */

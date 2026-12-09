@@ -30,12 +30,14 @@ export interface RunResult {
 }
 
 export interface RunState {
-  version: 2;
+  version: 3;
   runId: string; seed: number; rng: number;
   mode: 'preset' | 'custom' | 'random';
   status: 'prologue' | 'active' | 'ended';
   /** turn = seasons elapsed since the run started; slot = time slots used this season (0..SLOTS_PER_SEASON) */
-  clock: { turn: number; slot: number; startYear: number };
+  clock: { turn: number; slot: number; startYear: number; /** minutes used inside the current block */ minute: number };
+  /** current game mode (world, dungeon, academy...), derived by core/modes and stored for saves and the UI */
+  gameMode: string;
   hero: {
     name: string; class: string; race: string; lineage?: string; background?: string; family?: string; talent?: string; flaw?: string;
     birthplace: string; ageSeasons: number; attrs: Record<Attr, number>; beastSlots: number;
@@ -47,7 +49,15 @@ export interface RunState {
   discovered: string[];
   /** global meters hold a number; keyed meters (reputation, piety, guild rank) hold key -> number */
   meters: Record<string, number | Record<string, number>>;
-  calamity: { id: string; doom: number; stage: number };
+  calamity: {
+    id: string; doom: number; stage: number;
+    /** the doom clock runs only once world events trigger the Calamity (owner decision) */
+    started: boolean;
+    /** age (years) at which the trigger chain fires if nothing earlier does */
+    triggerAge: number;
+    /** story-pace minutes accrued this season (minutes x mode pace) */
+    pace: number;
+  };
   ascension: number;
   inventory: Stack[];
   injuries: string[];

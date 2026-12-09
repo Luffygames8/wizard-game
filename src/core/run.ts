@@ -4,7 +4,7 @@
 import { ATTRS, CORE_RESOURCES, type Attr } from '../data/schemas';
 import { all, find, get } from './db';
 import { REG } from './registry';
-import { pick, rint, seedFromString, shuffle, weighted } from './rng';
+import { chance, pick, rint, seedFromString, shuffle, weighted } from './rng';
 import { log, type RunState, type RunResult, type NpcRuntime } from './state';
 import { applyEffects, newCtx } from './effects';
 import { initMeters, getMeter } from './meters';
@@ -109,15 +109,15 @@ export function newRun(o: NewRunOpts, meta: MetaState = newMeta()): RunState {
 
   const asc = Math.max(0, Math.min(o.ascension ?? 0, meta.ascension.unlocked));
   const s: RunState = {
-    version: 2, runId: `r${(seed >>> 0).toString(36)}${Date.now().toString(36)}`, seed, rng: holder.rng, mode: o.mode, status: 'active',
-    clock: { turn: 0, slot: 0, startYear: o.startYear ?? 1200 + rint(holder, 0, 300) },
+    version: 3, runId: `r${(seed >>> 0).toString(36)}${Date.now().toString(36)}`, seed, rng: holder.rng, mode: o.mode, status: 'active',
+    clock: { turn: 0, slot: 0, minute: 0, startYear: o.startYear ?? 1200 + rint(holder, 0, 300) }, gameMode: 'world',
     hero: {
       name: o.name?.trim() || pick(holder, NAMES), class: cls.id, race: race.id, lineage: lineage?.id, background: c.background, family: c.family,
       talent: c.talent, flaw: c.flaw, birthplace: home.id, ageSeasons: START_AGE_YEARS * 4, attrs,
       beastSlots: Math.min(6, cls.beastSlots + race.beastSlots + (lineage?.beastSlots ?? 0)),
     },
     res, gold: 0, debt: { amount: 0, overdue: 0 }, location: home.id, discovered: [home.id], meters: {},
-    calamity: { id: '', doom: 0, stage: 0 }, ascension: asc, inventory: [], injuries: [], flags: {}, chains: {}, npcs: {}, relations: {},
+    calamity: { id: '', doom: 0, stage: 0, started: false, triggerAge: 0, pace: 0 }, ascension: asc, inventory: [], injuries: [], flags: {}, chains: {}, npcs: {}, relations: {},
     scheduled: [], seen: {}, fatigue: { repeats: 0 }, caps: {}, queue: [], sys: {}, log: [], stats: {}, nextId: 1,
   };
   s.rng = holder.rng;
@@ -147,8 +147,26 @@ export function rollCalamity(s: RunState, meta: MetaState) {
   const pool = all('calamity').filter(c => isUnlocked(meta, c.unlock));
   if (!pool.length) return;
   const cal = pick(s, pool);
-  s.calamity = { id: cal.id, doom: 0, stage: -1 };
+  s.calamity = { id: cal.id, doom: 0, stage: -1, started: false, triggerAge: rollTriggerAge(s), pace: 0 };
   s.flags.doom_max = Math.round(cal.doomMax * (1 - 0.06 * s.ascension));
+}
+/**
+ * Owner decision: the Calamity is rolled at birth but its doom clock starts only when world events trigger it,
+ * in an age window of about 15 to 22, peaking in the late academy years (19-20); early triggers are rare.
+ */
+export function rollTriggerAge(s: RunState) {
+  // drawn from its own stream (derived from the seed) so the run's main RNG sequence is untouched
+  const h = { rng: seedFromString(`${s.seed}:calamity-trigger`) };
+  if (chance(h, 0.06)) return rint(h, 15, 16);
+  return Math.min(22, 17 + rint(h, 0, 2) + rint(h, 0, 2) + (chance(h, 0.25) ? 1 : 0));
+}
+/** Fire the trigger chain: the doom clock starts running. */
+export function startCalamity(s: RunState, why?: string) {
+  const cal = find('calamity', s.calamity.id);
+  if (!cal || s.calamity.started) return;
+  s.calamity.started = true;
+  s.flags.calamity_trigger_age = Math.floor(s.hero.ageSeasons / 4);
+  log(s, why ?? `Word spreads of strange omens. ${cal.name} has begun, and the world will not wait.`, 'bad');
   updateCalamityStage(s);
 }
 export function doomMax(s: RunState) { return (s.flags.doom_max as number) || find('calamity', s.calamity.id)?.doomMax || 100; }

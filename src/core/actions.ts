@@ -3,7 +3,8 @@
  */
 import { REG, optionsOf, type Ctx } from './registry';
 import type { RunState } from './state';
-import { spendTime } from './clock';
+import { advanceMinutes, SLOT_MINUTES } from './clock';
+import { modeAllows, syncMode } from './modes';
 import { runLossChecks } from './run';
 import { newCtx } from './effects';
 
@@ -41,16 +42,18 @@ export function capped(s: RunState, key: string, amount: number, cap: number): n
   return allowed;
 }
 
-export interface ActionView { id: string; name: string; category: string; desc?: string; slots: number; ok: boolean; why?: string; repeatMult: number; hasOptions?: boolean }
+export interface ActionView { id: string; name: string; category: string; desc?: string; slots: number; /** duration in minutes */ minutes: number; ok: boolean; why?: string; repeatMult: number; hasOptions?: boolean }
 
 export function actionView(s: RunState, id: string, params?: unknown): ActionView {
   const a = REG.actions.get(id);
   if (!a) throw new Error(`unknown action "${id}"`);
-  const slots = typeof a.slots === 'function' ? a.slots(s, params) : a.slots;
-  const av = s.status !== 'active' ? 'The run is over.' : s.pending ? 'Finish the current event first.' : a.available ? a.available(s, params) : true;
+  const minutes = actionMinutes(s, a, params);
+  const slots = minutes / SLOT_MINUTES;
+  const mode = s.status === 'active' && !s.pending ? modeAllows(s, a) : true;
+  const av = s.status !== 'active' ? 'The run is over.' : s.pending ? 'Finish the current event first.' : mode !== true ? mode : a.available ? a.available(s, params) : true;
   const fk = typeof a.fatigueKey === 'function' ? a.fatigueKey(s, params) : a.fatigueKey;
   const next = fk && s.fatigue.last === fk ? s.fatigue.repeats + 1 : 0;
-  return { id, name: a.name, category: a.category, desc: a.desc, slots, ok: av === true, why: av === true ? undefined : av, repeatMult: repeatMult(next), hasOptions: !!optionsOf(id) };
+  return { id, name: a.name, category: a.category, desc: a.desc, slots, minutes, ok: av === true, why: av === true ? undefined : av, repeatMult: repeatMult(next), hasOptions: !!optionsOf(id) };
 }
 export function listActions(s: RunState): ActionView[] {
   return [...REG.actions.keys()].map(id => actionView(s, id)).filter(v => v.ok || v.why !== 'hidden');
@@ -78,7 +81,7 @@ export function actionMenu(s: RunState): ActionMenuEntry[] {
       try { opts = listActionOptions(s, id); } catch { opts = []; }
       v.options = opts; v.bareOk = v.ok;
       const okOpts = opts.filter(o => o.ok);
-      if (okOpts.length) { v.ok = true; v.why = undefined; v.slots = Math.min(...okOpts.map(o => o.slots)); }
+      if (okOpts.length) { v.ok = true; v.why = undefined; v.slots = Math.min(...okOpts.map(o => o.slots)); v.minutes = Math.min(...okOpts.map(o => o.minutes)); }
       else if (v.why === 'hidden') continue;
       else if (!v.ok && opts.length) v.why = opts[0].why ?? v.why;
     } else if (!v.ok && v.why === 'hidden') continue;
@@ -98,13 +101,42 @@ export function doAction(s: RunState, id: string, params?: unknown): { ok: boole
   const r = a.run(s, params, ctx);
   if (!r.ok) return { ok: false, msg: r.msg };
   s.stats.actions = (s.stats.actions ?? 0) + 1;
-  spendTime(s, view.slots);
+  syncMode(s);
+  advanceMinutes(s, view.minutes);
   afterChange(s);
   return { ok: true, msg: r.msg, ctx };
 }
 /** Run after anything that changes state outside an action (event choices, effects from UI). */
 export function afterChange(s: RunState) {
+  syncMode(s);
   if (s.status !== 'active') return;
   for (const h of REG.postAction) { h.fn(s); if (s.status !== 'active') return; }
+  syncMode(s);
   runLossChecks(s);
+}
+
+/** Duration of an action in minutes: its own `minutes` function if it has one, else its block cost. */
+export function actionMinutes(s: RunState, a: { slots: number | ((s: RunState, p: any) => number); minutes?: number | ((s: RunState, p: any) => number) }, params?: unknown) {
+  if (a.minutes !== undefined) return Math.max(0, Math.round(typeof a.minutes === 'function' ? a.minutes(s, params) : a.minutes));
+  const slots = typeof a.slots === 'function' ? a.slots(s, params) : a.slots;
+  return Math.max(0, Math.round(slots * SLOT_MINUTES));
+}
+
+export interface PlannedBlockResult { done: number; stopped?: 'event' | 'refused' | 'ended' | 'mode'; msg?: string }
+/**
+ * Planned block (roadmap §5.1): repeat an action up to `times` times ("study fire magic every morning for a
+ * month"), stopping early when an event interrupts, the action is refused, the mode changes or the run ends.
+ */
+export function runPlannedBlock(s: RunState, id: string, params: unknown, times: number): PlannedBlockResult {
+  const mode = s.gameMode;
+  let done = 0;
+  for (; done < times; done++) {
+    if (s.status !== 'active') return { done, stopped: 'ended' };
+    if (s.pending) return { done, stopped: 'event' };
+    if (s.gameMode !== mode) return { done, stopped: 'mode' };
+    const r = doAction(s, id, params);
+    if (!r.ok) return { done, stopped: 'refused', msg: r.msg };
+  }
+  if (s.pending) return { done, stopped: 'event' };
+  return { done };
 }

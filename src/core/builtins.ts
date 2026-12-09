@@ -11,9 +11,9 @@ import { evalCond, inRange, oneOf } from './conditions';
 import { applyEffects } from './effects';
 import { addMeter, decayMeters, getMeter } from './meters';
 import { addRel, relation } from './relations';
-import { ageYears, seasonName, spendTime, timeOfDay, year, endSeason } from './clock';
+import { ageYears, seasonName, spendTime, timeOfDay, year, endSeason, SEASON_MINUTES } from './clock';
 import { attr, resMax, modded } from './mods';
-import { doomMax, endRun, updateCalamityStage } from './run';
+import { doomMax, endRun, startCalamity, updateCalamityStage } from './run';
 import { drawEvent, releaseScheduled, setChain, startEvent, pumpQueue } from './events';
 import { novelty, repeatMult } from './actions';
 import { hasCapability } from './capabilities';
@@ -141,7 +141,14 @@ export function installCore() {
   registerEffect('age', (s, e) => { s.hero.ageSeasons += e.seasons; }, { owner: O });
   registerEffect('injury', (s, e, c) => { if (!s.injuries.includes(e.id)) { s.injuries.push(e.id); c.notes.push(`Injury: ${find('injury', e.id)?.name ?? e.id}`); bump(s, 'injuries'); } }, { owner: O });
   registerEffect('cure', (s, e, c) => { const i = s.injuries.indexOf(e.id); if (i >= 0) { s.injuries.splice(i, 1); c.notes.push(`Cured: ${find('injury', e.id)?.name ?? e.id}`); } }, { owner: O });
-  registerEffect('doom', (s, e, c) => { s.calamity.doom = Math.max(0, s.calamity.doom + e.amount); c.notes.push(`Doom ${e.amount > 0 ? '+' : ''}${e.amount}`); updateCalamityStage(s); }, { owner: O });
+  registerEffect('doom', (s, e, c) => {
+    if (!s.calamity.started) {
+      // before the trigger, ominous deeds hasten the trigger chain instead of filling the clock
+      if (e.amount > 0 && s.calamity.id) { s.calamity.triggerAge = Math.max(15, s.calamity.triggerAge - 1); c.notes.push('The omens grow darker'); }
+      return;
+    }
+    s.calamity.doom = Math.max(0, s.calamity.doom + e.amount); c.notes.push(`Doom ${e.amount > 0 ? '+' : ''}${e.amount}`); updateCalamityStage(s);
+  }, { owner: O });
   registerEffect('schedule', (s, e) => { s.scheduled.push({ event: e.event, due: s.clock.turn + e.inSeasons, location: e.location }); }, { owner: O });
   registerEffect('chain', (s, e, c) => setChain(s, e.id, e.to, c), { owner: O });
   registerEffect('discover', (s, e, c) => { if (!s.discovered.includes(e.location)) { s.discovered.push(e.location); novelty(s); c.notes.push(`Discovered ${find('location', e.location)?.name ?? e.location}`); } }, { owner: O });
@@ -193,8 +200,18 @@ export function installCore() {
   });
   registerSeasonHook('core:calamity', 900, s => {
     const cal = find('calamity', s.calamity.id);
+    const pace = Math.min(2, (s.calamity.pace ?? SEASON_MINUTES) / SEASON_MINUTES);
     if (!cal || s.flags.calamity_averted) return;
-    s.calamity.doom += Math.max(0, modded(s, 'doom:rate', cal.perSeason));
+    if (!s.calamity.started) {
+      if (ageYears(s) >= s.calamity.triggerAge) startCalamity(s);
+      else if (ageYears(s) === s.calamity.triggerAge - 1 && !s.flags.calamity_foreshadowed) {
+        s.flags.calamity_foreshadowed = true;
+        log(s, `Travellers whisper of ill omens. Something is stirring: ${cal.name}.`, 'info');
+      }
+      return;
+    }
+    // story pace (§5.3): doom runs slower in academies, dungeons and other time-dilated modes
+    s.calamity.doom += Math.max(0, modded(s, 'doom:rate', cal.perSeason) * pace);
     updateCalamityStage(s);
   });
   registerSeasonHook('core:schedule', 940, releaseScheduled);
@@ -218,7 +235,7 @@ export function installCore() {
   });
   registerLossCheck('poison', s => ((s.res.toxicity?.cur ?? 0) >= 100 ? { cause: 'toxicity', text: `${s.hero.name}'s body gives out to accumulated poison.` } : null));
   registerLossCheck('debt', s => (s.debt.overdue >= 6 ? { cause: 'debt', text: `Creditors seize everything. ${s.hero.name} ends their days in a debtors' prison.` } : null));
-  registerLossCheck('calamity', s => (s.calamity.id && !s.flags.calamity_averted && s.calamity.doom >= doomMax(s)
+  registerLossCheck('calamity', s => (s.calamity.id && s.calamity.started && !s.flags.calamity_averted && s.calamity.doom >= doomMax(s)
     ? { cause: 'calamity', text: `${find('calamity', s.calamity.id)?.name ?? 'The calamity'} comes to pass. The world you knew is gone.` } : null));
 
   // ------------------------------------------------------------ core actions

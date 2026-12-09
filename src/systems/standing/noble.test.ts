@@ -147,7 +147,7 @@ describe('monarch', () => {
   };
   it('mobilizes the realm against the calamity (with a cooldown)', () => {
     const s = crown();
-    s.calamity.doom = 20;
+    s.calamity.started = true; s.calamity.doom = 20;
     expect(doAction(s, 'standing:mobilize_realm').ok).toBe(true);
     expect(s.calamity.doom).toBeLessThan(20);
     expect(actionView(s, 'standing:mobilize_realm').ok).toBe(false);

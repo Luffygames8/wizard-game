@@ -9,6 +9,7 @@ export * from './mods';
 export * from './meters';
 export * from './relations';
 export * from './clock';
+export * from './modes';
 export * from './checks';
 export * from './actions';
 export * from './events';

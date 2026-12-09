@@ -188,7 +188,7 @@ describe('delving', () => {
     expect(r.banked.gold + r.lost.gold).toBe(carried);
     expect(s.gold).toBe(g + r.banked.gold);
   });
-  it('fleeing a fight in a panic ends the delve; travelling away does too', () => {
+  it('fleeing a fight in a panic ends the delve; travel is refused inside (dungeon mode)', () => {
     const s = hero();
     doAction(s, 'dungeon_enter', { dungeon: 'old_crypt', supplies: LOTS });
     // find a fight room
@@ -203,9 +203,14 @@ describe('delving', () => {
     const t = hero();
     doAction(t, 'dungeon_enter', { dungeon: 'old_crypt', supplies: LOTS });
     t.discovered.push('town');
-    expect(doAction(t, 'travel', { to: 'town' }).ok).toBe(true);
+    expect(t.gameMode).toBe('dungeon');
+    const r = doAction(t, 'travel', { to: 'town' });
+    expect(r.ok).toBe(false);
+    expect(r.msg).toMatch(/inside a dungeon/);
+    expect(delveOf(t)).toBeDefined();
+    expect(doAction(t, 'dungeon_retreat').ok || doAction(t, 'dungeon_extract').ok).toBe(true);
     expect(delveOf(t)).toBeUndefined();
-    expect(ds(t).report?.outcome).toBe('fled');
+    expect(t.gameMode).toBe('world');
   });
 });
 

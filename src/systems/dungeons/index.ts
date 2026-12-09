@@ -4,7 +4,7 @@
 import { z } from 'zod';
 import {
   registerAction, registerCombatProvider, registerCondition, registerDeckProvider, registerEffect, registerModProvider,
-  registerPostAction, registerSeasonHook, applyEffect, chance, find, newCtx, type RunState,
+  registerPostAction, registerSeasonHook, registerMode, applyEffect, chance, find, newCtx, type RunState,
 } from '../../core';
 import { lootOp } from './loot';
 import {
@@ -44,6 +44,14 @@ export function install() {
 
   // ------------------------------------------------------------ conditions
   registerCondition('inDungeon', (s, a: boolean) => !!delveOf(s) === a, { owner: O, schema: z.boolean() });
+
+  // ------------------------------------------------------------ mode (roadmap §5.2)
+  /** Inside a delve only dungeon actions are allowed (enforced in core doAction); you leave only by the dungeon's own
+   *  exits: clearing it, extracting, retreating or escaping. Story time runs at half pace for the doom clock. */
+  registerMode({
+    id: 'dungeon', name: 'Dungeon', priority: 50, pace: 0.5, active: s => !!delveOf(s),
+    allows: (_s, a) => (a.category === 'dungeon' ? true : 'You are inside a dungeon: clear it, extract, retreat or escape first.'),
+  });
 
   // ------------------------------------------------------------ actions
   registerAction<EnterParams>({
@@ -113,7 +121,7 @@ export function install() {
     if (d.supplies.food > 0) d.supplies.food--;
     else { const c = newCtx(); applyEffect(s, { op: 'res', id: 'health', amount: -5 }, c); applyEffect(s, { op: 'res', id: 'sanity', amount: -5 }, c); }
   });
-  /** Walking away (travel) mid-delve is a panic flight; death clears the delve. */
+  /** Safety net: if an effect moves the hero out mid-delve it counts as a panic flight; death clears the delve. */
   registerPostAction('dungeons:watch', s => {
     const d = delveOf(s);
     if (d && s.location !== d.location) panicFlight(s, newCtx(), 40, 60);

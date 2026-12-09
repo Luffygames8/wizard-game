@@ -303,7 +303,7 @@ describe('ancient weapons', () => {
   it('calamity-tied weapons move the doom clock while wielded', () => {
     const s = run();
     const w = give(s, 'wardstone'); equip(s, w.uid);
-    s.calamity.doom = 10;
+    s.calamity.started = true; s.calamity.doom = 10;
     endSeason(s); // −2 from the blade, +2 from the blight
     expect(s.calamity.doom).toBe(10);
     const g = give(s, 'gravetongue'); equip(s, g.uid);

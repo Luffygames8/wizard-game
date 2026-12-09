@@ -15,7 +15,7 @@ export function browserStorage(): Storage {
   } catch { return memoryStorage(); }
 }
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export const SLOTS = ['auto', '1', '2', '3'] as const;
 export type Slot = (typeof SLOTS)[number];
 const key = (slot: Slot) => `arcane-life:run:v2:${slot}`;
@@ -24,7 +24,20 @@ export interface SaveFile { format: 'arcane-life'; version: number; savedAt: num
 export interface SaveSummary { name: string; class: string; race: string; turn: number; ageYears: number; status: RunState['status'] }
 
 /** Migrations from older save versions, keyed by the version they upgrade FROM. */
-const MIGRATIONS: Record<number, (f: any) => any> = {};
+const MIGRATIONS: Record<number, (f: any) => any> = {
+  /**
+   * v2 -> v3 (roadmap Phase 1): minute-precision calendar, stored game mode, story-pace doom clock.
+   * v2 runs were already under way with the doom clock running, so their Calamity counts as started.
+   */
+  2: (f: any) => {
+    const r = f.run;
+    r.version = 3;
+    r.clock.minute ??= 0;
+    r.gameMode ??= r.sys?.dungeons?.delve ? 'dungeon' : 'world';
+    r.calamity = { ...r.calamity, started: r.calamity?.started ?? !!r.calamity?.id, triggerAge: r.calamity?.triggerAge ?? Math.floor((r.hero?.ageSeasons ?? 64) / 4), pace: r.calamity?.pace ?? 0 };
+    return { ...f, version: 3, run: r };
+  },
+};
 
 export function summarize(s: RunState): SaveSummary {
   return { name: s.hero.name, class: s.hero.class, race: s.hero.race, turn: s.clock.turn, ageYears: Math.floor(s.hero.ageSeasons / 4), status: s.status };
@@ -46,7 +59,7 @@ export function deserialize(text: string): RunState {
   }
   if (f.version > SAVE_VERSION) throw new Error('This save comes from a newer version of the game.');
   const r = f.run as RunState;
-  if (!r || r.version !== 2 || !r.hero || !r.clock) throw new Error('Save is damaged.');
+  if (!r || r.version !== SAVE_VERSION || !r.hero || !r.clock) throw new Error('Save is damaged.');
   return r;
 }
 export function saveRun(store: Storage, slot: Slot, s: RunState) { store.set(key(slot), serialize(s)); }

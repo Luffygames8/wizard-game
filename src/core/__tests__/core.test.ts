@@ -178,6 +178,7 @@ describe('clock', () => {
   it('season hooks regenerate, advance doom, and reset caps', () => {
     const s = run();
     s.res.mana.cur = 0; s.caps['xp:test'] = 5;
+    s.calamity.started = true; // doom runs only after the trigger chain
     spendTime(s, 4);
     expect(s.res.mana.cur).toBe(10);
     expect(s.calamity.doom).toBe(2);
@@ -278,7 +279,7 @@ describe('events', () => {
     const d = activeDecks(s);
     expect(d.has('town')).toBe(true); expect(d.has('vale')).toBe(true); expect(d.has('kind:settlement')).toBe(true);
     expect(d.has('blight')).toBe(false);
-    s.calamity.doom = 30; applyEffects(s, [{ op: 'doom', amount: 0 }]);
+    s.calamity.started = true; s.calamity.doom = 30; applyEffects(s, [{ op: 'doom', amount: 0 }]);
     expect(activeDecks(s).has('blight')).toBe(true);
     expect(s.flags.blight_spread).toBe(true);
   });
