@@ -1,0 +1,110 @@
+/**
+ * Action resolution (§1, §4): time cost, diminishing returns for repetition, stagnation, per-season XP caps.
+ */
+import { REG, optionsOf, type Ctx } from './registry';
+import type { RunState } from './state';
+import { spendTime } from './clock';
+import { runLossChecks } from './run';
+import { newCtx } from './effects';
+
+/** Multiplier for the Nth consecutive repeat of the same activity (0 = first time). */
+/** §1: −25% per consecutive repeat, floored at 10%. */
+export const REPEAT_CURVE = [1, 0.75, 0.5, 0.25, 0.1];
+export function repeatMult(repeats: number) { return REPEAT_CURVE[Math.min(repeats, REPEAT_CURVE.length - 1)]; }
+/** Stagnation (0..100) further scales scaled gains: at 100 you get half. */
+export function stagnationMult(s: RunState) { return 1 - (s.res.stagnation?.cur ?? 0) / 200; }
+
+/** Register a repetition of `key`, update stagnation, and return the gain multiplier to use. */
+export function noteActivity(s: RunState, key: string | undefined): number {
+  if (!key) return stagnationMult(s);
+  if (s.fatigue.last === key) s.fatigue.repeats++;
+  else { s.fatigue.last = key; s.fatigue.repeats = 0; }
+  const st = s.res.stagnation;
+  // repeating builds Stagnation; changing activity bleeds half of it off (§1)
+  if (st) st.cur = s.fatigue.repeats > 0 ? Math.min(st.max, st.cur + 5 * s.fatigue.repeats) : Math.floor(st.cur / 2);
+  s.caps[`act:${key}`] = (s.caps[`act:${key}`] ?? 0) + 1;
+  return repeatMult(s.fatigue.repeats) * stagnationMult(s);
+}
+/** Novelty (new place, first-time event, new teacher) lowers stagnation. */
+export function novelty(s: RunState, amount = 6) {
+  const st = s.res.stagnation;
+  if (st) st.cur = Math.max(0, st.cur - amount);
+}
+/**
+ * Per-season cap for an XP source (§4). Returns how much of `amount` is allowed and records it.
+ * e.g. capped(s, 'school:fire:study', 30, 60)
+ */
+export function capped(s: RunState, key: string, amount: number, cap: number): number {
+  const used = s.caps[`xp:${key}`] ?? 0;
+  const allowed = Math.max(0, Math.min(amount, cap - used));
+  s.caps[`xp:${key}`] = used + allowed;
+  return allowed;
+}
+
+export interface ActionView { id: string; name: string; category: string; desc?: string; slots: number; ok: boolean; why?: string; repeatMult: number; hasOptions?: boolean }
+
+export function actionView(s: RunState, id: string, params?: unknown): ActionView {
+  const a = REG.actions.get(id);
+  if (!a) throw new Error(`unknown action "${id}"`);
+  const slots = typeof a.slots === 'function' ? a.slots(s, params) : a.slots;
+  const av = s.status !== 'active' ? 'The run is over.' : s.pending ? 'Finish the current event first.' : a.available ? a.available(s, params) : true;
+  const fk = typeof a.fatigueKey === 'function' ? a.fatigueKey(s, params) : a.fatigueKey;
+  const next = fk && s.fatigue.last === fk ? s.fatigue.repeats + 1 : 0;
+  return { id, name: a.name, category: a.category, desc: a.desc, slots, ok: av === true, why: av === true ? undefined : av, repeatMult: repeatMult(next), hasOptions: !!optionsOf(id) };
+}
+export function listActions(s: RunState): ActionView[] {
+  return [...REG.actions.keys()].map(id => actionView(s, id)).filter(v => v.ok || v.why !== 'hidden');
+}
+
+export interface ActionOptionView extends ActionView { label: string; params: unknown; hint?: string; group?: string }
+/** Every parameter choice an action offers right now, each with its own availability, reason and time cost. */
+export function listActionOptions(s: RunState, id: string): ActionOptionView[] {
+  const fn = optionsOf(id);
+  if (!fn) return [];
+  return fn(s).map(o => ({ ...actionView(s, id, o.params), label: o.label, params: o.params, hint: o.hint, group: o.group }))
+    .filter(v => v.ok || v.why !== 'hidden');
+}
+export interface ActionMenuEntry extends ActionView { options?: ActionOptionView[]; /** usable without choosing an option */ bareOk?: boolean }
+/**
+ * Menu for a UI: like listActions, but actions with options are shown when any option is usable (even if the bare
+ * action says "Choose …" or is hidden without params), and carry their options.
+ */
+export function actionMenu(s: RunState): ActionMenuEntry[] {
+  const out: ActionMenuEntry[] = [];
+  for (const id of REG.actions.keys()) {
+    const v: ActionMenuEntry = actionView(s, id);
+    if (v.hasOptions) {
+      let opts: ActionOptionView[] = [];
+      try { opts = listActionOptions(s, id); } catch { opts = []; }
+      v.options = opts; v.bareOk = v.ok;
+      const okOpts = opts.filter(o => o.ok);
+      if (okOpts.length) { v.ok = true; v.why = undefined; v.slots = Math.min(...okOpts.map(o => o.slots)); }
+      else if (v.why === 'hidden') continue;
+      else if (!v.ok && opts.length) v.why = opts[0].why ?? v.why;
+    } else if (!v.ok && v.why === 'hidden') continue;
+    out.push(v);
+  }
+  return out;
+}
+
+/** Perform an action: check availability, apply diminishing returns, run it, spend time, run post-action hooks and loss checks. */
+export function doAction(s: RunState, id: string, params?: unknown): { ok: boolean; msg?: string; ctx?: Ctx } {
+  const a = REG.actions.get(id);
+  if (!a) return { ok: false, msg: `unknown action ${id}` };
+  const view = actionView(s, id, params);
+  if (!view.ok) return { ok: false, msg: view.why };
+  const fk = typeof a.fatigueKey === 'function' ? a.fatigueKey(s, params) : a.fatigueKey;
+  const ctx = newCtx({ scale: noteActivity(s, fk), source: id });
+  const r = a.run(s, params, ctx);
+  if (!r.ok) return { ok: false, msg: r.msg };
+  s.stats.actions = (s.stats.actions ?? 0) + 1;
+  spendTime(s, view.slots);
+  afterChange(s);
+  return { ok: true, msg: r.msg, ctx };
+}
+/** Run after anything that changes state outside an action (event choices, effects from UI). */
+export function afterChange(s: RunState) {
+  if (s.status !== 'active') return;
+  for (const h of REG.postAction) { h.fn(s); if (s.status !== 'active') return; }
+  runLossChecks(s);
+}

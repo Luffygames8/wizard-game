@@ -13,10 +13,7 @@ npm install
 npm run dev        # opens a dev server; it also prints a "Network" URL you can open on your phone (same Wi-Fi)
 npm run build      # typecheck + production build into dist/
 npm run preview    # serve the production build locally
-npm test           # validate baseline and migration fixture saves
-npm run sim        # headless test: simulates random lives through every system
-npm run sim -- --runs 200 --jobs 4
-npm run fixtures   # regenerate v2 migration fixture saves
+npm run sim        # headless test: simulates 60 random lives through every system
 ```
 
 ## Deploy for free

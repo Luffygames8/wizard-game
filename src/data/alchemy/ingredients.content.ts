@@ -1,0 +1,113 @@
+/**
+ * Alchemy ingredients (§7). Owner: alchemy content agent.
+ * Property vectors are summed during experimentation (src/systems/alchemy/NOTES.md): keep values positive and small
+ * (commons ~3 points, uncommons ~5, rares ~7, epics ~10, legendaries 14+). `regions` holds region and/or location ids.
+ * Value scale: common 2–3 · uncommon 7–9 · rare 24–30 · epic 70–85 · legendary 300+.
+ */
+import { content } from '../schemas';
+
+export default content('ingredient', [
+  // ------------------------------------------------ heartlands
+  { id: 'silverleaf', name: 'Silverleaf', desc: 'Pale, coin-shaped leaves that hum faintly in moonlight. Every herb-wife keeps a jar.', rarity: 'common', value: 3,
+    props: { calm: 2, lunar: 1, vital: 1 }, regions: ['heartlands', 'sylvara'] },
+  { id: 'bloodmoss', name: 'Bloodmoss', desc: 'Red moss that grows on battlefields and old graves. It knits wounds, and a little sickens.', rarity: 'common', value: 3,
+    props: { vital: 2, earthen: 1, toxic: 1 }, toxicity: 1, regions: ['heartlands', 'northmarch', 'underworld'] },
+  { id: 'sunpetal', name: 'Sunpetal', desc: 'A meadow flower that turns to follow the sun and holds its warmth after picking.', rarity: 'common', value: 3,
+    props: { solar: 2, vital: 1 }, regions: ['heartlands', 'tidelands'], seasons: ['spring', 'summer', 'autumn'] },
+  { id: 'stingnettle', name: 'Stingnettle', desc: 'Hedge nettle with a temper. Farm dogs avoid it; farm alchemists do not.', rarity: 'common', value: 2,
+    props: { heat: 1, beast: 1, toxic: 1 }, regions: ['heartlands', 'northmarch'] },
+  { id: 'wild_honey', name: 'Wild Honey', desc: 'Dark comb from hollow trees. Sweetens a bitter draught and steadies a shaking hand.', rarity: 'common', value: 3,
+    props: { vital: 1, calm: 1, solar: 1 }, regions: ['heartlands', 'sylvara'], seasons: ['summer', 'autumn'] },
+  { id: 'black_ergot', name: 'Black Ergot', desc: 'The rye blight that drives whole villages to dance and see the dead. Harvested quietly.', rarity: 'uncommon', value: 8,
+    props: { toxic: 2, spirit: 2, lunar: 1 }, toxicity: 3, regions: ['heartlands', 'millbrook'], seasons: ['autumn'] },
+  { id: 'greywood_shelfcap', name: 'Greywood Shelfcap', desc: 'Grey bracket fungus as hard as wood. Its rings remember every winter.', rarity: 'uncommon', value: 7,
+    props: { earthen: 2, calm: 1, spirit: 1 }, regions: ['greywood', 'heartlands'] },
+  { id: 'dawn_lily', name: 'Dawn Lily', desc: 'Blooms for a single hour at sunrise. Solenne’s priests pay well for one unbruised.', rarity: 'rare', value: 26,
+    props: { solar: 3, spirit: 2, vital: 2 }, regions: ['heartlands', 'aldermere'], seasons: ['spring'] },
+
+  // ------------------------------------------------ northmarch
+  { id: 'frostcap', name: 'Frostcap', desc: 'A blue mushroom that grows under snow and cools any brew it touches.', rarity: 'common', value: 3,
+    props: { cold: 2, calm: 1 }, regions: ['northmarch'] },
+  { id: 'pine_resin', name: 'Pine Resin', desc: 'Amber sap that burns hot and spits. Clan healers seal cuts with it.', rarity: 'common', value: 2,
+    props: { earthen: 1, heat: 1, volatile: 1 }, regions: ['northmarch', 'sylvara'] },
+  { id: 'snow_lichen', name: 'Snow Lichen', desc: 'Reindeer food and poor man’s medicine. Soothes burns and fevers.', rarity: 'common', value: 2,
+    props: { cold: 1, vital: 1, calm: 1 }, regions: ['northmarch'] },
+  { id: 'wolfsbane', name: 'Wolfsbane', desc: 'Hooded purple flowers. Hunters rub it on arrowheads; shapeshifters fear it.', rarity: 'uncommon', value: 9,
+    props: { toxic: 3, beast: 1, cold: 1 }, toxicity: 4, regions: ['northmarch', 'wolfpine'] },
+  { id: 'troll_fat', name: 'Troll Fat', desc: 'Rendered from a troll that will, given time, grow it back. Rank, greasy, wondrous.', rarity: 'uncommon', value: 8,
+    props: { vital: 2, beast: 2, earthen: 1 }, regions: ['northmarch', 'frostford'] },
+  { id: 'aurora_moss', name: 'Aurora Moss', desc: 'Moss that drinks the northern lights and glows green for a week after.', rarity: 'rare', value: 26,
+    props: { lunar: 2, arcane: 2, cold: 2 }, regions: ['northmarch'], seasons: ['winter'] },
+  { id: 'glacier_heart', name: 'Glacier Heart', desc: 'A fist of blue ice from the bottom of a glacier. It does not melt, even in your hand.', rarity: 'epic', value: 75,
+    props: { cold: 5, arcane: 3, calm: 2 }, regions: ['wolfpine'], seasons: ['winter'] },
+
+  // ------------------------------------------------ sylvara
+  { id: 'thornberry', name: 'Thornberry', desc: 'Sweet red berries behind a wall of thorns. Every animal in the wood wants them.', rarity: 'common', value: 2,
+    props: { vital: 1, beast: 1, solar: 1 }, regions: ['sylvara', 'thornvale'] },
+  { id: 'moonpetal', name: 'Moonpetal', desc: 'A white flower that opens only at night and smells of cold silver.', rarity: 'uncommon', value: 8,
+    props: { lunar: 3, calm: 1, arcane: 1 }, regions: ['sylvara'], seasons: ['spring', 'summer'] },
+  { id: 'faerie_cap', name: 'Faerie Cap', desc: 'Spotted toadstools that grow in perfect rings. Eat one and the wood starts talking.', rarity: 'uncommon', value: 9,
+    props: { arcane: 2, spirit: 1, volatile: 1 }, toxicity: 2, regions: ['sylvara', 'deepwood'] },
+  { id: 'starmoss', name: 'Starmoss', desc: 'Grows only where starlight falls unbroken on stone. The Conservatory guards its beds.', rarity: 'rare', value: 28,
+    props: { arcane: 3, lunar: 2, spirit: 1 }, regions: ['sylvara', 'lumenhal'] },
+  { id: 'elderheart_sap', name: 'Elderheart Sap', desc: 'Golden sap from the heartwood of trees older than kingdoms. Taking it is a crime in Sylvara.', rarity: 'epic', value: 75,
+    props: { vital: 4, spirit: 3, earthen: 2 }, regions: ['deepwood'] },
+  { id: 'verdant_tear', name: 'Verdant Tear', desc: 'A green droplet that forms once a generation on the oldest tree of Deepwood. Alive, and it knows you.', rarity: 'legendary', value: 320,
+    props: { vital: 6, spirit: 4, arcane: 2, calm: 2 }, regions: ['deepwood'], seasons: ['spring'] },
+
+  // ------------------------------------------------ ironpeaks
+  { id: 'emberroot', name: 'Emberroot', desc: 'A gnarled orange root that stays warm for days. Miners chew it on cold shifts.', rarity: 'common', value: 3,
+    props: { heat: 2, vital: 1 }, regions: ['ironpeaks', 'heartlands'] },
+  { id: 'sulfur_bloom', name: 'Sulfur Bloom', desc: 'Yellow crystal flowers that crust around volcanic vents. Stinks; burns; useful.', rarity: 'common', value: 3,
+    props: { volatile: 2, heat: 1, toxic: 1 }, toxicity: 1, regions: ['ironpeaks'] },
+  { id: 'iron_lichen', name: 'Iron Lichen', desc: 'Rust-red lichen that eats ore. Steadies the stomach and the blood.', rarity: 'common', value: 2,
+    props: { earthen: 2, calm: 1 }, regions: ['ironpeaks'] },
+  { id: 'cave_saltpeter', name: 'Cave Saltpeter', desc: 'White crust scraped from deep tunnels. Dwarven blasting crews count every ounce.', rarity: 'uncommon', value: 7,
+    props: { volatile: 3, earthen: 1 }, regions: ['ironpeaks', 'hammerdeep'] },
+  { id: 'salamander_ash', name: 'Salamander Ash', desc: 'Ash shed by fire salamanders. Still warm, and sometimes it twitches.', rarity: 'uncommon', value: 9,
+    props: { heat: 3, beast: 1, volatile: 1 }, regions: ['ironpeaks', 'ashen_slopes', 'cinderpass'] },
+  { id: 'fire_opal_dust', name: 'Fire Opal Dust', desc: 'Ground fire opal. A pinch makes a candle burn with captured sunlight.', rarity: 'rare', value: 28,
+    props: { heat: 2, arcane: 2, solar: 2 }, regions: ['ironpeaks', 'cinderpass'] },
+  { id: 'quicksilver', name: 'Quicksilver', desc: 'Living metal that runs from your fingers. The key of every transmutation, and a slow poison.', rarity: 'rare', value: 30,
+    props: { arcane: 2, volatile: 2, toxic: 2, lunar: 1 }, toxicity: 5, regions: ['ironpeaks', 'hammerdeep'] },
+  { id: 'wyrm_ember', name: 'Wyrm Ember', desc: 'A coal from a dragon’s nest that has never gone out. It beats, faintly, like a heart.', rarity: 'epic', value: 80,
+    props: { heat: 5, beast: 3, arcane: 2 }, regions: ['ashen_slopes'] },
+  { id: 'red_lion_salt', name: 'Red Lion Salt', desc: 'Crimson salt crystallised in the heart of the volcano. The old texts call it the Red Lion: the first matter of the Great Work.', rarity: 'legendary', value: 350,
+    props: { solar: 4, arcane: 4, heat: 3, earthen: 3 }, regions: ['ashen_slopes', 'hammerdeep'] },
+  { id: 'phoenix_feather', name: 'Phoenix Feather', desc: 'A burning feather that never burns down, found only where a firebird died and rose again.', rarity: 'legendary', value: 320,
+    props: { vital: 5, heat: 4, solar: 3, spirit: 2 }, regions: ['ashen_slopes', 'cinderpass'], seasons: ['summer'] },
+
+  // ------------------------------------------------ tidelands
+  { id: 'brine_salt', name: 'Brine Salt', desc: 'Coarse grey sea salt from the pans of Saltmere. Preserves, cleans and steadies.', rarity: 'common', value: 2,
+    props: { earthen: 1, calm: 1, cold: 1 }, regions: ['tidelands'] },
+  { id: 'kelp_ribbon', name: 'Kelp Ribbon', desc: 'Slick brown kelp. Fishermen swear it lets them hold their breath longer.', rarity: 'common', value: 2,
+    props: { vital: 1, cold: 1, beast: 1 }, regions: ['tidelands'] },
+  { id: 'pufferfish_spine', name: 'Pufferfish Spine', desc: 'One prick numbs a hand; three stop a heart. Smugglers carry them in quills.', rarity: 'uncommon', value: 9,
+    props: { toxic: 3, calm: 2 }, toxicity: 4, regions: ['tidelands', 'coralreach'] },
+  { id: 'coral_dust', name: 'Coral Dust', desc: 'Powdered red coral, thought to draw silver out of base metal and luck out of nothing.', rarity: 'uncommon', value: 8,
+    props: { earthen: 2, arcane: 1, lunar: 1 }, regions: ['tidelands', 'coralreach'] },
+  { id: 'mire_lotus', name: 'Mire Lotus', desc: 'A drowsy pink lotus from the mangrove pools. Its scent alone puts dogs to sleep.', rarity: 'uncommon', value: 8,
+    props: { calm: 3, spirit: 1, toxic: 1 }, regions: ['tidelands', 'mangrove_mire'] },
+  { id: 'tide_nacre', name: 'Tide Nacre', desc: 'Mother-of-pearl from deep-water shells, pulled in with the spring tides. It shimmers like moonlight on water.', rarity: 'rare', value: 26,
+    props: { lunar: 3, calm: 2, arcane: 1 }, regions: ['tidelands', 'saltmere', 'coralreach'] },
+  { id: 'serpent_venom', name: 'Sea Serpent Venom', desc: 'Milked, at great cost in fishermen, from the serpents of the outer reefs.', rarity: 'rare', value: 30,
+    props: { toxic: 4, beast: 2, volatile: 1 }, toxicity: 6, regions: ['tidelands', 'mangrove_mire'] },
+  { id: 'leviathan_ambergris', name: 'Leviathan Ambergris', desc: 'A waxy grey lump coughed up by something vast. Beasts that smell it grow strange and strong.', rarity: 'epic', value: 85,
+    props: { beast: 4, calm: 3, spirit: 2, lunar: 1 }, regions: ['tidelands'] },
+
+  // ------------------------------------------------ underworld
+  { id: 'grave_moss', name: 'Grave Moss', desc: 'Cold grey moss that grows on tombs. It tastes of old voices.', rarity: 'common', value: 3,
+    props: { spirit: 2, cold: 1, toxic: 1 }, toxicity: 1, regions: ['underworld'] },
+  { id: 'bone_meal', name: 'Bone Meal', desc: 'Ground bone, sold by the sack in Duskhallow. Nobody asks whose.', rarity: 'common', value: 2,
+    props: { earthen: 1, spirit: 1, beast: 1 }, regions: ['underworld'] },
+  { id: 'nightshade', name: 'Nightshade', desc: 'Glossy black berries on a purple vine. The classic poison, and still the best seller.', rarity: 'uncommon', value: 8,
+    props: { toxic: 3, lunar: 1, calm: 1 }, toxicity: 4, regions: ['underworld', 'greywood'] },
+  { id: 'ghost_orchid', name: 'Ghost Orchid', desc: 'A leafless white orchid that floats in still air. The dead lean close to smell it.', rarity: 'uncommon', value: 9,
+    props: { spirit: 3, lunar: 1 }, regions: ['underworld', 'bonegate'] },
+  { id: 'ash_lotus', name: 'Ash Lotus', desc: 'A grey lotus rooted in the River of Ash. It blooms with the memories of the drowned.', rarity: 'rare', value: 28,
+    props: { spirit: 3, heat: 2, calm: 2 }, regions: ['underworld', 'river_of_ash'] },
+  { id: 'soulfire_ember', name: 'Soulfire Ember', desc: 'A blue coal from the lanterns of Duskhallow, fed on the last breath of the dying.', rarity: 'epic', value: 85,
+    props: { spirit: 4, heat: 3, arcane: 3 }, regions: ['duskhallow', 'river_of_ash'] },
+  { id: 'lethe_water', name: 'Lethe Water', desc: 'Water from the deepest bend of the River of Ash. One sip and the past lets go of you.', rarity: 'legendary', value: 300,
+    props: { spirit: 5, calm: 5, lunar: 2 }, regions: ['river_of_ash'] },
+]);
