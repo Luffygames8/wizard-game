@@ -292,7 +292,8 @@ const TAMER: ClassCfg = {
     if (can(s, 'tamer_trial') && healthFrac(s) > 0.5) out.push({ d: { id: 'tamer_trial' }, score: 66 });
     if (can(s, 'tame_beast', {})) out.push({ d: { id: 'tame_beast', params: {} }, score: 70 });
     if (can(s, 'beast_accept', {})) out.push({ d: { id: 'beast_accept', params: {} }, score: 70 });
-    if (can(s, 'feed_beasts')) out.push(sc(s, { id: 'feed_beasts' }, 33));
+    // bonding grows from shared experience (no feeding): elemental experiences and rites when they are open
+    for (const id of ['beast_attune', 'beast_ritual', 'beast_commune']) for (const c of candidatesFor(s, id)) out.push(sc(s, c, 31));
     if (can(s, 'incubate_eggs')) out.push(sc(s, { id: 'incubate_eggs' }, 30));
     if (startOfSeason(s) && can(s, 'beast_season') && gold(s) > reserve(s) + 20) out.push(sc(s, { id: 'beast_season' }, 30));
     const tb = candidatesFor(s, 'train_beast');

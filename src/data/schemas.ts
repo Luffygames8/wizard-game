@@ -423,7 +423,16 @@ export const Beast = z.object({
   id: Id, name: text, desc: text, rarity: BeastRarity, element: Element,
   stats: z.object({ hp: z.number(), atk: z.number(), def: z.number(), spd: z.number() }).strict(),
   abilities: z.array(z.object({ id: Id, name: text, desc: text, combat: z.boolean(), utility: z.string().optional() }).strict()),
-  food: z.number(),                                // gold per season
+  /**
+   * How this species bonds (roadmap Phase 6): from bond 2 up, each step needs shared experiences of these kinds
+   * (cumulative count per step, e.g. { combat: 2 } = 2 at bond 2→3, 4 at 3→4, 6 at 4→5). `likes` grow the bond faster.
+   * A ritual can be tied to a season and a region. Species without this field derive a path from their nature.
+   */
+  bonding: z.object({
+    needs: z.record(z.enum(['combat', 'habitat', 'element', 'trust', 'ritual', 'travel']), z.number()),
+    likes: z.array(z.enum(['combat', 'habitat', 'element', 'trust', 'ritual', 'travel'])).default([]),
+    ritual: z.object({ season: z.enum(SEASONS).optional(), region: z.string().optional(), text: text.optional() }).strict().optional(),
+  }).strict().optional(),
   tame: z.object({ dc: z.number(), affinity: z.array(z.string()).default([]), items: z.array(z.string()).default([]), chain: z.string().optional() }).strict(),
   evolutions: z.array(z.object({ to: z.string(), bond: z.number().int().min(1).max(5), cond: CondZ.optional() }).strict()).default([]),
   keystone: z.boolean().default(false), illegalIn: z.array(z.string()).default([]), habitats: z.array(z.string()).default([]),

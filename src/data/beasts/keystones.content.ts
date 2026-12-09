@@ -15,7 +15,7 @@ export default content('beast', [
   {
     id: 'old_hearthshell', name: 'Old Hearthshell', rarity: 'epic', element: 'earth', keystone: true,
     desc: 'A tortoise the size of a cottage, with a garden growing on its shell. Younger beasts settle near it as if it were home. Heartland farmers say it was old when Aldermere was a village.',
-    stats: lv(5, [1.6, 0.8, 1.6, 0.5]), food: 9,
+    stats: lv(5, [1.6, 0.8, 1.6, 0.5]),
     abilities: [
       ab('shell_bulwark', 'Shell Bulwark', 'Allies shelter behind its shell.', true),
       ab('walking_home', 'Walking Home', 'Carries a whole camp on its back.', false, 'carry'),
@@ -27,7 +27,7 @@ export default content('beast', [
   {
     id: 'stormcrown_eagle', name: 'Stormcrown Eagle', rarity: 'mythic', element: 'lightning', keystone: true,
     desc: 'The clans say it carries the thunder in its talons and chooses one chieftain a generation. Lesser birds follow wherever it flies.',
-    stats: lv(7, [0.95, 1.15, 0.95, 1.3]), food: 12,
+    stats: lv(7, [0.95, 1.15, 0.95, 1.3]),
     abilities: [
       ab('thunder_talons', 'Thunder Talons', 'A strike that lands with a thunderclap.', true),
       ab('storm_wings', 'Storm Wings', 'Rides the storm, and carries you with it.', false, 'fly'),
@@ -39,7 +39,7 @@ export default content('beast', [
   {
     id: 'white_hart', name: 'White Hart of Deepwood', rarity: 'legendary', element: 'nature', keystone: true,
     desc: 'Verdana\'s own messenger, a stag white as first snow with stars caught in its antlers. Every beast of the forest bows its head when it passes; to bond it is to be trusted by them all.',
-    stats: lv(9, [1.1, 1, 1.05, 1.2]), food: 15,
+    stats: lv(9, [1.1, 1, 1.05, 1.2]),
     abilities: [
       ab('verdant_charge', 'Verdant Charge', 'Roots and thorns rise where it charges.', true),
       ab('forest_path', 'Forest Path', 'The woods open to let it pass, and you with it.', false, 'scout'),
@@ -52,7 +52,7 @@ export default content('beast', [
   {
     id: 'gatewarden', name: 'The Gatewarden', rarity: 'legendary', element: 'death', keystone: true,
     desc: 'A three-headed hound of black iron and grey flame that guards the road at Bonegate. It answers only to those who have walked out of the Underworld alive. Lesser beasts fall in line behind it out of plain terror.',
-    stats: lv(10, [1.25, 1.2, 1.15, 0.95]), food: 16,
+    stats: lv(10, [1.25, 1.2, 1.15, 0.95]),
     abilities: [
       ab('three_jaws', 'Three Jaws', 'Three bites, one heartbeat.', true),
       ab('gate_vigil', 'Gate Vigil', 'Nothing passes it uninvited, living or dead.', false, 'guard'),

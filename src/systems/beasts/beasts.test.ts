@@ -1,3 +1,4 @@
+import { EXP_BOND_XP } from './bonding';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { setup, run } from '../../core/__tests__/fixture';
 import {
@@ -11,7 +12,7 @@ import { deathAt } from './eggs';
 
 const beast = (id: string, o: Record<string, unknown> = {}) => ({
   id, name: id[0].toUpperCase() + id.slice(1), desc: 'd', rarity: 'common', element: 'nature',
-  stats: { hp: 20, atk: 5, def: 4, spd: 6 }, abilities: [], food: 5, tame: { dc: 10 }, ...o,
+  stats: { hp: 20, atk: 5, def: 4, spd: 6 }, abilities: [], tame: { dc: 10 }, ...o,
 });
 
 function content() {
@@ -31,7 +32,7 @@ function content() {
     beast('wolf', { abilities: [{ id: 'keen_nose', name: 'Nose', desc: 'd', combat: false, utility: 'scout' }, { id: 'bite', name: 'Bite', desc: 'd', combat: true }] }),
     beast('cat', { element: 'fire', stats: { hp: 15, atk: 7, def: 3, spd: 9 } }),
     beast('owl', { element: 'air', abilities: [{ id: 'wings', name: 'Wings', desc: 'd', combat: false, utility: 'fly' }] }),
-    beast('stag', { rarity: 'rare', keystone: true, food: 10, tame: { dc: 12, affinity: ['tamer'] } }),
+    beast('stag', { rarity: 'rare', keystone: true, tame: { dc: 12, affinity: ['tamer'] } }),
     beast('shade', { element: 'shadow', rarity: 'uncommon' }),
     beast('drake', { rarity: 'epic', element: 'fire', tame: { dc: 14, items: ['dragon_bait'] } }),
     beast('pup', { evolutions: [
@@ -56,6 +57,8 @@ function content() {
 beforeEach(() => { setup(); install(); content(); });
 const give = (s: RunState, id: string, bond?: number) => applyEffects(s, [{ op: 'beast', id, bond } as never], newCtx());
 const party = (s: RunState) => st(s).party.map(b => b.def);
+/** Roadmap Phase 6: deeper bonds need shared experiences; give a beast plenty of every kind. */
+const seasoned = (s: RunState) => { for (const b of st(s).party) b.exp = { combat: 20, habitat: 20, element: 20, trust: 20, ritual: 20, travel: 20 }; };
 
 describe('party cap (§2.5)', () => {
   it('Tamer 6, others 1, keystone +1, hard cap 6', () => {
@@ -137,6 +140,7 @@ describe('ops and conditions', () => {
     const evil = run(); addMeter(evil, 'morality', -50); give(evil, 'pup');
     const plain = run(); give(plain, 'pup');
     for (const s of [good, evil, plain]) {
+      seasoned(s);
       for (let i = 0; i < 6; i++) { s.gold = 100; applyEffects(s, [{ op: 'beastBond', amount: 40 } as never]); endSeason(s); }
     }
     expect(party(good)).toEqual(['holy_hound']);
@@ -149,10 +153,10 @@ describe('ops and conditions', () => {
     expect(st(s).party[0].bondXp).toBe(40 - BOND_XP[1]);
   });
   it('non-Tamers top out at Bond 3 (plus half Tamer rank)', () => {
-    const s = run(); give(s, 'wolf');
+    const s = run(); give(s, 'wolf'); seasoned(s);
     for (let i = 0; i < 8; i++) { applyEffects(s, [{ op: 'beastBond', amount: 40 } as never]); endSeason(s); s.gold = 100; }
     expect(st(s).party[0].bond).toBe(3);
-    const t = run({ class: 'tamer' }); give(t, 'wolf');
+    const t = run({ class: 'tamer' }); give(t, 'wolf'); seasoned(t);
     for (let i = 0; i < 8; i++) { applyEffects(t, [{ op: 'beastBond', amount: 40 } as never]); endSeason(t); t.gold = 100; }
     expect(st(t).party[0].bond).toBe(5);
   });
@@ -276,30 +280,21 @@ describe('eggs', () => {
 });
 
 describe('upkeep', () => {
-  it('starving beasts lose loyalty and leave; food is paid from gold', () => {
+  // Replaces the old feeding tests (roadmap Phase 6, owner decision: no beast needs food).
+  it('no beast ever needs food: a penniless keeper keeps every beast, loyal and unharmed', () => {
     const s = run();
     give(s, 'wolf');
-    s.gold = 5;
-    endSeason(s);
-    expect(s.gold).toBe(0);
-    expect(st(s).party[0].hunger).toBe(0);
-    endSeason(s);
-    expect(st(s).party[0].hunger).toBe(1);
-    expect(st(s).party[0].loyalty).toBe(52 - 15);
-    endSeason(s); endSeason(s);
-    expect(st(s).party).toEqual([]);
-    const lost = st(s).lost.wolf;
-    expect(['fled', 'feral']).toContain(lost.how);
-  });
-  it('feeding by hand replaces the food bill once per season', () => {
-    const s = run();
-    give(s, 'wolf');
-    applyEffects(s, [{ op: 'item', id: 'kibble', qty: 2 }]);
+    const loyal = st(s).party[0].loyalty;
     s.gold = 0;
-    expect(doAction(s, 'feed_beasts').ok).toBe(true);
+    for (let i = 0; i < 8; i++) endSeason(s);
+    expect(st(s).party.length).toBe(1);
+    expect(st(s).party[0].loyalty).toBeGreaterThanOrEqual(loyal);
+    expect(s.gold).toBe(0);
+  });
+  it('there is no feeding action', () => {
+    const s = run();
+    give(s, 'wolf');
     expect(doAction(s, 'feed_beasts').ok).toBe(false);
-    endSeason(s);
-    expect(st(s).party[0].hunger).toBe(0);
   });
   it('illegal beasts draw Infamy and fines or confiscation', () => {
     const s = run();
@@ -366,7 +361,8 @@ describe('anti-grind & determinism', () => {
       gains.push(xp() - before);
     }
     expect(gains[1]).toBeLessThan(gains[0]);
-    expect(gains.slice(0, 4).reduce((a, x) => a + x, 0)).toBeLessThanOrEqual(20); // per-season cap
+    // per-season cap on generic training (20), plus at most one trust experience a season (roadmap Phase 6)
+    expect(gains.slice(0, 4).reduce((a, x) => a + x, 0)).toBeLessThanOrEqual(20 + Math.ceil(EXP_BOND_XP.trust * 1.5 * 1.25 * 1.2));
     expect(gains[3]).toBe(0);
     expect(gains[4]).toBeLessThanOrEqual(1);   // new season, but the 5th repeat is at 10%
   });

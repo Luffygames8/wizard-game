@@ -16,7 +16,7 @@ export function browserStorage(): Storage {
   } catch { return memoryStorage(); }
 }
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 export const SLOTS = ['auto', '1', '2', '3'] as const;
 export type Slot = (typeof SLOTS)[number];
 const key = (slot: Slot) => `arcane-life:run:v2:${slot}`;
@@ -63,6 +63,25 @@ const MIGRATIONS: Record<number, (f: any) => any> = {
     const ranks = r.meters?.guild_rank;
     if (ranks && typeof ranks === 'object' && ranks.adventurers_guild) ranks.adventurers_guild = ADVENTURER_BADGE_TO_RANK[ranks.adventurers_guild] ?? ranks.adventurers_guild;
     return { ...f, version: 5, run: r };
+  },
+  /**
+   * v5 -> v6 (roadmap Phase 6): no beast needs food. Hunger and the hand-feeding turn are dropped. Bond levels and
+   * bond points are kept; beasts already past bond 2 are credited with the shared experiences that level needs now
+   * (at most 3 of each kind per step), so no companion is set back. Personality and affinities are rolled on first use.
+   */
+  5: (f: any) => {
+    const r = f.run;
+    r.version = 6;
+    const b = r.sys?.beasts;
+    if (b) {
+      delete b.fedTurn;
+      for (const inst of [...(b.party ?? []), ...(b.waiting ?? [])]) {
+        delete inst.hunger;
+        const n = 3 * Math.max(0, (inst.bond ?? 1) - 2);
+        inst.exp ??= { combat: n, habitat: n, element: n, trust: n, ritual: n, travel: n };
+      }
+    }
+    return { ...f, version: 6, run: r };
   },
 };
 /** Old badge (1 Copper .. 6 Guildmaster) -> new rank (1 F .. 7 S). */

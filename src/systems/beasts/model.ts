@@ -7,6 +7,7 @@ import {
   find, all, sys, log, bump, newId, modded, capped, evalCond, openTrack, track, rankOf, gainXp, addMeter,
   type RunState,
 } from '../../core';
+import { individualise, variantMult, needsMet, missingFor, countExperience, type Experience } from './bonding';
 
 export type BeastDef = ContentOf<'beast'>;
 export type EggDef = ContentOf<'egg'>;
@@ -34,10 +35,17 @@ export const TRAITS = ['mighty', 'swift', 'hardy', 'gentle', 'stunted'] as const
 export interface BeastInst {
   uid: string; def: string; name: string;
   bond: number; bondXp: number;
-  /** 0..100: drops when starving, neglected or hurt; 0 = leaves you */
+  /** 0..100: drops when hurt or mistreated; 0 = leaves you. (No beast ever needs food: roadmap Phase 6.) */
   loyalty: number;
-  /** consecutive seasons unfed */
-  hunger: number;
+  /** shared experiences by kind (bonding.ts) */
+  exp?: Record<string, number>;
+  personality?: string;
+  /** elemental affinities of this individual (species + origin) */
+  affinities?: Record<string, number>;
+  /** region it came from */
+  origin?: string;
+  /** rare variant id */
+  variant?: string;
   /** seasons until recovered from being downed (0 = healthy) */
   injured: number;
   traits: string[];
@@ -67,13 +75,13 @@ export interface BeastsState {
   angered: Record<string, number>;
   /** def id -> DC reduction earned by partial taming successes ("trust") */
   trust: Record<string, number>;
-  /** turn all beasts were fed by hand (feed action) */
-  fedTurn: number;
   /** turn the party went over its cap (grace until the season ends), or -1 */
   overCap: number;
+  /** exploration and travel counters last seen (habitat and travel experiences) */
+  seen?: { explores: number; travels: number };
 }
 export const st = (s: RunState) => sys<BeastsState>(s, SYS, () => ({
-  party: [], waiting: [], eggs: [], lost: {}, angered: {}, trust: {}, fedTurn: -1, overCap: -1,
+  party: [], waiting: [], eggs: [], lost: {}, angered: {}, trust: {}, overCap: -1,
 }));
 
 export const rarityIdx = (r: string | undefined) => Math.max(0, BEAST_RARITIES.indexOf((r ?? 'common') as typeof BEAST_RARITIES[number]));
@@ -106,25 +114,27 @@ export function hasRoom(s: RunState) { return st(s).party.length < slotCap(s); }
 /** Highest bond a beast can reach: Tamers 5; others 3 + half their (cross-trained) Tamer rank. */
 export function maxBond(s: RunState) { return isTamerClass(s) ? MAX_BOND : Math.min(MAX_BOND, 3 + Math.floor(tamerRank(s) / 2)); }
 
-export function computeStats(inst: Pick<BeastInst, 'def' | 'bond' | 'traits' | 'loyalty'>) {
+export function computeStats(inst: Pick<BeastInst, 'def' | 'bond' | 'traits' | 'loyalty' | 'variant'>) {
   const d = beastDef(inst.def);
   const base = d?.stats ?? { hp: 10, atk: 3, def: 3, spd: 3 };
   const k = 0.6 + 0.2 * inst.bond;
   const t = (x: string) => inst.traits.includes(x);
   const all = t('stunted') ? 0.8 : 1;
   const low = inst.loyalty < 25 ? 0.8 : 1;
-  const r = (v: number, m = 1) => Math.max(1, Math.round(v * k * all * low * m));
+  const vm = variantMult(inst);
+  const r = (v: number, m = 1) => Math.max(1, Math.round(v * k * all * low * vm * m));
   return { hp: r(base.hp, t('hardy') ? 1.15 : 1), atk: r(base.atk, t('mighty') ? 1.15 : 1), def: r(base.def, t('hardy') ? 1.15 : 1), spd: r(base.spd, t('swift') ? 1.15 : 1) };
 }
 export function refresh(inst: BeastInst) { inst.stats = computeStats(inst); }
 
-export function makeBeast(s: RunState, defId: string, o: { bond?: number; loyalty?: number; traits?: string[]; element2?: string } = {}): BeastInst {
+export function makeBeast(s: RunState, defId: string, o: { bond?: number; loyalty?: number; traits?: string[]; element2?: string; origin?: string } = {}): BeastInst {
   const d = beastDef(defId)!;
   const bond = Math.max(1, Math.min(MAX_BOND, o.bond ?? 1));
   const inst: BeastInst = {
     uid: newId(s, 'bst'), def: defId, name: d.name, bond, bondXp: 0, loyalty: o.loyalty ?? Math.min(100, 50 + 10 * (bond - 1)),
-    hunger: 0, injured: 0, traits: o.traits ?? [], element2: o.element2, gotTurn: s.clock.turn, stats: { hp: 0, atk: 0, def: 0, spd: 0 }, history: [defId],
+    injured: 0, traits: o.traits ?? [], element2: o.element2, gotTurn: s.clock.turn, stats: { hp: 0, atk: 0, def: 0, spd: 0 }, history: [defId], exp: {},
   };
+  individualise(s, inst, o.origin);
   refresh(inst);
   return inst;
 }
@@ -133,6 +143,7 @@ export function makeBeast(s: RunState, defId: string, o: { bond?: number; loyalt
 export function addToParty(s: RunState, inst: BeastInst, notes?: string[]): boolean {
   const b = st(s);
   if (b.party.length < slotCap(s)) {
+    b.seen ??= { explores: s.stats.explores ?? 0, travels: s.stats.travels ?? 0 };
     b.party.push(inst);
     s.flags[`tamed:${inst.def}`] = true;
     if (s.flags[`released:${inst.def}`] !== undefined) delete s.flags[`released:${inst.def}`];
@@ -196,6 +207,22 @@ export function findBeast(s: RunState, ref: string | undefined): BeastInst | und
   return p.find(b => b.uid === ref) ?? p.find(b => b.def === ref);
 }
 
+/** A beast with full bond XP deepens as soon as its experiences allow. */
+export function tryBondUp(s: RunState, inst: BeastInst, notes?: string[]) {
+  if (inst.bond < maxBond(s) && inst.bondXp >= BOND_XP[inst.bond] && needsMet(inst, inst.bond + 1)) {
+    inst.bondXp = BOND_XP[inst.bond] - 1;
+    addBondXp(s, inst, 1, '_gate', 1, notes);
+  }
+}
+/** Record a shared experience: counts toward the species' bond path and grows the bond. Returns bond XP gained. */
+export function shareExperience(s: RunState, inst: BeastInst, kind: Experience, notes?: string[], element?: string): number {
+  individualise(s, inst);
+  const xp = countExperience(s, inst, kind, element);
+  if (!xp) return 0;
+  const g = addBondXp(s, inst, xp, `exp:${kind}`, 1, notes);
+  tryBondUp(s, inst, notes);
+  return g;
+}
 /** Bond XP for one beast. Capped per beast, per source, per season. Returns XP actually gained. */
 export function addBondXp(s: RunState, inst: BeastInst, amount: number, source: string, scale = 1, notes?: string[]): number {
   let amt = amount * scale * (inst.traits.includes('gentle') ? 1.25 : 1);
@@ -216,6 +243,11 @@ export function addBondXp(s: RunState, inst: BeastInst, amount: number, source: 
     const need = BOND_XP[inst.bond] - inst.bondXp;
     const take = Math.min(need, amt);
     inst.bondXp += take; amt -= take; gained += take;
+    if (inst.bondXp >= BOND_XP[inst.bond] && !needsMet(inst, inst.bond + 1)) {
+      // the bond is ready to deepen, but only shared experience of the right kind can take it further
+      if (capped(s, `bondgate:${inst.uid}`, 1, 1) > 0) notes?.push(`${inst.name} needs more shared experience (${missingFor(inst, inst.bond + 1).join(', ')})`);
+      break;
+    }
     if (inst.bondXp >= BOND_XP[inst.bond]) {
       inst.bond++; inst.bondXp = 0;
       notes?.push(`${inst.name}: bond ${inst.bond}`);

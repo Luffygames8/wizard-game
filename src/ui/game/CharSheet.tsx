@@ -13,6 +13,7 @@ import type { SmithState } from '../../systems/smithing/state';
 import type { BeastsState } from '../../systems/beasts/model';
 import { TIER_NAMES, tierOf } from '../../systems/social/tiers';
 import { guildView, academyView } from '../../systems/institutions';
+import { BOND_UNLOCKS, missingFor } from '../../systems/beasts/bonding';
 import type { InstState } from '../../systems/institutions/state';
 import { standingView } from '../../systems/standing';
 import Sheet, { Bar } from './Sheet';
@@ -105,7 +106,8 @@ function body(s: RunState, tab: T) {
         {b?.party.length ? b.party.map(x => (
           <div key={x.uid} className="card tight">
             <div className="row between"><b>{x.name}</b><span className="small">{nameOf('beast', x.def)}</span></div>
-            <span className="small muted">Bond {x.bond} · loyalty {Math.round(x.loyalty)} · HP {x.stats.hp} ATK {x.stats.atk} DEF {x.stats.def}{x.injured > 0 ? ' · injured' : ''}{x.hunger > 0 ? ' · hungry' : ''}{x.traits.length ? ` · ${x.traits.join(', ')}` : ''}</span>
+            <span className="small muted">Bond {x.bond} · loyalty {Math.round(x.loyalty)} · HP {x.stats.hp} ATK {x.stats.atk} DEF {x.stats.def}{x.injured > 0 ? ' · injured' : ''}{x.personality ? ` · ${x.personality}` : ''}{x.origin ? ` · from ${x.origin}` : ''}{x.traits.length ? ` · ${x.traits.join(', ')}` : ''}</span>
+            <div className="small muted">{BOND_UNLOCKS[x.bond] ? `Bond ${x.bond}: ${BOND_UNLOCKS[x.bond]}.` : ''}{x.bond < 5 && missingFor(x, x.bond + 1).length ? ` Next bond needs: ${missingFor(x, x.bond + 1).join(', ')}.` : ''}{x.affinities ? ` Affinities: ${Object.entries(x.affinities).sort((a, c) => c[1] - a[1]).slice(0, 3).map(([k, v]) => `${k} ${v}`).join(', ')}.` : ''}</div>
           </div>
         )) : <Empty text="No beasts." />}
         {b?.eggs.length ? <><h3>Eggs</h3>{b.eggs.map(e => <div key={e.uid} className="small">{nameOf('egg', e.def)}: progress {Math.round(e.progress)}</div>)}</> : null}

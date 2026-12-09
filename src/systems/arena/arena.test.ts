@@ -43,7 +43,7 @@ function world() {
   registerContent('enemy', ['rat', 'boar', 'wolf'].map(id => ({ id, name: id, desc: 'd', level: 1, stats: { hp: 20, atk: 4, def: 3, spd: 5 } })));
   registerContent('beast', ['rat', 'boar', 'wolf'].map((id, i) => ({
     id, name: id, desc: 'd', rarity: 'common', element: 'none', stats: { hp: 20 + i * 10, atk: 4 + i * 2, def: 3 + i, spd: 5 + i },
-    abilities: [], food: 1, tame: { dc: 10 },
+    abilities: [], tame: { dc: 10 },
   })));
   registerContent('arenaEvent', [{ id: 'blood_moon', name: 'Blood Moon Duel', desc: 'd', type: 'duel', rewards: [{ op: 'flag', id: 'blood_moon_win' }] }, { id: 'masked_gala', name: 'Masked Gala', desc: 'd', type: 'special' }]);
   registerContent('item', [{ id: 'nightshade', name: 'Nightshade', desc: 'd', kind: 'consumable', value: 5, tags: ['poison'] }]);

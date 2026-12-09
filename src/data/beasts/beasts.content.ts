@@ -30,16 +30,17 @@ export default content('beast', [
   {
     id: 'ash_hound', name: 'Ash Hound', rarity: 'common', element: 'fire',
     desc: 'A lean, soot-grey hound that sleeps in cooling hearths. Its breath smells of woodsmoke and it never forgets a scent.',
-    stats: lv(1, [1, 1.1, 0.9, 1.1]), food: 3,
+    stats: lv(1, [1, 1.1, 0.9, 1.1]),
     abilities: [ab('ember_bite', 'Ember Bite', 'A bite that leaves the wound smouldering.', true), ab('hearth_nose', 'Hearth Nose', 'Tracks anything that has passed near a fire.', false, 'scout')],
     tame: { dc: 10, affinity: ['fire', 'lupine', 'beast_tamer'], items: ['rations', 'beast_jerky'] },
     evolutions: [{ to: 'sunhound', bond: 3, cond: good }, { to: 'cinder_hellhound', bond: 3, cond: evil }],
+    bonding: { needs: { combat: 2 }, likes: ['combat', 'travel'] },
     habitats: ['heartlands', 'ironpeaks'], art: { key: 'beast_ash_hound', color: '#6b625c', color2: '#e0702a', shape: 'hound' },
   },
   {
     id: 'sunhound', name: 'Sunhound', rarity: 'rare', element: 'fire',
     desc: 'The ash has burned off its coat, leaving gold. It stands between you and harm without being asked, and its bark breaks fear.',
-    stats: lv(3, [1.1, 1, 1.1, 1]), food: 6,
+    stats: lv(3, [1.1, 1, 1.1, 1]),
     abilities: [ab('dawn_howl', 'Dawn Howl', 'A ringing howl that steadies allies.', true), ab('sun_mantle', 'Sun Mantle', 'Its coat glows like a banked fire.', false, 'light'), ab('hearth_ward', 'Hearth Ward', 'Sleeps across your threshold; thieves think twice.', false, 'guard')],
     tame: { dc: 14, affinity: ['light', 'fire'], items: ['holy_symbol'] },
     habitats: ['heartlands'], art: { key: 'beast_sunhound', color: '#e8b04a', color2: '#fff2c0', shape: 'hound' },
@@ -47,7 +48,7 @@ export default content('beast', [
   {
     id: 'cinder_hellhound', name: 'Cinder Hellhound', rarity: 'rare', element: 'fire',
     desc: 'Cracks of red fire run through its hide. It has learned what you want from it: fear, and the smell of burning homes.',
-    stats: lv(4, [0.95, 1.25, 0.9, 1.05]), food: 7,
+    stats: lv(4, [0.95, 1.25, 0.9, 1.05]),
     abilities: [ab('hellfire_maw', 'Hellfire Maw', 'A burning bite that sears through armour.', true), ab('cinder_trail', 'Cinder Trail', 'Hunts by the heat of fear-sweat.', false, 'scout')],
     tame: { dc: 15, affinity: ['fire', 'shadow', 'curse'], items: ['bloodmoss'] },
     illegalIn: ['heartlands', 'sylvara'], habitats: ['underworld', 'ironpeaks'],
@@ -56,16 +57,17 @@ export default content('beast', [
   {
     id: 'meadow_hawk', name: 'Meadow Hawk', rarity: 'common', element: 'air',
     desc: 'A russet hawk of the wheatfields. It rides the warm air above you and screams once when something is wrong.',
-    stats: lv(1, [0.8, 1.05, 0.8, 1.4]), food: 2,
+    stats: lv(1, [0.8, 1.05, 0.8, 1.4]),
     abilities: [ab('stoop', 'Stoop', 'A diving strike from high above.', true), ab('far_sight', 'Far Sight', 'Circles ahead and shows you the road.', false, 'scout')],
     tame: { dc: 10, affinity: ['air', 'elf', 'beast_tamer'], items: ['rations', 'beast_jerky'] },
     evolutions: [{ to: 'dawn_falcon', bond: 3, cond: good }, { to: 'gallows_kite', bond: 3, cond: evil }],
+    bonding: { needs: { habitat: 2 }, likes: ['habitat', 'travel'] },
     habitats: ['heartlands', 'northmarch'], art: { key: 'beast_meadow_hawk', color: '#a8643a', color2: '#e8d8a0', shape: 'bird' },
   },
   {
     id: 'dawn_falcon', name: 'Dawn Falcon', rarity: 'rare', element: 'light',
     desc: 'Its feathers catch first light even at dusk. Liars flinch under its unblinking eye, and it can lift you clear of trouble.',
-    stats: lv(3, [0.85, 1.1, 0.85, 1.45]), food: 5,
+    stats: lv(3, [0.85, 1.1, 0.85, 1.45]),
     abilities: [ab('sunstrike_dive', 'Sunstrike Dive', 'A blinding, burning stoop.', true), ab('true_eye', 'True Eye', 'It shrieks at a lie.', false, 'detect_lies'), ab('falcon_lift', 'Falcon Lift', 'Grown huge, it carries you short distances.', false, 'fly')],
     tame: { dc: 14, affinity: ['light', 'air'], items: ['holy_symbol'] },
     habitats: ['heartlands', 'northmarch'], art: { key: 'beast_dawn_falcon', color: '#f0c860', color2: '#fff8e0', shape: 'bird' },
@@ -73,7 +75,7 @@ export default content('beast', [
   {
     id: 'gallows_kite', name: 'Gallows Kite', rarity: 'rare', element: 'shadow',
     desc: 'A black-winged scavenger that perches on gibbets. It brings you whispers it plucked from the mouths of the hanged.',
-    stats: lv(3, [0.8, 1.2, 0.8, 1.4]), food: 5,
+    stats: lv(3, [0.8, 1.2, 0.8, 1.4]),
     abilities: [ab('eye_rake', 'Eye Rake', 'Tears at the eyes; the target fights half-blind.', true), ab('carrion_whisper', 'Carrion Whisper', 'Spies from rooftops and returns with secrets.', false, 'scout'), ab('night_glide', 'Night Glide', 'A shadow big enough to carry you between rooftops.', false, 'fly')],
     tame: { dc: 14, affinity: ['shadow', 'necromancy'], items: ['bloodmoss'] },
     illegalIn: ['heartlands'], habitats: ['heartlands', 'underworld'],
@@ -82,7 +84,7 @@ export default content('beast', [
   {
     id: 'mossback_boar', name: 'Mossback Boar', rarity: 'common', element: 'earth',
     desc: 'A stubborn forest boar with moss growing on its shoulders. It digs up truffles, roots and, occasionally, coins.',
-    stats: lv(1, [1.3, 1, 1.3, 0.7]), food: 3,
+    stats: lv(1, [1.3, 1, 1.3, 0.7]),
     abilities: [ab('tusk_charge', 'Tusk Charge', 'A bowling charge that knocks foes down.', true), ab('root_out', 'Root Out', 'Digs up whatever is buried here.', false, 'dig')],
     tame: { dc: 10, affinity: ['earth', 'nature', 'ursine', 'beast_tamer'], items: ['rations', 'beast_jerky'] },
     evolutions: [{ to: 'ironhide_boar', bond: 3 }],
@@ -91,7 +93,7 @@ export default content('beast', [
   {
     id: 'ironhide_boar', name: 'Ironhide Boar', rarity: 'uncommon', element: 'earth',
     desc: 'The moss has given way to bark-hard plates. It hauls a cart like an ox and shrugs off arrows.',
-    stats: lv(2.5, [1.35, 1, 1.4, 0.7]), food: 5,
+    stats: lv(2.5, [1.35, 1, 1.4, 0.7]),
     abilities: [ab('earthquake_charge', 'Earthshaker Charge', 'A charge that cracks the ground.', true), ab('root_out', 'Root Out', 'Digs up whatever is buried here.', false, 'dig'), ab('pack_boar', 'Pack Boar', 'Carries your load without complaint.', false, 'carry')],
     tame: { dc: 12, affinity: ['earth', 'nature'], items: ['beast_jerky'] },
     habitats: ['sylvara', 'heartlands'], art: { key: 'beast_ironhide_boar', color: '#4a4440', color2: '#8a7a5a', shape: 'boar' },
@@ -99,15 +101,16 @@ export default content('beast', [
   {
     id: 'river_otter', name: 'River Otter', rarity: 'common', element: 'water',
     desc: 'Sleek, curious and shamelessly greedy. It fetches shiny things from riverbeds and expects to be paid in fish.',
-    stats: lv(1, [0.9, 0.9, 0.9, 1.3]), food: 2,
+    stats: lv(1, [0.9, 0.9, 0.9, 1.3]),
     abilities: [ab('slippery', 'Slippery', 'Darts in, bites, and is gone.', true), ab('river_diver', 'River Diver', 'Swims ahead through flooded passages.', false, 'swim')],
     tame: { dc: 10, affinity: ['water', 'halfling', 'tidefolk'], items: ['fishmeal_cake', 'pearl'] },
+    bonding: { needs: { trust: 3 }, likes: ['trust', 'habitat'] },
     habitats: ['heartlands', 'tidelands'], art: { key: 'beast_river_otter', color: '#6a4a30', color2: '#a8c8d8', shape: 'otter' },
   },
   {
     id: 'hill_mule', name: 'Hill Mule', rarity: 'common', element: 'earth',
     desc: 'Grey, long-eared, and convinced it knows the road better than you. It is usually right.',
-    stats: lv(1, [1.3, 0.7, 1.1, 0.8]), food: 2,
+    stats: lv(1, [1.3, 0.7, 1.1, 0.8]),
     abilities: [ab('mule_kick', 'Mule Kick', 'One kick, delivered with conviction.', true), ab('beast_of_burden', 'Beast of Burden', 'Carries far more than you could.', false, 'carry')],
     tame: { dc: 8, items: ['rations', 'beast_jerky'] },
     habitats: ['heartlands', 'ironpeaks'], art: { key: 'beast_hill_mule', color: '#8a8478', color2: '#4a4438', shape: 'mule' },
@@ -115,7 +118,7 @@ export default content('beast', [
   {
     id: 'glimmer_fox', name: 'Glimmer Fox', rarity: 'uncommon', element: 'light',
     desc: 'A fox whose fur shimmers like sun on water. It leads hunters in circles for fun, and lanterns gutter when it laughs.',
-    stats: lv(2, [0.85, 1, 0.85, 1.35]), food: 4,
+    stats: lv(2, [0.85, 1, 0.85, 1.35]),
     abilities: [ab('dazzle', 'Dazzle', 'A flash of fur that leaves foes blinking.', true), ab('foxfire', 'Foxfire', 'Its tail glows enough to read by.', false, 'light'), ab('trickster_sense', 'Trickster Sense', 'One trickster always knows another.', false, 'detect_lies')],
     tame: { dc: 12, affinity: ['illusion', 'light', 'fae_touched', 'feline'], items: ['silver_ring', 'gemstone'] },
     evolutions: [{ to: 'aurora_fox', bond: 3, cond: good }, { to: 'hollow_fox', bond: 3, cond: evil }],
@@ -124,7 +127,7 @@ export default content('beast', [
   {
     id: 'aurora_fox', name: 'Aurora Fox', rarity: 'rare', element: 'light',
     desc: 'Nine bands of colour ripple down its tail. Where it sleeps, wounds close a little faster and lies sound hollow.',
-    stats: lv(4, [0.9, 1, 0.9, 1.35]), food: 6,
+    stats: lv(4, [0.9, 1, 0.9, 1.35]),
     abilities: [ab('prism_flare', 'Prism Flare', 'Splits light into searing ribbons.', true), ab('aurora_glow', 'Aurora Glow', 'A soft light that keeps the dark honest.', false, 'light'), ab('clear_sight', 'Clear Sight', 'Sees through glamours and lies alike.', false, 'detect_lies')],
     tame: { dc: 15, affinity: ['light', 'healing', 'illusion'], items: ['gemstone'] },
     habitats: ['sylvara'], art: { key: 'beast_aurora_fox', color: '#a0e0d0', color2: '#f0a0e0', shape: 'fox' },
@@ -132,7 +135,7 @@ export default content('beast', [
   {
     id: 'hollow_fox', name: 'Hollow Fox', rarity: 'rare', element: 'mind',
     desc: 'It wears borrowed faces now, never its own. People who follow it into the woods come back unsure of their names.',
-    stats: lv(4, [0.85, 1.15, 0.8, 1.4]), food: 6,
+    stats: lv(4, [0.85, 1.15, 0.8, 1.4]),
     abilities: [ab('mind_fog', 'Mind Fog', 'Fills an enemy\'s head with false fears.', true), ab('stolen_face', 'Stolen Face', 'Slips past watchers wearing a friend\'s face.', false, 'scout'), ab('smell_deceit', 'Smell Deceit', 'Knows lies, having told so many.', false, 'detect_lies')],
     tame: { dc: 15, affinity: ['mind', 'illusion', 'shadow'], items: ['forbidden_codex'] },
     illegalIn: ['sylvara'], habitats: ['sylvara', 'underworld'],
@@ -141,7 +144,7 @@ export default content('beast', [
   {
     id: 'shadow_cat', name: 'Shadow Cat', rarity: 'uncommon', element: 'shadow',
     desc: 'A cat that is only fully there when no one is looking. Alley thieves leave milk out for it; the watch drowns them.',
-    stats: lv(2, [0.85, 1.15, 0.8, 1.35]), food: 4,
+    stats: lv(2, [0.85, 1.15, 0.8, 1.35]),
     abilities: [ab('unseen_claw', 'Unseen Claw', 'Strikes from a shadow that should be empty.', true), ab('slink', 'Slink', 'Walks through locked houses and reports back.', false, 'scout')],
     tame: { dc: 12, affinity: ['shadow', 'feline', 'goblin'], items: ['fishmeal_cake', 'fine_wine'] },
     evolutions: [{ to: 'moonveil_panther', bond: 3, cond: good }, { to: 'umbral_stalker', bond: 3, cond: evil }],
@@ -151,7 +154,7 @@ export default content('beast', [
   {
     id: 'moonveil_panther', name: 'Moonveil Panther', rarity: 'epic', element: 'spirit',
     desc: 'The shadow has thinned to silver mist. It guards sleepers from things that walk in dreams and pads unseen beside you.',
-    stats: lv(5, [0.95, 1.1, 0.95, 1.3]), food: 9,
+    stats: lv(5, [0.95, 1.1, 0.95, 1.3]),
     abilities: [ab('moonlit_pounce', 'Moonlit Pounce', 'A leap that lands like falling moonlight.', true), ab('dream_guard', 'Dream Guard', 'Nothing troubles you while it keeps watch.', false, 'guard'), ab('veil_walk', 'Veil Walk', 'Walks the edge of the spirit world to scout.', false, 'scout')],
     tame: { dc: 16, affinity: ['spirit', 'light', 'feline'], items: ['moonpetal_sachet'] },
     habitats: ['sylvara', 'heartlands'], art: { key: 'beast_moonveil_panther', color: '#c0c8e0', color2: '#4a5a8a', shape: 'cat' },
@@ -159,7 +162,7 @@ export default content('beast', [
   {
     id: 'umbral_stalker', name: 'Umbral Stalker', rarity: 'epic', element: 'shadow',
     desc: 'A panther-sized hole in the night. Guards in three cities have orders to kill it on sight, and you along with it.',
-    stats: lv(6, [0.9, 1.3, 0.85, 1.3]), food: 10,
+    stats: lv(6, [0.9, 1.3, 0.85, 1.3]),
     abilities: [ab('throat_from_dark', 'Throat from the Dark', 'An ambush that ends most fights before they begin.', true), ab('shadow_step', 'Shadow Step', 'Moves through darkness to watch and return.', false, 'scout')],
     tame: { dc: 17, affinity: ['shadow', 'void', 'curse'], items: ['bloodmoss'] },
     illegalIn: ['heartlands', 'sylvara', 'tidelands'], habitats: ['underworld'],
@@ -169,7 +172,7 @@ export default content('beast', [
   {
     id: 'snow_lynx', name: 'Snow Lynx', rarity: 'uncommon', element: 'ice',
     desc: 'Tufted ears, huge silent paws, eyes like frozen honey. It walks over snow crusts that would swallow a man.',
-    stats: lv(2, [0.9, 1.1, 0.9, 1.3]), food: 4,
+    stats: lv(2, [0.9, 1.1, 0.9, 1.3]),
     abilities: [ab('frost_pounce', 'Frost Pounce', 'A pounce that rimes the target in ice.', true), ab('cold_coat', 'Cold Coat', 'Its breath cools the air around it; fire bites less.', false, 'frost'), ab('snow_tracker', 'Snow Tracker', 'Reads the land under snow.', false, 'scout')],
     tame: { dc: 12, affinity: ['ice', 'feline', 'clanborn'], items: ['beast_jerky', 'fishmeal_cake'] },
     evolutions: [{ to: 'glacier_lynx', bond: 4 }],
@@ -178,7 +181,7 @@ export default content('beast', [
   {
     id: 'glacier_lynx', name: 'Glacier Lynx', rarity: 'rare', element: 'ice',
     desc: 'Its coat has frozen into blue crystal plates. Blizzards part around it, and the clans call it a good omen.',
-    stats: lv(4, [1, 1.1, 1.05, 1.25]), food: 6,
+    stats: lv(4, [1, 1.1, 1.05, 1.25]),
     abilities: [ab('glacial_rend', 'Glacial Rend', 'Claws of ice that freeze the blood.', true), ab('winter_heart', 'Winter Heart', 'Radiates enough cold to walk through fire.', false, 'frost'), ab('snow_tracker', 'Snow Tracker', 'Reads the land under snow.', false, 'scout')],
     tame: { dc: 15, affinity: ['ice', 'water'], items: ['frost_crystal'] },
     habitats: ['northmarch'], art: { key: 'beast_glacier_lynx', color: '#a8d8f0', color2: '#e0f4ff', shape: 'cat' },
@@ -186,7 +189,7 @@ export default content('beast', [
   {
     id: 'fjord_seal', name: 'Fjord Seal', rarity: 'common', element: 'ice',
     desc: 'A whiskered, sad-eyed seal that follows fishing boats. On land it is a sack of blubber; underwater it is a dart.',
-    stats: lv(1, [1.4, 0.8, 1.1, 0.9]), food: 3,
+    stats: lv(1, [1.4, 0.8, 1.1, 0.9]),
     abilities: [ab('belly_slam', 'Belly Slam', 'An undignified but effective crush.', true), ab('cold_diver', 'Cold Diver', 'Swims through icy, flooded tunnels.', false, 'swim')],
     tame: { dc: 9, affinity: ['water', 'ice', 'tidefolk'], items: ['fishmeal_cake'] },
     habitats: ['northmarch', 'tidelands'], art: { key: 'beast_fjord_seal', color: '#8a9098', color2: '#d8dce0', shape: 'seal' },
@@ -194,7 +197,7 @@ export default content('beast', [
   {
     id: 'pine_stag', name: 'Pine Stag', rarity: 'uncommon', element: 'nature',
     desc: 'A great stag with antlers like winter branches. It will carry a rider through snowdrifts, if the rider deserves it.',
-    stats: lv(2, [1.15, 1, 1, 1.2]), food: 4,
+    stats: lv(2, [1.15, 1, 1, 1.2]),
     abilities: [ab('antler_rush', 'Antler Rush', 'Antlers lowered, it charges.', true), ab('steady_back', 'Steady Back', 'Carries you or your gear through deep snow.', false, 'carry')],
     tame: { dc: 12, affinity: ['nature', 'elf', 'clanborn'], items: ['silverleaf'] },
     habitats: ['northmarch', 'sylvara'], art: { key: 'beast_pine_stag', color: '#6a4a2a', color2: '#2a4a2a', shape: 'stag' },
@@ -202,7 +205,7 @@ export default content('beast', [
   {
     id: 'thunder_ram', name: 'Thunder Ram', rarity: 'rare', element: 'lightning',
     desc: 'A mountain ram whose spiral horns crackle before a storm. When it butts heads, the sound carries for a mile.',
-    stats: lv(3, [1.15, 1.15, 1.1, 0.95]), food: 6,
+    stats: lv(3, [1.15, 1.15, 1.1, 0.95]),
     abilities: [ab('thunderclap_butt', 'Thunderclap Butt', 'A headbutt that discharges like lightning.', true), ab('cliff_climber', 'Cliff Climber', 'Carries packs up paths only goats know.', false, 'carry')],
     tame: { dc: 13, affinity: ['lightning', 'dwarf', 'clanborn'], items: ['iron'] },
     habitats: ['northmarch', 'ironpeaks'], art: { key: 'beast_thunder_ram', color: '#c8c0b0', color2: '#60a0f0', shape: 'ram' },
@@ -210,7 +213,7 @@ export default content('beast', [
   {
     id: 'storm_roc', name: 'Storm Roc', rarity: 'epic', element: 'air',
     desc: 'A bird big enough to lift a horse, nesting on peaks where storms are born. Its shadow sends whole herds running.',
-    stats: lv(5, [1.1, 1.1, 0.9, 1.25]), food: 10,
+    stats: lv(5, [1.1, 1.1, 0.9, 1.25]),
     abilities: [ab('gale_wings', 'Gale Wings', 'Beats its wings into a battering wind.', true), ab('roc_flight', 'Roc Flight', 'Carries you across the land in hours.', false, 'fly'), ab('talon_haul', 'Talon Haul', 'Lifts cargo no cart could carry.', false, 'carry')],
     tame: { dc: 15, affinity: ['air', 'skyfolk', 'lightning'], items: ['beast_jerky'] },
     habitats: ['northmarch', 'ironpeaks'], art: { key: 'beast_storm_roc', color: '#5a6070', color2: '#e0e8f0', shape: 'bird' },
@@ -219,16 +222,17 @@ export default content('beast', [
   {
     id: 'moon_moth', name: 'Moon Moth', rarity: 'uncommon', element: 'spirit',
     desc: 'Pale wings as wide as your hands, dusted with light. It drinks moonlight and drifts toward restless spirits.',
-    stats: lv(2, [0.75, 0.9, 0.8, 1.3]), food: 3,
+    stats: lv(2, [0.75, 0.9, 0.8, 1.3]),
     abilities: [ab('sleep_dust', 'Sleep Dust', 'Scales that make foes drowsy.', true), ab('moonglow', 'Moonglow', 'Its wings shed a gentle light.', false, 'light'), ab('cleansing_wings', 'Cleansing Wings', 'Its dust settles poison in the air.', false, 'purify')],
     tame: { dc: 11, affinity: ['spirit', 'light', 'elf'], items: ['moonpetal_sachet', 'silverleaf'] },
     evolutions: [{ to: 'lunar_empress_moth', bond: 3 }],
+    bonding: { needs: { ritual: 1, trust: 1 }, likes: ['ritual'], ritual: { season: 'autumn', text: 'Keep the moth company through a long autumn night of moonlight.' } },
     habitats: ['sylvara', 'underworld'], art: { key: 'beast_moon_moth', color: '#e0e4f0', color2: '#9aa8e0', shape: 'moth' },
   },
   {
     id: 'lunar_empress_moth', name: 'Lunar Empress', rarity: 'rare', element: 'spirit',
     desc: 'A moth the size of a cloak, its wings patterned like a night sky. The dead go quiet when it passes.',
-    stats: lv(4, [0.85, 1, 0.85, 1.3]), food: 6,
+    stats: lv(4, [0.85, 1, 0.85, 1.3]),
     abilities: [ab('starfall_scales', 'Starfall Scales', 'A shimmering storm of burning dust.', true), ab('moonglow', 'Moonglow', 'Its wings shed a gentle light.', false, 'light'), ab('cleansing_wings', 'Cleansing Wings', 'Its dust settles poison in the air.', false, 'purify')],
     tame: { dc: 14, affinity: ['spirit', 'light'], items: ['moonpetal_sachet'] },
     habitats: ['sylvara'], art: { key: 'beast_lunar_empress_moth', color: '#2a3060', color2: '#f0f0ff', shape: 'moth' },
@@ -236,7 +240,7 @@ export default content('beast', [
   {
     id: 'sylph_dragonfly', name: 'Sylph Dragonfly', rarity: 'common', element: 'air',
     desc: 'A hand-long dragonfly with glassy wings, said to be carried by wind spirits. It darts ahead and back faster than thought.',
-    stats: lv(1, [0.7, 0.9, 0.7, 1.6]), food: 1,
+    stats: lv(1, [0.7, 0.9, 0.7, 1.6]),
     abilities: [ab('needle_dart', 'Needle Dart', 'Too fast to hit, too small to ignore.', true), ab('wind_scout', 'Wind Scout', 'Shows you what lies over the next ridge.', false, 'scout')],
     tame: { dc: 9, affinity: ['air', 'nature', 'elf', 'fae_touched'], items: ['silverleaf'] },
     habitats: ['sylvara', 'tidelands'], art: { key: 'beast_sylph_dragonfly', color: '#60c0a0', color2: '#c0f0f8', shape: 'insect' },
@@ -244,25 +248,27 @@ export default content('beast', [
   {
     id: 'silverhorn', name: 'Silverhorn', rarity: 'mythic', element: 'light',
     desc: 'A white horse with a single spiral horn, sacred to the Sylvan Court. To keep one in Sylvara without leave is a crime worse than murder.',
-    stats: lv(7, [1, 1, 1, 1.2]), food: 12,
+    stats: lv(7, [1, 1, 1, 1.2]),
     abilities: [ab('horn_of_dawn', 'Horn of Dawn', 'A charge of blinding light.', true), ab('purifying_touch', 'Purifying Touch', 'Its horn clears poison and rot.', false, 'purify'), ab('unicorn_mount', 'Swift Mount', 'Bears a rider tirelessly.', false, 'carry'), ab('pure_heart', 'Pure Heart', 'Shies from the wicked and the lying.', false, 'detect_lies')],
     tame: { dc: 16, affinity: ['light', 'healing'], items: ['moonpetal_sachet', 'silverleaf'] },
-    illegalIn: ['sylvara'], habitats: ['sylvara'], art: { key: 'beast_silverhorn', color: '#f8f8ff', color2: '#c0d0f0', shape: 'horse' },
+    illegalIn: ['sylvara'], bonding: { needs: { ritual: 1, habitat: 1 }, likes: ['ritual', 'habitat'], ritual: { season: 'spring', region: 'sylvara', text: 'Walk beside it to the spring pools of Sylvara.' } },
+    habitats: ['sylvara'], art: { key: 'beast_silverhorn', color: '#f8f8ff', color2: '#c0d0f0', shape: 'horse' },
   },
   // ============================================================ IRONPEAKS
   {
     id: 'ember_salamander', name: 'Ember Salamander', rarity: 'uncommon', element: 'fire',
     desc: 'A red-spotted lizard that basks in forge coals. Smiths keep them for luck; their eggs hatch only in fire.',
-    stats: lv(2, [1, 1.1, 1.05, 0.95]), food: 3,
+    stats: lv(2, [1, 1.1, 1.05, 0.95]),
     abilities: [ab('flame_spit', 'Flame Spit', 'Spits a gob of burning slime.', true), ab('coal_warm', 'Coal Warm', 'Its body heat keeps a forge, or an egg, alight.', false, 'guard')],
     tame: { dc: 12, affinity: ['fire', 'dwarf', 'blacksmith', 'dragonkin'], items: ['emberroot', 'ember_coal'] },
     evolutions: [{ to: 'magma_salamander', bond: 3 }],
+    bonding: { needs: { element: 2 }, likes: ['element'] },
     habitats: ['ironpeaks'], art: { key: 'beast_ember_salamander', color: '#c83a1a', color2: '#f0a030', shape: 'lizard' },
   },
   {
     id: 'magma_salamander', name: 'Magma Salamander', rarity: 'rare', element: 'fire',
     desc: 'Grown to the size of a dog, it leaves glowing footprints in stone. It can bore through rock by melting it.',
-    stats: lv(4, [1.1, 1.15, 1.1, 0.9]), food: 6,
+    stats: lv(4, [1.1, 1.15, 1.1, 0.9]),
     abilities: [ab('magma_spray', 'Magma Spray', 'Molten stone that sticks and burns.', true), ab('melt_tunnel', 'Melt Tunnel', 'Melts a passage through rock.', false, 'dig')],
     tame: { dc: 15, affinity: ['fire', 'earth'], items: ['ember_coal'] },
     habitats: ['ironpeaks'], art: { key: 'beast_magma_salamander', color: '#3a1a10', color2: '#ff6020', shape: 'lizard' },
@@ -270,7 +276,7 @@ export default content('beast', [
   {
     id: 'tunnel_mole', name: 'Tunnel Mole', rarity: 'common', element: 'earth',
     desc: 'A velvet-black mole as big as a terrier. Dwarven miners follow it to seams; it follows them to their lunch.',
-    stats: lv(1, [1.2, 0.9, 1.2, 0.8]), food: 2,
+    stats: lv(1, [1.2, 0.9, 1.2, 0.8]),
     abilities: [ab('burrow_ambush', 'Burrow Ambush', 'Erupts from below to bite ankles.', true), ab('tunneler', 'Tunneler', 'Digs through earth and loose rock.', false, 'dig')],
     tame: { dc: 9, affinity: ['earth', 'dwarf', 'gnome'], items: ['rations', 'beast_jerky'] },
     habitats: ['ironpeaks', 'heartlands'], art: { key: 'beast_tunnel_mole', color: '#1a1a1a', color2: '#e0a0a0', shape: 'mole' },
@@ -278,7 +284,7 @@ export default content('beast', [
   {
     id: 'brass_beetle', name: 'Brass Beetle', rarity: 'uncommon', element: 'metal',
     desc: 'A dog-sized beetle whose shell is real metal, grown from the ore it eats. It guards hoards like it was born to it.',
-    stats: lv(2, [1.15, 0.9, 1.5, 0.75]), food: 4,
+    stats: lv(2, [1.15, 0.9, 1.5, 0.75]),
     abilities: [ab('shell_ram', 'Shell Ram', 'Rams with a shell as hard as a shield.', true), ab('hoard_guard', 'Hoard Guard', 'Will not let a stranger near your things.', false, 'guard'), ab('ore_sniff', 'Ore Sniff', 'Digs toward buried metal.', false, 'dig')],
     tame: { dc: 12, affinity: ['metal', 'dwarf', 'forged', 'blacksmith'], items: ['iron'] },
     habitats: ['ironpeaks'], art: { key: 'beast_brass_beetle', color: '#b08a3a', color2: '#5a4a20', shape: 'beetle' },
@@ -286,7 +292,7 @@ export default content('beast', [
   {
     id: 'ironpeak_griffin', name: 'Ironpeak Griffin', rarity: 'epic', element: 'air',
     desc: 'Eagle before, lion behind, and pride all through. Dwarven kings ride them in war; outsiders who try are usually eaten.',
-    stats: lv(6, [1.05, 1.15, 1, 1.15]), food: 11,
+    stats: lv(6, [1.05, 1.15, 1, 1.15]),
     abilities: [ab('rending_dive', 'Rending Dive', 'Talons and beak from above.', true), ab('griffin_flight', 'Griffin Flight', 'Bears a rider over mountains.', false, 'fly'), ab('aerie_sentinel', 'Aerie Sentinel', 'Nothing approaches your camp unseen.', false, 'guard')],
     tame: { dc: 16, affinity: ['air', 'dwarf', 'giantkin'], items: ['beast_jerky', 'gemstone'] },
     habitats: ['ironpeaks'], art: { key: 'beast_ironpeak_griffin', color: '#8a6a3a', color2: '#d8c090', shape: 'griffin' },
@@ -294,7 +300,7 @@ export default content('beast', [
   {
     id: 'dawnfire_phoenix', name: 'Dawnfire Phoenix', rarity: 'legendary', element: 'fire',
     desc: 'A bird of living flame that burns itself to ash each century and rises again. Its tears close wounds; its fury melts stone.',
-    stats: lv(9, [0.95, 1.15, 0.9, 1.2]), food: 16,
+    stats: lv(9, [0.95, 1.15, 0.9, 1.2]),
     abilities: [ab('rebirth_flame', 'Rebirth Flame', 'A blaze that scorches foes and warms allies.', true), ab('phoenix_flight', 'Phoenix Flight', 'Carries you on wings of fire.', false, 'fly'), ab('dawn_light', 'Dawn Light', 'It is never dark near a phoenix.', false, 'light'), ab('ash_cleanse', 'Ash Cleanse', 'Burns away poison and rot.', false, 'purify')],
     tame: { dc: 16, affinity: ['fire', 'light', 'dragonkin'], items: ['elixir_of_life', 'philosophers_stone'] },
     habitats: ['ironpeaks'], art: { key: 'beast_dawnfire_phoenix', color: '#ff8020', color2: '#fff0a0', shape: 'bird' },
@@ -303,7 +309,7 @@ export default content('beast', [
   {
     id: 'coral_drake', name: 'Coral Drake', rarity: 'rare', element: 'water',
     desc: 'A small sea-dragon with a coral crest and rainbow scales. Consortium captains pay fortunes for them; the reef folk curse them for it.',
-    stats: lv(3, [1.05, 1.1, 1.1, 1.1]), food: 6,
+    stats: lv(3, [1.05, 1.1, 1.1, 1.1]),
     abilities: [ab('brine_breath', 'Brine Breath', 'A blast of stinging seawater.', true), ab('reef_swimmer', 'Reef Swimmer', 'Guides you through flooded depths.', false, 'swim')],
     tame: { dc: 13, affinity: ['water', 'dragonkin', 'tidefolk', 'dragon'], items: ['pearl'] },
     evolutions: [{ to: 'pearl_wyrm', bond: 3, cond: good }, { to: 'riptide_wyrm', bond: 3, cond: evil }],
@@ -312,7 +318,7 @@ export default content('beast', [
   {
     id: 'pearl_wyrm', name: 'Pearl Wyrm', rarity: 'epic', element: 'water',
     desc: 'Its scales have turned nacre-white. Sailors bless themselves when it surfaces beside a boat; drowning men are carried home.',
-    stats: lv(6, [1.15, 1, 1.15, 1.05]), food: 10,
+    stats: lv(6, [1.15, 1, 1.15, 1.05]),
     abilities: [ab('tidal_veil', 'Tidal Veil', 'Wraps allies in a shield of water.', true), ab('deep_guide', 'Deep Guide', 'Breathes air into you as you dive together.', false, 'swim'), ab('wyrm_ride', 'Wyrm Ride', 'Bears you across the waves and low skies.', false, 'fly')],
     tame: { dc: 17, affinity: ['water', 'healing'], items: ['pearl'] },
     habitats: ['tidelands'], art: { key: 'beast_pearl_wyrm', color: '#f0ece0', color2: '#a0d8e0', shape: 'drake' },
@@ -320,7 +326,7 @@ export default content('beast', [
   {
     id: 'riptide_wyrm', name: 'Riptide Wyrm', rarity: 'epic', element: 'water',
     desc: 'Barnacled, scarred and hungry. It drags ships down for the cargo you point it at, and the Consortium wants it dead.',
-    stats: lv(6, [1.05, 1.25, 1, 1.1]), food: 11,
+    stats: lv(6, [1.05, 1.25, 1, 1.1]),
     abilities: [ab('undertow', 'Undertow', 'Drags a foe off its feet and under.', true), ab('hull_breaker', 'Hull Breaker', 'Swims anywhere water goes.', false, 'swim'), ab('storm_rider', 'Storm Rider', 'Carries you through storm and spray.', false, 'fly')],
     tame: { dc: 17, affinity: ['water', 'lightning', 'blood'], items: ['bloodmoss'] },
     illegalIn: ['tidelands', 'heartlands'], habitats: ['tidelands'],
@@ -329,7 +335,7 @@ export default content('beast', [
   {
     id: 'gilded_parrot', name: 'Gilded Parrot', rarity: 'uncommon', element: 'sound',
     desc: 'A gold-and-green parrot from merchant ships. It repeats what it hears and squawks "Liar!" with uncanny timing.',
-    stats: lv(1.5, [0.75, 0.9, 0.8, 1.4]), food: 3,
+    stats: lv(1.5, [0.75, 0.9, 0.8, 1.4]),
     abilities: [ab('ear_splitter', 'Ear Splitter', 'A shriek that rattles a foe\'s skull.', true), ab('liar_squawk', 'Liar Squawk', 'Somehow it always knows.', false, 'detect_lies'), ab('eavesdrop', 'Eavesdrop', 'Brings back what it overheard.', false, 'scout')],
     tame: { dc: 11, affinity: ['sound', 'halfling', 'tidefolk'], items: ['fine_wine', 'rations'] },
     habitats: ['tidelands', 'heartlands'], art: { key: 'beast_gilded_parrot', color: '#40b040', color2: '#f0c030', shape: 'bird' },
@@ -337,7 +343,7 @@ export default content('beast', [
   {
     id: 'mire_toad', name: 'Mire Toad', rarity: 'common', element: 'nature',
     desc: 'A warty toad the size of a hound from Mangrove Mire. Its skin sweats a venom that, carefully scraped, cures other venoms.',
-    stats: lv(1, [1.3, 0.9, 1, 0.8]), food: 2,
+    stats: lv(1, [1.3, 0.9, 1, 0.8]),
     abilities: [ab('venom_tongue', 'Venom Tongue', 'A lashing, stinging tongue.', true), ab('bog_filter', 'Bog Filter', 'Breathes foul air and clears it.', false, 'purify')],
     tame: { dc: 9, affinity: ['nature', 'water', 'lizardfolk'], items: ['bloodmoss', 'rations'] },
     habitats: ['tidelands'], art: { key: 'beast_mire_toad', color: '#5a6a2a', color2: '#c0a040', shape: 'toad' },
@@ -346,7 +352,7 @@ export default content('beast', [
   {
     id: 'bone_raven', name: 'Bone Raven', rarity: 'uncommon', element: 'death',
     desc: 'A raven of bleached bone and black feathers, beloved of Morrowen. It hears what the dead are saying and repeats it.',
-    stats: lv(2, [0.8, 1.1, 0.9, 1.3]), food: 3,
+    stats: lv(2, [0.8, 1.1, 0.9, 1.3]),
     abilities: [ab('grave_peck', 'Grave Peck', 'A bite that drains warmth.', true), ab('death_omen', 'Death Omen', 'Flies ahead and croaks where death waits.', false, 'scout')],
     tame: { dc: 12, affinity: ['necromancy', 'death', 'revenant', 'wight', 'ghoul'], items: ['grave_salts'] },
     evolutions: [{ to: 'grave_herald', bond: 3 }],
@@ -356,7 +362,7 @@ export default content('beast', [
   {
     id: 'grave_herald', name: 'Grave Herald', rarity: 'rare', element: 'death',
     desc: 'A raven-headed thing in a cloak of feathers, half bird and half shade. The living do not lie in front of it twice.',
-    stats: lv(4, [0.9, 1.15, 0.9, 1.25]), food: 6,
+    stats: lv(4, [0.9, 1.15, 0.9, 1.25]),
     abilities: [ab('death_knell', 'Death Knell', 'A croak that makes the living falter.', true), ab('judge_of_souls', 'Judge of Souls', 'Weighs every word against the truth.', false, 'detect_lies'), ab('death_omen', 'Death Omen', 'Flies ahead and croaks where death waits.', false, 'scout')],
     tame: { dc: 15, affinity: ['necromancy', 'death', 'spirit'], items: ['grave_salts'] },
     illegalIn: ['heartlands', 'sylvara', 'northmarch'], habitats: ['underworld'],
@@ -365,7 +371,7 @@ export default content('beast', [
   {
     id: 'ghostlamp_eel', name: 'Ghostlamp Eel', rarity: 'uncommon', element: 'spirit',
     desc: 'A translucent eel that swims the River of Ash, glowing like a candle in a skull. Ferrymen hang them at the prow.',
-    stats: lv(2, [0.9, 1, 0.85, 1.2]), food: 3,
+    stats: lv(2, [0.9, 1, 0.85, 1.2]),
     abilities: [ab('soul_shock', 'Soul Shock', 'A cold jolt straight to the spirit.', true), ab('ghostlamp', 'Ghostlamp', 'Lights the way through any dark.', false, 'light'), ab('ash_swimmer', 'Ash Swimmer', 'Swims through water, ash or worse.', false, 'swim')],
     tame: { dc: 11, affinity: ['spirit', 'water', 'revenant'], items: ['fishmeal_cake', 'grave_salts'] },
     habitats: ['underworld'], art: { key: 'beast_ghostlamp_eel', color: '#a0f0e0', color2: '#305050', shape: 'eel' },
@@ -373,7 +379,7 @@ export default content('beast', [
   {
     id: 'widow_weaver', name: 'Widow Weaver', rarity: 'rare', element: 'shadow',
     desc: 'A spider as big as a shield, black with a red hourglass. Its silk is worth gold; its bite is worth a funeral.',
-    stats: lv(3.5, [0.95, 1.25, 0.95, 1.1]), food: 5,
+    stats: lv(3.5, [0.95, 1.25, 0.95, 1.1]),
     abilities: [ab('widow_bite', 'Widow Bite', 'A venomous bite that keeps hurting.', true), ab('web_snare', 'Web Snare', 'Webs your lair; intruders are caught.', false, 'guard'), ab('wall_crawler', 'Wall Crawler', 'Scales walls to look ahead.', false, 'scout')],
     tame: { dc: 14, affinity: ['shadow', 'goblin', 'curse'], items: ['bloodmoss'] },
     illegalIn: ['heartlands', 'tidelands', 'sylvara'], habitats: ['underworld', 'tidelands'],
@@ -382,7 +388,7 @@ export default content('beast', [
   {
     id: 'cinder_mare', name: 'Cinder Mare', rarity: 'rare', element: 'death',
     desc: 'A skeletal horse wreathed in grey fire, bred by the Pale Court. It never tires because it is not, strictly, alive.',
-    stats: lv(4, [1.1, 1.05, 1, 1.2]), food: 4,
+    stats: lv(4, [1.1, 1.05, 1, 1.2]),
     abilities: [ab('trample_of_ash', 'Trample of Ash', 'Hooves that burn cold.', true), ab('deathless_stride', 'Deathless Stride', 'Carries you and more, without rest.', false, 'carry')],
     tame: { dc: 14, affinity: ['necromancy', 'death', 'revenant', 'wight'], items: ['grave_salts', 'underworld_writ'] },
     illegalIn: ['heartlands', 'sylvara', 'northmarch'], habitats: ['underworld'],
@@ -391,7 +397,7 @@ export default content('beast', [
   {
     id: 'rift_lurker', name: 'Rift Lurker', rarity: 'mythic', element: 'void',
     desc: 'Something that slid through a crack in the world. It has too many joints and no shadow, and everywhere under the sun it is a hanging offence to keep one.',
-    stats: lv(8, [1, 1.25, 0.9, 1.15]), food: 13,
+    stats: lv(8, [1, 1.25, 0.9, 1.15]),
     abilities: [ab('unmaking_grasp', 'Unmaking Grasp', 'Its touch erases flesh and armour alike.', true), ab('fold_space', 'Fold Space', 'Steps through folds in the world to scout.', false, 'scout'), ab('void_burrow', 'Void Burrow', 'Simply removes the rock in its way.', false, 'dig')],
     tame: { dc: 18, affinity: ['void', 'space'], items: ['forbidden_codex'] },
     illegalIn: ['heartlands', 'northmarch', 'sylvara', 'ironpeaks', 'tidelands'], habitats: ['underworld'],
@@ -401,7 +407,7 @@ export default content('beast', [
   {
     id: 'tide_leviathan', name: 'The Tide Leviathan', rarity: 'primordial', element: 'water',
     desc: 'Older than the coastline. When it turns in its sleep, tides come early. It has never answered to anyone, and it remembers the first sea.',
-    stats: lv(13, [1.4, 1.1, 1.2, 0.8]), food: 22,
+    stats: lv(13, [1.4, 1.1, 1.2, 0.8]),
     abilities: [ab('drowning_world', 'Drowning World', 'A wall of sea that crashes over everything.', true), ab('abyssal_passage', 'Abyssal Passage', 'Carries you through any depth.', false, 'swim'), ab('leviathan_back', 'Leviathan\'s Back', 'A ship could ride on it.', false, 'carry')],
     tame: { dc: 18, affinity: ['water', 'tidefolk', 'time'], items: ['pearl', 'elixir_of_life'] },
     habitats: ['tidelands'], art: { key: 'beast_tide_leviathan', color: '#0a2a4a', color2: '#40a0c0', shape: 'serpent' },
@@ -409,7 +415,7 @@ export default content('beast', [
   {
     id: 'ashen_wyrm', name: 'The Ashen Wyrm', rarity: 'primordial', element: 'fire',
     desc: 'The first dragon, sleeping under the Ashen Slopes, its breath the reason the mountains smoke. Ferrum\'s priests say it forged the world\'s first fire.',
-    stats: lv(14, [1.2, 1.25, 1.15, 0.95]), food: 24,
+    stats: lv(14, [1.2, 1.25, 1.15, 0.95]),
     abilities: [ab('worldfire', 'Worldfire', 'Breath that melts armies.', true), ab('wyrm_wings', 'Wyrm Wings', 'Flies anywhere beneath the sky.', false, 'fly'), ab('mountain_maker', 'Mountain Maker', 'Claws through bedrock like loam.', false, 'dig')],
     tame: { dc: 18, affinity: ['dragon', 'dragonkin', 'fire'], items: ['philosophers_stone'] },
     illegalIn: ['heartlands'], habitats: ['ironpeaks'], art: { key: 'beast_ashen_wyrm', color: '#2a1a14', color2: '#ff5010', shape: 'dragon' },

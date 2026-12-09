@@ -1,12 +1,13 @@
 /** Player actions for beasts (§9). All repeatable ones declare a fatigueKey and scale gains with ctx.scale. */
-import { registerAction, REG, find, travelMinutes, chance, applyEffects, bump, evalCond, track, breakthrough, rollCheck, addMeter, type RunState } from '../../core';
+import { registerAction, REG, find, all, calendar, gainCharXp, DAY, travelMinutes, chance, applyEffects, bump, evalCond, track, breakthrough, rollCheck, addMeter, type RunState } from '../../core';
 import {
   st, findBeast, addBondXp, addLoyalty, tamerXp, tamerRank, removeBeast, checkCap, hasRoom, hasAbility, slotCap,
   BREED_MIN_RANK, TAMER_TRACK, rarityIdx, beastDef, type BeastInst,
 } from './model';
 import { attemptTame, tamePlan } from './taming';
 import { tendEggs, breedCheck, breed, BREED_GOLD } from './eggs';
-import { totalFood } from './upkeep';
+import { shareExperience } from './model';
+import { bondPath, ritualOpen, REGION_ELEMENTS } from './bonding';
 
 const C = 'beasts';
 const hidden = 'hidden';
@@ -17,30 +18,9 @@ const scoutBeast = (s: RunState) => st(s).party.find(b => b.injured <= 0 && hasA
 const flyBeast = (s: RunState) => st(s).party.find(b => b.injured <= 0 && b.bond >= 2 && hasAbility(b, 'fly'));
 
 export function installActions() {
-  registerAction<{ item?: string }>({
-    id: 'feed_beasts', name: 'Feed your beasts', category: C, slots: 1,
-    desc: 'Hand-feed or hunt for your beasts: no food bill this season, and they grow fonder of you.',
-    available: (s) => {
-      if (!anyBeasts(s)) return hidden;
-      if (st(s).fedTurn === s.clock.turn) return 'Already fed this season';
-      const wild = find('location', s.location)?.kind === 'wild';
-      return wild || food(s) ? true : 'Need beast food (or hunt in the wild)';
-    },
-    run: (s, _p, ctx) => {
-      const b = st(s);
-      const f = find('location', s.location)?.kind === 'wild' ? undefined : food(s);
-      if (f === POTION_FOOD) applyEffects(s, [{ op: 'potion', id: POTION_FOOD, qty: -1 }], ctx);
-      else if (f) applyEffects(s, [{ op: 'item', id: f, qty: -1 }], ctx);
-      b.fedTurn = s.clock.turn;
-      for (const inst of b.party) { inst.hunger = 0; addLoyalty(inst, 4); addBondXp(s, inst, 4, 'care', 1, ctx.notes); }
-      tamerXp(s, 4, 'care');
-      return { ok: true, msg: f ? 'Your beasts eat well.' : 'You hunt together; everyone eats.' };
-    },
-  });
-
   registerAction<{ beast?: string }>({
-    id: 'train_beast', name: 'Train a beast', category: C, slots: 1, fatigueKey: 'beast_train',
-    desc: 'Drill and play with one beast: bond and Tamer XP. Costs stamina.',
+    id: 'train_beast', name: 'Spend time with a beast', category: C, slots: 0, minutes: 2 * DAY, fatigueKey: 'beast_train',
+    desc: 'Quiet days together: play, grooming, drills. Builds trust; deeper bonds need the experiences your beast cares about.',
     available: (s, p) => {
       if (!anyBeasts(s)) return hidden;
       const b = findBeast(s, p?.beast);
@@ -51,26 +31,79 @@ export function installActions() {
     run: (s, p, ctx) => {
       const b = findBeast(s, p?.beast)!;
       applyEffects(s, [{ op: 'res', id: 'stamina', amount: -5 }], ctx);
-      const g = addBondXp(s, b, 12, 'train', ctx.scale, ctx.notes);
+      const g = addBondXp(s, b, 12, 'train', ctx.scale, ctx.notes) + shareExperience(s, b, 'trust', ctx.notes);
       addLoyalty(b, 3 * ctx.scale);
       tamerXp(s, 10, 'train', ctx.scale);
-      return { ok: true, msg: `You train ${b.name} (+${g} bond).` };
+      return { ok: true, msg: `You spend time with ${b.name} (+${g} bond).` };
     },
   });
 
   registerAction({
     id: 'beast_season', name: 'A season with your beasts', category: C, slots: 4, fatigueKey: 'beast_season',
-    desc: 'Spend the whole season roaming and training with your beasts. Costs extra food.',
+    desc: 'Spend the whole season roaming with your beasts: trust and the road together.',
     available: (s) => {
       if (!anyBeasts(s)) return hidden;
-      if (s.clock.slot !== 0) return 'Needs a whole season';
-      return s.gold >= Math.ceil(totalFood(s) / 2) ? true : 'Cannot afford the extra food';
+      return s.clock.slot !== 0 ? 'Needs a whole season' : true;
     },
     run: (s, _p, ctx) => {
-      applyEffects(s, [{ op: 'gold', amount: -Math.ceil(totalFood(s) / 2) }], ctx);
-      for (const b of st(s).party) { addBondXp(s, b, 20, 'season', ctx.scale, ctx.notes); addLoyalty(b, 8 * ctx.scale); }
+      for (const b of st(s).party) {
+        addBondXp(s, b, 10, 'season', ctx.scale, ctx.notes); addLoyalty(b, 8 * ctx.scale);
+        shareExperience(s, b, 'trust', ctx.notes); shareExperience(s, b, 'travel', ctx.notes);
+        if (beastDef(b.def)?.habitats.includes(find('location', s.location)?.region ?? '')) shareExperience(s, b, 'habitat', ctx.notes);
+      }
       tamerXp(s, 25, 'train', ctx.scale);
       return { ok: true, msg: 'A long season in the wilds with your companions.' };
+    },
+  });
+
+  registerAction<{ beast?: string }>({
+    id: 'beast_attune', name: 'Share an elemental experience', category: C, slots: 0, minutes: DAY, fatigueKey: 'beast_attune',
+    desc: 'Stand in the storm, the forge-heat or the grave-cold with your beast: where its element runs strong, or through your own magic of that element.',
+    available: (s, p) => {
+      if (!anyBeasts(s)) return hidden;
+      const b = findBeast(s, p?.beast); if (!b) return 'No such beast';
+      return elementHere(s, b) ? true : `Nothing of ${beastDef(b.def)?.element} here, and you know no such magic`;
+    },
+    run: (s, p, ctx) => {
+      const b = findBeast(s, p?.beast)!; const el = elementHere(s, b)!;
+      const g = shareExperience(s, b, 'element', ctx.notes, el);
+      tamerXp(s, 6, 'care', ctx.scale);
+      return { ok: true, msg: g ? `${b.name} drinks in the ${el} with you (+${g} bond).` : `${b.name} has had its fill of ${el} this season.` };
+    },
+  });
+  registerAction<{ beast?: string }>({
+    id: 'beast_ritual', name: 'Keep a beast\'s rite', category: C, slots: 0, minutes: 3 * DAY, fatigueKey: 'beast_ritual',
+    desc: 'Some beasts bond through a rite of their kind, held at the right season and place.',
+    available: (s, p) => {
+      if (!anyBeasts(s)) return hidden;
+      const b = findBeast(s, p?.beast); if (!b) return 'No such beast';
+      return ritualOpen(s, b, calendar(s).season);
+    },
+    run: (s, p, ctx) => {
+      const b = findBeast(s, p?.beast)!;
+      const g = shareExperience(s, b, 'ritual', ctx.notes);
+      addLoyalty(b, 5);
+      const text = bondPath(beastDef(b.def)).ritual?.text;
+      return { ok: true, msg: `${text ? `${text} ` : ''}${b.name} will remember this (+${g} bond).` };
+    },
+  });
+  registerAction<{ beast?: string }>({
+    id: 'beast_commune', name: 'Listen to a beast', category: C, slots: 0, minutes: 4 * 60, fatigueKey: 'beast_commune',
+    desc: 'At bond 4 a beast can tell you what it has seen and smelled: hidden paths, danger, things that are not what they seem.',
+    available: (s, p) => {
+      if (!anyBeasts(s)) return hidden;
+      const b = findBeast(s, p?.beast); if (!b) return 'No such beast';
+      if (b.bond < 4) return 'Needs bond 4';
+      return s.flags[`communed:${b.uid}`] === s.clock.turn ? 'It has told you all it knows this season' : true;
+    },
+    run: (s, p, ctx) => {
+      const b = findBeast(s, p?.beast)!;
+      s.flags[`communed:${b.uid}`] = s.clock.turn;
+      const loc = find('location', s.location);
+      const hiddenWay = Object.keys(loc?.connections ?? {}).find(n => !s.discovered.includes(n));
+      if (hiddenWay) { applyEffects(s, [{ op: 'discover', location: hiddenWay }], ctx); return { ok: true, msg: `${b.name} leads you to a way you had not seen.` }; }
+      gainCharXp(s, 20, 'discovery');
+      return { ok: true, msg: `${b.name} tells you, in its way, about the land around you.` };
     },
   });
 
@@ -191,6 +224,7 @@ export function installActions() {
         }
       }
       addBondXp(s, b, 6, 'scout', ctx.scale, ctx.notes);
+      shareExperience(s, b, beastDef(b.def)?.habitats.includes(loc?.region ?? '') ? 'habitat' : 'travel', ctx.notes);
       tamerXp(s, 6, 'scout', ctx.scale);
       bump(s, 'beastScouts');
       return { ok: true, msg: found ? `${b.name} finds a hidden way.` : `${b.name} scouts the area.` };
@@ -216,13 +250,6 @@ export function installActions() {
   });
 }
 
-/** Alchemy's beast_feed potion also counts as food (guarded: the potion op/condition belong to alchemy). */
-const POTION_FOOD = 'beast_feed';
-function food(s: RunState): string | undefined {
-  const item = s.inventory.find(i => i.qty > 0 && find('item', i.id)?.tags.includes('beast_food'))?.id;
-  if (item) return item;
-  return REG.conditions.has('potion') && REG.effects.has('potion') && evalCond(s, { potion: POTION_FOOD }, { scale: 1, notes: [] }) ? POTION_FOOD : undefined;
-}
 function pair(s: RunState, p?: { a?: string; b?: string }): [BeastInst | undefined, BeastInst | undefined] {
   const party = st(s).party;
   if (p?.a && p?.b) return [findBeast(s, p.a), findBeast(s, p.b)];
@@ -239,4 +266,12 @@ function tamerTrialBeast(s: RunState): BeastInst | undefined {
   const n = tamerTrialNeeds(s);
   return st(s).party.filter(b => b.injured <= 0 && b.loyalty >= 20 && b.bond >= n.bond && rarityIdx(beastDef(b.def)?.rarity) >= n.rarity)
     .sort((a, b) => b.bond - a.bond)[0];
+}
+
+/** The element a beast can share here: its element runs strong in this region, or the hero knows magic of it. */
+function elementHere(s: RunState, b: BeastInst): string | undefined {
+  const el = beastDef(b.def)?.element; if (!el || el === 'none') return undefined;
+  const region = find('location', s.location)?.region ?? '';
+  if ((REGION_ELEMENTS[region] ?? []).includes(el)) return el;
+  return all('school').some(sc => sc.element === el && (track(s, `school:${sc.id}`)?.rank ?? 0) >= 1) ? el : undefined;
 }

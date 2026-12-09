@@ -11,7 +11,7 @@ import {
 } from '../../core';
 import {
   SYS, st, beastDef, rarityIdx, makeBeast, addToParty, findBeast, addBondXp, addLoyalty, removeBeast, tamerXp, tamerRank,
-  tamerTrack, isTamerClass, keystoneCount, hasAbility, elementsOf, illegalHere, BEAST_SENSE_RANK, type BeastInst, type BeastsState,
+  tamerTrack, isTamerClass, keystoneCount, hasAbility, elementsOf, illegalHere, BEAST_SENSE_RANK, shareExperience, type BeastInst, type BeastsState,
 } from './model';
 import { attemptTame, tamerSeesExact } from './taming';
 import { addEgg, rollEggFromPool, incubateSeason } from './eggs';
@@ -119,7 +119,7 @@ export function install() {
           if (r.deadly && chance(s, 0.3)) { removeBeast(s, b.uid, 'died', ctx.notes); continue; }
           b.injured = 2; addLoyalty(b, -5);
           ctx.notes.push(`${b.name} is hurt`);
-        } else if (r.won) addBondXp(s, b, 10, 'combat', ctx.scale, ctx.notes);
+        } else if (r.won) { addBondXp(s, b, 10, 'combat', ctx.scale, ctx.notes); shareExperience(s, b, 'combat', ctx.notes); }
       }
       if (r.won) tamerXp(s, 10, 'combat', ctx.scale);
     },
@@ -133,6 +133,20 @@ export function install() {
   registerSeasonHook('beasts:law', 540, lawHook);
   registerSeasonHook('beasts:evolve', 550, evolveHook);
   /** Taming (or evolving into) a Primordial beast is the Beast Tamer win path, if content defines winPath "primordial_bond". */
+  // the road and the wild together: exploring or travelling in a beast's home regions is a habitat experience
+  registerPostAction('beasts:experience', (s) => {
+    const b = st(s);
+    const now = { explores: s.stats.explores ?? 0, travels: s.stats.travels ?? 0 };
+    const was = b.seen ?? now; b.seen = now;
+    if (!b.party.length || (now.explores <= was.explores && now.travels <= was.travels)) return;
+    const region = find('location', s.location)?.region ?? '';
+    for (const inst of b.party) {
+      if (inst.injured > 0) continue;
+      const home = beastDef(inst.def)?.habitats.includes(region);
+      if (home) shareExperience(s, inst, 'habitat');
+      else if (now.travels > was.travels) shareExperience(s, inst, 'travel');
+    }
+  });
   registerPostAction('beasts:primordial', (s) => {
     if (s.flags.tamed_primordial && find('winPath', 'primordial_bond') && s.status === 'active') {
       log(s, 'A Primordial beast answers to you. The old world bows.', 'gold');
