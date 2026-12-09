@@ -9,7 +9,7 @@ import { z } from 'zod';
 import {
   registerAction, registerActionOptions, registerCondition, registerMode, registerRunStart, registerSeasonHook, registerItemHolder,
   find, all, get, sys, log, chance, rint, weighted, pick, applyEffects, newCtx, addRel, drawEvent, startEvent, gainCharXp,
-  character, revealTalent, applyProfession, ageYears, ageStage, DAY, SEASON_MINUTES, COMING_OF_AGE, TALENT_LEVELS,
+  character, revealTalent, setNpcAge, applyProfession, ageYears, ageStage, DAY, SEASON_MINUTES, COMING_OF_AGE, TALENT_LEVELS,
   type RunState,
 } from '../../core';
 import { generateNpc } from '../social/npcs';
@@ -80,6 +80,7 @@ export function birth(s: RunState) {
   const ch = child(s);
   const parent = generateNpc(s, { role: fam(s) >= 4 ? 'noble' : fam(s) <= 1 ? 'farmer' : pick(s, ['merchant', 'smith', 'farmer', 'healer']), race: s.hero.race, location: s.location });
   parent.name = `${parent.name} (your parent)`;
+  setNpcAge(s, parent, rint(s, 18, 40));
   ch.family.push(parent.id); addRel(s, parent.id, 40);
   c.education.push({ kind: 'home', place: s.location, fromTurn: s.clock.turn });
   // the family's money is not the child's: it is set aside and handed over at coming of age
@@ -174,7 +175,7 @@ export function install() {
       const ch = child(s);
       const best = (Object.entries(ch.practice).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'research') as Discipline;
       const role = best === 'magic' || best === 'research' ? 'scholar' : best === 'martial' ? 'knight' : best === 'alchemy' ? 'alchemist' : best === 'smithing' ? 'smith' : best === 'bond' ? 'tamer' : best === 'faith' ? 'priest' : 'adventurer';
-      const m = generateNpc(s, { role, location: s.location }); ch.mentor = m.id; addRel(s, m.id, 30);
+      const m = generateNpc(s, { role, location: s.location, age: 30 + (ch.lessons % 35) }); ch.mentor = m.id; addRel(s, m.id, 30);
       character(s).education.push({ kind: 'apprenticeship', place: s.location, fromTurn: s.clock.turn, result: `mentored by ${m.name}` });
       practise(s, best, 1);
       return `${m.name} agrees to teach you ${best}.`;

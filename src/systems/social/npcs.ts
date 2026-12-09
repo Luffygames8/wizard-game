@@ -64,7 +64,7 @@ function roleFor(s: RngHolder, location: string): string {
   return weighted(s, Object.entries(ROLES), ([, d]) => d.weight * (d.services.some(has) ? 3 : 1))![0];
 }
 
-export interface GenOpts { role?: string; race?: string; faction?: string; location?: string; mentor?: string; generation?: number; young?: boolean }
+export interface GenOpts { role?: string; race?: string; faction?: string; location?: string; mentor?: string; generation?: number; young?: boolean; /** age in years (default: young = the hero's age ±2, else adult 18..60) */ age?: number }
 /** Generate a fresh NPC into s.npcs (seeded by the run RNG). */
 export function generateNpc(s: RunState, o: GenOpts = {}): NpcRuntime {
   const location = o.location ?? s.location;
@@ -84,6 +84,11 @@ export function generateNpc(s: RunState, o: GenOpts = {}): NpcRuntime {
     skills, values: [...(def?.values ?? [])], personality: pers, likes: [], alive: true, generated: true, seed: rint(s, 0, 1e9),
     mentor: o.mentor, generation: o.generation,
   };
+  const heroAge = Math.floor(s.hero.ageSeasons / 4);
+  // derived from the NPC's own seed so ageing does not disturb the run's random stream
+  const age = o.age ?? (o.young ? Math.max(0, heroAge + (n.seed % 5) - 2) : 18 + (n.seed % 43));
+  n.bornTurn = s.clock.turn - age * 4;
+  if (age < 16) n.young = true;
   s.npcs[id] = n;
   return n;
 }

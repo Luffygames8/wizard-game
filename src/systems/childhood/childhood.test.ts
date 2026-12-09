@@ -80,3 +80,42 @@ describe('childhood', () => {
     expect(adult.gameMode).toBe('world');
   });
 });
+
+import { npcAge, ageNpcs } from '../../core/npcage';
+import { endSeason } from '../../core/clock';
+import { generateNpc } from '../social/npcs';
+
+describe('NPCs age with the world', () => {
+  it('childhood friends are the hero\'s age, grow up alongside them and gain adult skills', () => {
+    const s = born('commoner', 12);
+    playTo(s, 9, ['child_play']);
+    const ch = child(s);
+    expect(ch.friends.length).toBeGreaterThan(0);
+    const f = s.npcs[ch.friends[0]];
+    const gap = npcAge(s, f) - ageYears(s);
+    expect(Math.abs(gap)).toBeLessThanOrEqual(3);
+    expect(f.young).toBe(true);
+    const parent = s.npcs[ch.family[0]];
+    const parentGap = npcAge(s, parent) - ageYears(s);
+    expect(parentGap).toBeGreaterThanOrEqual(18);
+    const skills0 = { ...f.skills };
+    playTo(s, 19 - gap > 16 ? 19 - gap : 16);
+    expect(npcAge(s, f) - ageYears(s)).toBe(gap);              // ages exactly with the world
+    expect(npcAge(s, parent) - ageYears(s)).toBe(parentGap);
+    if (npcAge(s, f) >= 16) {
+      expect(f.young).toBe(false);
+      for (const k of Object.keys(skills0)) expect(f.skills[k]).toBeGreaterThanOrEqual(skills0[k]);
+    }
+  });
+  it('the old die of old age; NPCs without a birth date get a stable one', () => {
+    const s = newRun({ mode: 'custom', seed: 2, startAge: 16, class: 'wizard', race: 'human' });
+    const old = generateNpc(s, { race: 'human', age: 120 });
+    const legacy = generateNpc(s, { race: 'human' }); delete legacy.bornTurn;
+    const a1 = npcAge(s, legacy); expect(npcAge(s, legacy)).toBe(a1);
+    for (let i = 0; i < 40 && old.alive; i++) endSeason(s);
+    expect(old.alive).toBe(false); expect(old.diedTurn).toBeDefined();
+    for (let i = 0; i < 8; i++) endSeason(s);
+    expect(npcAge(s, legacy)).toBeGreaterThan(a1);
+    void ageNpcs;
+  });
+});

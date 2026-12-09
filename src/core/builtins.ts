@@ -18,6 +18,7 @@ import { drawEvent, releaseScheduled, setChain, startEvent, pumpQueue } from './
 import { novelty, repeatMult } from './actions';
 import { hasCapability } from './capabilities';
 import { installCharacter } from './character';
+import { ageNpcs } from './npcage';
 import { installItems, provenanceNow } from './items';
 import { isUnique, claimUnique, releaseUnique, searchForUnique, announceUnique } from './uniques';
 
@@ -231,6 +232,7 @@ export function installCore() {
       if (chance(s, p)) endRun(s, 'loss', 'old_age', `${s.hero.name} dies peacefully of old age at ${a}.`);
     }
   });
+  registerSeasonHook('core:npc_aging', 955, ageNpcs);
   registerSeasonHook('core:queue', 990, pumpQueue);
 
   // ------------------------------------------------------------ loss checks (§3.3)

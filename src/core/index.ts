@@ -22,4 +22,5 @@ export * from './progress';
 export * from './character';
 export * from './uniques';
 export * from './items';
+export * from './npcage';
 export { installCore } from './builtins';

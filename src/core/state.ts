@@ -17,6 +17,11 @@ export interface NpcRuntime {
   mentor?: string; generation?: number;
   /** set when this NPC is an Echo of a former run */
   echo?: 'legend' | 'ghost' | 'villain';
+  /** world-calendar turn of birth (negative = before the run began); see core/npcage */
+  bornTurn?: number;
+  /** a child who has not yet grown into their adult skills */
+  young?: boolean;
+  diedTurn?: number;
 }
 export interface Relation { value: number; loyalty: number; lastTurn: number; tags: string[] }
 

@@ -3,7 +3,7 @@
  * standing (meters, feats, titles) and injuries. Reads system state without creating it (peek), so viewing is side-effect free.
  */
 import { useState } from 'react';
-import { all, find, attr, getMeter, type RunState } from '../../core';
+import { all, find, attr, getMeter, npcAge, type RunState } from '../../core';
 import { ATTRS } from '../../data/schemas';
 import { progressView } from '../../systems/creation';
 import { knownSchools, usableSpells, rankLabel, schoolName } from '../../systems/magic';
@@ -116,7 +116,7 @@ function body(s: RunState, tab: T) {
       const rels = Object.entries(s.relations).filter(([id]) => s.npcs[id]).sort((a, b) => b[1].value - a[1].value);
       return rels.length ? <>{rels.slice(0, 60).map(([id, r]) => {
         const n = s.npcs[id];
-        return <div key={id} className="row between small person"><span><b>{n.name}</b> <span className="muted">{n.role}{n.location ? `, ${nameOf('location', n.location)}` : ''}{n.alive ? '' : ', dead'}</span></span><span>{TIER_NAMES[tierOf(s, id)]} ({r.value})</span></div>;
+        return <div key={id} className="row between small person"><span><b>{n.name}</b> <span className="muted">{n.role}, {npcAge(s, n)}{n.location ? `, ${nameOf('location', n.location)}` : ''}{n.alive ? '' : ', dead'}</span></span><span>{TIER_NAMES[tierOf(s, id)]} ({r.value})</span></div>;
       })}</> : <Empty text="You know no one yet." />;
     }
     case 'Orders': {

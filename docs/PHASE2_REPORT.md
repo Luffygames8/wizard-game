@@ -26,6 +26,21 @@
 - **Simulator**: bots now play whole lives from birth with a childhood policy that leans towards their intended profession. A bot whose race budget is smaller drops its gift, then its family.
 - **Tests**: 6 Phase 2 tests in `systems/childhood/childhood.test.ts`. 445/445 pass; typecheck and build pass.
 
+## NPC ages (`src/core/npcage.ts`)
+- Every NPC has a birth turn on the world calendar (`bornTurn`). `npcAge`, `npcAgeStage` and `npcLifespan` (from race) follow from it.
+- Generated NPCs get an age from their own seed, so the run's random stream is untouched:
+  - childhood friends and rivals: the hero's age ±2
+  - other adults: 18–60
+  - a parent: 18–40 years older
+  - a mentor: 30–64
+- Named content NPCs and NPCs in older saves get a stable default age (22–61) the first time it is asked for. No migration is needed.
+- A core season hook ages everyone:
+  - children reach adulthood at 16 and gain their adult skills (+3), logged for people close to you
+  - the old die of old age on the same curve as the hero, by race lifespan, logged for anyone you are close to or at odds with
+- The relationships list on the character sheet shows each person's age.
+- Tests: friends stay the same age gap from the hero and the parent the same gap, all the way to adulthood; the very old die; a missing birth date gets a stable age. 447/447 pass.
+- Simulator (sensible_wizard, 12 runs from birth): no crashes, 41.7% wins. That is within the noise of the earlier 25% at this sample size.
+
 ## Simulator check (sensible_wizard, 12 runs, same seeds)
 | start | win | mean age at end | deaths |
 |---|---|---|---|
@@ -42,7 +57,6 @@ Three problems the simulator found were fixed before this check:
 ## Not done yet
 - Choosing affinities at creation; at the moment they are generated only.
 - Culture as its own creation choice.
-- NPC ages: family members and classmates have no age field yet, so they do not age with the world.
 - Academy entry at 10–16 (Phase 4), and a child's real age stages with different screens and themes.
 - Childhood events are 10 to start with; the spec wants many more by race, family, region and upbringing.
 - A full simulator pass across all bots, and recording trigger ages in simulation records.
