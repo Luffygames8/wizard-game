@@ -5,6 +5,7 @@
  * Family, region and race shape the actions, events, schooling and people met; talent is innate and hidden until
  * discovered; the profession (the old class) is chosen at 16 and childhood gains are kept.
  */
+import { rollBirthTraits } from '../paths';
 import { z } from 'zod';
 import {
   registerAction, registerActionOptions, registerCondition, registerMode, registerRunStart, registerSeasonHook, registerItemHolder,
@@ -75,8 +76,8 @@ export function birth(s: RunState) {
   for (const [aff, v] of Object.entries(race?.affinities ?? {})) c.affinities[aff] = Math.max(c.affinities[aff] ?? 0, Math.min(100, 20 + v));
   const schools = all('school' as any) as { id: string }[];
   if (schools.length) { const sc = pick(s, schools).id; c.affinities[sc] = Math.min(100, (c.affinities[sc] ?? 0) + rint(s, 10, 30)); }
-  if (chance(s, 0.25)) c.traits.push({ id: pick(s, ['storm_eyes', 'silver_eyes', 'ember_eyes']), tier: weighted(s, [1, 2, 3], t => (t === 1 ? 6 : t === 2 ? 3 : 1))!, awakened: false, hidden: true });
-  if (chance(s, 0.2)) c.traits.push({ id: pick(s, ['star_birthmark', 'rune_birthmark', 'flame_birthmark']), tier: weighted(s, [1, 2, 3], t => (t === 1 ? 6 : t === 2 ? 3 : 1))!, awakened: false, hidden: true });
+  // innate traits from content, by weight (roadmap §6.21; see systems/paths)
+  rollBirthTraits(s);
   const ch = child(s);
   const parent = generateNpc(s, { role: fam(s) >= 4 ? 'noble' : fam(s) <= 1 ? 'farmer' : pick(s, ['merchant', 'smith', 'farmer', 'healer']), race: s.hero.race, location: s.location });
   parent.name = `${parent.name} (your parent)`;
@@ -212,11 +213,7 @@ export function install() {
       ch.omens.push(a);
       log(s, a === 7 ? `A strange dream: ${cal.name.toLowerCase()} and a world gone quiet. Your parents say it was only a dream.` : `Travellers speak of odd signs in far places. The old folk mutter about ${cal.name.toLowerCase()}.`, 'info');
     }
-    if (a >= 10 && a <= 13) for (const t of character(s).traits) if (!t.awakened && chance(s, 0.12)) {
-      t.awakened = true; t.hidden = false;
-      log(s, `Something wakes in you: your ${t.id.replace('_', ' ')} (tier ${t.tier}) stirs into power.`, 'gold');
-      gainCharXp(s, 80, 'discovery');
-    }
+    // trait awakening now runs for every age in systems/paths (once a year, trigger-gated, not farmable)
   });
   void get;
 }

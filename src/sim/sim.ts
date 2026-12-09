@@ -26,7 +26,7 @@ export const PRIMARY_TRACK: Record<string, string> = { wizard: 'school:*', alche
 export interface RunRecord {
   bot: string; cls: string; race: string; seed: number; meta: 'none' | 'all';
   /** Phase 8: hidden dungeons found, tales heard, ancient knowledge recovered, combinations made */
-  hiddenFound?: number; businesses?: number; capitals?: number; talesHeard?: number; knowledge?: number; combos?: number;
+  hiddenFound?: number; traitTiers?: number[]; traitsAwake?: number; advClasses?: string[]; pathsDone?: number; businesses?: number; capitals?: number; talesHeard?: number; knowledge?: number; combos?: number;
   /** "win:<path>", "loss:<cause>", "cap" (step cap hit, still alive), "crash" */
   outcome: string; kind: 'win' | 'loss' | 'cap' | 'crash'; path?: string; cause?: string;
   ageStart: number; ageEnd: number; seasons: number; steps: number; actions: number;
@@ -198,6 +198,10 @@ function finish(s: RunState, rec: RunRecord) {
   const lr = s.sys.lore as { hiddenFound?: string[]; heard?: string[]; knowledge?: string[]; combos?: string[] } | undefined;
   const bz = s.sys.business as { list?: { type: string; last?: { income: number } }[] } | undefined;
   rec.businesses = bz?.list?.length ?? 0; rec.capitals = capitalsSeen.size;
+  const ch = (s.hero as { char?: { traits?: { id: string; tier: number; awakened: boolean }[] } }).char;
+  rec.traitTiers = (ch?.traits ?? []).map(t => t.tier); rec.traitsAwake = (ch?.traits ?? []).filter(t => t.awakened).length;
+  const pz = s.sys.paths as { classes?: string[]; paths?: Record<string, { done: boolean }> } | undefined;
+  rec.advClasses = pz?.classes ?? []; rec.pathsDone = Object.values(pz?.paths ?? {}).filter(p => p.done).length;
   rec.hiddenFound = lr?.hiddenFound?.length ?? 0; rec.talesHeard = lr?.heard?.length ?? 0; rec.knowledge = lr?.knowledge?.length ?? 0; rec.combos = lr?.combos?.length ?? 0;
   rec.arenaFights = st.arenaFights ?? 0; rec.arenaWins = st.arenaWins ?? 0; rec.arenaBets = st.arenaBets ?? 0;
   rec.arenaStaked = st.arenaStaked ?? 0; rec.arenaBetWinnings = st.arenaBetWinnings ?? 0; rec.betProfit = rec.arenaBetWinnings - rec.arenaStaked;

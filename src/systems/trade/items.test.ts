@@ -101,7 +101,7 @@ describe('items', () => {
     const f = JSON.parse(serialize(s));
     f.version = 6; f.run.version = 6; delete f.run.sys.smithing.blueprints;
     const r = deserialize(JSON.stringify(f));
-    expect(r.version).toBe(9);
+    expect(r.version).toBe(10);
     expect(Array.isArray((r.sys.smithing as { blueprints?: string[] }).blueprints)).toBe(true);
   });
 });

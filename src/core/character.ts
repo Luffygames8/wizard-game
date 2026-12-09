@@ -28,7 +28,8 @@ export const TALENT_LEVELS = ['Ordinary', 'Promising', 'Gifted', 'Exceptional', 
 /** Progress multiplier per talent level, fed into the study model; Ordinary still progresses, only slower. */
 export const TALENT_MULT = [1, 1.15, 1.3, 1.5, 1.75, 2.05, 2.4];
 
-export interface Trait { id: string; tier: number; awakened: boolean; hidden?: boolean }
+/** an innate trait; `believed` is what the character (and the world) takes its class to be, which may be wrong */
+export interface Trait { id: string; tier: number; awakened: boolean; hidden?: boolean; believed?: 'none' | 'divine' | 'profane'; revealed?: boolean }
 export interface EducationEntry { kind: 'home' | 'tutor' | 'school' | 'academy' | 'apprenticeship' | 'exam'; place: string; fromTurn: number; toTurn?: number; result?: string }
 export interface CharacterModel {
   level: number; xp: number; statPoints: number;

@@ -166,7 +166,7 @@ export function newRun(o: NewRunOpts, meta: MetaState = newMeta()): RunState {
 
   const asc = Math.max(0, Math.min(o.ascension ?? 0, meta.ascension.unlocked));
   const s: RunState = {
-    version: 9, runId: `r${(seed >>> 0).toString(36)}${Date.now().toString(36)}`, seed, rng: holder.rng, mode: o.mode, status: 'active',
+    version: 10, runId: `r${(seed >>> 0).toString(36)}${Date.now().toString(36)}`, seed, rng: holder.rng, mode: o.mode, status: 'active',
     clock: { turn: 0, slot: 0, minute: 0, startYear: o.startYear ?? 1200 + rint(holder, 0, 300) }, gameMode: 'world',
     hero: {
       name: o.name?.trim() || pick(holder, NAMES), class: adult ? cls.id : '', race: race.id, lineage: lineage?.id, background: c.background, family: c.family,
@@ -175,7 +175,7 @@ export function newRun(o: NewRunOpts, meta: MetaState = newMeta()): RunState {
       char: newCharacter(),
     },
     res, gold: 0, debt: { amount: 0, overdue: 0 }, location: home.id, discovered: [home.id], meters: {},
-    calamity: { id: '', doom: 0, stage: 0, started: false, triggerAge: 0, pace: 0 }, ascension: asc, inventory: [], injuries: [], flags: {}, chains: {}, npcs: {}, relations: {},
+    calamity: { id: '', doom: 0, stage: 0, started: false, triggerAge: 0, pace: 0 }, ascension: asc, inventory: [], injuries: [], flags: Object.fromEntries(meta.unlocks.map(u => [`unlock:${u}`, true])), chains: {}, npcs: {}, relations: {},
     scheduled: [], seen: {}, fatigue: { repeats: 0 }, caps: {}, queue: [], sys: {}, log: [], stats: {}, nextId: 1,
   };
   s.rng = holder.rng;

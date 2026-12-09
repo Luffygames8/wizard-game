@@ -3,11 +3,12 @@
  * standing (meters, feats, titles) and injuries. Reads system state without creating it (peek), so viewing is side-effect free.
  */
 import { useState } from 'react';
-import { all, find, attr, getMeter, npcAge, allItems, type RunState } from '../../core';
+import { all, find, attr, getMeter, npcAge, allItems, character, type RunState } from '../../core';
 import { itemDetail } from '../../systems/trade';
 import { smithingJournal } from '../../systems/smithing/blueprints';
 import { currentStep, type LoreState } from '../../systems/lore';
 import { forecast, type BusinessState } from '../../systems/business';
+import { believedOf, type PathsState } from '../../systems/paths';
 import { merchantsAt } from '../../systems/trade';
 import { ATTRS } from '../../data/schemas';
 import { progressView } from '../../systems/creation';
@@ -24,7 +25,7 @@ import { standingView } from '../../systems/standing';
 import Sheet, { Bar } from './Sheet';
 import { nameOf, nice } from './engine';
 
-const TABS = ['Self', 'Skills', 'Magic', 'Martial', 'Alchemy', 'Gear', 'Items', 'Journals', 'Business', 'Beasts', 'People', 'Orders', 'Standing'] as const;
+const TABS = ['Self', 'Skills', 'Magic', 'Martial', 'Alchemy', 'Gear', 'Items', 'Journals', 'Marks', 'Business', 'Beasts', 'People', 'Orders', 'Standing'] as const;
 type T = (typeof TABS)[number];
 const peek = <X,>(s: RunState, key: string) => s.sys[key] as X | undefined;
 const ATTR_NAMES: Record<string, string> = { might: 'Might', agility: 'Agility', intellect: 'Intellect', willpower: 'Willpower', charisma: 'Charisma', luck: 'Luck' };
@@ -139,6 +140,22 @@ function body(s: RunState, tab: T) {
         {lr?.combos.map(id => <div key={id} className="small">Technique: <b>{find('ancientCombination', id)?.name}</b></div>)}
         <h3>Books studied</h3>
         {read.length ? read.map(id => <div key={id} className="small">{nameOf('item', id)}</div>) : <Empty text="None yet." />}
+      </>;
+    }
+    case 'Marks': {
+      // innate traits (only those known), paths and advanced classes (roadmap §6.8, §6.21)
+      const known = character(s).traits.filter(t => !t.hidden);
+      const pz = peek<PathsState>(s, 'paths');
+      return <>
+        {known.length ? known.map(t => { const d = find('innateTrait', t.id); return (
+          <div key={t.id} className="card tight"><b>{d?.name ?? t.id}</b> <span className="small muted">tier {d?.tier ?? t.tier} · {t.awakened ? 'awake' : 'asleep'}{believedOf(t) !== 'none' ? ` · believed ${believedOf(t)}` : ''}{t.revealed ? ' (confirmed)' : ''}</span>
+            <div className="small">{t.awakened ? d?.awakenText : d?.desc}</div></div>); })
+          : <Empty text="Nothing marks you out, as far as you know." />}
+        <h3>Paths</h3>
+        {pz && Object.keys(pz.paths).length ? Object.entries(pz.paths).map(([id, p]) => { const x = find('path', id)!; return (
+          <div key={id} className="small"><b>{x.name}</b> ({x.order}): {p.done ? x.transformation.name : `next, ${x.trials[p.stage].name}`}</div>); }) : <Empty text="You walk no path." />}
+        <h3>Advanced classes</h3>
+        {pz?.classes.length ? pz.classes.map(id => { const c = find('advancedClass', id)!; return <div key={id} className="small"><b>{c.name}</b>: {c.technique.name}. {c.technique.desc}</div>; }) : <Empty text="None yet." />}
       </>;
     }
     case 'Business': {

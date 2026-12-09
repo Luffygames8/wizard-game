@@ -407,6 +407,11 @@ function institutions(s: RunState, cfg: ClassCfg): Scored[] {
     if (gold(s) > reserve(s) + 150) out.push(sc(s, { id: 'hire_staff', params: { id: b.id } }, 23));
     if (gold(s) > reserve(s) + 400) for (const c of candidatesFor(s, 'upgrade_business').filter(c => c.params.id === b.id)) out.push(sc(s, c, 21));
   }
+  // Phase 10: advanced classes when qualified; paths and trials where their mentors are; a temple reading for a mark
+  for (const c of candidatesFor(s, 'take_advanced_class')) out.push(sc(s, c, 40));
+  for (const c of candidatesFor(s, 'path_seek_mentor')) out.push(sc(s, c, 27));
+  for (const c of candidatesFor(s, 'path_trial')) out.push(sc(s, c, 29));
+  if (can(s, 'seek_truth_of_mark')) out.push(sc(s, { id: 'seek_truth_of_mark' }, 16));
   // Phase 8: listen for tales in towns; work recovered knowledge into new techniques
   if (lore(s).heard.length < 4 && can(s, 'hear_folktales')) out.push(sc(s, { id: 'hear_folktales' }, 20));
   for (const c of candidatesFor(s, 'combine_ancient')) out.push(sc(s, c, 36));

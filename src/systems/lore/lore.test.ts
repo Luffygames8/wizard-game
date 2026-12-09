@@ -143,7 +143,7 @@ describe('hidden dungeons and dungeon models', () => {
     const f = JSON.parse(serialize(s));
     f.version = 7; f.run.version = 7; delete f.run.sys.dungeons.delve.lootN; delete f.run.sys.lore; f.run.gameMode = 'world';
     const r = deserialize(JSON.stringify(f));
-    expect(r.version).toBe(9);
+    expect(r.version).toBe(10);
     expect(delveOf(r)!.lootN).toEqual({});
     expect(r.gameMode).toBe('dungeon');
     expect(doAction(r, 'travel', { to: 'millbrook' }).ok).toBe(false);

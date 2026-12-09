@@ -1,7 +1,7 @@
 /** Run saves: 3 slots + autosave, versioned, exportable as a text code. Meta lives elsewhere (meta.ts). */
 import { newCharacter, levelFromRanks } from './character';
 import type { RunState } from './state';
-import { all } from './db';
+import { all, find } from './db';
 import { WEAPON_GRADES } from '../data/schemas';
 
 export interface Storage { get(k: string): string | null; set(k: string, v: string): void; remove(k: string): void; keys(): string[] }
@@ -18,7 +18,7 @@ export function browserStorage(): Storage {
   } catch { return memoryStorage(); }
 }
 
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 export const SLOTS = ['auto', '1', '2', '3'] as const;
 export type Slot = (typeof SLOTS)[number];
 const key = (slot: Slot) => `arcane-life:run:v2:${slot}`;
@@ -133,6 +133,17 @@ const MIGRATIONS: Record<number, (f: any) => any> = {
     const inst = r.sys.social?.institution;
     if (inst) add('private_academy', inst.location, inst.name, inst.founded ?? r.clock.turn);
     return { ...f, version: 9, run: r };
+  },
+  /** v9 -> v10 (roadmap Phase 10): traits carry what they are believed to be (divine, profane or neither). */
+  9: (f: any) => {
+    const r = f.run;
+    r.version = 10;
+    for (const tr of r.hero?.char?.traits ?? []) {
+      const d = find('innateTrait', tr.id);
+      tr.believed ??= d?.apparent ?? d?.truth ?? 'none';
+      if (d) tr.tier = d.tier;
+    }
+    return { ...f, version: 10, run: r };
   },
 };
 /** Old badge (1 Copper .. 6 Guildmaster) -> new rank (1 F .. 7 S). */

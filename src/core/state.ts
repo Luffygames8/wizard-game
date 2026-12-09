@@ -22,6 +22,8 @@ export interface NpcRuntime {
   /** a child who has not yet grown into their adult skills */
   young?: boolean;
   diedTurn?: number;
+  /** innate traits inherited from a mentor or parent (roadmap §6.21) */
+  traits?: string[]; traitsRolled?: boolean;
 }
 export interface Relation { value: number; loyalty: number; lastTurn: number; tags: string[] }
 
@@ -39,7 +41,7 @@ export interface RunResult {
 }
 
 export interface RunState {
-  version: 9;
+  version: 10;
   runId: string; seed: number; rng: number;
   mode: 'preset' | 'custom' | 'random';
   status: 'prologue' | 'active' | 'ended';

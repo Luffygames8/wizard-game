@@ -174,6 +174,8 @@ export interface CondLeaves {
   alchemyRank: { min?: number };                             // D
   recipe: string;                                            // D
   potion: string | { id: string; qty?: number };             // D (owns potion)
+  // paths (roadmap §6.8, §6.21)
+  traitClass: { believed?: 'none' | 'divine' | 'profane'; truth?: 'none' | 'divine' | 'profane'; awakened?: boolean }; traitTier: { min: number; awakened?: boolean }; pathDone: string; advancedClass: string;
   smithRank: { min?: number };                               // E
   weaponGrade: string;                                       // E (equipped weapon at least this grade)
   weaponAbility: string;                                     // E
@@ -615,8 +617,45 @@ export const Injury = z.object({ id: Id, name: text, desc: text, mods: z.array(M
 export const WinPath = z.object({ id: Id, name: text, desc: text, legacy: z.number(), class: z.string().optional() }).strict();
 export const MetaUnlock = z.object({
   id: Id, name: text, desc: text, cost: z.number(),
-  kind: z.enum(['class', 'race', 'lineage', 'background', 'relic', 'reroll', 'region', 'calamity', 'guild', 'egg', 'weapon', 'recipe', 'codex', 'ascension', 'mode']),
+  kind: z.enum(['class', 'race', 'lineage', 'background', 'relic', 'reroll', 'region', 'calamity', 'guild', 'egg', 'weapon', 'recipe', 'codex', 'ascension', 'mode', 'advancedClass']),
   target: z.string().optional(), requires: z.array(z.string()).default([]),
+}).strict();
+
+// ---------------------------------------------------------------- innate traits, paths and advanced classes (roadmap §6.8, §6.21)
+export const TRAIT_CLASSES = ['none', 'divine', 'profane'] as const;
+export const InnateTrait = z.object({
+  id: Id, name: text, desc: text, kind: z.enum(['eyes', 'birthmark', 'blood', 'voice', 'other']),
+  /** 1 ordinary … 5 legendary, 6 divine or profane */
+  tier: z.number().int().min(1).max(6),
+  nature: z.enum(['cosmetic', 'weak', 'dormant', 'misunderstood', 'harmful', 'potent']),
+  /** what it really is, and what people (and the character) take it to be: the two can differ */
+  truth: z.enum(TRAIT_CLASSES).default('none'), apparent: z.enum(TRAIT_CLASSES).optional(),
+  /** birth weight (relative); rarer tiers weigh far less */
+  weight: z.number().min(0),
+  /** effects once awakened (harmful traits carry their cost here too) */
+  mods: z.array(Modifier).default([]), awakenText: text,
+  /** when it can wake: an age window, and what can wake it */
+  awaken: z.object({ minAge: z.number().int().default(8), maxAge: z.number().int().default(60), triggers: z.array(z.enum(['training', 'stress', 'mentor', 'event', 'age'])).min(1), chance: z.number().min(0).max(1) }).strict(),
+  /** chance an apprentice or child of the bearer carries it too */
+  heredity: z.number().min(0).max(1).default(0.1),
+}).strict();
+export const Path = z.object({
+  id: Id, name: text, desc: text, kind: z.enum(TRAIT_CLASSES),
+  /** who may walk it: a trait believed or known to be of this kind, or any condition */
+  requires: CondZ.optional(), requiresText: text,
+  mentor: z.object({ name: text, role: text, where: z.string() }).strict(), order: text, relic: z.string().optional(),
+  trials: z.array(z.object({ name: text, desc: text, dc: z.number().int(), using: z.array(z.enum(['intellect', 'willpower', 'charisma', 'agility', 'luck', 'might'])).min(1), where: z.string().optional() }).strict()).min(1),
+  transformation: z.object({ name: text, desc: text, mods: z.array(Modifier).default([]) }).strict(),
+  /** walking this path tells you what your mark really is */
+  reveals: z.boolean().default(false),
+}).strict();
+export const AdvancedClass = z.object({
+  id: Id, name: text, desc: text, kind: z.enum(['hybrid', 'specialised', 'hidden']),
+  /** in-life qualifications (always required); a meta unlock only makes rare ones possible */
+  requires: CondZ, requiresText: text, metaUnlock: z.string().optional(),
+  /** its own mechanic: a combat technique with a distinct effect, and lasting modifiers */
+  technique: z.object({ name: text, desc: text, kind: z.enum(['attack', 'defend', 'heal', 'buff', 'debuff', 'control']), power: z.number(), mechanic: z.string(), cost: Effects.default([]) }).strict(),
+  mods: z.array(Modifier).default([]),
 }).strict();
 
 // ---------------------------------------------------------------- merchants and businesses (roadmap §6.17, §6.18)
@@ -689,7 +728,7 @@ export const SCHEMAS = {
   event: Event, eventChain: EventChain, feat: Feat, title: Title, nobleRank: NobleRank, meter: Meter, faction: Faction,
   deity: Deity, decree: Decree, npc: NPC, location: Location, region: Region, calamity: Calamity, injury: Injury,
   winPath: WinPath, metaUnlock: MetaUnlock,
-  merchant: Merchant, businessType: BusinessType,
+  merchant: Merchant, businessType: BusinessType, innateTrait: InnateTrait, path: Path, advancedClass: AdvancedClass,
   historicalFigure: HistoricalFigure, ancientSystem: AncientSystem, folktale: Folktale, ancientCombination: AncientCombination,
 } as const;
 export type ContentType = keyof typeof SCHEMAS;

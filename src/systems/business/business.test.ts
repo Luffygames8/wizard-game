@@ -80,7 +80,7 @@ describe('businesses', () => {
     f.run.sys.alchemy ??= {}; f.run.sys.alchemy.apothecary = { location: 'millbrook', region: 'heartlands', openedTurn: 0, stock: {}, inspections: 0 };
     f.run.sys.social ??= {}; f.run.sys.social.institution = { name: 'Millbrook College', kind: 'college', location: 'millbrook', founded: 0, unpaid: 0 };
     const r = deserialize(JSON.stringify(f));
-    expect(r.version).toBe(9);
+    expect(r.version).toBe(10);
     expect(bs(r).list.map(b => b.type).sort()).toEqual(['apothecary', 'private_academy']);
   });
 });
