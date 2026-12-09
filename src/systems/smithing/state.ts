@@ -80,7 +80,8 @@ export function setForgeLevel(s: RunState, lvl: number) { s.flags.forge = Math.m
 export function syncForge(s: RunState) { const f = st(s).forge; if (forgeLevel(s) > 0 && !f.location) f.location = s.location; }
 export function atForge(s: RunState) { syncForge(s); return forgeLevel(s) > 0 && st(s).forge.location === s.location; }
 /** Only Blacksmiths forge Unique weapons (flag "unique_smith" lets a rare event grant it to others). */
-export function isBlacksmith(s: RunState) { return find('class', s.hero.class)?.powerSystem === 'smithing' || !!s.flags.unique_smith; }
+/** A smith by profession, or by earned mastery (rank 3+): disciplines are not locked to the profession (roadmap §6.7). */
+export function isBlacksmith(s: RunState) { return find('class', s.hero.class)?.powerSystem === 'smithing' || !!s.flags.unique_smith || rankOf(s, TRACK) >= 3; }
 /** Martial characters get the full benefit of weapon abilities (Agent C sets flag/mod "martial_affinity"). */
 export function isMartial(s: RunState, withMods = true) {
   if (s.flags.martial_affinity || find('class', s.hero.class)?.powerSystem === 'martial') return true;

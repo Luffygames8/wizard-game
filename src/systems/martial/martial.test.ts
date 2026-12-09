@@ -1,3 +1,4 @@
+import { recordAccomplishment } from '../../core';
 import { it, expect, beforeEach, describe } from 'vitest';
 import { setup, run } from '../../core/__tests__/fixture';
 import { registerContent, validateContent } from '../../core/db';
@@ -137,10 +138,10 @@ describe('ops and conditions', () => {
     expect(styleRank(s, 'flowing_river')).toBe(1);
     expect(evalCond(s, { style: { id: 'flowing_river' } })).toBe(true);
     expect(evalCond(s, { style: { id: '*', rank: 2 } })).toBe(false);
-    for (let i = 0; i < 20; i++) { fx(s, [{ op: 'styleXp', style: '*', amount: 100, source: 'event' }]); spendTime(s, 4); }
+    for (let i = 0; i < 20; i++) { recordAccomplishment(s, 'style:flowing_river', 'a duel'); fx(s, [{ op: 'styleXp', style: '*', amount: 100, source: 'event' }]); spendTime(s, 4); } // each rank proven by a duel
     expect(styleRank(s, 'flowing_river')).toBe(styleCap(1)); // L1 → Apprentice
     setLevel(s, 7);
-    for (let i = 0; i < 40; i++) { fx(s, [{ op: 'styleXp', style: 'flowing_river', amount: 100, source: 'event' }]); spendTime(s, 4); }
+    for (let i = 0; i < 40; i++) { recordAccomplishment(s, 'style:flowing_river', 'a duel'); fx(s, [{ op: 'styleXp', style: 'flowing_river', amount: 100, source: 'event' }]); spendTime(s, 4); }
     expect(styleRank(s, 'flowing_river')).toBe(5);
     expect(evalCond(s, { style: { id: '*', rank: 5 } })).toBe(true);
     // unknown style xp is a no-op
@@ -458,6 +459,7 @@ describe('Sword Saint & integration', () => {
   it('level ups via gainXp from elsewhere are picked up by the post-action sync', () => {
     const s = blade();
     const hp = resMax(s, 'health');
+    recordAccomplishment(s, 'martial', 'an examination'); // proof banked for the next rank
     gainXp(s, 'martial', 120, 'manual');
     doAction(s, 'rest');
     expect(level(s)).toBe(2);

@@ -4,6 +4,7 @@ import {
   validateContent, registerContent, find,
 } from '../../core';
 import { world, alchemist, run } from './testkit';
+import { recordAccomplishment } from '../../core';
 import { alc, rank, TRACK, tolerance } from './state';
 import { sumProps, satisfies, discoveryCandidates, selectIngredients, gatherPool } from './props';
 import { experiment, mishap, mishapWeights, breakthroughNeeds } from './craft';
@@ -36,11 +37,16 @@ describe('ops and conditions', () => {
     applyEffects(s, [{ op: 'learnRecipe', recipe: 'r_healing' }]);
     expect(evalCond(s, { recipe: 'r_healing' })).toBe(true);
     applyEffects(s, [{ op: 'alchemyXp', amount: 200, source: 'study' }]);
+    expect(rank(s)).toBe(1); // study alone cannot prove a rank
+    recordAccomplishment(s, TRACK, 'an examination');
     expect(rank(s)).toBe(2);
-    // non-alchemists cross-train only to the cap (2)
+    // non-alchemists have no ceiling, but every rank past the first still needs proof
     const w = run();
     applyEffects(w, [{ op: 'alchemyXp', amount: 5000 }]);
-    expect(rank(w)).toBe(2);
+    expect(rank(w)).toBe(1);
+    for (let i = 0; i < 4; i++) { recordAccomplishment(w, TRACK, 'a commission'); applyEffects(w, [{ op: 'alchemyXp', amount: 5000 }]); }
+    expect(rank(w)).toBe(2); // past the old cap only through the Journeyman trial (a breakthrough)
+    expect(track(w, TRACK)?.gate).toBe('trial');
   });
   it('op schemas validate content', () => {
     registerContent('event', [{ id: 'bad_alc', title: 't', text: 't', decks: ['any'], kind: 'ingredient', choices: [

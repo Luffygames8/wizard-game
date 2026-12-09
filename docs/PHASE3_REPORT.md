@@ -1,58 +1,38 @@
-# Phase 3 report — content
+# Phase 3 progress report: discipline progression
 
-18 content agents wrote the world in parallel; the integrator then joined it up. **414 tests pass**, the type check is
-clean, the production build works, every content id resolves, and a new real-content playthrough test plays whole
-lives for every class and launch race (plus the Undead) in the shipped world.
+## Done
+- **No rank above the first by XP alone** (`core/progress.ts`). When XP reaches a threshold for rank 2 or higher, the track waits for proof (`gate: 'proof'`), unless the system already requires a breakthrough trial there (`gate: 'trial'`, unchanged).
+  - Proof comes from XP earned through accomplishment sources (`PROOF_SOURCES`): real combat, arena fights, contracts, commissions, unique works, masterpieces, mentor, trainer or master training, examinations, discoveries, taming, hatching, evolutions, miracles, pilgrimages, cleared dungeons and treatises.
+  - It also comes from `recordAccomplishment()`. One proof can be banked ahead of time.
+  - Study, practice, drills, routine brewing, care and books never prove a rank on their own.
+- **Cross-training is a cost, not a ceiling**:
+  - any track can reach the top rank
+  - outside the profession, XP needed is ×1.5
+  - beyond the old cross-training cap, a further ×2
+  - the `crossTrain` effect still moves where that extra cost begins
+- **No class locks**: blacksmith, alchemist and tamer benefits (forge actions, toxicity tolerance, exact taming odds) now also come from earned rank 3+, not only from the profession.
+- **Talent and affinity** speed every XP gain (`learningMult`): seven-level talent ×1–2.4, and affinity up to +50% for the matching school.
+- **Shared study model** (`systems/study`):
+  - the `study` action takes a session (3 h), a day or a week on any open discipline, or opens alchemy, smithing, martial, exploration or research
+  - diminishing returns within a session, per day and across consecutive days
+  - scaled by mastery, a teacher (a close NPC at this location), facilities (library or academy, plus forge, apothecary or arena by discipline), fatigue (stamina) and focus (sanity)
+  - capped per season, rising with rank
+- **Examinations**: `take_examination` (1 day) for a rank waiting on proof. It needs a teacher here or an academy, library or guild; the check is against DC 10 + 2 × rank. Passing proves the rank and is recorded in the education record.
+- **New disciplines**:
+  - **Exploration**: Novice Explorer to Legendary Explorer. Trained by travel and exploring; discovering new places proves it.
+  - **Research**: Student to Sage. Trained by study and `write_treatise` (two weeks, needs a library or academy; a sound treatise proves the rank). Research study also feeds your strongest other discipline at 25%.
+- **Tests**: 6 new in `systems/study/study.test.ts`:
+  - longer study helps, with diminishing returns
+  - mastery slows study and a teacher speeds it
+  - no rank above the first by XP alone in every power system
+  - a Master researcher who is untrained in smithing
+  - an Ordinary-talent character reaches rank 4 by persistence, more slowly than a Gifted one
+  - exploration trains through journeys
 
-## What shipped (v1 targets from SPEC §21)
+  7 older tests asserted XP-only rank-ups or cross-training ceilings and were updated to the new rules. 453/453 pass; typecheck and build pass.
+- **Simulator** (sensible_wizard, 12 runs from birth): 25% wins, no crashes. Bots earn proof through combat, contracts and training; they do not use study or examinations yet.
 
-| Content | Shipped | v1 target |
-|---|---|---|
-| Races | 20 (7 launch, 10 unlockable, 3 Undead) | 7 |
-| Backgrounds | 22 | 12 |
-| Meta unlocks | 18 | — |
-| Spells | 422 (all 30 schools; ranks 1–7, tier 4–5 schools to Master) | 2–3 per rank |
-| Martial styles / techniques | 9 / 135 | 8 / 3 per rank |
-| Ingredients / recipes / potions | 51 / 44 / 44 | 40 / 40 |
-| Materials (7 tiers) / weapon abilities | 11 / 31 | 7 tiers / 25 |
-| Weapons (12 ancient) / armour | 49 / 21 | 12 ancient |
-| Beasts (5 branching, 4 keystone) / eggs | 49 / 19 | 30 / 12 |
-| Items / artifacts | 104 + 15 artifacts | 50 / 15 |
-| Guilds / academies | 10 / 6 | 10 |
-| Dungeons / room templates / enemies | 9 / 65 / 54 | 8 / 40 |
-| Arena fighters / arena events | 20 / 19 (+26 arena-deck events) | 20 |
-| Feats / titles | 50 / 34 | 40 |
-| Calamities / quest chains | 4 / 16 | 4 / 12 |
-| Events | 665 | 25 per city, 15 per wild |
-| Named NPCs / contracts | 90 / 112 | 10 / 12 per city |
-
-Events per place: Aldermere 39 · Skaldhold 31 · Lumenhal 31 · Saltmere 31 · Duskhallow 33 · Hammerdeep 28 · towns 22–25 ·
-wilds 18–22 · road 30, plus region, chain, dungeon, arena, guild and calamity decks.
-
-## Integration fixes
-- **Region pools:** every region's egg and ingredient pools filled from the beasts and alchemy agents' lists.
-- **Artifacts:** they now work. A new `artifact` op grants each once and applies its on-gain effects; artifacts sit in
-  the inventory, so their modifiers, tags and item conditions apply. Rare/epic ones are in the top loot tables, and the
-  4 legendary ones are 1-in-3 rewards from the deepest dungeons' bosses.
-- **Wins:** the beasts, smithing and lineage systems awarded win ids that no win path defined; aligned to
-  `primordial_bond`, `legendary_forging`, `founder_lineage`.
-- **New conditions:** `potion` (owns a potion), `stat` (run statistics). This let `recipe_discovered` trigger on the
-  first discovery. **New check sources:** `spellTag`, `techniqueTag`.
-- **Reference validation** now also covers item/potion conditions, NPC ids in event selectors and `rel` effects, and
-  artifact grants. It caught 5 events that checked for potions as if they were items (fixed).
-- **Rules:** blood/necromancy/curse/void spells are dark magic in combat (cost Corruption); the Undead get half from
-  ordinary healing (grave salts and rest still work fully); alchemy's beast feed potion counts as beast food;
-  gathering, transmuting and running a shop now have per-season XP caps (alchemy XP base raised to keep pacing).
-- **Use item** action: rations, grave salts (Undead only) and two cure salves.
-- **Long lives:** calamity countdowns slowed. A random player that ignores the calamity now lives to about age 56–65
-  (170–200 seasons); stopping it lets a careful character go further.
-
-## Known gaps for Phase 4 (balance) and Phase 5 (UI)
-- Dungeon room enemies scale to level 16–20 at tier VI while named enemies stop at level 5; dungeon tiers and combat
-  levels need aligning. Rooms pick enemies by level only (no theme field yet).
-- No temporary-buff op for potions; no in-dungeon `supply` op.
-- Races have no home field; homeland placement is done by start effects (works, but `hero.birthplace` keeps the roll).
-- A random player often ends in debt by age ~30 on some seeds; the economy needs a Phase 4 pass.
-- Some events grant permanent intel flags (arena) or attributes (fae bargains, once only) — check in Phase 4.
-- The dev shell shows raw resource maximums; the real UI is Phase 5. Bundle is 1.8 MB (576 KB gzip); split in Phase 5.
-- None of the 16 quest chains has been played start to finish by a scripted player yet.
+## Not done yet
+- Teaching history, languages and beast knowledge as separate study subjects. Disciplines that need a teacher quality beyond "a close NPC here" wait for named faculty in Phase 4.
+- Higher ranks unlocking mentors, facilities and contracts beyond what each system already gates by rank.
+- Teaching the simulator bots to study and sit examinations.

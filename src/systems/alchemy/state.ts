@@ -53,7 +53,8 @@ export function ensureTrack(s: RunState) { return track(s, TRACK) ?? openTrack(s
 export const rank = (s: RunState) => rankOf(s, TRACK);
 export const hasTrack = (s: RunState) => !!track(s, TRACK);
 /** Alchemist = a class whose primary/secondary power system is alchemy (and the class exists). */
-export const isAlchemist = (s: RunState) => !!find('class', s.hero.class) && isPrimary(s, TRACK);
+/** An alchemist by profession, or by earned mastery (rank 3+). */
+export const isAlchemist = (s: RunState) => (!!find('class', s.hero.class) && isPrimary(s, TRACK)) || (track(s, TRACK)?.rank ?? 0) >= 3;
 
 function addTo(bag: Record<string, number>, id: string, qty: number): number {
   const have = bag[id] ?? 0;

@@ -80,7 +80,8 @@ export const rarityIdx = (r: string | undefined) => Math.max(0, BEAST_RARITIES.i
 export const beastDef = (id: string) => find('beast', id);
 export const eggDef = (id: string) => find('egg', id);
 
-export function isTamerClass(s: RunState) { return find('class', s.hero.class)?.powerSystem === BOND_SYSTEM; }
+/** A tamer by profession, or by earned mastery (rank 3+). */
+export function isTamerClass(s: RunState) { return find('class', s.hero.class)?.powerSystem === BOND_SYSTEM || (track(s, TAMER_TRACK)?.rank ?? 0) >= 3; }
 /** Open the Tamer rank track lazily (only when the 'bond' power system exists). */
 export function tamerTrack(s: RunState) {
   if (!find('powerSystem', BOND_SYSTEM)) return undefined;

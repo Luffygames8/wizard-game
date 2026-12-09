@@ -1,7 +1,7 @@
 import { it, expect, beforeEach } from 'vitest';
 import { setup, run } from './fixture';
 import { registerContent } from '../db';
-import { openTrack, gainXp, breakthrough, rankOf, rankCap, track } from '../progress';
+import { openTrack, gainXp, breakthrough, rankOf, rankCap, track, xpToNext, recordAccomplishment } from '../progress';
 import { spendTime } from '../clock';
 
 beforeEach(() => {
@@ -13,21 +13,25 @@ beforeEach(() => {
   }]);
 });
 
-it('ranks up through the curve, respects season caps, cross-train caps and breakthroughs', () => {
+it('ranks up through the curve; cross-training costs time but has no ceiling; ranks need proof or a breakthrough', () => {
   const s = run({ class: 'swordsman' }); // fixture swordsman uses 'arcane' as primary → martial is cross-training
   openTrack(s, 'martial', 'martial');
-  expect(rankCap(s, track(s, 'martial')!)).toBe(2);
+  expect(rankCap(s, track(s, 'martial')!)).toBe(4); // no cross-training ceiling (roadmap §6.7)
+  expect(xpToNext(s, track(s, 'martial')!)).toBe(15); // 10 × curve 1 × cross-training cost 1.5
   expect(gainXp(s, 'martial', 50, 'drill').gained).toBe(15); // season cap
   expect(gainXp(s, 'martial', 50, 'drill').blocked).toBe('season_cap');
-  spendTime(s, 4);
-  const r = gainXp(s, 'martial', 100, 'combat');
+  expect(rankOf(s, 'martial')).toBe(1); // the first rank needs only XP
+  spendTime(s, 4); gainXp(s, 'martial', 15, 'drill');
+  spendTime(s, 4); gainXp(s, 'martial', 15, 'drill'); // 30 = 10 × curve 2 × 1.5
+  expect(rankOf(s, 'martial')).toBe(1);
+  expect(track(s, 'martial')!.ready).toBe(true); // rank 2 waits for a demonstration
+  expect(track(s, 'martial')!.gate).toBe('proof');
+  expect(recordAccomplishment(s, 'martial', 'a victory')).toBe(true);
   expect(rankOf(s, 'martial')).toBe(2);
-  expect(r.blocked).toBe('cap');
-  track(s, 'martial')!.capBonus = 5;
   spendTime(s, 4);
-  gainXp(s, 'martial', 100, 'combat');
+  gainXp(s, 'martial', 100, 'combat'); // combat is itself a proof, but rank 3 needs a breakthrough trial
   expect(rankOf(s, 'martial')).toBe(2);
-  expect(track(s, 'martial')!.ready).toBe(true); // breakthrough needed for rank 3
+  expect(track(s, 'martial')!.gate).toBe('trial');
   spendTime(s, 4);
   expect(gainXp(s, 'martial', 10, 'combat').blocked).toBe('breakthrough');
   breakthrough(s, 'martial', false);

@@ -1,5 +1,5 @@
 import { it, expect, beforeEach } from 'vitest';
-import { applyEffects, newCtx, modded, registerModProvider, track, rankOf, gainXp, spendTime, doAction, REG, rankCap, openTrack, tracks, validateContent, registerContent } from '../../core';
+import { applyEffects, newCtx, modded, registerModProvider, track, rankOf, gainXp, spendTime, doAction, REG, rankCap, openTrack, tracks, xpToNext, breakthrough, validateContent, registerContent } from '../../core';
 import { world, run } from './testkit';
 import { beastSlotCap, BEAST_SLOT_HARD_CAP, creationState, progressView, crossTrainView, crossTrainCap, classResource, SYSTEM_TRACK } from './index';
 
@@ -104,25 +104,22 @@ it('class start effects are deterministic per seed', () => {
 });
 
 // ------------------------------------------------------------------ cross-training (§2.2)
-it('cross-training caps: Wizard tops out at Martial Level 3, the Swordsman trains styles as a secondary', () => {
+it('cross-training is a cost, not a ceiling: a Wizard can master Martial, more slowly than a Swordsman', () => {
   const w = run({ class: 'wizard' });
   openTrack(w, 'martial', 'martial');
-  expect(rankCap(w, track(w, 'martial')!)).toBe(3);
-  expect(crossTrainCap(w, 'martial')).toBe(3);
-  for (let i = 0; i < 80 && rankOf(w, 'martial') < 3; i++) { gainXp(w, 'martial', 500, 'combat'); spendTime(w, 4); if (track(w, 'martial')!.ready) { track(w, 'martial')!.ready = false; track(w, 'martial')!.rank++; track(w, 'martial')!.xp = 0; } }
-  expect(rankOf(w, 'martial')).toBe(3);
-  spendTime(w, 4);
-  expect(gainXp(w, 'martial', 10, 'combat').blocked).toBe('cap');
-
+  const top = rankCap(w, track(w, 'martial')!);
+  expect(top).toBe(10);
   const sw = run({ class: 'swordsman' });
+  track(w, 'martial')!.rank = track(sw, 'martial')!.rank;
+  expect(xpToNext(w, track(w, 'martial')!)).toBeGreaterThan(xpToNext(sw, track(sw, 'martial')!));
+  track(w, 'martial')!.rank = 0;
+  for (let i = 0; i < 200 && rankOf(w, 'martial') < 4; i++) {
+    gainXp(w, 'martial', 500, 'combat'); spendTime(w, 4);
+    if (track(w, 'martial')!.ready && track(w, 'martial')!.gate === 'trial') breakthrough(w, 'martial', true);
+  }
+  expect(rankOf(w, 'martial')).toBeGreaterThanOrEqual(4); // past the old cap of 3
   openTrack(sw, 'style:gale_step', 'style', { rank: 1 });
-  expect(rankCap(sw, track(sw, 'style:gale_step')!)).toBe(5);
   expect(progressView(sw).find(v => v.key === 'style:gale_step')!.role).toBe('secondary');
-  openTrack(sw, 'school:fire', 'magic', { rank: 1 });
-  expect(rankCap(sw, track(sw, 'school:fire')!)).toBe(3); // a school at Adept
-  expect(rankCap(sw, track(sw, 'martial')!)).toBe(10);
-  // anyone → Alchemy Journeyman
-  for (const c of ['wizard', 'swordsman', 'blacksmith', 'beast_tamer']) expect(crossTrainCap(run({ class: c }), 'alchemy')).toBe(2);
 });
 
 it('magic cross-training limits are published for the magic system (one Tier 1 school)', () => {
@@ -130,20 +127,16 @@ it('magic cross-training limits are published for the magic system (one Tier 1 s
   expect(creationState(run({ class: 'wizard' })).crossLimits.magic).toBeNull();
 });
 
-it('crossTrain raises the cap on present and future tracks of that system', () => {
+it('crossTrain still raises the cross-training allowance (now: where the extra cost begins) on present and future tracks', () => {
   const s = run({ class: 'swordsman' });
   openTrack(s, 'school:fire', 'magic', { rank: 1 });
   const ctx = newCtx();
   applyEffects(s, [{ op: 'crossTrain', system: 'magic' }], ctx);
-  expect(rankCap(s, track(s, 'school:fire')!)).toBe(4);
   expect(creationState(s).crossLimits.magic).toEqual({ maxSchools: 2, maxTier: 2 });
   openTrack(s, 'school:water', 'magic', { rank: 1 });
   doAction(s, 'rest'); // post-action sync
-  expect(rankCap(s, track(s, 'school:water')!)).toBe(4);
+  expect(track(s, 'school:water')!.capBonus).toBe(1);
   expect(track(s, 'school:fire')!.capBonus).toBe(1); // not double-applied
-  applyEffects(s, [{ op: 'crossTrain', system: 'magic', amount: 2 }], ctx);
-  expect(rankCap(s, track(s, 'school:fire')!)).toBe(6);
-  expect(crossTrainView(s).find(v => v.system === 'magic')).toMatchObject({ role: 'cross', cap: 6, capName: 'Grandmaster' });
   const schema = REG.effects.get('crossTrain')!.schema!;
   expect(schema.safeParse({ op: 'crossTrain', system: 'magic', amount: 0 }).success).toBe(false);
 });
@@ -165,5 +158,5 @@ it('progress view lists primary first with xp to next rank and cap names', () =>
   openTrack(s, 'martial', 'martial', { rank: 1 });
   const v = progressView(s);
   expect(v[0]).toMatchObject({ key: 'alchemy', role: 'primary', need: 160, top: 7, capName: 'Grand Alchemist' }); // Phase 4: alchemy xpBase 640 → 160
-  expect(v[1]).toMatchObject({ key: 'martial', role: 'cross', cap: 2, capName: 'Trainee II' });
+  expect(v[1]).toMatchObject({ key: 'martial', role: 'cross', cap: 10 }); // no ceiling outside the profession
 });
