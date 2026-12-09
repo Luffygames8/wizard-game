@@ -86,6 +86,18 @@ describe('story-pace doom clock', () => {
     const d = s.calamity.doom; endSeason(s);
     expect(s.calamity.doom).toBeGreaterThan(d);
   });
+  it('a character who skips the academy meets the Calamity in the same age range (§6.2)', () => {
+    // the trigger age is drawn at birth from the seed alone, and the trigger fires from the calendar, in any mode
+    const scholar = fresh(11), wanderer = fresh(11);
+    registerMode({ id: 'test_school', name: 'School', priority: 97, pace: 0.35, active: s => !!s.flags.school, allows: () => true });
+    scholar.flags.school = true;
+    expect(scholar.calamity.triggerAge).toBe(wanderer.calamity.triggerAge);
+    for (const s of [scholar, wanderer]) {
+      while (!s.calamity.started && ageYears(s) < 30) endSeason(s);
+      expect(s.flags.calamity_trigger_age).toBeGreaterThanOrEqual(15); expect(s.flags.calamity_trigger_age).toBeLessThanOrEqual(22);
+    }
+    expect(scholar.flags.calamity_trigger_age).toBe(wanderer.flags.calamity_trigger_age);
+  });
   it('advances less during academy-paced time than during world time', () => {
     registerMode({ id: 'test_slow', name: 'Slow', priority: 98, pace: 0.35, active: s => !!s.flags.slow, allows: () => true });
     const a = fresh(3), b = fresh(3);

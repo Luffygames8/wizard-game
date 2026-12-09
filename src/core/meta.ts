@@ -183,6 +183,12 @@ export function metaProgress(meta: MetaState, s: RunState): { deeds: string[]; o
   return { deeds, opened };
 }
 function safeCond(s: RunState, c: Parameters<typeof evalCond>[1]) { try { return evalCond(s, c); } catch { return false; } }
+/** Hidden achievements stay hidden (name and description) until earned (§6.24). */
+export function achievementView(meta: MetaState, id: string): { name: string; desc: string; earned: boolean } | undefined {
+  const a = find('achievement', id); if (!a) return undefined;
+  const earned = !!meta.achievements?.[id];
+  return a.hidden && !earned ? { name: '???', desc: 'A hidden achievement.', earned } : { name: a.name, desc: a.desc, earned };
+}
 /** Achievement progress for the UI: current total and target (cumulative ones only). */
 export function achievementProgress(meta: MetaState, id: string): { have: number; target: number } | undefined {
   const a = find('achievement', id);

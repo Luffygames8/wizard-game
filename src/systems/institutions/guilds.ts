@@ -12,6 +12,7 @@ import {
 } from '../../core';
 import { st, meter, meterVal } from './state';
 import { awardXp } from './xp';
+import { gradEffects } from './grad';
 
 const O = 'institutions';
 /** Promotion progress needed to leave rank r (index = current rank). */
@@ -47,7 +48,7 @@ export function duesFor(s: RunState, g: GuildDef, rank: number) {
 export function entryFee(s: RunState, g: GuildDef) {
   let fee = g.ranks[0].dues * 2;
   if (s.flags.dropout) fee *= 1.5;
-  else if (s.flags.graduated) fee *= 0.75;
+  else if (s.flags.graduated) fee *= gradEffects(s)?.guildFee ?? 0.75;
   return Math.round(fee);
 }
 

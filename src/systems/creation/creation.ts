@@ -3,7 +3,7 @@
  * mode. Core newRun already supports preset/custom/random modes; `resolveRandomParts` turns every part set to
  * RANDOM into a concrete pick (seeded, budget-aware) before calling newRun.
  */
-import { all, creationCost, find, isUnlocked, newRun, seedFromString, pick, CREATION_BUDGET, type MetaState, type NewRunOpts, type RunState } from '../../core';
+import { all, creationCost, find, isUnlocked, isRevealed, newRun, seedFromString, pick, CREATION_BUDGET, type MetaState, type NewRunOpts, type RunState } from '../../core';
 import { newMeta } from '../../core/meta';
 import { cs } from './state';
 
@@ -37,6 +37,8 @@ export function creationOptions(part: CreationPart, meta: MetaState = newMeta(),
     case 'gift': list = all('gift').map(t => opt(t, t.cost, meta)); break;
     case 'flaw': list = all('flaw').map(f => opt(f, -f.refund, meta)); break;
   }
+  // Phase 12: content not yet discovered by any life is not shown at all (owned or discovered-but-unbought shows as locked)
+  list = list.filter(x => !x.unlock || isRevealed(meta, x.unlock) || meta.unlocks.includes(x.unlock));
   if ((o.mode ?? 'custom') === 'custom' && part !== 'preset') {
     const hasChoices = part !== 'lineage' || !o.race || o.race === RANDOM || list.length > 0;
     if (hasChoices) list.unshift({ id: RANDOM, name: 'Random', desc: 'Leave this to fate.', cost: 0, locked: false, random: true });

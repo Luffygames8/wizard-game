@@ -1,6 +1,6 @@
 /** Meta progression (Phase 12): unlocks with their discovery states, achievements, and the Chronicle of past lives. */
 import { useReducer, useState } from 'react';
-import { all, availableUnlocks, buyUnlock, achievementProgress, type UnlockState } from '../../core';
+import { all, availableUnlocks, buyUnlock, achievementProgress, achievementView, type UnlockState } from '../../core';
 import { getMeta, persistMeta, nice } from './engine';
 import { useToast } from './App';
 
@@ -27,7 +27,7 @@ export default function Legacy({ onBack }: { onBack: () => void }) {
         <span className="chip gold-chip">{meta.legacy}</span>
       </div>
       <div className="main stack-s">
-        <div className="seg">{(['unlocks', 'achievements', 'chronicle'] as const).map(k => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{nice(k)}</button>)}</div>
+        <div className="seg">{(['unlocks', 'achievements', 'chronicle'] as const).map(k => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{k[0].toUpperCase() + k.slice(1)}</button>)}</div>
         {tab === 'achievements' && <Achievements />}
         {tab === 'chronicle' && <Chronicle />}
         {tab === 'unlocks' && <>
@@ -67,13 +67,12 @@ function Achievements() {
     <div className="stack-s">
       <p className="small muted">{Object.keys(meta.achievements ?? {}).length} of {list.length} achievements earned.</p>
       {list.map(a => {
-        const done = !!meta.achievements?.[a.id];
-        const p = achievementProgress(meta, a.id);
-        if (a.hidden && !done) return <div key={a.id} className="card tight"><b>???</b><span className="small muted">A hidden achievement.</span></div>;
+        const v = achievementView(meta, a.id)!; const done = v.earned;
+        const p = a.hidden && !done ? undefined : achievementProgress(meta, a.id);
         return (
           <div key={a.id} className={`card tight ${done ? 'owned' : ''}`}>
-            <div className="row between gap"><b>{a.name}</b>{done && <span className="tag">Earned</span>}</div>
-            <span className="small muted">{a.desc}</span>
+            <div className="row between gap"><b>{v.name}</b>{done && <span className="tag">Earned</span>}</div>
+            <span className="small muted">{v.desc}</span>
             {p && !done && <span className="small">{p.have} / {p.target}</span>}
           </div>
         );

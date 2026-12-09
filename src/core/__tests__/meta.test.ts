@@ -1,7 +1,7 @@
 import { it, expect, beforeEach, describe } from 'vitest';
 import { setup, run } from './fixture';
 import { registerContent } from '../db';
-import { newMeta, recordRun, migrateMeta, canBuy, buyUnlock, unlockState, achievementProgress, loadMeta, saveMeta, type MetaState } from '../meta';
+import { achievementView, newMeta, recordRun, migrateMeta, canBuy, buyUnlock, unlockState, achievementProgress, loadMeta, saveMeta, type MetaState } from '../meta';
 import { endRun } from '../run';
 import { evalCond } from '../conditions';
 import { memoryStorage } from '../save';
@@ -65,6 +65,13 @@ describe('meta v3 (Phase 12)', () => {
     expect(meta.unlocks.filter(u => u === 'gift_free')).toHaveLength(1);
     expect(meta.chronicle[0].deeds).toEqual([]);
     expect(meta.achievements.a_rich).toBe(before.runId);
+  });
+  it('hidden achievements stay hidden until earned', () => {
+    const meta = newMeta();
+    expect(achievementView(meta, 'a_rich')).toEqual({ name: '???', desc: 'A hidden achievement.', earned: false });
+    expect(achievementView(meta, 'a_old')?.name).toBe('Old');
+    life(meta, s => { s.gold = 600; });
+    expect(achievementView(meta, 'a_rich')).toMatchObject({ name: 'Rich', earned: true });
   });
   it('achievement progress sums over lives', () => {
     const meta = newMeta();

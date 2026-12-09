@@ -12,6 +12,7 @@ import {
 } from '../../core';
 import { st, meter, meterVal, type Enrollment } from './state';
 import { readyToGraduate, onLeave } from './academylife';
+import { graduationRank } from './grad';
 
 const O = 'institutions';
 export const OLDER_AGE = 25;
@@ -127,9 +128,12 @@ export function checkGraduation(s: RunState) {
     const feat = [`graduate_${a.id}`, `graduate_${a.type}`, 'academy_graduate'].find(f => find('feat', f));
     if (feat) applyEffects(s, [{ op: 'feat', id: feat }], ctx);
   }
-  for (const ed of s.hero.char?.education ?? []) if (ed.kind === 'academy' && ed.place === a.id && ed.toTurn === undefined) { ed.toTurn = s.clock.turn; ed.result = 'graduated'; }
+  const rank = graduationRank(e, a.creditsToGraduate);
+  s.flags.graduation_rank = rank;
+  if (rank === 'honours') meter(s, 'prestige', 5 * a.tier);
+  for (const ed of s.hero.char?.education ?? []) if (ed.kind === 'academy' && ed.place === a.id && ed.toTurn === undefined) { ed.toTurn = s.clock.turn; ed.result = rank === 'pass' ? 'graduated' : `graduated with ${rank}`; }
   if (e.mentor) { meter(s, 'prestige', 5); s.flags[`recommendation:${e.mentor}`] = true; }
-  log(s, `You graduate from ${a.name}!`, 'gold');
+  log(s, `You graduate from ${a.name}${rank === 'pass' ? '' : ` with ${rank}`}!`, 'gold');
 }
 
 export function dropOut(s: RunState) {

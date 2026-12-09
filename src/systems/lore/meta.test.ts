@@ -4,6 +4,7 @@ import { all, find } from '../../core/db';
 import { newRun } from '../../core/run';
 import { newMeta } from '../../core/meta';
 import { hiddenChance, RUIN_MEMORY } from './index';
+import { creationOptions } from '../creation';
 
 describe('Phase 12 content and world memory', () => {
   boot();
@@ -21,5 +22,14 @@ describe('Phase 12 content and world memory', () => {
     const b = newRun({ mode: 'custom', seed: 4, class: 'wizard', race: 'human', startAge: 16 }, meta); b.location = d.location;
     expect(hiddenChance(b, d.id)).toBeCloseTo(Math.min(0.9, hiddenChance(a, d.id) * RUIN_MEMORY));
     expect(hiddenChance(b, d.id)).toBeGreaterThan(hiddenChance(a, d.id));
+  });
+  it('creation hides undiscovered content; once discovered it shows, locked until bought', () => {
+    const meta = newMeta();
+    expect(creationOptions('race', meta).some(o => o.id === 'gnome')).toBe(false);
+    expect(creationOptions('race', meta).some(o => o.id === 'human')).toBe(true);
+    meta.discovered.push('unlock:race_gnome');
+    expect(creationOptions('race', meta).find(o => o.id === 'gnome')).toMatchObject({ locked: true });
+    meta.unlocks.push('race_gnome');
+    expect(creationOptions('race', meta).find(o => o.id === 'gnome')).toMatchObject({ locked: false });
   });
 });

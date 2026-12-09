@@ -4,6 +4,7 @@ import {
   type RunState, type MetaState, type Effect,
 } from '../../core';
 import { boot } from '../../core/boot';
+import { formatDuration, SLOT_MINUTES } from '../../core/clock';
 
 export const bootIssues = boot();
 export const store = browserStorage();
@@ -63,7 +64,7 @@ export const costText = (c: Effect[] | undefined) => (c?.length ? c.map(effectTe
 export const CATEGORY_NAMES: Record<string, string> = {
   self: 'Self', world: 'World', work: 'Work', social: 'People', lineage: 'Lineage', magic: 'Magic', martial: 'Martial',
   alchemy: 'Alchemy', smithing: 'Forge', gear: 'Gear', beasts: 'Beasts', dungeon: 'Dungeon', arena: 'Arena', guild: 'Guild',
-  academy: 'Academy', court: 'Court', crown: 'Crown', society: 'Society', influence: 'Influence', temple: 'Temple',
+  academy: 'Academy', business: 'Business', trade: 'Trade', lore: 'Lore', paths: 'Marks and paths', victory: 'Victory', court: 'Court', crown: 'Crown', society: 'Society', influence: 'Influence', temple: 'Temple',
 };
 /** Tabs in the action panel: several categories share one tab. */
 export const ACTION_TABS: { id: string; name: string; cats: string[] }[] = [
@@ -72,4 +73,5 @@ export const ACTION_TABS: { id: string; name: string; cats: string[] }[] = [
   { id: 'people', name: 'People', cats: ['social', 'lineage'] },
   { id: 'places', name: 'Places', cats: ['guild', 'academy', 'arena', 'temple', 'court', 'crown', 'society', 'influence'] },
 ];
-export const slotText = (n: number) => (n === 0 ? 'free' : n >= 4 ? 'season' : `${n} slot${n === 1 ? '' : 's'}`);
+/** Time cost of an action: whole slots as before, anything shorter (minute-based durations) as a clock duration. */
+export const slotText = (n: number) => (n <= 0 ? 'free' : n >= 4 ? 'season' : Number.isInteger(n) ? `${n} slot${n === 1 ? '' : 's'}` : formatDuration(Math.round(n * SLOT_MINUTES)));

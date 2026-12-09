@@ -7,7 +7,7 @@ import { all, find, attr, getMeter, npcAge, allItems, character, type RunState }
 import { itemDetail } from '../../systems/trade';
 import { smithingJournal } from '../../systems/smithing/blueprints';
 import { currentStep, type LoreState } from '../../systems/lore';
-import { forecast, type BusinessState } from '../../systems/business';
+import { forecast, isAcademy, peek as peekAcademy, teachingOf, tuition, type BusinessState } from '../../systems/business';
 import { believedOf, type PathsState } from '../../systems/paths';
 import { merchantsAt } from '../../systems/trade';
 import { ATTRS } from '../../data/schemas';
@@ -170,6 +170,11 @@ function body(s: RunState, tab: T) {
             <div className="small">Quality {b.quality} · reputation {b.reputation} · {b.price} prices · {f.attended ? 'you are running it' : 'left to itself'}</div>
             <div className="small">This season: about {f.income} gold in, {f.costs} out{b.last ? ` (last season ${b.last.income} in, ${b.last.costs} out)` : ''}</div>
             <div className="small">Staff: {b.staff.length ? b.staff.map(x => `${x.name} (skill ${x.skill})`).join(', ') : 'none'} · improvements: {b.upgrades.length ? b.upgrades.map(u => bt?.upgrades.find(x => x.id === u)?.name).join(', ') : 'none'}</div>
+            {isAcademy(b) && (() => { const a = peekAcademy(b); return <>
+              <div className="small">Prestige {a.prestige} · {a.students} students ({a.policy} admission) · tuition {tuition(a)} each · {a.graduates} graduated, last class quality {a.gradQuality}/10</div>
+              <div className="small">Departments: {a.departments.length ? a.departments.join(', ') : 'none'} · teaching {teachingOf(a).toFixed(1)}/10</div>
+              <div className="small">Faculty: {a.faculty.length ? a.faculty.map(f => `${f.name} (${f.dept}; teaching ${f.teaching}, research ${f.research})`).join(', ') : 'none'}</div>
+            </>; })()}
           </div>;
         }) : <Empty text="You own no business." />}
         <h3>Merchants here</h3>
@@ -247,6 +252,7 @@ function SelfTab({ s }: { s: RunState }) {
       <div><span className="muted">Born in:</span> {nameOf('location', h.birthplace)}</div>
     </div>
     <h3>Attributes</h3>
+    {(character(s).statPoints ?? 0) > 0 && <p className="small gold-text">Level {character(s).level}: {character(s).statPoints} stat point{character(s).statPoints === 1 ? '' : 's'} to allocate. Use “Allocate a stat point” in your actions.</p>}
     <div className="stats-grid">{ATTRS.map(a => { const v = attr(s, a); const base = h.attrs[a]; return <div key={a} className="row between small"><span>{ATTR_NAMES[a] ?? a}</span><b>{v}{v !== base ? <span className="muted"> ({base})</span> : null}</b></div>; })}</div>
     <h3>Injuries</h3>
     {s.injuries.length ? s.injuries.map((id, i) => <div key={i} className="small"><b className="bad">{nameOf('injury', id)}</b> <span className="muted">{find('injury', id)?.desc}</span></div>) : <Empty text="None." />}

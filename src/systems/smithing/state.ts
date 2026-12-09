@@ -206,7 +206,8 @@ function hasPotion(s: RunState, id: string) {
 }
 
 // ------------------------------------------------------------------ rolls
-export function smithBonus(s: RunState) { return smithRank(s) * 2 + Math.floor(forgeLevel(s) / 2); }
+/** Phase 13 balance: +1.5 a rank past Novice (was +2), close to the magic curve, plus a smaller share of the forge. */
+export function smithBonus(s: RunState) { const r = smithRank(s); return (r <= 0 ? 0 : 2 + Math.round((r - 1) * 1.5)) + Math.floor(forgeLevel(s) / 3); }
 export function forgeCheck(dc: number, label = 'forge'): CheckDef { return { dc, using: [{ smithing: true }], label }; }
 /** A roll with a fixed bonus (NPC smiths), same tier rules as core checks. */
 export function rollWith(s: RunState, bonus: number, dc: number): CheckTier { const die = d20(s); return tierFor(die, die + bonus, dc); }

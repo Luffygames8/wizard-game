@@ -14,6 +14,8 @@ import {
 } from '../../core';
 import type { ContentOf } from '../../data/schemas';
 import { DAY } from '../../core/clock';
+import { installAcademy, academyOptions, academyForecast, academyYear, book, isAcademy } from './academy';
+export * from './academy';
 
 const O = 'business';
 type BT = ContentOf<'businessType'>;
@@ -57,6 +59,8 @@ export function demand(s: RunState, b: Business) {
 /** The season result if it ended now (without changing anything). */
 export function forecast(s: RunState, b: Business) {
   const bt = find('businessType', b.type)!;
+  // an academy under active management (Phase 13, §6.10) lives on tuition, salaries and department upkeep
+  if (isAcademy(b) && (b as { academy?: unknown }).academy) { const f = academyForecast(book(b), attendance(s, b)); return { income: Math.round(f.income * upgradeMult(b)), costs: f.costs, attended: attendance(s, b) === ATTENDED }; }
   const income = Math.round(bt.base * demand(s, b) * (0.5 + b.quality / 100) * (1 + b.reputation / 200) * staffFactor(b) * upgradeMult(b) * priceFactor(b) * attendance(s, b));
   const costs = Math.round(bt.upkeep * (0.6 + 0.2 * (loc(b.location)?.tier ?? 1)) + b.staff.reduce((a, x) => a + x.wage, 0));
   return { income, costs, attended: attendance(s, b) === ATTENDED };
@@ -93,6 +97,8 @@ const mine = (s: RunState, p?: { id: string }): Business | string => {
 const STAFF_NAMES = ['Ada', 'Bram', 'Cora', 'Dunstan', 'Elsa', 'Finn', 'Greta', 'Hob', 'Ilse', 'Jory', 'Kett', 'Lina', 'Moss', 'Nell', 'Orrin', 'Pell'];
 
 export function install() {
+  installAcademy(at, (s, b) => (b.location === s.location ? true : `You must be at ${b.name}`));
+  academyOptions(s => businessesAt(s));
   registerAction<{ type: string }>({
     id: 'found_business', name: 'Found a business', category: 'business', slots: 2,
     desc: 'Buy premises, a licence and stock. A business earns what its owner puts into it.',
@@ -251,6 +257,7 @@ export function season(s: RunState) {
     if (b.price === 'high' && b.quality < 60) b.reputation = Math.max(0, b.reputation - 2);
     else if (f.attended || b.price === 'low') b.reputation = Math.min(100, b.reputation + (b.price === 'low' ? 2 : 1));
     b.last = f;
+    if (isAcademy(b) && (b as { academy?: unknown }).academy && s.clock.turn % 4 === 3) academyYear(s, b, attendance(s, b));
     if (b.unpaid >= 4 && !bt.legacy) { st.list = st.list.filter(x => x !== b); log(s, `${b.name} closes its doors.`, 'bad'); }
   }
 }

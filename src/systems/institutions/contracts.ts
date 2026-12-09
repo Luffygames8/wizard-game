@@ -15,6 +15,7 @@ import { st, meter, meterVal } from './state';
 import { mainGuild, guildRank, guildContractDone, guildPenalty, atWar } from './guilds';
 import { awardXp } from './xp';
 import { adventurerContractDone, partyPayMult, contractCategory } from './adventurers';
+import { gradEffects } from './grad';
 
 const O = 'institutions';
 type ContractDef = ReturnType<typeof get<'contract'>>;
@@ -68,7 +69,8 @@ export function payFor(s: RunState, c: ContractDef): number {
   const risk = 1 + 0.15 * c.risk;
   const dropout = s.flags.dropout && !s.flags.graduated ? 0.85 : 1;
   const war = c.guild && atWar(s) ? 1.3 : 1;
-  return Math.round(c.pay * wealth * rep * risk * dropout * war * typeMult(s, c.type));
+  const grad = gradEffects(s)?.pay ?? 1;
+  return Math.round(c.pay * wealth * rep * risk * dropout * war * grad * typeMult(s, c.type));
 }
 export const staminaCost = (c: ContractDef) => 4 * c.slots + 2 * c.risk;
 

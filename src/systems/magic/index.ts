@@ -137,7 +137,7 @@ export function install() {
   registerCombatProvider({
     id: SYSTEM,
     stats: s => { const b = bestSchool(s); return b ? { atk: b.rank, def: Math.max(0, schoolRank(s, 'warding')) } : {}; },
-    options: s => usableSpells(s).filter(sp => mana(s) >= sp.cost).map(sp => {
+    options: s => usableSpells(s).filter(sp => mana(s) >= sp.cost).flatMap(sp => {
       const def = schoolDef(sp.school);
       const tag = sp.utility?.tag;
       return {
@@ -145,10 +145,11 @@ export function install() {
         kind: tag === 'blink' ? 'flee' : kindMap[sp.kind], power: spellPower(s, sp), element: def?.element,
         tags: ['spell', sp.school, ...(tag ? [tag] : []), ...(DARK_SCHOOLS.has(sp.school) ? ['dark'] : [])], cost: [{ op: 'res', id: RESOURCE, amount: -sp.cost }],
       };
-    }),
+    }).flatMap(o => [o as CombatOption, ...implementOptions(s, o as CombatOption)]),
     onUse: (s, optionId, ctx) => {
-      if (!optionId.startsWith('spell:')) return;
-      const sp = find('spell', optionId.slice(6));
+      const m = /^(spell|wand|tome):(.+)$/.exec(optionId);
+      if (!m) return;
+      const sp = find('spell', m[2]);
       if (!sp) return;
       addSchoolXp(s, sp.school, sourceXp('combat', 20), 'combat', ctx.scale);
       const st = ms(s);
@@ -324,7 +325,9 @@ export function tomeSchool(item: string): string | undefined {
  */
 export function mentorFor(s: RunState, school: string, npc?: string): { npc?: string; cost: number } | undefined {
   const r = Math.max(0, schoolRank(s, school));
-  const base = 8 * tierOf(school) * (r + 1);
+  // alumni rates (roadmap §6.9): a graduation rank lowers what mentors and tutors ask
+  const grad = s.flags.graduation_rank === 'honours' ? 0.75 : s.flags.graduation_rank === 'merit' ? 0.9 : 1;
+  const base = Math.round(8 * tierOf(school) * (r + 1) * grad);
   const ok = (id: string) => { const n = s.npcs[id]; return !!n && n.alive && (n.skills[keyOf(school)] ?? 0) > r && relation(s, id).value >= 20; };
   const pickNpc = npc ? (ok(npc) ? npc : undefined) : Object.keys(s.npcs).filter(ok).sort((a, b) => relation(s, b).value - relation(s, a).value)[0];
   if (pickNpc) return { npc: pickNpc, cost: base };
@@ -334,3 +337,18 @@ export function mentorFor(s: RunState, school: string, npc?: string): { npc?: st
   return undefined;
 }
 export { canGain };
+
+/**
+ * What you carry changes how you fight (§6.22): the same attack spells become different options with a wand (a quick,
+ * cheap snap cast that hits lighter) or a tome (a slow reading from the page that costs more and hits harder).
+ */
+export const WAND_POWER = 0.6, TOME_POWER = 1.4;
+export function implementOptions(s: RunState, o: CombatOption): CombatOption[] {
+  const kind = s.flags.weapon_type;
+  if ((kind !== 'wand' && kind !== 'tome') || o.kind !== 'attack' || !o.id.startsWith('spell:')) return [];
+  const id = o.id.slice(6);
+  const cost = Math.abs((o.cost?.[0] as { amount?: number } | undefined)?.amount ?? 0);
+  if (kind === 'wand') return [{ ...o, id: `wand:${id}`, name: `Snap cast: ${o.name}`, power: Math.max(1, Math.round(o.power * WAND_POWER)), cost: [{ op: 'res' as const, id: RESOURCE, amount: -Math.ceil(cost / 2) }], tags: [...(o.tags ?? []), 'quick'] }];
+  if (mana(s) < Math.ceil(cost * 1.5)) return [];
+  return [{ ...o, id: `tome:${id}`, name: `Read from the tome: ${o.name}`, power: Math.round(o.power * TOME_POWER), cost: [{ op: 'res' as const, id: RESOURCE, amount: -Math.ceil(cost * 1.5) }], tags: [...(o.tags ?? []), 'inscribed'] }];
+}

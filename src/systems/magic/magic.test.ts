@@ -286,6 +286,18 @@ describe('checks, odds, capabilities', () => {
 });
 
 describe('combat', () => {
+  it('a wand user and a tome user have different combat options with the same spells (§6.22)', () => {
+    const p = COMBAT.find(c => c.id === 'magic')!;
+    const ids = (kind?: string) => { const s = mage(); learn(s, 'fire', 2); if (kind) s.flags.weapon_type = kind; return p.options!(s, { enemy: 'wolf', chosen: [] }); };
+    const bare = ids(), wand = ids('wand'), tome = ids('tome');
+    const bolt = bare.find(o => o.id === 'spell:ember_bolt')!;
+    const snap = wand.find(o => o.id === 'wand:ember_bolt')!, read = tome.find(o => o.id === 'tome:ember_bolt')!;
+    expect(bare.some(o => o.id.startsWith('wand:') || o.id.startsWith('tome:'))).toBe(false);
+    expect(snap.power).toBeLessThan(bolt.power); expect(snap.cost).toEqual([{ op: 'res', id: 'mana', amount: -3 }]);
+    expect(read.power).toBeGreaterThan(bolt.power); expect(read.cost).toEqual([{ op: 'res', id: 'mana', amount: -8 }]);
+    expect(wand.some(o => o.id.startsWith('tome:'))).toBe(false); expect(tome.some(o => o.id.startsWith('wand:'))).toBe(false);
+    expect(tome.find(o => o.id === 'tome:kindle')).toBeUndefined(); // only attack spells change
+  });
   it('offers spells with mana costs; use grants combat XP; win bonus after the fight', () => {
     const s = mage();
     learn(s, 'fire', 2);
