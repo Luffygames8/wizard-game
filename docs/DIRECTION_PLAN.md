@@ -1,0 +1,445 @@
+# Direction Plan: Arcane Life as a life-RPG (DRAFT FOR OWNER REVIEW)
+
+**Status:** planning only. Nothing in this document is implemented. Companion document: `docs/STORY.md` (the organisation).
+The foundation is branch `claude/keen-brahmagupta-656nww` (Phase 13), now merged into the working branch. The other branches are
+untouched historical references (`main`, `v1-classic`, `roguelite-redesign`).
+
+Two read-only design consultations (Opus `game-architect`) informed sections 3–6. Their claims about file locations were taken
+from the code, but **I have not independently re-verified every line reference**. Treat those as pointers for the implementer.
+
+---
+
+## 1. Decisions incorporated (ledger)
+
+| # | Decision | Effect on the design |
+|---|---|---|
+| D1 | Remove the Calamity doom clock and stagnation entirely | Section 3. Removal pass first. |
+| D2 | One fixed, authored villain organisation; core stays the same each playthrough, regional members and minor events vary | `docs/STORY.md`; section 4. |
+| D3 | Bounded independent activity, player-driven chapters; no game over, no forced story, nothing lost to time | Guardrails G1–G10; enforced by tests (section 4). |
+| D4 | Do not rename the four calamities into wings; keep them as independent stories | Section 5. |
+| D5 | Optional villain route: build the seams, not the storyline | Section 4. |
+| D6 | Keep repetition penalties and XP caps temporarily; replace with a training-quality model | Section 7. |
+| D7 | Discovery-driven involvement, no age trigger | Section 4. |
+| D8 | No new classes yet; use skills, guilds and build paths | `docs/STORY.md` §10. |
+| D9 | Start at age 10 with a generated childhood | Section 6. |
+| D10 | Lifelong education with merit-based admission and no tuition barrier; consolidated institutions | Section 6. |
+| D11 | Compact, purpose-driven settlements | Section 8. |
+| D12 | Embed the organisation in existing places | `docs/STORY.md` §6. |
+| D13 | Organisation defeat is a milestone, not a win path | Section 4. |
+| D14 | Quality over quantity; vertical slice first | Section 12. |
+| D15 | `keen` is the foundation; sprites, portraits and illustrated maps are allowed at design level | Sections 13 and 15 (Q11). |
+
+### Proposed edits to `CLAUDE.md` and `docs/GDD.md` (NOT applied; needs your approval)
+- `CLAUDE.md` "Binding owner decisions": remove "every life begins at birth" and "the Calamity clock starts between ages 15 and 22
+  on story pace". Replace with: "lives begin at age 10 with a generated childhood", "there is no doom clock and no stagnation",
+  "defeating the organisation is a milestone, never a legacy win path, and never ends a life". Replace "no sprites, portraits or
+  illustrated maps" with the pixel-art direction once you confirm the rules for portraits (section 11).
+- `.claude/agents/world-ui-developer.md` says "Art is text, CSS and inline SVG only". It will need to change when art work starts.
+- GDD sections on losing ("You can lose"), the Calamity, and acceptance rows 6.2, 6.4 and 6.5 need rewriting.
+
+---
+
+## 2. What the foundation gives us (and what it does not)
+
+Verified on `keen`: typecheck clean, **548 of 548 tests pass** (42 files), 0 content validation issues. 22 locations, 90 NPCs, 691
+events, 424 spells, 135 techniques, 129 items, 63 enemies, 14 dungeons, 49 beasts, 12 guilds, 8 academies, 20 races.
+Not verified: how the game feels to play, and the visual quality of the current UI.
+
+---
+
+## 3. Removing the Calamity and stagnation
+
+### What is connected (inventory)
+About 115 source files mention the Calamity, doom or stagnation. The machinery is small. The footprint is content.
+- **Core:** the `s.calamity` state; the `core:calamity` season hook; the `calamity` loss check; `rollCalamity`, `startCalamity`,
+  `updateCalamityStage`, `doomMax` in `run.ts`; story pace (`accrueStoryPace` in `modes.ts` and `clock.ts`, and a `pace` field on four mode
+  registrations); the `doom` effect, the `doom` and `calamityStage` conditions, the `doom:rate` modifier; `parts.calamity` in Legacy.
+- **Stagnation:** the resource (`CORE_RESOURCES`, `LIMITED_RES`), its season hook, `stagnationMult`, `noteActivity` and `novelty` in
+  `actions.ts`, a variety counter, and a few content effects.
+- **Systems:** social (bond pacts and lineage), standing (`mobilize_realm`), smithing (`calamity_blades`, the legendary-blade
+  trigger), childhood (omens), plus the sim bots and metrics, and the Play, CharSheet and DevShell screens.
+- **Content:** about **167 `doom` effects** (most inside the four calamity files), 6+ stagnation effects, about **19 world events** gated on
+  a calamity or its stage, a hidden dungeon and a dragon helper that depend on it, an achievement and a feat.
+- **Meta:** ascension shortens the clock 6% per level (the clock is going, so ascension needs a new meaning or removal).
+
+### Ordered removal plan (each step ships with its test replacements)
+1. **Core neutralisation.** Delete the loss check, the calamity and stagnation hooks, the roll and trigger code, story pace and
+   stagnation in the repetition code. Make `doom` a registered no-op for a while so content keeps loading. Replace the removed
+   random draw with a plain one so seeded tests do not shift.
+2. **Systems cleanup** (disjoint folders, parallelisable): social, standing, smithing, childhood, the four mode registrations,
+   sim, UI.
+3. **State and save v12.** Remove the calamity state; migrate: delete `calamity`, `res.stagnation` and related flags and stats. If
+   a life has a counter-chain in progress, **keep the chain and its step** and record a legacy marker so the chain's events stay
+   reachable. Keep old `cause: 'calamity'` results and the old win-path entries so past Chronicle records still render.
+4. **Content strip.** Remove the doom ops and stagnation effects. Add a validator that rejects unknown resource ids (today a missing
+   resource is silently recreated). Unregister the old conditions and the Calamity schema.
+5. **Build the organisation slice** (section 4).
+6. **Re-gate the dead content** onto the new organisation or legacy-marker conditions. Without this step about 19 world events
+   and one dungeon become unreachable, which would break guardrail G5.
+
+**Tests to replace (CLAUDE.md: replace, never silently delete; each is listed in the phase report).** About 20 test files touch
+these systems. The main ones: the core tests that assert doom advance, stagnation, calamity decks and "the calamity completing ends the
+run" (replaced by one test that no world event ends a life over 60 seasons); the four story-pace tests in `foundations.test.ts`; the
+v2→v3 save test; and several in social, standing, smithing, martial, creation and childhood. Mechanical edits touch fixtures and `toBe(11)`
+assertions. **The 12 fixture saves stay unchanged**; new assertions check that no calamity or stagnation remains after load and that
+in-progress counter-chains survive.
+
+---
+
+## 4. The organisation: architecture
+
+### Recommendation
+One new system, `src/systems/org/`, with its state at `s.sys.org`. It is a thin metadata layer over what already exists (events, event
+chains, the choice helpers, deck keys, conditions, the check and capability engine). **No new mechanics in core.** Core changes are limited
+to the removal work plus two small seams: a content-validator hook, and protection for org NPCs.
+
+### Alternatives considered and rejected
+- **Reuse `guild` for org ranks.** The guild system allows only one main guild, so joining the organisation would clash with the player's
+  Adventurers' Guild membership. The org keeps its own `standing` and `rank` in its state.
+- **Reuse `npc` content for the leader and lieutenants.** Instantiating NPC definitions consumes the main RNG, so adding any would shift every
+  seeded outcome. The org system creates its members itself with a derived RNG.
+- **Reuse `calamity`.** It is a doom clock by definition.
+
+### Content types (all strict, validated at boot)
+`org` (exactly one), `orgMember` (authored fixed people), `orgFoothold` (a presence in an *existing* guild, academy, merchant or location, with
+up to 3 stages), `orgClue` (whisper, lead or proof), `orgProblem` (a problem with several approaches, each an existing event choice).
+
+### State and registered hooks
+- **State:** footholds and their stages; NPC affiliations (capped per region); seat holders; clues; problem status; chapter; the hero's
+  standing, rank and suspicion; per-seat favour.
+- **Registered through the existing registry:** conditions (`clue`, `orgKnows`, `orgChapter`, `orgStage`, `orgProblem`, `orgAffiliated`,
+  `orgRank`, `orgSuspicion`, `orgSeat`); effects (`clue`, `orgInfluence`, `orgProblem`, `orgExpose`, `orgJoin`, `orgRank`, `orgSuspicion`);
+  a yearly drift hook; a deck provider; a modifier provider; a chapter-advance post-action; a run-start initialiser.
+- **Old saves** initialise lazily and deterministically from the save's seed, so a reload always produces the same org state.
+  Org state is passed to successors as part of the world.
+
+### Bounded independent activity
+Drift runs once a year with a derived RNG. It moves at most one foothold per region by one step and **never above a fixed cap of 2.** Stage 3 is reachable only
+through player choices, and exposing a foothold reverses it. Drift only changes org state. It never queues events or forces anything.
+
+### How the guardrails are enforced (G1–G10)
+| Guardrail | Mechanism | Enforcing test |
+|---|---|---|
+| No game over | The org registers no loss check and no `lose` effect | Assert the set of loss checks equals the core five; a validator walks org-owned content |
+| No forced story | Drift mutates only org state; it never pushes to the event queue | Run the hook 200 times and deep-compare everything outside org state |
+| Nothing lost to time | Problems have no expiry. Chapter conditions may not use age, year or turn count | Validator, plus an 80-year idle-bot simulation with no chapter or problem change |
+| Life stays playable | Stage modifiers allowed only on price (×0.9–1.1) and check (±2) targets; org stage banned inside travel, join and requirement conditions | Force every foothold to maximum and assert bounds and that every location, service and guild stays reachable; sim gold and XP within 10% of stage 0 |
+| Story is findable | Each clue thread needs at least 3 distinct routes; each archetype (magic, martial, alchemy, smithing, beasts, generic) needs at least 2 natural sources | Validator rules; sim median age of first clue by class |
+| Every problem has several solutions | At least 3 approach categories plus a generic attribute fallback; no class id in any org condition | Validator |
+| Villain route does not set morality | Org join and rank effects may not touch morality, honour or a villain flag | Validator |
+| Defeat is a milestone | A feat and a flag, no `win` effect in org content | Validator |
+
+*The ±2 check modifier is something the architect added; `STORY.md` allows only the ≤10% price effect, so please confirm (question Q7).*
+
+### Discovery
+Clue events reuse the existing hint pattern (a condition, a cooldown, and always a free "walk away" choice) and sit in decks other systems
+already emit: academies, guilds, dungeons, beasts, martial, arena, region and location decks, contracts. A clue's route (`via`) is named
+explicitly, not inferred, so the validator and simulator can count it. An optional "nudge" event appears only after the hero already holds clues
+and has been idle on the thread for years.
+
+### Org defeat and the first-victory-only model
+Defeat is a **legendary feat plus a flag**, not a victory. It needs **no core change**, and `endRun`'s single-victory rule stays untouched.
+Feats earned after a secured victory still count towards Legacy. Conflicts to note (not to fix now): the "End my story / Live on" prompt
+can invite ending a life while the organisation story is unfinished (a UI-copy fix); lives now run to old age, which inflates the years
+part of Legacy; smithing's legendary-blade win needs the new flag; the GDD's "you can lose" section and acceptance row 6.2 need rewriting.
+
+---
+
+## 5. What happens to the existing Calamity content (review)
+
+Reviewed from the authored content. Each of the four is a self-contained mythic threat with its own villain, a six-step counter-chain
+that crosses the map, and a dungeon. None is a human organisation.
+
+| Storyline | Reusable mechanics | Fits the Fourth Crown? | Needs rewriting | Better as | Remove |
+|---|---|---|---|---|---|
+| **Hollow King** (Ossian Vire, Hollow Deep) | chain steps across locations; hint events; checks with build-gated options; villain "kneel or steal" fork | No. It belongs to the Underworld and the Pale Court | Stage and escalation text ("the world ends"); the 10 hint events | **Independent legendary encounter** with its dungeon | Doom ops, stage decks |
+| **Ember Tyrant** (Vharoskar, Ashen Slopes) | same | Partly: the war council in Aldermere is political (an optional touchpoint) | Stage text; the 10 hints | **Regional conflict + dungeon storyline** | Doom ops, stage decks |
+| **The Hush** (drowned spirit, Mangrove Mire) | same | Partly: the quarantine can be exploited by the Ledger (an optional touchpoint) | Stage text; the 10 hints | **Ancient mystery** | Doom ops, stage decks |
+| **Void Rift** (Deepwood) | same | Partly: the Chair may *study* it (an optional touchpoint) | Stage text; the 10 hints | **Ancient mystery + dungeon** | Doom ops, stage decks |
+
+- **Reusable mechanics across all four:** the chain engine; hint events gated by a condition; the `checked`/`plain` choice helpers and the per-build
+  check sources and display gates (this is the multi-approach pattern the new story needs); the shared epilogue structure; the villain
+  "bargain" fork (a template for the villain route).
+- **About 64 of the 94 calamity-referencing events** belong to the four storylines (10 hints and 6 chain events each). The other **about 30** are scattered
+  through region, dungeon and Underworld content and mostly need only their doom effect or condition changed.
+- **Shared items to remove:** the shared epilogue claiming `stop_calamity`; the single `dark_lord` win path (the per-threat bargains can stay
+  as local choices); `ach_doom_survivor` (re-pointed, keeping its id).
+- **A change of premise:** today each life rolls *one* calamity. Without the roll, all four become available in every life as optional,
+  regional stories. That is a design decision for you (question Q3).
+- **Old saves:** a life with a counter-chain in progress keeps it, with a legacy marker so its events stay reachable.
+
+## 6. Starting at age 10 and lifelong education
+
+### Starting at age 10
+
+### What is keyed on age today (verified in code)
+- `COMING_OF_AGE = 16` and `DEFAULT_START_AGE = 0` (`src/core/run.ts`). A start below 16 clears the class.
+- The childhood mode (`src/systems/childhood/index.ts`) allows only childhood actions, plus academy actions from age 10. Each
+  childhood action takes a season from age 7. `come_of_age` is gated on 16. `birth()` assumes a newborn (parents aged 18–40
+  at the hero's birth). Omens fire at ages 7 and 12.
+- The "adult" age 16 is defined twice (`npcage.ts` and `social/npcs.ts`). Succession reuses the coming-of-age constant, so
+  changing one silently changes who can succeed.
+- Academy admission is from 10, but tier 4–5 only up to age 18, and there is an `OLDER_AGE = 25` tuition surcharge
+  (`institutions/academy.ts`). Adventurer peers must be 16+.
+- Innate traits have awakening windows from age 1 to 16. A start at 10 would lose the awakenings meant for earlier childhood.
+- Legacy counts years from turn 0, so a life starting at 10 would lose about 20 Legacy.
+- Content age conditions are rare (a handful of `age` and `ageStage` uses), so most content is unaffected.
+
+### Recommendation
+1. **Generated childhood at creation.** `DEFAULT_START_AGE = 10`. A deterministic *compression* step runs the existing birth
+   logic and then generates ages 0–10 from family and realm: attribute growth, a foundational education record, one or two
+   revealed talents, friends and possibly a rival with relations already set, parents of plausible age, and traits whose
+   window has closed. It is seeded, so the creation preview equals the result.
+   **Calibration:** run the current birth-start simulator to age 10, record the median and spread, and require compression
+   to land inside it. A new 10-year-old then has what a played childhood produces today.
+2. **A light "youth" rule layer for ages 10–15** replaces the childhood mode. It refuses only actions that carry adult
+   *responsibility* (owning a business, court politics, borrowing, illegal contracts, arena death matches), each with a stated
+   reason. Everything else is open: exploring, relationships, study, training, travel, academies, apprenticeships. Exceptions
+   open by **qualification** (a matching enrolment or rank), not by age.
+3. **"Come of age" becomes "declare a calling."** Available from 10 once a matching track has started or the youth is enrolled,
+   always from 16, and required by 17. Until a class is declared nothing pays the cross-training penalty, so there is no
+   exploit from waiting. What the youth gives up is class resources and starting kit.
+4. **Childhood actions:** the 0–9 actions stay for old saves. For 10 and over, the parallel `child_practice` is replaced by
+   the normal `study`. Play, mentor and chores actions stay, shortened from a season to days or weeks.
+5. **Constants:** one exported adult age, and a separate succession minimum age.
+6. **Saves:** a new run is a creation-only change, so **no save version bump is needed for this alone.** A v11 save from a birth
+   start loads unchanged: under 10 keeps the legacy actions, and ages 10–15 re-sync to the new youth layer.
+
+**Not yet decided (needs you):** may a youth stay without a calling until 17? Should Legacy credit the 10 skipped years?
+
+### Lifelong education and institution consolidation
+
+### Today
+An `Academy` is one discipline with one program: tuition, an exam difficulty, credits, courses, clubs and a capstone. Enrolment is
+single and keyed by academy id, with hard-coded four academic years. Content refers to academy ids directly (conditions, flags,
+service keys, decks), and graduation rank is read by magic, guilds and contracts. The player-owned academy is a separate model.
+
+### Design
+- **Divisions inside an institution.** An academy gains a list of divisions: *foundational, academy, higher, research,
+  professional*. Each has its own admission routes, courses, length, qualification and training ceiling. A helper gives every
+  existing academy one implicit "academy" division, so **existing content needs no edits**.
+- **Compatibility key:** the academy division keeps today's keys, so saves, flags and content references keep working. Other
+  divisions use a compound key.
+- **Higher education has a different purpose from the academy,** not just a longer one. It offers research projects that produce
+  treatises and discoveries (which already count as proof in the engine), interdisciplinary courses, access to restricted
+  collections and tomes, and a teaching licence. Research appointments produce output on a salary instead of credits.
+- **Admission by merit.** A yearly recruitment hook, from age 10, scores the hero on hidden talent, track ranks, attributes,
+  recommendations, prestige and a little family standing. Offers arrive as letters through events. Rolls use a derived seed, so a
+  reload cannot reroll them. Late bloomers enter by exam with no age cap, by rank threshold, or by a master's recommendation.
+  Higher levels need a qualification, a rank or a higher exam, so a prodigy of 14 can enter.
+- **No tuition barrier.** Fees are means-tested by family class and offset by scholarships. The age surcharge and the tier 4–5 age
+  limit are removed.
+- **Careers.** A hero post (assistant, lecturer, professor, dean later) with actions to apply, teach and research. Teaching earns
+  income and prestige and produces apprentice candidates through the existing social system. Running or owning an institution
+  stays with the player-owned academy; whether the two models merge is a later question.
+- **Saves:** this needs one version bump (**v12 in the architect's numbering**). Existing enrolments become the "academy" division, and
+  qualifications are built from existing graduation records. Paid fees are not refunded.
+
+---
+
+## 7. Progression without grinding
+
+### What the review found
+- The repeat penalty applies only to *consecutive* use of the same activity. Alternating A, B, A, B avoids it. **Stagnation was the
+  guard against alternation**, so once it is removed the per-season XP caps are the only bound.
+- **Legitimate study is punished today.** A month with your mentor decays to 10%. Lectures and courses share one study source capped
+  at 20 per season, so the Concordium's 55-XP Grand Synthesis is clipped, while real combat is capped at 40. A full-time student
+  out-earns nothing; fighting is faster.
+- The `study` action already scales by teacher, facility and mastery, but it uses *any* teacher you are close to, not the best one
+  for the discipline.
+
+### Proposed mechanism
+- **A training ceiling**, derived, not stored. Anything that teaches (an enrolled division, a mentor, a trainer, a library, a
+  tome) provides a ceiling as a fraction of the top rank. Below the ceiling, gains are full. At it they slow sharply, and above it
+  nearly stop. Self-taught learning sits near 30% of top rank. Prodigy-level talent adds a rank so exceptional characters are not
+  blocked. This applies only to *instruction* sources.
+- **Challenge for accomplishments.** Combat, contracts, delves and discoveries are scaled by how hard they were against your rank:
+  trivial work pays little, matched work pays fully, a stretch pays a little extra.
+- **Repetition split.** Training actions are bounded by the ceiling and season cap instead of the consecutive-repeat curve.
+  Actions that turn time into gold, meters or items keep today's strict curve. Those are the real exploit loops.
+- **Remove the separate mastery factor** so rank is not slowed three times over.
+- **Validation:** a simulator probe for alternation (A/B pairs), XP per season by ceiling band, and years to rank 3, 5 and top for
+  academy-focused, self-taught and mentored bots. The balance claim to verify: academy students rise faster until the
+  institution's ceiling and then plateau; self-taught characters plateau around 30%; combat stops being the fastest route for scholars.
+- **Saves:** none needed (no new state).
+
+---
+
+## 8. Settlement and world design (owner principles → budgets)
+
+### What exists today (measured from the content database)
+- 22 locations: 8 cities, 5 towns, 6 wilds, 3 specials. 21 travel edges, average 1.33 slots each. 14 dungeons.
+- Services per place vary from 2 (Frostford, Coralreach) to 11 (Aldermere). Today every service is just a menu entry.
+  If each became its own building, Aldermere alone would need 11 interiors, which is the "crowded city" problem you want to avoid.
+
+### Guideline budgets (flexible, not rigid)
+| Settlement class | Outdoor maps | Enterable interiors | Notes |
+|---|---|---|---|
+| Hamlet or small town (T1) | 1 | 3–4 | Inn with tavern, a general store, one specialty or temple, one NPC home that matters. |
+| Town or small city (T2) | 1–2 | 6–8 | One distinctive institution, and a reason to come back. |
+| City (T3) | 2 | 9–11 | |
+| Capital (T5) | 2–3 districts | 12–16, including a campus | Campuses count as one institution with several rooms. |
+Decorative buildings are expected to outnumber enterable ones at least 2:1.
+
+### The purpose test (every enterable building must pass at least one)
+Gameplay (it hosts an action, service or facility). Narrative (it hosts a story beat or a recurring NPC). Social (it is where a
+relationship develops). Exploration (it holds a discovery). A building that fails all four stays decorative.
+
+### Consolidating the existing services
+| Existing service(s) | Becomes |
+|---|---|
+| `market` + `inn` | A market square (outdoor stalls, no interior) plus **one inn-and-tavern** with the rumour board and recruiters. |
+| Several `guild:*` in one city | **Minor guilds share one Guildhall** with a wing per chapter. A major guild with its own identity (Mages' Conclave, Imperial Sword Order, Adventurers' Guild) keeps a dedicated hall. |
+| `arena` + `grand_arena` + `training_hall` | **One arena complex** (stands, pit, practice yard, bookmaker). |
+| `academy` | **One campus**: Administration and Examination Hall, Lecture and Study halls, Library and Research wing, one discipline yard or workshop. Faculty offices, mentorship and classrooms are dialogue and management screens, not maps. |
+| `forge` | Inside the smith guild or collegium where one exists; a standalone smithy only in towns without one. |
+| `library` | Inside the campus where there is one. A standalone library only where the city has no academy. |
+| `court` + noble business | One keep or court hall. |
+| `temple:*` | One temple per city, no more. |
+
+### Making cities different
+Give each settlement a **signature**: one institution, one trade, one landmark, one reason to visit. For example, Aetherfall
+(scholarship, wards, bridges), Anvilspire (forge-city in the volcano), Saltmere (harbour and counting-houses), Skaldhold
+(mead-hall moots), Lumenhal (living trees). Services should **not** repeat across cities by default. A new character should
+want to travel to Anvilspire for something Aetherfall cannot give. Some rooms open by relationship, employment,
+qualification or story (for example, a faculty wing for professors, the Examination Board's back office).
+
+### Rough scale (for planning only)
+Roughly 21 route maps, 6 wild maps, 3 special maps, about 40 dungeon floors and about 110 settlement maps (exteriors plus interiors)
+at these budgets gives something like **150–200 maps** for the whole world. That is a large art and authoring job. It is
+the reason for the staged plan: a **vertical slice** is about **10 maps**, and one full region is about **30–40**.
+
+### Organisation presence (from `docs/STORY.md`)
+No dedicated towns or fortresses. One new dungeon (the Lattice Vault) and at most four embedded back-rooms inside existing buildings.
+
+---
+
+## 9. Existing systems: retain, adapt, remove or redesign
+(`src/systems/*`, lines of non-test code in parentheses)
+
+| System | Verdict | Why |
+|---|---|---|
+| alchemy (1106), smithing (1398), magic (757), martial (719), beasts (1242) | **Retain** | The discipline engines. Only their XP and training inputs are touched by the progression redesign. Smithing has some calamity-linked ancient-weapon content to clean up. |
+| combat (833) | **Adapt** | The resolver is a pure auto-battle. Providers and content stay. An interactive turn-by-turn wrapper is needed for the RPG (a separate topic, see the renderer notes). |
+| dungeons (907) | **Retain, adapt later** | The delve state machine stays. Rooms will later map to tile maps. Discovery type `calamity` becomes `clue`. |
+| institutions (1633) | **Adapt (heaviest)** | Academies gain divisions and qualifications, admission by exam, no tuition barrier. Guilds, assignments and graduation rank stay. |
+| study (201), paths (204), and `core/progress.ts` | **Redesign (progression)** | Home of the training-ceiling model. |
+| childhood (219) | **Adapt** | Becomes character generation backstory plus a few playable age-10-to-16 threads, rather than a mandatory mode from birth. |
+| creation (384) | **Adapt** | Character creation produces the backstory state at age 10. |
+| social (1382) | **Retain** | Relationships, companions, lineage, institutions founded by the player. Heavy in calamity references (lineage, bonds) that are only about the doom clock. |
+| standing (893) | **Retain** | Meters, nobility, feats. The home for reputation and the new problems' gates. |
+| succession (126) | **Adapt** | Apprentice heirs are currently age 16 and over. At a start age of 10 the eligibility needs a fresh look. |
+| business (433) and trade (327) | **Retain** | Player-owned academy stays and connects to the new education model. |
+| arena (1178) | **Retain** | Self-contained. |
+| lore (171) | **Retain, extend** | The natural home for the clue graph (historical discovery). |
+| *(new)* organisation system | **Build** | See the architecture sections. |
+
+Additional specifics from the architects' reviews: **social** needs its bond-pact and lineage doom links removed; **standing**'s `mobilize_realm`
+is retargeted to org influence or hidden; **smithing** loses `calamity_blades` and its legendary-blade win accepts the new org-defeated flag;
+**institutions** also loses the age-based tuition surcharge and the tier-4/5 age limit; **succession** gets its own minimum age and carries the org
+state. **Combat** keeps its providers and content; the new interactive wrapper is deferred to the spatial phase.
+
+
+---
+
+## 10. Save compatibility summary
+
+| Change | Save impact |
+|---|---|
+| Calamity and stagnation removal | **v11 → v12** migration (see section 3). Old chains and old results preserved. |
+| Starting age 10 | **None** (creation only). v11 birth-start saves load unchanged. |
+| Training ceiling and challenge | **None** (derived, no new state). |
+| Institution divisions, qualifications, recruitment | **v12 → v13** migration (existing enrolments become the "academy" division). |
+| Organisation system | **None** (lazy, deterministic initialisation; added to the world state passed to successors). |
+
+Both architects proposed "v12" for their own change. They are reconciled as **v12 = removal, v13 = education.** One caveat from the
+education review: **today's 12 fixture saves are all v2 adults with no enrolment, childhood or admissions**, so they cannot catch an academy
+or childhood regression. **Capture new v11 fixtures with the current code before any migration work** (an enrolled student, a graduate, a
+child at 7, a youth at 12, a life with a calamity chain in progress). These are the regression net for v12 and v13.
+
+---
+
+## 11. Dependencies and recommended sequence
+
+```
+ 0. Capture v11 fixtures ─► 1. Removal + save v12 ─┬─► 3. Life core: start at 10
+                                                   ├─► 4. Progression ceiling + education divisions (v13)
+                                                   └─► 5. Organisation skeleton
+ 2. Renderer spike (independent, throwaway) ───────┐
+ 3 + 4 + 5 ────────────────────────────────────────┴─► 6. Spatial vertical slice
+```
+
+| Step | Work | Gate | Agents |
+|---|---|---|---|
+| **0** | Review and approve `STORY.md` and this plan. Then **capture v11 fixtures** from current code. | Your approval; fixtures load | main session |
+| **1** | **Removal pass and save v12.** Section 3, steps 1–4 and 6 (not the org slice). Measure XP and gold per season before and after, because removing stagnation raises scaled gains for repetitive play by up to 2×. | typecheck; all tests; every fixture loads; sim shows no doom or org deaths and no large balance drift | main session (core); `testing-specialist` (test replacement); `code-auditor` after (core and save change) |
+| **2** | **Renderer spike** on a throwaway branch: one town, one interior, one NPC conversation on the real engine; Canvas against Phaser. | A written comparison and your decision | main session |
+| **3** | **Life core.** Start at 10: generated childhood (calibrated against what the simulator produces by age 10), the youth rule layer, `declare calling`, one adult-age constant. | tests; a simulated age-10 population that lands inside the calibrated spread; no new age gates | main session; `gameplay-developer` for childhood content |
+| **4** | **Progression and education.** First the training-ceiling hook in the progress pipeline; then academy divisions, merit admission, recruitment letters, qualifications, faculty posts (v13). | tests; a sim comparing XP and years-to-rank by ceiling band; no tuition barrier | main session builds; `testing-specialist`; `code-auditor` |
+| **5** | **Organisation skeleton.** The five content types, validator seam, conditions and effects, drift, one leader, one lieutenant, one foothold, one clue thread with at least 3 routes, one problem with 3 approaches. | the guardrail tests (section 4) pass | `gameplay-developer` after the architect's design is approved; `world-ui-developer` for text |
+| **6** | **Spatial vertical slice** (section 12). | You play it and judge it | `world-ui-developer`; main session |
+| **7+** | Expand region by region, Heartlands first. Interactive combat resolver, remaining Seats, the Charter chapter, the villain route. | per region | all |
+
+Steps 3, 4 and 5 touch shared foundations (`core/**`, `schemas.ts`, `save.ts`), so they are done **one at a time by the main session**, as
+`CLAUDE.md` requires, even where their logic is independent. Steps 1–5 need no art.
+
+## 12. The vertical slice (proposed)
+
+Grounded in real data: **Millbrook** (a tier-1 town, 3 services) as hometown, the road, **Aldermere** (tier 3) with the Royal Arcanum campus,
+and the Greywood Hollow dungeon (tier 1). It is roughly **10–12 maps**:
+- Millbrook exterior; inn; one NPC home; the temple or market stall interior.
+- One road map to Aldermere.
+- Aldermere: one district exterior, the Royal Arcanum's Examination Hall, one practice yard.
+- One dungeon floor (Greywood Hollow) and one first fight.
+- Playable content: the age-10 start in the hometown, the entrance examination, a first lesson and a first mark (an Empty Circle watermark on an exam
+  paper), and one conversation that starts an existing event.
+
+This exercises the age-10 start, the academy model, the exam, the first clue, the spatial layer, and combat in one coherent piece without
+needing the capitals. The tier-5 institutions (Concordium Arcanum and the Grand Forge Collegium) are the **second** milestone because they
+need the divisions model.
+
+## 13. Renderer question (from the earlier investigation, unchanged)
+
+The engine is UI-independent, so a map can be a second front end driving the same actions. React stays the right layer for dialogue, menus,
+the character sheet and the battle HUD. The moving map needs a canvas. Plain Canvas 2D (no dependency) or Phaser or Pixi behind a thin
+adapter. I lean to Phaser (Tiled map loading, pixel scaling, animation, touch input) but recommend the spike (step 2) to decide. `RunState` stays the
+single source of truth; the renderer holds presentation state only. Combat is currently a pure auto-battle, and the spatial RPG needs an
+interactive wrapper around it. The providers and content are unaffected.
+
+---
+
+## 14. Risks and scope concerns
+
+1. **Content volume is the real cost.** Strip and re-gate: about 167 doom effects, about 19 dead events, about 20 test files. Plus new pixel art (a full
+   world is roughly 150–200 maps at the proposed budgets) and an entire authored organisation. The vertical slice exists to prove the
+   approach before that commitment.
+2. **Balance shifts twice.** Removing stagnation raises gains for repetitive play; the ceiling model then changes them again. Measure after each.
+3. **Silent breakage.** The RNG stream (any new use of the main RNG shifts every seeded result); code that treats "no class" as "child";
+   dead content gated on removed conditions; old Chronicle and End screen labels.
+4. **Test debt.** About 25 tests are replaced across the work. Each must be listed in a phase report (CLAUDE.md).
+5. **Feature dilution.** The organisation, education, progression, age-10 start and spatial layer are each a major system. I recommend not
+   starting step 5 or 6 until step 1 is green, and not widening any system beyond the slice until the slice is judged.
+6. **Schedule estimates.** The architect estimated the removal core at about a day plus tests. I would not plan on less than several days for
+   steps 1–3 including test replacement and balance checks.
+7. **Agent coordination.** Both architects flagged the same overlap (the stagnation test, and version numbers). Any core edit must be reconciled
+   by the main session first.
+
+## 15. Decisions I need from you
+
+**Story** (`STORY.md` §16): the name and identity; the ideology; the Three Crowns; the names; the use of Orrin Vale and Ottilie Quill; the five
+resolutions; the influence limits; who to write first.
+
+**Plan**
+- **Q1.** Approve the proposed sequence, or reorder?
+- **Q2.** May I capture v11 fixtures and start step 1 (removal) once you approve the sequence? (It is the first change to shared code.)
+- **Q3.** The four threats: all four available in every life as optional regional stories, or a subset? (Section 5.)
+- **Q4.** Ascension (the clock-shrinking difficulty system) has no clock to shrink. Keep it as an enemy and Legacy multiplier, redesign it, or remove?
+- **Q5.** Tuition: the architect proposes means-tested fees (free for the poor, scholarships for the talented). You said not to use tuition as an artificial
+  barrier. Is *any* fee acceptable (as a gold sink for the wealthy), or none?
+- **Q6.** May a youth stay without a calling until 17 (giving up class resources until then)?
+- **Q7.** May org influence apply a ±2 check modifier and a ±10% price change (for opponents only), or no mechanical effect at all?
+- **Q8.** Legacy for the 10 skipped years: accept about −20, or credit the years before play?
+- **Q9.** Does a successor inherit org knowledge and any villain standing?
+- **Q10.** Do old saves with an in-progress counter-chain still award the `stop_calamity` win, or only the new milestone?
+- **Q11.** Portraits: allowed from now on, or deferred? (This decides when `CLAUDE.md` and the world-ui agent can be updated.)
+- **Q12.** Should hero academic posts and player-owned academies merge later, or stay separate?
