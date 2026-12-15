@@ -70,10 +70,30 @@ from `save.ts` and used by the sim and the character sheet.
 | Mechanical | `toBe(11)` -> `SAVE_VERSION` (5 tests); calamity registrations and `calamity.doom = 0` lines removed from shared fixtures |
 
 ## Balance (simulator, before vs after)
-*Re-run in progress after the bot-policy fix; the table is added in the next commit. First (pre-fix) run: lives now run to old age, `stop_calamity` wins no longer exist, and bots that started all four legends starved their training (a bot-policy artifact, fixed by focusing the bot on one legend at a time).*
+12 lives per bot, meta unlocks on, same seeds, `sensible_*` bots plus `pure_study`. "Before" is the v11 code (commit 17aa66b); "after" is this pass. No crashes in 144 lives either way.
+
+| Bot | Wins before → after | Median end age | Median age at rank 3 | Lives finishing a legend | Median peak gold |
+|---|---|---|---|---|---|
+| Wizard | 4 → 5 | 55 → 64 | 26 → 24 | 4 → 4 | 342 → 470 |
+| Alchemist | 8 → 4 | 52 → 71 | 23 → 23 | 6 → 3 | 300 → 449 |
+| Beast tamer | 8 → 8 | 36 → 60 | 22 → 22 | 7 → 5 | 240 → 624 |
+| Swordsman | 10 → 10 | 58 → 53 | 19 → 19 | 1 → 5 | 3041 → 1106 |
+| Blacksmith | 12 → 4 | 54 → 68 | 37 → 37 | 12 → 5 | 875 → 2115 |
+| pure_study | 0 → 0 | 65 → 94 | 24 → 23 | 0 → 0 | 178 → 178 |
+
+What the numbers say:
+- **Progression is unchanged where it matters.** The age at which each bot reaches rank 3 is the same, within two years, so removing stagnation did not speed up training (the repeat curve and XP caps still bound it).
+- **Lives are longer** (the doom clock used to end 9 of 12 `pure_study` lives and 4 of 12 wizard lives). Old age and ordinary death are now the endings.
+- **Wins fell for the alchemist and blacksmith.** Their old wins were mostly `stop_calamity` (6 and 12 of 12). That victory no longer exists. The replacement wins are `founder_lineage`, and `dark_lord` for some wizards and beast tamers.
+- **Legend completion** is 3 to 5 lives out of 12 per bot, against 1 to 12 before. A scripted completion test finished 23 of 24 legend runs. A legend takes about twice as many explores to finish as before, because every event pool now also holds the other legends' hint events (the chance of the next step firing fell from about 9% to about 6% per draw).
+- **`dark_lord` wins and corruption deaths rose** (wizard 3, beast tamer 4 wins; beast tamer 3 and blacksmith 3 corruption deaths). Each of the four legends offers the villain bargain, and the bots take it. This is the first of the owner questions below.
+- **Median gold rose** for most bots because lives last longer. The swordsman's fell (3041 → 1106), because its old gold came from the few lives that ran long under the calamity.
+- **Bug found and fixed along the way:** a simulator helper treated the new "reached this far" hint conditions as step requirements, so bots walked to the wrong towns and finished nothing. That was a tooling error, not a content error; the fix and a stricter reachability test are in.
 
 ## Known follow-ups (not done in this pass)
-- **Villain "bargain" endings:** each legend's final choice still ends in win path `dark_lord` (a secured victory). Whether legend bargains should be victories is a design question.
+- **Owner questions raised by the audit and the simulator:** (1) each legend's villain bargain still ends in win path `dark_lord`, and the blacksmith's legendary-forging win still fires on a completed legend; should legends lead to wins at all? (2) legend deeds are personal and the finished legend persists in the world for a successor; confirm.
+- **Legend pacing:** with four legends sharing every event pool, steps fire about a third less often. If that feels slow in play, weight legend step events up or the hint events down.
+- **Older rounding leak:** `capped()` caps fractional XP and `gainXp` rounds afterwards, so a season cap can be exceeded by up to 2. Stagnation used to hide it. Left for the progression redesign.
 - **Prose:** legend and regional events still mention "the Calamity" in places (about 40 lines inside the four legend files); a text pass belongs with the legend rewrite.
 - **`calamity` as an event `kind` label** is kept (an internal category, not a mechanic).
 - **Dormant state:** `lastMobilize` (standing) and `ch.omens` (childhood) are no longer written; harmless.
