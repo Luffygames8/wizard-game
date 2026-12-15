@@ -101,16 +101,18 @@ export function chainStepLocations(chain: string, step: string): string[] | null
   stepCache.set(key, res);
   return res;
 }
-/** Active (started, unfinished) chains, the four legendary chains first. */
+/**
+ * Active (started, unfinished) chains. A player focuses on ONE legend at a time, so only the first legend taken up is the
+ * main quest (`legend: true`, full expedition effort); any other legend taken up is treated like a side quest.
+ */
 export function activeChains(s: RunState): { id: string; step: string; legend: boolean }[] {
-  return Object.entries(s.chains)
-    .filter(([, st]) => st !== 'done' && st !== 'failed')
-    .map(([id, step]) => ({ id, step, legend: LEGEND_CHAINS.includes(id) }))
-    .sort((a, b) => Number(b.legend) - Number(a.legend));
+  const live = Object.entries(s.chains).filter(([, st]) => st !== 'done' && st !== 'failed');
+  const main = live.find(([id]) => LEGEND_CHAINS.includes(id))?.[0];
+  return live.map(([id, step]) => ({ id, step, legend: id === main })).sort((a, b) => Number(b.legend) - Number(a.legend));
 }
 
 // ---------------------------------------------------------------- state value (for repetition EV)
-export const RES_VALUE: Record<string, number> = { health: 1, stamina: 0.3, sanity: 0.5, mana: 0.15, focus: 0.15, heat: 0.15, vigor: 0.15, bond: 0.15, corruption: -3, toxicity: -1, stagnation: -0.3 };
+export const RES_VALUE: Record<string, number> = { health: 1, stamina: 0.3, sanity: 0.5, mana: 0.15, focus: 0.15, heat: 0.15, vigor: 0.15, bond: 0.15, corruption: -3, toxicity: -1, };
 export const METER_VALUE: Record<string, number> = { fame: 1, prestige: 0.5, influence: 1, honor: 0.5, infamy: -2, piety: 0.3 };
 export const XP_VALUE = 1; // 1 gold per XP point
 export interface Snapshot { gold: number; debt: number; res: Record<string, number>; meters: Record<string, number>; xp: Record<string, { rank: number; xp: number; need: number }>; items: number }

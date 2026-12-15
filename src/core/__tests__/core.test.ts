@@ -350,7 +350,7 @@ describe('losing and winning', () => {
   it('no world event ends a life: 60 idle seasons leave the hero alive and the loss checks are the core five', () => {
     const s = run();
     for (let i = 0; i < 60 && s.status === 'active'; i++) doAction(s, 'end_season');
-    expect(s.result?.cause).not.toBe('calamity');
+    expect(s.status === 'active' || s.result?.cause === 'old_age').toBe(true); // alive, or (at 76) of old age: never the world
     expect(REG.lossChecks.map(l => l.id).sort()).toEqual(['corruption', 'death', 'debt', 'madness', 'poison']);
   });
   it('old age eventually takes everyone', () => {

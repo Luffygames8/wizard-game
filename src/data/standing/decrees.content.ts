@@ -49,7 +49,8 @@ export default content('decree', [
     mods: [{ target: 'meter:piety', mul: 1.25 }],
   },
   {
-    id: 'conscription', name: 'Conscription Against the Calamity', desc: 'Every house sends sons to the walls. The doom slows; the people resent it.',
+    id: 'conscription', name: 'Conscription (retired)', desc: 'Retired in v12: there is no Calamity to conscript against. Kept so old saves that issued it still load.',
+    cond: { flag: 'retired_decree' },
     effects: [{ op: 'meter', id: 'reputation', key: '$region', amount: -10 }, { op: 'unflag', id: 'decree:conscription' }],
   },
 ]);

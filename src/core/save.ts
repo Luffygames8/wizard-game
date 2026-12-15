@@ -163,6 +163,8 @@ const MIGRATIONS: Record<number, (f: any) => any> = {
     // a threat already ended (the old flag, or any finished legend chain) counts as a completed legend
     const done = Object.entries(r.chains ?? {}).some(([id, st]) => LEGEND_CHAINS.includes(id) && st === 'done');
     if (r.flags.calamity_averted || done) r.flags.legend_completed = true;
+    // each finished legend is this life's own deed (its feat triggers on this flag, so a successor does not earn it again)
+    for (const [id, st] of Object.entries(r.chains ?? {})) if (LEGEND_CHAINS.includes(id) && st === 'done') r.flags[`legend_done:${id}`] = true;
     // nemesis pacts with the Calamity: there is no doom to feed any more
     for (const rel of Object.values(r.relations ?? {}) as { tags?: string[] }[]) if (rel.tags) rel.tags = rel.tags.filter(t => t !== 'calamity_pact');
     if (r.sys?.social) delete r.sys.social.pactDoom;

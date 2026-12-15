@@ -11,6 +11,8 @@ import { evalCond } from '../conditions';
 import { deserialize, serialize, SAVE_VERSION, LEGEND_CHAINS } from '../save';
 import { doAction } from '../actions';
 import { REG } from '../registry';
+import { startEvent, choose } from '../events';
+import { PERSONAL_FLAGS } from '../../systems/succession';
 import { LEGENDS } from '../../data/legends/kit';
 import { hasFeat } from '../../systems/standing/feats';
 import { metaFor } from '../../sim/sim';
@@ -75,6 +77,7 @@ describe('the four legends are independent storylines available to every life', 
     }
     const finals = JSON.stringify(all('event').filter(e => JSON.stringify(e).includes('legend_completed')));
     expect(finals.includes('"path":"stop_calamity"')).toBe(false);
+    expect(finals.includes('calamity_epilogue')).toBe(false); // the epilogue is only for saves that already queued it
   });
 });
 
@@ -93,22 +96,44 @@ describe('save migration v11 -> v12 on the real v11 fixtures', () => {
       for (const r of Object.values(s.relations)) expect(r.tags).not.toContain('calamity_pact');
     });
   }
-  it('each of the four calamity chains is still in progress, at the same step, and still reachable', () => {
+  it('each of the four calamity chains is still in progress at the same step after migration', () => {
     for (const [fx, chain] of [['chain_lich_mid', 'chain_lich'], ['chain_void_mid', 'chain_void'], ['chain_dragon_mid', 'chain_dragon'], ['chain_plague_mid', 'chain_plague']]) {
       const o = JSON.parse(raw(fx)).run; const s = deserialize(raw(fx));
       expect(s.chains[chain]).toBe(o.chains[chain]); expect(s.chains[chain]).not.toBe('done');
-      // the event that belongs to that step is eligible again (no calamity condition stands in the way)
-      const step = s.chains[chain];
-      const ev = all('event').filter(e => JSON.stringify(e.cond ?? {}).includes(`"id":"${chain}","step":"${step}"`));
-      if (step !== LEGENDS[Object.keys(LEGENDS).find(k => LEGENDS[k as keyof typeof LEGENDS].chain === chain) as keyof typeof LEGENDS].steps[0]) {
-        expect(ev.some(e => evalCond(s, e.cond, newCtx())), `${chain}:${step}`).toBe(true);
-      }
     }
+  });
+  it('every step of every legend, on a migrated save, has an event that is eligible (no calamity condition stands in the way)', () => {
+    for (const l of Object.values(LEGENDS)) {
+      l.steps.forEach((step, i) => {
+        if (i === 0) return; // step 1 is the briefing queued when the chain starts
+        const f = JSON.parse(raw('victory_prompt_open')); f.run.chains = { [l.chain]: step };
+        const s = deserialize(JSON.stringify(f));
+        const ev = all('event').filter(e => JSON.stringify(e.cond ?? {}).includes(`"id":"${l.chain}","step":"${step}"`));
+        expect(ev.length, `${l.chain}:${step} has an event`).toBeGreaterThan(0);
+        expect(ev.some(e => evalCond(s, e.cond, newCtx())), `${l.chain}:${step} is eligible`).toBe(true);
+      });
+    }
+  });
+  it('an epilogue that was already queued in a v11 save still pays out the old victory (in-flight saves lose nothing)', () => {
+    const s = deserialize(raw('chain_lich_mid'));
+    s.pending = undefined; s.queue = [];
+    startEvent(s, 'calamity_epilogue');
+    expect((s.pending as { id: string } | undefined)?.id).toBe('calamity_epilogue');
+    choose(s, 0);
+    expect(s.victory?.path).toBe('stop_calamity');
+  });
+  it('legend feats are earned by the life that did the deed: their trigger flags are personal, so a successor does not earn them again', () => {
+    for (const feat of ['legend_hollow_king', 'legend_void_rift', 'legend_ember_tyrant', 'legend_the_hush']) {
+      const trig = JSON.stringify(find('feat', feat)!.trigger);
+      const flag = /"flag":"([^"]+)"/.exec(trig)?.[1];
+      expect(flag, feat).toBeTruthy(); expect(PERSONAL_FLAGS, feat).toContain(flag!);
+    }
+    expect(PERSONAL_FLAGS).toContain('legend_completed');
   });
   it('an ended calamity (old flag) and a finished chain both migrate to a completed legend, and the legendary feat is granted', () => {
     const f = JSON.parse(raw('chain_lich_mid')); f.run.chains.chain_lich = 'done'; f.run.flags.calamity_averted = true;
     const s = deserialize(JSON.stringify(f));
-    expect(s.flags.legend_completed).toBe(true);
+    expect(s.flags.legend_completed).toBe(true); expect(s.flags['legend_done:chain_lich']).toBe(true);
     s.pending = undefined; s.queue = [];
     for (let i = 0; i < 3; i++) doAction(s, 'end_season');
     expect(hasFeat(s, 'legend_hollow_king')).toBe(true);

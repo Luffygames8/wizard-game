@@ -221,18 +221,18 @@ export default content('feat', [
   // The four legendary accomplishments: one per legend, granted when its chain is completed. An accomplishment, never a victory.
   {
     id: 'legend_hollow_king', name: 'Slayer of the Hollow King', desc: 'You broke the phylactery of Ossian Vire. The graves of the Heartlands lie quiet.',
-    tier: 'legendary', trigger: { chain: { id: 'chain_lich', step: 'done' } }, rewards: [{ op: 'meter', id: 'prestige', amount: 50 }], legacy: 30,
+    tier: 'legendary', trigger: { flag: 'legend_done:chain_lich' }, rewards: [{ op: 'meter', id: 'prestige', amount: 50 }], legacy: 30,
   },
   {
     id: 'legend_void_rift', name: 'Sealer of the Rift', desc: 'You closed the wound in Deepwood before the world forgot itself.',
-    tier: 'legendary', trigger: { chain: { id: 'chain_void', step: 'done' } }, rewards: [{ op: 'meter', id: 'prestige', amount: 50 }], legacy: 30,
+    tier: 'legendary', trigger: { flag: 'legend_done:chain_void' }, rewards: [{ op: 'meter', id: 'prestige', amount: 50 }], legacy: 30,
   },
   {
     id: 'legend_ember_tyrant', name: 'Bane of the Ember Tyrant', desc: 'You faced Vharoskar on the Ashen Slopes and the mountains cooled.',
-    tier: 'legendary', trigger: { chain: { id: 'chain_dragon', step: 'done' } }, rewards: [{ op: 'meter', id: 'prestige', amount: 50 }], legacy: 30,
+    tier: 'legendary', trigger: { flag: 'legend_done:chain_dragon' }, rewards: [{ op: 'meter', id: 'prestige', amount: 50 }], legacy: 30,
   },
   {
     id: 'legend_the_hush', name: 'Voice Against the Hush', desc: 'You raised the Drowned Bell and silenced the Hush. The coast speaks again.',
-    tier: 'legendary', trigger: { chain: { id: 'chain_plague', step: 'done' } }, rewards: [{ op: 'meter', id: 'prestige', amount: 50 }], legacy: 30,
+    tier: 'legendary', trigger: { flag: 'legend_done:chain_plague' }, rewards: [{ op: 'meter', id: 'prestige', amount: 50 }], legacy: 30,
   },
 ]);

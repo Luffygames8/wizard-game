@@ -72,6 +72,7 @@ export const adv = (chain: string, to: string): Effect[] => [{ op: 'chain', id: 
 /** Final-step success: the legend is ended. An accomplishment, not a victory. */
 export const victory = (chain: string, text = 'The legend is ended. People will tell it for a long time.'): Effect[] => [
   { op: 'flag', id: 'legend_completed', value: true },
+  { op: 'flag', id: `legend_done:${chain}`, value: true }, // personal: the feat is earned by the life that did it (a successor inherits the world, not the deed)
   { op: 'chain', id: chain, to: 'done' },
   { op: 'log', text, tone: 'gold' },
 ];
@@ -120,11 +121,11 @@ export type LegendId = keyof typeof LEGENDS;
 
 /** The legend is not finished yet (it can be found and taken up at any age, in any season). */
 export const legendOpen = (legend: LegendId): Cond => ({ not: { chain: { id: LEGENDS[legend].chain, step: 'done' } } });
-/** The player has walked at least `k` steps into this legend (k = 1: it has been taken up). Nothing here reads the calendar. */
-export const reached = (legend: LegendId, k: number): Cond => ({ any: LEGENDS[legend].steps.slice(Math.max(0, k - 1)).map(step => ({ chain: { id: LEGENDS[legend].chain, step } })) });
+/** The player has walked at least `k` steps into this legend, or finished it (k = 1: it has been taken up). Nothing here reads the calendar. */
+export const reached = (legend: LegendId, k: number): Cond => ({ any: [...LEGENDS[legend].steps.slice(Math.max(0, k - 1)), 'done'].map(step => ({ chain: { id: LEGENDS[legend].chain, step } })) });
 /** The player is at least `k` steps into any legend. Used by regional events that reflect legends being pursued. */
 export const anyLegendReached = (k: number): Cond => ({
-  any: (Object.keys(LEGENDS) as LegendId[]).flatMap(l => LEGENDS[l].steps.slice(Math.max(0, k - 1)).map(step => ({ chain: { id: LEGENDS[l].chain, step } }))),
+  any: (Object.keys(LEGENDS) as LegendId[]).flatMap(l => [...LEGENDS[l].steps.slice(Math.max(0, k - 1)), 'done'].map(step => ({ chain: { id: LEGENDS[l].chain, step } }))),
 });
 export const hintCond = (legend: LegendId, extra: Cond = {}): Cond => ({ ...legendOpen(legend), ...extra });
 export const stepCond = (_legend: LegendId, chain: string, step: string): Cond => ({ chain: { id: chain, step } });

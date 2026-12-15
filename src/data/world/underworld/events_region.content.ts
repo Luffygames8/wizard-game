@@ -1,6 +1,6 @@
 import { content } from '../../schemas';
 import { UNDEAD, LIVING, gold, pay, hp, sta, san, cor, fame, honor, infamy, moral, influence, piety, rep, court, flag, item, time, age, loot, fight, schoolXp, mend, SILVER, NERVE } from './uw';
-import { anyLegendReached, legendOpen } from '../../legends/kit';
+import { legendOpen, reached } from '../../legends/kit';
 
 /** Region-wide Underworld events (decks "underworld" / "realm:underworld"), plus scheduled follow-ups. */
 export default content('event', [
@@ -40,7 +40,7 @@ export default content('event', [
   {
     id: 'uw_rg_lich_shadow', title: 'The Ascendant\'s Shadow',
     text: 'The lanterns of the Deep flicker all at once. For a moment every shadow points the same way: toward a tower that should not be there.',
-    decks: ['realm:underworld'], kind: 'calamity', cond: { all: [legendOpen('lich_ascendant'), anyLegendReached(1)] },
+    decks: ['realm:underworld'], kind: 'calamity', cond: { all: [legendOpen('lich_ascendant'), reached('lich_ascendant', 1)] },
     choices: [
       { text: 'Follow the shadows to learn where it rises', check: { dc: 18, using: [{ school: 'divination' }, { school: 'necromancy' }, { attr: 'intellect' }], label: 'trace' },
         outcomes: { success: [{ text: 'You chart its pull. The Pale Court will want this, and so will anyone fighting the Ascendant.', effects: [court(5), flag('uw_lich_traced', true)] }], fail: [{ text: 'The shadows turn to look at you.', effects: [san(-12)] }] } },

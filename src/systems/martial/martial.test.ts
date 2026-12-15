@@ -283,7 +283,7 @@ describe('actions', () => {
     }
     expect(gains[0]).toBe(15);
     expect(gains[1]).toBeLessThan(gains[0]);
-    expect(gains.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(27); // season cap 25 (+ rounding in core; stagnation no longer lowers the multiplier)
+    expect(gains.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(27); // season cap 25; gains here are [15, 10, 0, 0, 2]. The +2 is an older rounding leak in capped()/gainXp (fractional XP is capped, then rounded), which stagnation used to hide; it is left for the progression redesign
     expect(gains[4]).toBeLessThanOrEqual(2);
     expect(s.res.stagnation).toBeUndefined();
   });
