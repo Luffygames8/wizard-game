@@ -1,0 +1,160 @@
+/**
+ * Unlockable races (§2.4 meta unlocks). Each is gated by a `race_<id>` metaUnlock (unlocks.content.ts).
+ * Short-lived races (goblin 62, skyfolk 70) get growth or survival compensations so careful play still passes 50.
+ */
+import { content } from '../schemas';
+import { homeland } from './_lib';
+
+export default content('race', [
+  {
+    id: 'clanborn', name: 'Clanborn',
+    desc: 'The human clans of the Northmarch: fjord-raised, frost-hardened, bound by blood oaths and older feuds.',
+    lifespan: 78, attrs: { might: 1, willpower: 1, intellect: -1 },
+    affinities: { ice: 1, fire: -1 },
+    trait: { name: 'Frostborn Feud', desc: 'Shrugs off cold (+10 Stamina, ice hurts less) and the clans stand by you, but your clan\'s feud with the crown follows you south.' },
+    mods: [
+      { target: 'combat:taken:ice', mul: 0.6 }, { target: 'res:stamina:max', add: 10 }, { target: 'check:intimidate', add: 1 },
+      { target: 'price:buy', mul: 1.1, cond: { region: 'heartlands' } },
+    ],
+    welcome: { northmarch: 3, clans_of_northmarch: 3, heartlands: -1, crown_of_aldermere: -1 },
+    startEffects: [
+      homeland('skaldhold', 'frostford'), { op: 'flag', id: 'clan_feud' },
+      { op: 'meter', id: 'reputation', key: 'faction:clans_of_northmarch', amount: 15 },
+      { op: 'meter', id: 'reputation', key: 'faction:crown_of_aldermere', amount: -10 },
+    ],
+    unlock: 'race_clanborn', art: { color: '#8fb3c9', shape: 'human' },
+  },
+  {
+    id: 'gnome', name: 'Gnome',
+    desc: 'Tiny, tireless tinkerers whose curiosity outlives three human careers. They have opinions about everything.',
+    lifespan: 220, attrs: { intellect: 2, luck: 1, might: -2, charisma: -1 },
+    affinities: { illusion: 1, enchantment: 1 },
+    trait: { name: 'Tinker\'s Mind', desc: '+10% Alchemy and Smithing XP, +2 to arcana checks. Fragile, and nobody takes you seriously in a fight.' },
+    mods: [
+      { target: 'xp:alchemy', mul: 1.1 }, { target: 'xp:smithing', mul: 1.1 }, { target: 'check:arcana', add: 2 },
+      { target: 'res:health:max', add: -10 }, { target: 'check:intimidate', add: -3 },
+    ],
+    welcome: { ironpeaks: 2, heartlands: 1, tidelands: 1 },
+    startEffects: [homeland('cinderpass', 'millbrook')],
+    unlock: 'race_gnome', art: { color: '#d38fd0', shape: 'gnome' },
+  },
+  {
+    id: 'goblin', name: 'Goblin',
+    desc: 'Quick hands, quick wits, quick lives. Goblins learn fast because they have to; few see their seventieth winter.',
+    lifespan: 62, attrs: { agility: 2, luck: 1, might: -1, charisma: -2 },
+    affinities: { shadow: 1 },
+    trait: { name: 'Scrapper\'s Life', desc: '+10% XP in everything, iron guts and cheap living, plus a knack for haggling. Guards watch you; shopkeepers overcharge you.' },
+    mods: [
+      { target: 'xp:*', mul: 1.1 }, { target: 'toxicity:tolerance', mul: 1.5 }, { target: 'upkeep:lifestyle', mul: 0.7 },
+      { target: 'price:sell', mul: 1.1 }, { target: 'res:stamina:max', add: 5 },
+      { target: 'price:buy', mul: 1.15, cond: { locationKind: 'city' } }, { target: 'standing:arrest', mul: 1.4 },
+    ],
+    welcome: { tidelands: 1, heartlands: -2, sylvara: -2, underworld: 1 },
+    startEffects: [homeland('coralreach')],
+    unlock: 'race_goblin', art: { color: '#7fa346', shape: 'goblin' },
+  },
+  {
+    id: 'giantkin', name: 'Giantkin',
+    desc: 'Twice the height of a man and three times the appetite. Doorways, saddles and inns were not built for you.',
+    lifespan: 120, attrs: { might: 3, willpower: 1, agility: -2, intellect: -1 },
+    affinities: { earth: 1 },
+    trait: { name: 'Mountain Frame', desc: '+25 Health and heavy blows, but slow, expensive to feed and house, and hard to hide.' },
+    mods: [
+      { target: 'res:health:max', add: 25 }, { target: 'combat:atk', mul: 1.1 }, { target: 'check:intimidate', add: 2 },
+      { target: 'combat:spd', add: -2 }, { target: 'upkeep:lifestyle', mul: 1.35 }, { target: 'price:buy', mul: 1.05 },
+    ],
+    welcome: { northmarch: 2, ironpeaks: 1, heartlands: -1 },
+    startEffects: [homeland('skaldhold', 'hammerdeep')],
+    unlock: 'race_giantkin', art: { color: '#9a8c7a', shape: 'giantkin' },
+  },
+  {
+    id: 'tidefolk', name: 'Tidefolk',
+    desc: 'Sea people with gill-slits and pearl-grey eyes. They trade with every port and never trust dry land.',
+    lifespan: 100, attrs: { agility: 1, charisma: 1, might: -1 },
+    affinities: { water: 2, ice: 1, fire: -1 },
+    trait: { name: 'Salt in the Blood', desc: 'Breathes water and trades well on the coast, but fire scalds and long stretches inland wear you down.' },
+    mods: [
+      { target: 'price:sell', mul: 1.1, cond: { region: 'tidelands' } }, { target: 'combat:taken:water', mul: 0.6 },
+      { target: 'combat:taken:fire', mul: 1.2 }, { target: 'res:stamina:max', add: -10, cond: { region: ['ironpeaks', 'northmarch', 'heartlands'] } },
+    ],
+    welcome: { tidelands: 3, tide_consortium: 2, ironpeaks: -1 },
+    startEffects: [homeland('saltmere', 'coralreach'), { op: 'flag', id: 'water_breathing' }],
+    unlock: 'race_tidefolk', art: { color: '#5fb6c2', shape: 'tidefolk' },
+  },
+  {
+    id: 'skyfolk', name: 'Skyfolk',
+    desc: 'Winged and hollow-boned, raised on cliffs above the clouds. Their lives are bright, fast and short.',
+    lifespan: 70, attrs: { agility: 2, willpower: 1, might: -2 },
+    affinities: { air: 2, lightning: 1, earth: -1 },
+    trait: { name: 'Winged', desc: 'Fast and hard to pin down (+2 combat speed, +2 in the wilds, +10 Sanity under open sky), but hollow bones break easily.' },
+    mods: [
+      { target: 'combat:spd', add: 2 }, { target: 'check:*', add: 2, cond: { locationKind: 'wild' } }, { target: 'res:sanity:max', add: 10 },
+      { target: 'res:health:max', add: -10 }, { target: 'combat:taken:lightning', mul: 0.75 },
+      { target: 'check:*', add: -1, cond: { inDungeon: true } },
+    ],
+    welcome: { northmarch: 1, sylvara: 1, ironpeaks: -1 },
+    startEffects: [homeland('skaldhold', 'lumenhal')],
+    unlock: 'race_skyfolk', art: { color: '#e6e1c4', shape: 'skyfolk' },
+  },
+  {
+    id: 'fae_touched', name: 'Fae-touched',
+    desc: 'Stolen as an infant and returned changed. You charm without trying, iron stings, and your dreams are not entirely your own.',
+    lifespan: 300, attrs: { charisma: 2, luck: 1, willpower: -1 },
+    affinities: { illusion: 1, enchantment: 1, mind: 1, metal: -2 },
+    trait: { name: 'Glamour', desc: 'Charming and long-lived, gifted at illusion and enchantment. Iron and Metal magic burn you, and your grip on reality is thin (−15 Sanity).' },
+    mods: [
+      { target: 'check:*', add: 1, cond: { region: 'sylvara' } }, { target: 'meter:prestige', mul: 1.1 },
+      { target: 'res:sanity:max', add: -15 }, { target: 'combat:taken:metal', mul: 1.35 },
+    ],
+    welcome: { sylvara: 2, sylvan_court: 2, order_of_dawn_faction: -1, ironpeaks: -1 },
+    startEffects: [homeland('thornvale', 'lumenhal')],
+    unlock: 'race_fae_touched', art: { color: '#b48ce6', shape: 'fae' },
+  },
+  {
+    id: 'hellborn', name: 'Hellborn',
+    desc: 'An infernal bloodline shows in your horns and ember eyes. Temples bar their doors; the desperate seek you out.',
+    lifespan: 120, attrs: { might: 1, willpower: 1, charisma: 1, luck: -1 },
+    affinities: { fire: 1, curse: 1, light: -2 },
+    trait: { name: 'Infernal Blood', desc: 'Fire hardly harms you and you cow others easily, but you begin tainted, the Order of Dawn hates you and holy light sears.' },
+    mods: [
+      { target: 'combat:taken:fire', mul: 0.6 }, { target: 'combat:taken:light', mul: 1.25 }, { target: 'check:intimidate', add: 2 },
+      { target: 'standing:arrest', mul: 1.2 },
+    ],
+    welcome: { tidelands: 1, heartlands: -2, order_of_dawn_faction: -3, underworld: 1 },
+    startEffects: [
+      homeland('saltmere', 'cinderpass'),
+      { op: 'res', id: 'corruption', amount: 10 }, { op: 'meter', id: 'infamy', amount: 5 },
+      { op: 'meter', id: 'reputation', key: 'faction:order_of_dawn_faction', amount: -25 },
+    ],
+    unlock: 'race_hellborn', art: { color: '#8e2b3a', shape: 'hellborn' },
+  },
+  {
+    id: 'forged', name: 'Forged',
+    desc: 'A living construct of brass, stone and a captured spark. You do not tire, sicken or bleed, but you rust, and you need repairs.',
+    lifespan: 200, attrs: { might: 2, willpower: 1, agility: -1, charisma: -2 },
+    affinities: { metal: 1, runecraft: 1, nature: -2, healing: -2 },
+    trait: { name: 'Clockwork Body', desc: 'Poison-proof, steady-minded and armoured, but lightning and water wreck you, magic comes slowly and upkeep (oil, parts) never stops.' },
+    mods: [
+      { target: 'toxicity:tolerance', mul: 4 }, { target: 'res:sanity:max', add: 20 }, { target: 'combat:def', add: 2 },
+      { target: 'combat:taken:lightning', mul: 1.4 }, { target: 'combat:taken:water', mul: 1.2 },
+      { target: 'xp:magic', mul: 0.8 }, { target: 'upkeep:lifestyle', add: 4 },
+    ],
+    welcome: { ironpeaks: 2, deep_holds: 1, sylvara: -2, northmarch: -1 },
+    startEffects: [homeland('hammerdeep'), { op: 'flag', id: 'construct' }],
+    unlock: 'race_forged', art: { color: '#b08d57', shape: 'forged' },
+  },
+  {
+    id: 'lizardfolk', name: 'Lizardfolk',
+    desc: 'Cold-blooded swamp hunters with patient eyes. Nothing in the mire frightens you; winter does.',
+    lifespan: 90, attrs: { might: 1, willpower: 1, intellect: -1, charisma: -1 },
+    affinities: { nature: 1, water: 1, ice: -1 },
+    trait: { name: 'Cold-Blooded', desc: 'Scaled hide, a stomach for anything and a hunter\'s patience. Sluggish in winter and badly hurt by cold.' },
+    mods: [
+      { target: 'toxicity:tolerance', mul: 2 }, { target: 'combat:def', add: 1 }, { target: 'check:*', add: 1, cond: { region: 'tidelands', locationKind: 'wild' } },
+      { target: 'combat:taken:ice', mul: 1.3 }, { target: 'check:*', add: -2, cond: { season: 'winter' } },
+    ],
+    welcome: { tidelands: 1, heartlands: -1, sylvara: 0 },
+    startEffects: [homeland('coralreach')],
+    unlock: 'race_lizardfolk', art: { color: '#5e8b4a', shape: 'lizardfolk' },
+  },
+]);
