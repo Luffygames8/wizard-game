@@ -732,6 +732,69 @@ export const AncientCombination = z.object({
   power: z.number(), cost: Effects.default([]), days: z.number().int().min(1).default(10), dc: z.number().int().default(14),
 }).strict();
 
+// ---------------------------------------------------------------- spatial layer (maps, facilities, presence)
+/** One character per tile; `marks` give letters their meaning (doors, exits, spawns, anchors, facilities, signs). */
+export const Facing = z.enum(['n', 's', 'e', 'w']);
+const Ch = z.string().length(1);
+export const Tileset = z.object({
+  id: Id, name: text,
+  /** the tile drawn under a mark (floor/grass/path); must be a key of `tiles` */
+  base: Ch,
+  tiles: z.record(Ch, z.object({
+    kind: z.string(), solid: z.boolean().default(false), color: z.string(),
+    /** a hint to the placeholder renderer (no art yet): 'dots', 'lines', 'roof', 'tree', 'water', 'plank'... */
+    detail: z.string().optional(),
+  }).strict()),
+}).strict();
+export const MapMark = z.discriminatedUnion('type', [
+  /** walking onto it warps to `to.door` on `to.map`, arriving one tile `arrive` of that door, facing `arrive` */
+  z.object({ type: z.literal('door'), id: Id, to: z.object({ map: Id, door: Id }).strict(), arrive: Facing }).strict(),
+  /** a gate onto a route: walking onto it offers the existing `travel` action to `travel` */
+  z.object({ type: z.literal('exit'), id: Id, travel: Id, arrive: Facing }).strict(),
+  z.object({ type: z.literal('spawn'), id: Id }).strict(),
+  /** where an NPC can stand; `presence` routines name anchors */
+  z.object({ type: z.literal('anchor'), id: Id, tags: z.array(z.string()).default([]) }).strict(),
+  /** an object or counter: solid, used from an adjacent tile facing it; opens the actions of `facility` */
+  z.object({ type: z.literal('facility'), id: Id, facility: Id, label: text.optional() }).strict(),
+  z.object({ type: z.literal('sign'), id: Id, text }).strict(),
+]);
+const MapKind = z.enum(['settlement', 'interior', 'route', 'wild', 'dungeonRoom']);
+export const GameMap = z.object({
+  id: Id, name: text, kind: MapKind.optional(), location: Id, tileset: Id.optional(),
+  /** the map a hero arrives in when their location changes to `location` (exactly one per mapped location) */
+  entry: z.boolean().default(false),
+  /** location services deliberately left to the menu for now (e.g. a temple that is decoration so far) */
+  menuOnly: z.array(z.string()).default([]),
+  rows: z.array(z.string()).optional(), marks: z.record(Ch, MapMark).optional(),
+  /** build this map from a template: facilities fill the template's slots, `exitTo` is where its exit door leads */
+  template: Id.optional(),
+  params: z.object({
+    facilities: z.array(z.object({ facility: Id, label: text.optional() }).strict()).default([]),
+    exitTo: z.object({ map: Id, door: Id }).strict().optional(),
+  }).strict().optional(),
+}).strict();
+export const MapTemplate = z.object({
+  id: Id, name: text, kind: MapKind, tileset: Id, rows: z.array(z.string()).min(1), marks: z.record(Ch, MapMark),
+  /** letters of the facility marks in slot order (marks with facility "slot:N"), and the letter of the exit door */
+  slots: z.object({ facilities: z.array(Ch).default([]), exit: Ch.optional() }).strict(),
+}).strict();
+/** A place's functions: which existing engine actions it narrows the action menu to. It never decides what is allowed. */
+export const Facility = z.object({
+  id: Id, name: text,
+  /** action ids; a trailing * matches a prefix */
+  actions: z.array(z.string()).default([]), categories: z.array(z.string()).default([]),
+}).strict();
+/** Where a named NPC is, by hour of day. Pure data: the position is derived from the clock, never saved. */
+export const Presence = z.object({
+  id: Id, // the NPC's id
+  routine: z.array(z.object({
+    /** [from, to) in hours; from > to wraps past midnight */
+    hours: z.tuple([z.number().min(0).max(24), z.number().min(0).max(24)]), map: Id, anchor: Id,
+  }).strict()).default([]),
+  /** flavour lines (presentation only); picked by hash of (npc, day) */
+  barks: z.array(text).default([]),
+}).strict();
+
 // ---------------------------------------------------------------- registry of content types
 export const SCHEMAS = {
   class: Class, race: Race, background: Background, family: FamilyStatus, gift: Gift, flaw: Flaw, powerSystem: PowerSystem,
@@ -745,6 +808,7 @@ export const SCHEMAS = {
   winPath: WinPath, metaUnlock: MetaUnlock, achievement: Achievement, discoveryChain: DiscoveryChain,
   merchant: Merchant, businessType: BusinessType, innateTrait: InnateTrait, path: Path, advancedClass: AdvancedClass,
   historicalFigure: HistoricalFigure, ancientSystem: AncientSystem, folktale: Folktale, ancientCombination: AncientCombination,
+  tileset: Tileset, map: GameMap, mapTemplate: MapTemplate, facility: Facility, presence: Presence,
 } as const;
 export type ContentType = keyof typeof SCHEMAS;
 export type ContentOf<T extends ContentType> = z.infer<(typeof SCHEMAS)[T]>;
@@ -757,6 +821,8 @@ export type MeterDef = ContentOf<'meter'>; export type LocationDef = ContentOf<'
 export type NpcDef = ContentOf<'npc'>; export type FeatDef = ContentOf<'feat'>;
 export type MetaUnlockDef = ContentOf<'metaUnlock'>; export type ItemDef = ContentOf<'item'>; export type InjuryDef = ContentOf<'injury'>;
 export type ChainDef = ContentOf<'eventChain'>; export type WinPathDef = ContentOf<'winPath'>;
+export type TilesetDef = ContentOf<'tileset'>; export type MapDef = ContentOf<'map'>; export type MapTemplateDef = ContentOf<'mapTemplate'>;
+export type FacilityDef = ContentOf<'facility'>; export type PresenceDef = ContentOf<'presence'>; export type MapMarkDef = z.infer<typeof MapMark>;
 
 /** Helper for content files: `export default content('school', [ ... ])` — typed input, validated at load. */
 export function content<T extends ContentType>(type: T, items: ContentInput<T>[]): { type: T; items: ContentInput<T>[] } {

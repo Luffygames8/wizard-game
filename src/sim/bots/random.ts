@@ -16,7 +16,7 @@ export const randomBot: Bot = {
   weights: profile({}),
   act(s, ctx) {
     if (!inDelve(s) && rint(ctx.rng, 1, 8) === 1) return { id: 'end_season' };
-    ids ??= [...REG.actions.keys()].filter(id => id !== 'end_season' && id !== 'contract_board');
+    ids ??= [...REG.actions.keys()].filter(id => id !== 'end_season' && id !== 'contract_board' && !id.startsWith('spatial_'));
     for (const id of shuffle(ctx.rng, ids)) {
       const gen = GENERATORS[id] as ((x: typeof s) => any[]) | undefined;
       let params: any[] = [undefined];
