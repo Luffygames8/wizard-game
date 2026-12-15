@@ -88,3 +88,21 @@ I checked the page in a viewer emulation (it loads cleanly, saves reported as pe
 4. **Replace placeholders deliberately:** settle art direction first, then add the asset pipeline (`public/` atlas files, service-worker precache, an asset loader) and a fixed non-scrolling play layout.
 5. **Evaluate map tooling before authoring more maps** (Tiled importer or a preview/editor), and add the validators the audit suggested (anchors on door tiles, shared anchors, per-hour overlaps).
 6. **Add real-device profiling to the slice's acceptance criteria**; keep PixiJS as the fallback only if that profiling shows a need.
+
+## 8. Fix after the first real-device test (the "dark and frozen" report)
+
+**Symptom (iPhone):** after talking to two NPCs the world went dark and nothing responded.
+
+**Reproduced** in a phone-profile browser. Root cause, in three parts:
+1. The Talk panel listed every engine action that named that NPC, including **Spend time with...** (a whole 22.5-day planning block). The second tap landed on it; a block shifts the clock by 12 hours, so 10:00 became 22:15. The darkness was the correct night tint.
+2. At night every NPC is indoors, so the panel's subject was gone and the panel rendered nothing.
+3. The panel *state* was still `interact`, and the controls treat any open panel as "block input". So the screen showed an empty world with dead controls: a stale state, not darkness, froze it.
+
+**Fixes (no workaround):**
+- `spatial_talk` now costs **0 minutes** (it had inherited the 15-minute quick-action default, so six chats cost 90 minutes).
+- The talk panel offers only short actions (15 minutes or less, `TALK_PANEL_MAX_MINUTES`). Long engagements (Spend time with, Take an apprentice) stay in the Actions tab, where their cost is the headline.
+- `src/ui/world/panelState.ts`: a panel with nothing in front of the hero no longer counts as open (`livePanel`), and the screen also clears it. Choosing any entry closes the panel first.
+- Darkness remains purely visual and never gates movement.
+
+**Regression tests (6, `spatial.test.ts`):** consecutive conversations cost no time and leave movement free; the talk panel never offers long actions; day to night with nobody about leaves walking, waiting and interaction working and the village returns by morning; a whole planning block never strands input; a panel whose NPC has gone does not block input; resting at the inn lands on a usable morning. Totals: 47 files / 705 tests, smoke 43/43.
+

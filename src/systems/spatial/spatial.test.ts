@@ -10,6 +10,7 @@ import { metaFor } from '../../sim/sim';
 import type { RunState } from '../../core/state';
 import { ensureSpatial, spatial, reconcile, worldView, step, interact, planTap, npcPlace, validateSpatial, mapById } from './index';
 import type { Facing } from './types';
+import { livePanel } from '../../ui/world/panelState';
 
 const bootIssues = boot();
 const RAW = import.meta.glob('../../core/__tests__/saves/v11_*.json', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
@@ -299,5 +300,64 @@ describe('damaged or stale spatial blocks are repaired, never trusted (audit)', 
     expect(actionMenu(s).map(e => e.id)).not.toContain('spatial_wait');
     const m = hero(12); expect(actionView(m, 'spatial_wait', { hours: 1e6 }).ok).toBe(false); expect(actionView(m, 'spatial_wait', { hours: 0 }).ok).toBe(false);
     expect(actionView(m, 'spatial_wait', { until: 30 }).ok).toBe(false); expect(actionView(m, 'spatial_wait', { hours: 24 }).ok).toBe(true);
+  });
+});
+
+describe('regression: iPhone report - two NPC conversations, then darkness and no input', () => {
+  const talkOnce = (s: RunState, npc: string) => {
+    expect(doAction(s, 'spatial_talk', { npc }).ok).toBe(true);
+    let n = 0; while (s.pending && n++ < 8) { const v = choiceViews(s); if (v.length) choose(s, v[0].index); closeEvent(s); }
+    expect(s.pending).toBeUndefined();
+  };
+  it('a conversation costs no game time, however many in a row', () => {
+    const s = hero(10); const t0 = totalMinutes(s);
+    for (const npc of ['hl_miller_odo', 'hl_reeve_hollis', 'hl_miller_odo', 'hl_herbalist_wren', 'hl_tamer_bramble']) { at(s, 15, 10); s.npcs[npc].location = 'millbrook'; talkOnce(s, npc); }
+    expect(totalMinutes(s)).toBe(t0);
+    expect(worldView(s)!.locked).toBe(false);
+    expect(step(s, 'e').kind).toBe('moved');
+  });
+  it('the talk panel never offers a long engagement inline (a season of visiting is one stray tap)', () => {
+    const s = hero(12); at(s, 15, 10, 'n');
+    const i = interact(s); expect(i.kind).toBe('talk');
+    if (i.kind !== 'talk') return;
+    const ids = i.entries.map(e => e.id);
+    expect(ids).not.toContain('social_visit'); expect(ids).not.toContain('appr_take');
+    for (const e of i.entries) for (const o of e.options ?? []) expect(actionView(s, e.id, o.params).minutes).toBeLessThanOrEqual(15);
+    // and doing what it does offer leaves the clock where a short errand puts it
+    const t0 = totalMinutes(s); const first = i.entries[0]; if (first?.options?.[0]) doAction(s, first.id, first.options[0].params);
+    expect(totalMinutes(s) - t0).toBeLessThanOrEqual(15);
+  });
+  it('the day turns to night with nobody about: the view stays usable, the hero can still walk, wait and reach doors', () => {
+    const s = hero(10); at(s, 15, 10, 'n');
+    expect(interact(s).kind).toBe('talk');
+    doAction(s, 'spatial_wait', { until: 23 });
+    const v = worldView(s)!;
+    expect(v.hour).toBeCloseTo(23, 1); expect(v.npcs.length).toBe(0); expect(v.locked).toBe(false);
+    expect(interact(s).kind).not.toBe('talk');
+    expect(step(s, 'e').kind).toBe('moved'); expect(step(s, 'w').kind).toBe('moved');
+    expect(doAction(s, 'spatial_wait', { until: 6 }).ok).toBe(true);
+    expect(worldView(s)!.locked).toBe(false);
+    doAction(s, 'spatial_wait', { until: 10 });
+    expect(worldView(s)!.npcs.length).toBeGreaterThan(0);                // the village is back by morning
+  });
+  it('a whole planning block (day/night flips by 12 hours) never strands input or the hero', () => {
+    const s = hero(10);
+    doAction(s, 'social_visit', { npc: 'hl_miller_odo' });
+    for (let n = 0; n < 8 && s.pending; n++) { const v = choiceViews(s); if (v.length) choose(s, v[0].index); closeEvent(s); }
+    const v = worldView(s)!; expect(v.locked).toBe(false);
+    expect(step(s, 'e').kind === 'moved' || step(s, 'w').kind === 'moved' || step(s, 's').kind === 'moved').toBe(true);
+  });
+  it('the lock-up itself: an interact panel whose NPC has gone does not block input, a live one does', () => {
+    const s = hero(10); at(s, 15, 10, 'n');
+    expect(livePanel({ kind: 'interact' }, s)).toEqual({ kind: 'interact' });
+    doAction(s, 'spatial_wait', { until: 23 });                            // the NPC walks indoors; the panel's subject is gone
+    expect(livePanel({ kind: 'interact' }, s)).toBeNull();
+    expect(livePanel({ kind: 'wait' }, s)).toEqual({ kind: 'wait' });     // other panels are unaffected
+  });
+  it('rest at the inn bed lands on a usable morning', () => {
+    const s = hero(21); at(s, 4, 3, 'n', 'millbrook_inn');
+    expect(doAction(s, 'rest').ok).toBe(true);
+    const v = worldView(s)!; expect(v.locked).toBe(false);
+    expect(['moved', 'blocked']).toContain(step(s, 's').kind);
   });
 });

@@ -59,6 +59,9 @@ export function step(s: RunState, dir: Facing): StepResult {
 const menuMatches = (patterns: string[], categories: string[], e: ActionMenuEntry) =>
   patterns.some(p => (p.endsWith('*') ? e.id.startsWith(p.slice(0, -1)) : e.id === p)) || categories.includes(e.category);
 
+/** The longest action the talk panel will offer inline. Longer ones stay in the Actions tab, where their cost is the headline. */
+export const TALK_PANEL_MAX_MINUTES = 15;
+
 /** What is in front of the hero. Read-only: the UI then calls doAction with an entry the engine already offers. */
 export function interact(s: RunState): Interaction {
   const st = ensureSpatial(s); const m = mapById(st.map);
@@ -69,7 +72,8 @@ export function interact(s: RunState): Interaction {
   const n = npcAt(npcsOnMap(s, m.id), tx, ty);
   if (n) {
     const entries = actionMenu(s).filter(e => !e.id.startsWith('spatial_'))
-      .map(e => ({ ...e, options: (e.options ?? []).filter(o => (o.params as { npc?: string } | undefined)?.npc === n.id) }))
+      // only brief things belong in a conversation: a long engagement (a season's visit, an apprenticeship) is never one stray tap
+      .map(e => ({ ...e, options: (e.options ?? []).filter(o => (o.params as { npc?: string } | undefined)?.npc === n.id && actionView(s, e.id, o.params).minutes <= TALK_PANEL_MAX_MINUTES) }))
       .filter(e => e.options.length > 0);
     return { kind: 'talk', npc: { id: n.id, name: n.name, role: n.role }, bark: bark(s, n.id), entries };
   }

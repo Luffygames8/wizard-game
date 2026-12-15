@@ -13,6 +13,7 @@ export function minutesUntilHour(s: RunState, hour: number): number {
 export function installActions() {
   registerAction<{ npc: string }>({
     id: 'spatial_talk', name: 'Talk', category: 'social', slots: 0,
+    minutes: 0, // a conversation is part of walking about: it never moves the clock (the engine's quick-action default would charge 15 min)
     desc: 'Speak with someone here. They may have something to say; nothing is gained by repeating it.',
     fatigueKey: (_s, p) => `talk:${p?.npc}`,
     available: (s, p) => {

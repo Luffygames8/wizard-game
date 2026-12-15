@@ -12,6 +12,7 @@ import { CanvasRenderer } from './canvasRenderer';
 import { configFromSearch } from './config';
 import Controls from './Controls';
 import { MoveDriver } from './driver';
+import { livePanel, safeInteractAt, type Panel } from './panelState';
 import { InteractPanel, NoMapPanel, TravelPanel, WaitPanel } from './Panels';
 import { installTestHooks } from './testHooks';
 
@@ -26,7 +27,6 @@ export interface WorldProps {
   onShowActions: () => void;
 }
 
-type Panel = { kind: 'interact' } | { kind: 'gate'; to: string } | { kind: 'wait' } | null;
 const safeView = (s: RunState): WorldView | null => { try { return worldView(s); } catch (e) { console.error(e); return null; } };
 
 export default function WorldScreen(p: WorldProps) {
@@ -63,7 +63,7 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
     const r = new CanvasRenderer(cfg); r.mount(stageRef.current!); rend.current = r;
     r.setView(safeView(L.current.p.s));
 
-    const blocked = () => { const c = L.current; return c.p.paused || !!c.panel || !!c.p.s.pending || !!safeView(c.p.s)?.locked; };
+    const blocked = () => { const c = L.current; return c.p.paused || !!livePanel(c.panel, c.p.s) || !!c.p.s.pending || !!safeView(c.p.s)?.locked; };
     const doStep = (dir: Facing): StepResult => {
       const c = L.current.p; const res = step(c.s, dir);
       r.setView(safeView(c.s));
@@ -152,8 +152,10 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
   }, []);
 
   // ------------------------------------------------------------ panels
+  // a panel whose subject has gone (an NPC walked off at a schedule change, the hero was moved) must not keep the controls shut
+  useEffect(() => { if (panel?.kind === 'interact' && safeInteract(s).kind === 'none') setPanel(null); });
   const closePanel = () => { setPanel(null); tick(); };
-  const safeInteract = (c: RunState) => { try { return interact(c); } catch { return { kind: 'none' } as ReturnType<typeof interact>; } };
+  const safeInteract = safeInteractAt;
   const i = panel?.kind === 'interact' ? safeInteract(s) : null;
   const hint = (() => {
     if (view.locked) return 'Finish what is happening first.';
@@ -185,7 +187,7 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
 
       {i && i.kind !== 'none' && i.kind !== 'gate' && (
         <InteractPanel inter={i} onClose={closePanel}
-          onEntry={e => { if (!e.ok && !e.options?.some(o => o.ok)) { toast(e.why ?? 'Not available', 'bad'); return; } if (!e.options?.length) setPanel(null); p.onAction(e.options?.length ? { ...e, ok: true, why: undefined } : e); }}
+          onEntry={e => { if (!e.ok && !e.options?.some(o => o.ok)) { toast(e.why ?? 'Not available', 'bad'); return; } setPanel(null); p.onAction(e.options?.length ? { ...e, ok: true, why: undefined } : e); }}
           onTalk={npc => { setPanel(null); p.perform('spatial_talk', { npc }); }} />
       )}
       {panel?.kind === 'gate' && (
