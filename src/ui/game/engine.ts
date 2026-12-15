@@ -8,6 +8,8 @@ import { formatDuration, SLOT_MINUTES } from '../../core/clock';
 
 export const bootIssues = boot();
 export const store = browserStorage();
+/** False when the page blocks localStorage (some sandboxed viewers): saves then live in memory only and are lost on reload. */
+export const storagePersistent = (() => { try { const ls = globalThis.localStorage; ls.setItem('__probe', '1'); ls.removeItem('__probe'); return true; } catch { return false; } })();
 
 let meta: MetaState = loadMeta(store);
 export const getMeta = () => meta;

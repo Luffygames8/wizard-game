@@ -1,10 +1,12 @@
 /** Main play screen: status header, bars, tabbed actions with option pickers, map, log, event modal. */
-import { useReducer, useState, type ReactNode } from 'react';
+import { useEffect, useReducer, useState, type ReactNode } from 'react';
 import {
   actionMenu, doAction, choose, closeEvent, afterChange, find, all, get, getMeter, resMax, seasonName, year, formatTime, ageYears, log,
   SLOTS_PER_SEASON, type RunState, type ActionMenuEntry, type ActionOptionView,
 } from '../../core';
 import { chooseRoom, closeRoom, dismissReport, delveView } from '../../systems/dungeons';
+import { hasMap } from '../../systems/spatial';
+import WorldScreen from '../world/WorldScreen';
 import { autosave, ACTION_TABS, CATEGORY_NAMES, slotText, nice } from './engine';
 import EventModal from './EventModal';
 import Sheet, { Bar } from './Sheet';
@@ -18,12 +20,19 @@ const RES_COLORS: Record<string, string> = {
 const LIMITED = ['corruption', 'toxicity'];
 const HEADLINE_METERS = ['fame', 'honor', 'morality', 'infamy', 'prestige', 'influence'];
 
-type Tab = 'act' | 'map' | 'log';
+type Tab = 'world' | 'act' | 'map' | 'log';
+
+/** A mapped place opens on the Explore tab (the menu tabs stay one tap away); a dungeon delve never does. */
+function firstTab(s: RunState): Tab {
+  if (!hasMap(s.location)) return 'act';
+  try { if (s.sys.dungeons && delveView(s)) return 'act'; } catch { /* fall through */ }
+  return 'world';
+}
 
 export default function Play({ run: s, onEnd, onQuit }: { run: RunState; onEnd: (s: RunState) => void; onQuit: () => void }) {
   const [, force] = useReducer((x: number) => x + 1, 0);
   const { toast } = useToast();
-  const [tab, setTab] = useState<Tab>('act');
+  const [tab, setTab] = useState<Tab>(() => firstTab(s));
   const [actTab, setActTab] = useState('main');
   const [picker, setPicker] = useState<ActionMenuEntry | null>(null);
   const [sheet, setSheet] = useState(false);
@@ -57,6 +66,10 @@ export default function Play({ run: s, onEnd, onQuit }: { run: RunState; onEnd: 
   const loc = find('location', s.location);
   const region = loc ? find('region', loc.region) : undefined;
   const delve = s.sys.dungeons ? safe(() => delveView(s)) : undefined;
+  const mapped = hasMap(s.location);
+  const worldTab = tab === 'world' && !delve;
+  // arriving in a mapped place (travel by any route) shows it; leaving one keeps the tab so the no-map panel can explain
+  useEffect(() => { if (mapped && !delve) setTab('world'); }, [s.location]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="app play">
@@ -79,20 +92,20 @@ export default function Play({ run: s, onEnd, onQuit }: { run: RunState; onEnd: 
         {s.debt.amount > 0 && <div className="small bad">Debt {s.debt.amount} gold{s.debt.overdue ? `, overdue ${s.debt.overdue} season(s)` : ''}</div>}
       </header>
 
-      <main className="main stack-s">
-        <section className="bars">
+      <main className={`main stack-s${worldTab ? ' world-main' : ''}`}>
+        {!worldTab && <section className="bars">
           {Object.entries(s.res).filter(([id, r]) => !LIMITED.includes(id) || r.cur > 0).map(([id, r]) => {
             const max = LIMITED.includes(id) ? r.max : resMax(s, id);
             const ps = all('powerSystem').find(p => p.resource.id === id);
             return <div key={id} className="bar-row"><span className="bar-name cap">{ps?.resource.name ?? nice(id)}</span><Bar cur={r.cur} max={max} color={RES_COLORS[id] ?? ps?.resource.color ?? '#8a6cff'} /></div>;
           })}
-        </section>
-        <section className="meters row wrap gap">
+        </section>}
+        {!worldTab && <section className="meters row wrap gap">
           {HEADLINE_METERS.filter(m => find('meter', m)).map(m => {
             const v = Math.round(getMeter(s, m));
             return <span key={m} className="tag meter-tag">{find('meter', m)!.name} {v}</span>;
           })}
-        </section>
+        </section>}
 
         {delve && (
           // the dedicated dungeon screen (roadmap §6.14): the world map and log give way to the delve itself
@@ -110,11 +123,13 @@ export default function Play({ run: s, onEnd, onQuit }: { run: RunState; onEnd: 
         )}
 
         {!delve && <nav className="tabs" role="tablist">
+          {mapped && <button className={tab === 'world' ? 'on' : ''} onClick={() => setTab('world')}>Explore</button>}
           <button className={tab === 'act' ? 'on' : ''} onClick={() => setTab('act')}>Actions</button>
           <button className={tab === 'map' ? 'on' : ''} onClick={() => setTab('map')}>Map</button>
           <button className={tab === 'log' ? 'on' : ''} onClick={() => setTab('log')}>Log</button>
         </nav>}
 
+        {worldTab && <WorldScreen s={s} perform={perform} onAction={onAction} act={act} paused={!!picker || sheet || menu} onShowActions={() => setTab('act')} />}
         {(tab === 'act' || delve) && <ActionsPanel list={menuList} actTab={actTab} setActTab={setActTab} onAction={onAction} />}
         {tab === 'map' && !delve && <MapPanel s={s} menu={menuList} onTravel={(id, p) => perform(id, p)} region={region?.name} />}
         {tab === 'log' && !delve && <LogPanel s={s} />}

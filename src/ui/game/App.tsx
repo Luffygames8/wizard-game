@@ -1,7 +1,8 @@
 /** Arcane Life v2 app shell: title, creation, play, end of life, legacy. Every engine call is guarded. */
 import { Component, createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
 import type { RunState } from '../../core';
-import { autosave, loadAuto } from './engine';
+import { advanceMinutes, newRun } from '../../core';
+import { autosave, getMeta, loadAuto, storagePersistent } from './engine';
 import Title from './Title';
 import Create from './Create';
 import Play from './Play';
@@ -50,9 +51,21 @@ export default function App() {
     } catch (e) { toast(`Could not load: ${(e as Error).message}`, 'bad'); }
   };
 
+  /** Dev entry: a quick adult life placed in Millbrook, the one mapped place. */
+  const prototype = () => {
+    try {
+      const run = newRun({ mode: 'custom', seed: Math.floor(Math.random() * 2 ** 31), class: 'wizard', race: 'human', startAge: 16 }, getMeta());
+      run.location = 'millbrook';
+      advanceMinutes(run, 10 * 60); // start at 10:00 so the town is awake (a new life begins at midnight)
+      if (!run.discovered.includes('millbrook')) run.discovered.push('millbrook');
+      autosave(run); go({ id: 'play', run });
+      if (!storagePersistent) toast('Saving is unavailable on this page: progress lasts only until you close or reload it.', 'bad');
+    } catch (e) { toast(`Could not start the prototype: ${(e as Error).message}`, 'bad'); }
+  };
+
   let body: ReactNode;
   switch (screen.id) {
-    case 'title': body = <Title onNew={() => go({ id: 'create' })} onContinue={cont} onLegacy={() => go({ id: 'legacy' })} />; break;
+    case 'title': body = <Title onNew={() => go({ id: 'create' })} onContinue={cont} onLegacy={() => go({ id: 'legacy' })} onPrototype={prototype} />; break;
     case 'create': body = <Create onBack={() => go({ id: 'title' })} onStart={run => { autosave(run); go({ id: 'play', run }); }} />; break;
     case 'play': body = <Play key={screen.run.runId} run={screen.run} onEnd={run => go({ id: 'end', run })} onQuit={() => go({ id: 'title' })} />; break;
     case 'end': body = <End run={screen.run} onDone={() => go({ id: 'title' })} onLegacy={() => go({ id: 'legacy' })} onSucceed={run => { autosave(run); go({ id: 'play', run }); }} />; break;

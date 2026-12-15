@@ -1,0 +1,204 @@
+/**
+ * Canvas 2D implementation of WorldRenderer. Holds PRESENTATION state only (walk interpolation, camera easing, animation frames,
+ * tint, fades). It reads the WorldView it is given and never writes to RunState. Integer scale, nearest-neighbour, integer camera.
+ */
+import type { Facing, ViewNpc, WorldView } from '../../systems/spatial';
+import { DEFAULT_CONFIG, logicalSize, type WorldConfig } from './config';
+import type { RenderStats, WorldRenderer } from './renderer';
+import { drawActor, paletteFor, PLAYER_PAL } from './sprites';
+import { drawMark, drawWater, renderMapLayer, type Ctx } from './tiles';
+import { tintCss, tintFor } from './tint';
+import { cameraFor, computeScale, pointerToTile, type ScaleResult } from './viewport';
+
+type Layer = { canvas: HTMLCanvasElement | OffscreenCanvas; water: [number, number][] };
+const layers = new WeakMap<object, Layer>(); // per compiled map, shared by every renderer instance
+const makeCanvas = (w: number, h: number): HTMLCanvasElement | OffscreenCanvas => {
+  if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h);
+  const c = document.createElement('canvas'); c.width = w; c.height = h; return c;
+};
+const now = () => performance.now();
+
+export class CanvasRenderer implements WorldRenderer {
+  private cfg: WorldConfig;
+  private canvas: HTMLCanvasElement | null = null;
+  private ctx: CanvasRenderingContext2D | null = null;
+  private view: WorldView | null = null;
+  private avail = { w: 320, h: 240 };
+  private sc: ScaleResult = computeScale({ availW: 320, availH: 240, dpr: 1, logicalW: 320, logicalH: 240 });
+  private dpr = 1;
+  // presentation state
+  private vis = { x: 0, y: 0 };                 // visual player position in tiles
+  private walk: { fx: number; fy: number; tx: number; ty: number; t0: number } | null = null;
+  private lastMap = ''; private stepCount = 0;
+  private cam = { x: 0, y: 0 }; private camF = { x: 0, y: 0 }; private camInit = false;
+  private fadeAt = -1; private pingT: { x: number; y: number; t0: number } | null = null;
+  // loop
+  private raf = 0; private timer: ReturnType<typeof setTimeout> | null = null; private running = false; private dirty = true;
+  private lastDraw = 0; private lastFrameT = 0;
+  private drawMs: number[] = []; private intervals: number[] = []; private stamps: number[] = [];
+  private resolveReady!: () => void; ready: Promise<void> = new Promise(r => { this.resolveReady = r; });
+  private onVis = () => { if (document.visibilityState === 'visible') { this.lastFrameT = 0; this.wake(); } };
+
+  constructor(cfg: WorldConfig = DEFAULT_CONFIG) { this.cfg = { ...cfg }; }
+
+  mount(el: HTMLElement) {
+    const c = document.createElement('canvas');
+    c.className = 'world-canvas'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'The world around you');
+    c.style.imageRendering = 'pixelated'; c.style.touchAction = 'none';
+    el.appendChild(c); this.canvas = c; this.ctx = c.getContext('2d', { alpha: false });
+    this.layout();
+    document.addEventListener('visibilitychange', this.onVis);
+    this.running = true; this.wake();
+  }
+
+  destroy() {
+    this.running = false;
+    if (this.raf) cancelAnimationFrame(this.raf); this.raf = 0;
+    if (this.timer) clearTimeout(this.timer); this.timer = null;
+    document.removeEventListener('visibilitychange', this.onVis);
+    this.canvas?.remove(); this.canvas = null; this.ctx = null;
+  }
+
+  getConfig() { return { ...this.cfg }; }
+  setConfig(patch: Partial<WorldConfig>) { this.cfg = { ...this.cfg, ...patch }; this.layout(); this.wake(); }
+  setAvailable(w: number, h: number) { this.avail = { w, h }; this.layout(); this.wake(); }
+
+  private layout() {
+    if (!this.canvas) return;
+    this.dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
+    const l = logicalSize(this.cfg);
+    this.sc = computeScale({ availW: this.avail.w, availH: this.avail.h, dpr: this.dpr, logicalW: l.w, logicalH: l.h });
+    const c = this.canvas;
+    if (c.width !== this.sc.backW) c.width = this.sc.backW;
+    if (c.height !== this.sc.backH) c.height = this.sc.backH;
+    c.style.width = `${this.sc.cssW}px`; c.style.height = `${this.sc.cssH}px`;
+    this.dirty = true;
+  }
+
+  setView(view: WorldView | null) {
+    const prev = this.view; this.view = view;
+    if (view) {
+      const p = view.player; const t = now();
+      if (!prev || prev.map.id !== view.map.id || this.lastMap !== view.map.id) {
+        this.vis = { x: p.x, y: p.y }; this.walk = null; this.camInit = false; this.lastMap = view.map.id;
+      } else if (prev.player.x !== p.x || prev.player.y !== p.y) {
+        const from = { x: this.vis.x, y: this.vis.y };
+        const adjacent = Math.abs(prev.player.x - p.x) + Math.abs(prev.player.y - p.y) === 1;
+        if (adjacent) { this.walk = { fx: from.x, fy: from.y, tx: p.x, ty: p.y, t0: t }; this.stepCount++; } else { this.vis = { x: p.x, y: p.y }; this.walk = null; }
+      }
+    }
+    this.dirty = true; this.wake();
+  }
+
+  pickTile(clientX: number, clientY: number) {
+    if (!this.canvas) return null;
+    const l = logicalSize(this.cfg);
+    return pointerToTile({ clientX, clientY, rect: this.canvas.getBoundingClientRect(), logicalW: l.w, logicalH: l.h, tilePx: this.cfg.tilePx, cam: this.cam });
+  }
+
+  fade() { if (!this.cfg.reducedMotion) { this.fadeAt = now(); this.wake(); } }
+  ping(x: number, y: number) { if (!this.cfg.reducedMotion) { this.pingT = { x, y, t0: now() }; this.wake(); } }
+
+  stats(): RenderStats {
+    const t = now(); const fps = this.stamps.filter(s => t - s < 1000).length;
+    return { fps, drawMs: this.drawMs.slice(), intervals: this.intervals.slice(), scale: this.sc.k, cssW: this.sc.cssW, cssH: this.sc.cssH };
+  }
+
+  // ------------------------------------------------------------------ loop
+  private wake() {
+    if (!this.running) return;
+    if (this.timer) { clearTimeout(this.timer); this.timer = null; }
+    if (!this.raf && document.visibilityState !== 'hidden') this.raf = requestAnimationFrame(this.frame);
+  }
+
+  private frame = (t: number) => {
+    this.raf = 0;
+    if (!this.running) return;
+    if (document.visibilityState === 'hidden') return; // resumed by visibilitychange
+    const tn = now();
+    const busy = this.animating(tn);
+    if (!busy && !this.dirty && tn - this.lastDraw < this.cfg.idleMs) { this.timer = setTimeout(() => { this.timer = null; this.wake(); }, this.cfg.idleMs - (tn - this.lastDraw)); return; }
+    const dt = this.lastFrameT ? Math.min(0.1, (tn - this.lastFrameT) / 1000) : 1 / 60;
+    if (this.lastFrameT) { this.intervals.push(tn - this.lastFrameT); if (this.intervals.length > 900) this.intervals.shift(); }
+    this.lastFrameT = busy || this.dirty ? tn : 0;
+    const t0 = now();
+    this.draw(tn, dt);
+    const ms = now() - t0; this.drawMs.push(ms); if (this.drawMs.length > 900) this.drawMs.shift();
+    this.stamps.push(tn); while (this.stamps.length && tn - this.stamps[0] > 1500) this.stamps.shift();
+    this.lastDraw = tn; this.dirty = false;
+    if (this.canvas && this.resolveReady) { this.resolveReady(); }
+    void t;
+    if (this.animating(now())) this.raf = requestAnimationFrame(this.frame);
+    else this.timer = setTimeout(() => { this.timer = null; this.wake(); }, this.cfg.idleMs);
+  };
+
+  private animating(t: number) {
+    if (this.walk) return true;
+    if (this.fadeAt >= 0 && t - this.fadeAt < this.cfg.fadeMs) return true;
+    if (this.pingT && t - this.pingT.t0 < 400) return true;
+    if (Math.abs(this.camF.x - this.camTarget().x) > 0.5 || Math.abs(this.camF.y - this.camTarget().y) > 0.5) return true;
+    return false;
+  }
+
+  private camTarget() {
+    const v = this.view; if (!v) return { x: 0, y: 0 };
+    const l = logicalSize(this.cfg); const T = this.cfg.tilePx;
+    return cameraFor({ centreX: this.vis.x * T + T / 2, centreY: this.vis.y * T + T / 2, viewW: l.w, viewH: l.h, mapW: v.map.width * T, mapH: v.map.height * T });
+  }
+
+  private draw(t: number, dt: number) {
+    const ctx = this.ctx, v = this.view; if (!ctx || !this.canvas) return;
+    const T = this.cfg.tilePx; const l = logicalSize(this.cfg); const k = this.sc.k;
+    ctx.setTransform(k, 0, 0, k, 0, 0); ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = '#0c0a14'; ctx.fillRect(0, 0, l.w, l.h);
+    if (!v) return;
+    // walk interpolation (presentation only; the logical position already changed)
+    if (this.walk) {
+      const f = Math.min(1, (t - this.walk.t0) / this.cfg.stepMs);
+      this.vis = { x: this.walk.fx + (this.walk.tx - this.walk.fx) * f, y: this.walk.fy + (this.walk.ty - this.walk.fy) * f };
+      if (f >= 1) { this.vis = { x: this.walk.tx, y: this.walk.ty }; this.walk = null; }
+    } else if (this.vis.x !== v.player.x || this.vis.y !== v.player.y) this.vis = { x: v.player.x, y: v.player.y };
+    // camera: ease toward the target, round to integers
+    const tg = this.camTarget();
+    if (!this.camInit || this.cfg.reducedMotion) { this.camF = { ...tg }; this.camInit = true; }
+    else { const a = 1 - Math.exp(-dt * this.cfg.cameraRate); this.camF.x += (tg.x - this.camF.x) * a; this.camF.y += (tg.y - this.camF.y) * a; }
+    this.cam = { x: Math.round(this.camF.x), y: Math.round(this.camF.y) };
+    const cx = this.cam.x, cy = this.cam.y;
+
+    let layer = layers.get(v.map);
+    if (!layer) { layer = renderMapLayer(v.map, makeCanvas); layers.set(v.map, layer); }
+    ctx.drawImage(layer.canvas as CanvasImageSource, -cx, -cy);
+    ctx.save(); ctx.translate(-cx, -cy);
+    // water shimmer (visible tiles only)
+    const x0 = Math.floor(cx / T) - 1, x1 = Math.ceil((cx + l.w) / T) + 1, y0 = Math.floor(cy / T) - 1, y1 = Math.ceil((cy + l.h) / T) + 1;
+    if (!this.cfg.reducedMotion) for (const [wx, wy] of layer.water) if (wx >= x0 && wx <= x1 && wy >= y0 && wy <= y1) drawWater(ctx as Ctx, wx, wy, t);
+    for (const m of v.marks) if (m.x >= x0 && m.x <= x1 && m.y >= y0 && m.y <= y1) drawMark(ctx as Ctx, m, t);
+    // actors, back to front
+    const walking = !!this.walk; const frame = walking ? this.stepCount % 2 : 0;
+    type Actor = { y: number; draw: () => void };
+    const actors: Actor[] = v.npcs.map((n: ViewNpc) => ({
+      y: n.y, draw: () => drawActor(ctx as Ctx, n.x * T, n.y * T, this.npcFacing(n, v), 0, paletteFor(n.role), false),
+    }));
+    actors.push({ y: this.vis.y, draw: () => drawActor(ctx as Ctx, Math.round(this.vis.x * T), Math.round(this.vis.y * T), v.player.facing as Facing, frame, PLAYER_PAL, true) });
+    actors.sort((a, b) => a.y - b.y).forEach(a => a.draw());
+    if (this.pingT) {
+      const f = (t - this.pingT.t0) / 400;
+      if (f >= 1) this.pingT = null;
+      else { const g = Math.round(2 + f * 4); ctx.strokeStyle = `rgba(255,240,150,${(1 - f).toFixed(2)})`; ctx.lineWidth = 1; ctx.strokeRect(this.pingT.x * T + 8 - g, this.pingT.y * T + 8 - g, g * 2, g * 2); }
+    }
+    ctx.restore();
+    // day/night tint, then the warp fade
+    const tint = tintFor(v.hour, v.map.kind === 'interior');
+    if (tint.a > 0.004) { ctx.fillStyle = tintCss(tint); ctx.fillRect(0, 0, l.w, l.h); }
+    if (this.fadeAt >= 0) {
+      const f = (t - this.fadeAt) / this.cfg.fadeMs;
+      if (f >= 1) this.fadeAt = -1; else { ctx.fillStyle = `rgba(0,0,0,${(1 - f).toFixed(2)})`; ctx.fillRect(0, 0, l.w, l.h); }
+    }
+  }
+
+  private npcFacing(n: ViewNpc, v: WorldView): Facing {
+    const dx = v.player.x - n.x, dy = v.player.y - n.y;
+    if (Math.abs(dx) + Math.abs(dy) !== 1) return n.facing;
+    return dx === 1 ? 'e' : dx === -1 ? 'w' : dy === 1 ? 's' : 'n';
+  }
+}

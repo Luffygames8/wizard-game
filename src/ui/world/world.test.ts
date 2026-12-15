@@ -1,0 +1,167 @@
+/** Pure helpers of the explorable view: scale, camera, pointer mapping, tint, path following and the input driver. */
+import { describe, it, expect, vi } from 'vitest';
+import { cameraAxis, cameraFor, computeScale, pointerToTile } from './viewport';
+import { dayTint, tintFor } from './tint';
+import { abortFollow, afterStep, nextAction, startFollow } from './follower';
+import { MoveDriver, type DriverDeps } from './driver';
+import { configFromSearch, DEFAULT_CONFIG, logicalSize } from './config';
+import type { StepResult } from '../../systems/spatial';
+
+describe('integer scale', () => {
+  const base = { logicalW: 320, logicalH: 240 };
+  it('picks the largest integer that fits and sizes the canvas exactly', () => {
+    const r = computeScale({ ...base, availW: 390, availH: 600, dpr: 3 });
+    expect(r.k).toBe(3); expect(r.cssW).toBe(320); expect(r.cssH).toBe(240); expect(r.backW).toBe(960); expect(r.backH).toBe(720);
+  });
+  it('handles a fractional device pixel ratio (css = logical * k / dpr)', () => {
+    const r = computeScale({ ...base, availW: 412, availH: 800, dpr: 2.625 });
+    expect(r.k).toBe(3); expect(r.cssW).toBeCloseTo(320 * 3 / 2.625, 6); expect(r.cssW * 2.625).toBeCloseTo(960, 6);
+    expect(Number.isInteger(r.backW)).toBe(true);
+  });
+  it('is limited by the smaller dimension', () => {
+    expect(computeScale({ ...base, availW: 1000, availH: 250, dpr: 1 }).k).toBe(1);
+    expect(computeScale({ ...base, availW: 1000, availH: 500, dpr: 1 }).k).toBe(2);
+  });
+  it('never overflows: below 1x it shrinks fractionally', () => {
+    const r = computeScale({ ...base, availW: 200, availH: 200, dpr: 1 });
+    expect(r.k).toBeLessThan(1); expect(r.cssW).toBeLessThanOrEqual(200);
+  });
+  it('works for another viewport size and aspect ratio', () => {
+    const r = computeScale({ logicalW: 16 * 16, logicalH: 24 * 16, availW: 390, availH: 700, dpr: 3 });
+    expect(r.k).toBe(4); expect(r.cssW).toBeCloseTo(256 * 4 / 3, 6); expect(r.cssH).toBeCloseTo(384 * 4 / 3, 6);
+  });
+  it('config: the viewport comes from config, optionally from ?view=', () => {
+    expect(logicalSize(DEFAULT_CONFIG)).toEqual({ w: 320, h: 240 });
+    const c = configFromSearch('?test=1&view=16x24');
+    expect(c.viewTilesW).toBe(16); expect(c.viewTilesH).toBe(24); expect(logicalSize(c)).toEqual({ w: 256, h: 384 });
+    expect(configFromSearch('?x=1')).toEqual(DEFAULT_CONFIG);
+  });
+});
+
+describe('camera', () => {
+  it('follows the centre and clamps to the map', () => {
+    expect(cameraAxis(300, 320, 512)).toBe(140);
+    expect(cameraAxis(10, 320, 512)).toBe(0);
+    expect(cameraAxis(500, 320, 512)).toBe(192);
+  });
+  it('centres a map smaller than the view', () => {
+    expect(cameraAxis(50, 320, 192)).toBe(-64);
+    expect(cameraFor({ centreX: 10, centreY: 10, viewW: 320, viewH: 240, mapW: 192, mapH: 128 })).toEqual({ x: -64, y: -56 });
+  });
+  it('always yields integers', () => { expect(Number.isInteger(cameraAxis(123.4, 321, 777))).toBe(true); });
+});
+
+describe('pointer to tile', () => {
+  const rect = { left: 35, top: 100, width: 320, height: 240 };
+  const args = { rect, logicalW: 320, logicalH: 240, tilePx: 16, cam: { x: 0, y: 0 } };
+  it('maps CSS pixels to tiles at 1x', () => {
+    expect(pointerToTile({ ...args, clientX: 35, clientY: 100 })).toEqual({ x: 0, y: 0 });
+    expect(pointerToTile({ ...args, clientX: 35 + 17, clientY: 100 + 33 })).toEqual({ x: 1, y: 2 });
+  });
+  it('accounts for the CSS scale (a canvas drawn larger than its logical size)', () => {
+    const big = { left: 0, top: 0, width: 640, height: 480 };
+    expect(pointerToTile({ ...args, rect: big, clientX: 70, clientY: 70 })).toEqual({ x: 2, y: 2 });
+  });
+  it('accounts for the camera, including a negative (centring) camera', () => {
+    expect(pointerToTile({ ...args, cam: { x: 160, y: 32 }, clientX: 35 + 16, clientY: 100 + 1 })).toEqual({ x: 11, y: 2 });
+    expect(pointerToTile({ ...args, cam: { x: -64, y: 0 }, clientX: 35 + 64, clientY: 100 })).toEqual({ x: 0, y: 0 });
+    expect(pointerToTile({ ...args, cam: { x: -64, y: 0 }, clientX: 35 + 10, clientY: 100 })).toEqual({ x: -4, y: 0 });
+  });
+  it('is null outside the canvas', () => {
+    expect(pointerToTile({ ...args, clientX: 34, clientY: 120 })).toBeNull();
+    expect(pointerToTile({ ...args, clientX: 35 + 320, clientY: 120 })).toBeNull();
+  });
+  it('works for another viewport size', () => {
+    const r = { left: 0, top: 0, width: 256, height: 384 };
+    expect(pointerToTile({ rect: r, logicalW: 256, logicalH: 384, tilePx: 16, cam: { x: 0, y: 48 }, clientX: 250, clientY: 380 })).toEqual({ x: 15, y: 26 });
+  });
+});
+
+describe('day and night tint', () => {
+  it('is clear at midday and dark and bluish at night', () => {
+    expect(dayTint(12).a).toBe(0);
+    const n = dayTint(1); expect(n.a).toBeGreaterThan(0.4); expect(n.b).toBeGreaterThan(n.r);
+  });
+  it('ramps smoothly through dawn and dusk', () => {
+    let prev = dayTint(4).a; let maxStep = 0;
+    for (let h = 4; h <= 10; h += 0.05) { const a = dayTint(h).a; maxStep = Math.max(maxStep, Math.abs(a - prev)); prev = a; }
+    expect(maxStep).toBeLessThan(0.03);
+    expect(dayTint(19).a).toBeGreaterThan(dayTint(17.5).a);
+  });
+  it('wraps at midnight and is softer indoors', () => {
+    expect(dayTint(24)).toEqual(dayTint(0)); expect(dayTint(-1)).toEqual(dayTint(23));
+    expect(tintFor(1, true).a).toBeLessThan(tintFor(1, false).a);
+  });
+});
+
+describe('path follower', () => {
+  it('walks the path then arrives', () => {
+    let f = startFollow({ path: ['e', 'e', 'n'], then: 'n' });
+    expect(nextAction(f)).toEqual({ type: 'step', dir: 'e' });
+    f = afterStep(f, 'moved'); f = afterStep(f, 'moved');
+    expect(nextAction(f)).toEqual({ type: 'step', dir: 'n' });
+    f = afterStep(f, 'moved');
+    expect(f.phase).toBe('arrived'); expect(nextAction(f)).toEqual({ type: 'interact', face: 'n' });
+  });
+  it('an empty path interacts straight away', () => {
+    expect(nextAction(startFollow({ path: [] }))).toEqual({ type: 'interact', face: undefined });
+  });
+  it.each(['blocked', 'locked', 'warped', 'gate'] as const)('aborts on %s', kind => {
+    const f = afterStep(startFollow({ path: ['e', 'e'] }), kind);
+    expect(f.phase).toBe('aborted'); expect(f.reason).toBe(kind); expect(nextAction(f)).toEqual({ type: 'stop' });
+  });
+  it('aborts when cancelled from outside and stays aborted', () => {
+    const f = abortFollow(startFollow({ path: ['e'] }));
+    expect(f.phase).toBe('aborted'); expect(afterStep(f, 'moved').phase).toBe('aborted');
+  });
+});
+
+describe('move driver', () => {
+  function rig(over: Partial<DriverDeps> = {}) {
+    const log: string[] = []; let t = 0; let blocked = false;
+    const deps: DriverDeps = {
+      step: d => { log.push(`step:${d}`); return { kind: 'moved' }; }, plan: () => ({ path: ['e', 'e'], then: 'n' }), face: d => { log.push(`face:${d}`); },
+      blocked: () => blocked, interact: () => { log.push('interact'); }, stepMs: 100, now: () => t, ...over,
+    };
+    return { log, deps, drv: new MoveDriver(deps), block: (b: boolean) => { blocked = b; }, advance: (ms: number) => { t += ms; vi.advanceTimersByTime(ms); } };
+  }
+  it('walks one tile per interval, then faces and interacts', () => {
+    vi.useFakeTimers();
+    const r = rig(); expect(r.drv.tap(5, 5)).toBe(true);
+    r.advance(1); r.advance(100); r.advance(100); r.advance(100);
+    expect(r.log).toEqual(['step:e', 'step:e', 'face:n', 'interact']);
+    vi.useRealTimers();
+  });
+  it('a plain walk ends quietly; a tap on your own tile interacts', () => {
+    vi.useFakeTimers();
+    let r = rig({ plan: () => ({ path: ['e'] }) }); r.drv.tap(1, 1); r.advance(1); r.advance(100); r.advance(100);
+    expect(r.log).toEqual(['step:e']);
+    r = rig({ plan: () => ({ path: [] }) }); r.drv.tap(1, 1); r.advance(1); expect(r.log).toEqual(['interact']);
+    vi.useRealTimers();
+  });
+  it('aborts when a modal opens, on a blocked step, and on a new tap', () => {
+    vi.useFakeTimers();
+    let r = rig(); r.drv.tap(1, 1); r.advance(1); r.block(true); r.advance(200);
+    expect(r.log).toEqual(['step:e']); expect(r.drv.busy).toBe(false);
+    r = rig({ step: d => ({ kind: 'blocked', by: 'wall' }) as StepResult }); r.drv.tap(1, 1); r.advance(500);
+    expect(r.drv.busy).toBe(false); expect(r.log).toEqual([]);
+    r = rig(); r.drv.tap(1, 1); r.advance(1); r.deps.plan = () => ({ path: ['s'] }); r.drv.tap(2, 2); r.advance(300);
+    expect(r.log).toEqual(['step:e', 'step:s']);
+    vi.useRealTimers();
+  });
+  it('repeats a held direction and stops on release or a warp', () => {
+    vi.useFakeTimers();
+    const r = rig(); r.drv.hold('w'); r.advance(1); r.advance(100); r.advance(100); r.drv.hold(null); r.advance(300);
+    expect(r.log).toEqual(['step:w', 'step:w', 'step:w']);
+    const w = rig({ step: () => ({ kind: 'warped', map: 'x' }) as StepResult }); w.drv.hold('n'); w.advance(500);
+    expect(w.drv.busy).toBe(false);
+    vi.useRealTimers();
+  });
+  it('the A button interacts and refuses while blocked', () => {
+    const r = rig(); r.drv.press(); r.block(true); r.drv.press();
+    expect(r.log).toEqual(['interact']);
+  });
+  it('refuses a tap with no plan', () => {
+    const r = rig({ plan: () => null }); expect(r.drv.tap(0, 0)).toBe(false);
+  });
+});

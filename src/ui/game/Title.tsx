@@ -1,6 +1,6 @@
-import { continueSummary, getMeta, hasContinue, nameOf, bootIssues } from './engine';
+import { continueSummary, getMeta, hasContinue, nameOf, bootIssues, storagePersistent } from './engine';
 
-export default function Title({ onNew, onContinue, onLegacy }: { onNew: () => void; onContinue: () => void; onLegacy: () => void }) {
+export default function Title({ onNew, onContinue, onLegacy, onPrototype }: { onNew: () => void; onContinue: () => void; onLegacy: () => void; onPrototype: () => void }) {
   const meta = getMeta();
   const can = hasContinue();
   const sum = continueSummary();
@@ -27,6 +27,8 @@ export default function Title({ onNew, onContinue, onLegacy }: { onNew: () => vo
           ))}
           {bootIssues.length > 0 && <div className="bad">Content warnings: {bootIssues.length}</div>}
         </div>
+        <button className="btn proto-btn" onClick={onPrototype}>Spatial prototype (Millbrook)<span className="btn-sub">Technical prototype: walk around a mapped town. Starts a new quick life and replaces the Continue save.</span></button>
+        <div className={`small center ${storagePersistent ? 'muted' : 'bad'}`}>Saves: {storagePersistent ? 'kept in this browser' : 'TEMPORARY (this page blocks storage; progress is lost on reload)'}</div>
         <a className="small muted center" href="#dev">Developer shell</a>
       </div>
     </div>
