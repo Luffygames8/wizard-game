@@ -418,7 +418,7 @@ child at 7, a youth at 12, a life with a calamity chain in progress). These are 
 |---|---|---|
 | **0** | Capture v11 fixtures from the current code, with load tests | **Authorized, done first** |
 | **1** | **Removal pass and save v12**, independently committed and tested; `code-auditor` review of core and migration | **Done and accepted** |
-| **2** | **Spatial technical evaluation** (renderer, state model, time, map authoring, prototype scope): `docs/SPATIAL_APPROACH.md`. Then, once the owner approves, a **small technical prototype** (a compact settlement; see that document), which is distinct from the vertical slice | **Evaluation authorized; implementation not** |
+| **2** | **Spatial technical prototype** (a compact Millbrook; see `docs/SPATIAL_APPROACH.md`) on a **separate feature branch**, not merged until the owner has tested it on a phone. Distinct from the vertical slice | **Evaluation approved; prototype authorized** |
 | **3** | Life core: start at 10, generated background, optional calling | Not authorized |
 | **4** | Training ceiling, then academy divisions, merit admission, no tuition, faculty posts (v13) | Not authorized |
 | **5** | Organisation skeleton (one Seat, one region, one clue thread, one problem with three approaches) | Not authorized |
@@ -532,3 +532,14 @@ foundation with distinct roles, no map-count target, and the playable-slice defi
 - **Legends take about twice as many explores** because every event pool now holds all four legends' hints. Documented, deliberately not tuned: the spatial RPG will replace abstract
   exploration frequencies with physical exploration, clues, NPCs, history and hidden locations.
 - **Rounding leak:** `capped()` caps fractional XP and `gainXp` rounds afterwards, so a season cap can be exceeded by up to 2. Kept in the progression-redesign backlog.
+
+## 17. Future architectural requirements recorded from the spatial decisions
+
+**Not started and not part of the prototype.**
+- **Calendar and time scales.** A recognisable calendar (days, hours, seasons, years, character ages), NPC schedules that follow understandable daily routines, and multiple scales of progression so nobody plays thousands of
+  individual days: minutes/hours (ordinary activity), days (travel, rest, assignments), weeks (structured training), months (academic terms, long projects), longer commitments for life progression. A student can play
+  individual days in detail or commit to a longer span of study, with events and decisions able to interrupt the commitment. The current 22.5-day blocks are retired when this lands.
+- **Discovery-based travel.** Convenient travel only to places already discovered; consumes appropriate time; restricted where it would undermine exploration or gameplay; carriages, mounts, ships and magical transport later.
+  The existing travel menu stays until then (and for the simulator).
+- **Resolution-independent rendering.** Rendering resolution, camera size, input coordinates and the React layout stay decoupled; crisp pixel art on any screen size and aspect ratio; world and management screens may differ.
+- **Map-authoring tools.** Evaluate visual tools (including a Tiled importer) before large-scale world production. Templates must not make interiors feel identical; important locations are distinctive.

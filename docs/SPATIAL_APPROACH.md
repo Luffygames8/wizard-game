@@ -288,15 +288,25 @@ merged only after the owner's review. The headless layer and map format are prod
 
 ---
 
-## 10. Decisions needed from you
+## 10. Decisions (resolved by the owner) and the requirements they add
 
-1. **Walking and time:** confirm that walking costs no game time, with an explicit wait action and route gates charging the existing travel time. (Alternative: per-step minutes on selected wild maps later.)
-2. **Block labels:** the calendar's `dawn / day / dusk / night` name 22.5-day blocks. Once an hour-based day and night is visible, should they be renamed (for example "first/second/third/last part of the season")?
-3. **Fast travel:** should the existing menu travel and map list stay available everywhere in the spatial game, or only for places already visited?
-4. **Save policy:** the architect's design adds `s.sys.spatial` lazily with no `SAVE_VERSION` bump, as with the organisation system. `CLAUDE.md` says any saved-state change needs a bump. May I clarify the rule: *purely additive private system state created lazily, which old code ignores, needs no bump; changes to existing fields do*?
-5. **Renderer:** approve Canvas 2D behind `WorldRenderer` for the prototype, with PixiJS as the first fallback if real-device profiling fails?
-6. **System name:** `spatial` (not `world`), to avoid confusion with `src/data/world`?
-7. **Prototype branch:** a feature branch off the current one, merged only after your review?
-8. **Real-device test:** can you test the built prototype on a real phone (iOS or Android) or should I plan around Playwright emulation only, and flag that gap?
-9. **Portrait only** with a logical 320x240 viewport (20x15 tiles) at integer scale, as the manifest already says?
-10. **Prototype authorisation:** the scope in section 8, when you are ready.
+1. **Walking and time:** ordinary walking in settlements and buildings, browsing and ordinary NPC talk consume **no game time**; travel between settlements keeps consuming travel time through the existing `travel` action; a
+   **wait action** advances time deliberately; studying, training, research, resting, travelling and longer commitments consume appropriate time. The prototype keeps the existing time system.
+2. **Calendar (future architectural requirement, not in the prototype):** the 22.5-day dawn/day/dusk/night blocks do not suit the finished game. Eventually a recognisable calendar of days, hours, seasons, years and character ages;
+   NPC schedules that follow understandable daily routines; and **multiple scales of time progression** so that nobody plays thousands of individual days: minutes and hours for ordinary activity, days for travel, rest and assignments,
+   weeks for structured training, months for academic terms and long projects, longer commitments for life progression. An academy student can live individual days in detail **or** commit to a longer period of structured study, with
+   meaningful events and decisions interrupting the commitment. Documented in `DIRECTION_PLAN.md` section 17.
+3. **Fast travel (future, not in the prototype):** unrestricted menu travel must not become the main way of navigating. Physical exploration has value. Eventually **discovery-based** convenient travel to places already discovered,
+   consuming appropriate time and restricted where it would undermine exploration; carriages, mounts, ships and magical transport later. The prototype keeps the existing travel menu and simulation.
+4. **Save policy:** approved and written into `CLAUDE.md` (conditions and test requirements are there).
+5. **Renderer:** Canvas 2D behind `WorldRenderer`; PixiJS the first fallback only if limitations emerge; no other library unless a need is demonstrated. The benchmark shows adequacy for the tested scene, not superiority over Phaser or Pixi.
+   The renderer keeps only presentation state (animation, interpolation); it never decides position, outcomes, NPC state or time.
+6. **System name:** `spatial`.
+7. **Branch:** a separate feature branch from the stable working branch; not merged until the owner has reviewed and tested it.
+8. **Real-device testing:** the prototype must be testable on the owner's iPhone, with instructions (touch, controls, performance, layout, readability, interactions, transitions, dialogue, save/load).
+9. **Viewport:** portrait first; a logical 320x240 is acceptable for the prototype but **not hard-coded**: rendering resolution, camera size, input coordinates and the surrounding React layout stay decoupled so other sizes,
+   landscape and desktop work later with crisp pixels. The explorable world and the management screens need not share a layout.
+10. **Map authoring:** validated ASCII grids and templates for the prototype. Before large-scale world production the owner wants to evaluate more efficient visual tools, including a Tiled importer. Templates are a foundation; important
+    locations keep distinctive layouts, looks, characters and purposes.
+11. **Prototype scope:** authorised exactly as in `CLAUDE.md` ("Prototype scope (strict)"). Deliverables on completion: architectural summary, test and build results, limitations, performance measurements with conditions, phone
+    instructions, known issues and unresolved decisions, and recommendations for the vertical slice.

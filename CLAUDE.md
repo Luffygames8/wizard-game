@@ -18,6 +18,11 @@ two, those two win.
 - All randomness uses the seeded RNG (`chance`, `pick`, `rint`, `withDerivedRng`, `fork`): a reload must never reroll an outcome.
 - Any change to saved state needs a `SAVE_VERSION` bump, a migration in `src/core/save.ts`, the version type in
   `src/core/state.ts` and `src/core/run.ts`, and tests that load an older save. Meta state migrates separately (`src/core/meta.ts`).
+  **Exception (owner-approved):** purely additive, lazily initialised *private system state* under `s.sys[<name>]` needs no bump, but only when ALL of
+  these hold: existing saves stay valid; missing state gets deterministic, safe defaults; existing fields and their meanings are unchanged; no existing
+  progress or information is lost; save validation stays reliable; and nothing existing has to be transformed. Anything that alters an existing schema,
+  meaning, required field or saved gameplay information still gets a versioned migration. The new state needs tests for: loading an older save without
+  it, initialising it, saving, and reloading.
 - Replace, never silently delete, a test whose behaviour the design removed; list each replacement in the phase report.
 - Binding owner decisions. Items marked *(pending)* are decided but **not yet in the code**; do not assume they hold until their pass lands.
   One continuous calendar. Lives start at age 10 with a believable generated background, never a bundle of earned achievements *(pending)*.
@@ -37,10 +42,15 @@ two, those two win.
 - **Story guardrails (G1-G13 in `docs/STORY.md`):** the organisation never creates a game over, never forces the player into the story, never
   removes content for being late, never makes ordinary life unplayable, and its long-term ambitions advance only through the player. Legitimate
   institutions (examinations, academies, guilds) stay legitimate; influence attaches to named people, merchants or decisions, never to a region.
-- **Do only what the owner has authorised.** The v12 removal pass is done and accepted. Authorised now: the spatial architecture *evaluation* and
-  read-only analysis (`docs/SPATIAL_APPROACH.md`). **Not authorised:** installing a renderer, any spatial implementation, character-creation
-  redesign, the education redesign, the Fourth Crown, the start-age change, map production, full-world expansion. The owner reviews each stage
-  before the next begins.
+- **Do only what the owner has authorised.** The v12 removal pass is done and accepted. **Authorised now:** the *spatial technical prototype* on its own
+  feature branch (`docs/SPATIAL_APPROACH.md`, section 8; scope below), and nothing else. The prototype is **not merged** into the stable working branch until
+  the owner has reviewed and tested it on a real phone. **Not authorised:** a renderer library (Canvas 2D is approved, PixiJS only if a need is demonstrated),
+  the full vertical slice, full-world maps, final art, a calendar redesign, the age-10 character-creation redesign, the education expansion, interactive
+  combat, the Fourth Crown, the victory/accomplishment redesign, full fast-travel. The owner reviews each stage before the next begins.
+- **Prototype scope (strict):** one compact Millbrook settlement with placeholder tile art; one enterable inn; movement, collision, interior/exterior
+  transitions; tap and D-pad controls; the four existing Millbrook NPCs with simple deterministic schedules; dialogue through existing events; the inn
+  calling `rest`; the market calling the existing merchant actions; saving/loading spatial position; compatibility with existing saves; the menu UI and
+  simulator keep working. Renderer state is presentation only: `RunState` is authoritative for position, NPC state and time.
 - Foundational work comes before the vertical slice, and the slice before expansion. Distinguish them in plans and reports.
 
 ## Model routing policy (permanent)
