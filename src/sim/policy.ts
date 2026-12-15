@@ -14,13 +14,13 @@ import { BAND_P, believedP, healthFrac } from './world';
 export interface Weights {
   gold: number; health: number; sanity: number; stamina: number; corruption: number; toxicity: number;
   xp: number; fame: number; prestige: number; influence: number; honor: number; infamy: number; morality: number; reputation: number;
-  chain: number; doom: number; feat: number; item: number; injury: number; death: number; slot: number; debt: number; win: number;
+  chain: number; feat: number; item: number; injury: number; death: number; slot: number; debt: number; win: number;
   /** combat appetite: >1 likes fights, <1 avoids */
   fight: number;
 }
 export const SENSIBLE: Weights = {
   gold: 1, health: 1.2, sanity: 0.8, stamina: 0.2, corruption: -4, toxicity: -1.2, xp: 0.6, fame: 0.6, prestige: 0.3, influence: 0.8, honor: 0.4,
-  infamy: -2, morality: 0.3, reputation: 0.3, chain: 60, doom: -6, feat: 25, item: 6, injury: -40, death: -3000, slot: -4, debt: -1.3, win: 100000, fight: 1,
+  infamy: -2, morality: 0.3, reputation: 0.3, chain: 60, feat: 25, item: 6, injury: -40, death: -3000, slot: -4, debt: -1.3, win: 100000, fight: 1,
 };
 export const profile = (over: Partial<Weights>): Weights => ({ ...SENSIBLE, ...over });
 
@@ -66,7 +66,6 @@ export function effectsValue(s: RunState, effs: readonly Effect[] | undefined, w
       case 'cure': v += 30; break;
       case 'time': v += (e.slots ?? 1) * w.slot; break;
       case 'age': v -= (e.seasons ?? 0) * 20; break;
-      case 'doom': v += e.amount * w.doom; break;
       case 'chain': v += e.to === 'failed' ? -w.chain / 2 : w.chain; break;
       case 'win': v += w.win; break;
       case 'lose': v += w.death; break;

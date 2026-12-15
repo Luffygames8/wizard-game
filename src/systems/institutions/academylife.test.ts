@@ -23,7 +23,6 @@ const student = (seed = 1) => {
 const keepAlive = (s: RunState) => {
   s.pending = undefined;
   s.res.health.cur = s.res.health.max; s.res.stamina.cur = s.res.stamina.max; s.res.sanity.cur = s.res.sanity.max;
-  s.calamity.doom = 0;
 };
 /** Advance to the given season of the academic year. */
 const toSeason = (s: RunState, idx: number) => { const e = st(s).academy!; for (let i = 0; i < 4 && seasonInYear(s, e) !== idx; i++) { keepAlive(s); endSeason(s); } };

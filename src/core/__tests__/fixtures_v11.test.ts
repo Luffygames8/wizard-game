@@ -1,8 +1,8 @@
 /**
  * v11 fixture saves (captured from the code as it was before the v12 removal pass; see scripts/capture-v11-fixtures.ts).
  * These are the regression net for every later migration. Each fixture is compared with its OWN raw v11 JSON, so the
- * "kept" checks keep working after the save version moves on. The calamity-specific block describes v11 and is replaced
- * in the removal pass (listed in the phase report).
+ * "kept" checks keep working after the save version moves on. The last block records what the v11 fixtures contained; the
+ * v12 checks on the same files live in removal.test.ts.
  */
 import { it, expect, describe } from 'vitest';
 import { boot } from '../boot';
@@ -116,8 +116,8 @@ describe('v11 fixtures: states a later migration must understand', () => {
 });
 
 /**
- * v11 ONLY. These describe the Calamity machinery that the v12 removal pass deletes. In that pass each is REPLACED by a check that the old
- * state is gone and that the chain and its step survive (listed in the phase report).
+ * What the v11 fixtures contained (raw JSON, so these hold whatever the current version is). The v12 migration checks on these
+ * same files are in removal.test.ts.
  */
 describe('v11 fixtures: calamity state as it was (replaced in the v12 removal pass)', () => {
   const CHAIN: Record<string, string> = { lich_ascendant: 'chain_lich', void_rift: 'chain_void', dragon_war: 'chain_dragon', plague_of_silence: 'chain_plague' };

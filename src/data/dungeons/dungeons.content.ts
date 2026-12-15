@@ -56,8 +56,8 @@ export default content('dungeon', [
   },
   {
     id: 'cinderpass_void_scar', name: 'The Void Scar',
-    desc: 'A tear in the mountain pass where the world has come unstitched. Stairs lead down into places that were never built. It only opens while the Void Rift grows.',
+    desc: 'A tear in the mountain pass where the world has come unstitched. Stairs lead down into places that were never built. It opens for anyone who has taken up the cause of closing the Void Rift, and stays open after.',
     tier: 6, theme: 'void_tear', floors: 12, modifiers: ['anti_magic', 'cursed'], location: 'cinderpass', discovery: 'always',
-    cond: { calamity: 'void_rift' }, roomTags: ['deep'], boss: 'void_herald', loot: 'loot_hoard_void', firstClearFeat: 'deep_delver', category: 'mythical', reset: 'seasonal',
+    cond: { any: [{ chain: { id: 'chain_void' } }, { chain: { id: 'chain_void', step: 'done' } }] }, roomTags: ['deep'], boss: 'void_herald', loot: 'loot_hoard_void', firstClearFeat: 'deep_delver', category: 'mythical', reset: 'seasonal',
   },
 ]);

@@ -1,5 +1,5 @@
 import { content } from '../../schemas';
-import { hp, san, cor, honor, infamy, moral, court, rep, flag, item, loot, doom, piety, influence, prestige } from './uw';
+import { hp, san, cor, honor, infamy, moral, court, rep, flag, item, loot, piety, influence, prestige } from './uw';
 
 /** Underworld contracts: 12 in Duskhallow, 6 at the Bonegate. Base pay and XP are automatic. */
 const FIGHT = { id: 'fight', label: 'Put down the restless dead', anyOf: [{ martialLevel: 2 }, { school: '*', rank: 2 }, { beastAbility: 'guard' }, { ally: { role: 'guard' } }] };
@@ -96,13 +96,13 @@ export default content('contract', [
   {
     id: 'uw_c_hunt_escapee', title: 'The One That Got Out', desc: 'A wraith slipped through the Gate and is haunting a village on the surface road. Bring it back, or end it.',
     type: 'hunt', locations: ['bonegate'], requirements: [DEATH_LORE, FIGHT], dc: 17, slots: 3, pay: 50, risk: 3,
-    outcomes: { success: [honor(2), doom(-1)], crit: [honor(3), doom(-2)], fail: [san(-10)] },
+    outcomes: { success: [honor(2)], crit: [honor(3)], fail: [san(-10)] },
   },
   {
     id: 'uw_c_seal_cracks', title: 'Mortar for the Arch', desc: 'Help the dead masons seal cracks in the Bonegate arch before the cold beneath seeps out.',
     type: 'ward', locations: ['bonegate'], requirements: [{ id: 'seal', label: 'Seal the stone', anyOf: [{ school: 'warding', rank: 2 }, { school: 'earth', rank: 2 }, { school: 'runecraft', rank: 1 }, { smithRank: 2 }] }],
     dc: 16, slots: 2, pay: 40, risk: 2,
-    outcomes: { success: [doom(-1), court(2)], fail: [doom(1)] },
+    outcomes: { success: [court(2)], fail: [] },
   },
   {
     id: 'uw_c_smuggle_veils', title: 'Veils for the Dead', desc: 'Carry a satchel of stolen veil amulets past the Gatewarden for Lisk Inkfinger.',

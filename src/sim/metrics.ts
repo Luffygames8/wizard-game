@@ -19,7 +19,7 @@ export interface Summary {
   debtRunPct: number; debtLossPct: number; debtSeasonsMean: number; prisonRunPct: number; arrestRunPct: number; crashes: number; caps: number;
   goldByAge: Record<number, number>; peakGoldMedian: number;
   primaryRankAgeMedian: Record<number, number>; primaryRankReachPct: Record<number, number>; primaryPeakMedian: number;
-  calamityChainStartPct: number; calamityChainDonePct: number; calamityAvertedPct: number; anyChainDonePct: number; chainsDoneMean: number;
+  legendStartPct: number; legendDonePct: number; legendCompletedPct: number; anyChainDonePct: number; chainsDoneMean: number;
   dungeonsClearedMean: number; delvesMean: number; arenaFightsMean: number; arenaBetsMean: number; betStaked: number; betProfit: number; betRoi: number;
   feats: number; eventsMean: number; deathEnemies: Record<string, number>; deathEvents: Record<string, number>;
   meters: Record<string, number>;
@@ -38,8 +38,8 @@ export function summarize(rs: RunRecord[]): Summary {
     const ages = rs.map(x => x.primaryRankAge[r]).filter(a => a !== undefined);
     if (ages.length) { prAge[r] = median(ages); prReach[r] = pct(ages.length, n); }
   }
-  const calStarted = rs.filter(r => r.calamityChain && r.chainsStarted.includes(r.calamityChain)).length;
-  const calDone = rs.filter(r => r.calamityChain && r.chainsDone.includes(r.calamityChain)).length;
+  const calStarted = rs.filter(r => r.legendsStarted.length > 0).length;
+  const calDone = rs.filter(r => r.legendsDone.length > 0).length;
   const deaths = rs.filter(r => r.cause === 'death');
   const staked = rs.reduce((a, r) => a + r.arenaStaked, 0), profit = rs.reduce((a, r) => a + r.betProfit, 0);
   const meters: Record<string, number> = {};
@@ -57,7 +57,7 @@ export function summarize(rs: RunRecord[]): Summary {
     crashes: rs.filter(r => r.kind === 'crash').length, caps: rs.filter(r => r.kind === 'cap').length,
     goldByAge, peakGoldMedian: median(rs.map(r => r.peakGold)),
     primaryRankAgeMedian: prAge, primaryRankReachPct: prReach, primaryPeakMedian: median(rs.map(r => r.primaryPeak)),
-    calamityChainStartPct: pct(calStarted, n), calamityChainDonePct: pct(calDone, n), calamityAvertedPct: pct(rs.filter(r => r.calamityAverted).length, n),
+    legendStartPct: pct(calStarted, n), legendDonePct: pct(calDone, n), legendCompletedPct: pct(rs.filter(r => r.legendCompleted).length, n),
     anyChainDonePct: pct(rs.filter(r => r.chainsDone.length).length, n), chainsDoneMean: Math.round(mean(rs.map(r => r.chainsDone.length)) * 100) / 100,
     dungeonsClearedMean: Math.round(mean(rs.map(r => r.dungeonsCleared)) * 100) / 100, delvesMean: Math.round(mean(rs.map(r => r.delves)) * 10) / 10,
     arenaFightsMean: Math.round(mean(rs.map(r => r.arenaFights)) * 10) / 10, arenaBetsMean: Math.round(mean(rs.map(r => r.arenaBets)) * 10) / 10,

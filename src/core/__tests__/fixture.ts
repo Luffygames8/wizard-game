@@ -41,16 +41,12 @@ export function setup() {
   ]);
   registerContent('item', [{ id: 'herb', name: 'Herb', desc: 'd', kind: 'trade', value: 2, tags: ['healing'] }, { id: 'lens', name: 'Lens', desc: 'd', kind: 'tool', value: 20, tags: ['scry'] }]);
   registerContent('injury', [{ id: 'limp', name: 'Limp', desc: 'd', mods: [{ target: 'attr:agility', add: -2 }] }]);
-  registerContent('calamity', [{
-    id: 'blight', name: 'The Blight', desc: 'd', doomMax: 40, perSeason: 2, counterChain: 'cure_blight', villainPath: 'Spread it.',
-    stages: [{ at: 0, name: 'Whispers', text: 'Crops wilt.' }, { at: 50, name: 'Spread', text: 'Villages empty.', effects: [{ op: 'flag', id: 'blight_spread' }], decks: ['blight'] }],
-  }]);
   registerContent('winPath', [{ id: 'archmage', name: 'Archmage', desc: 'd', legacy: 80 }]);
   registerContent('metaUnlock', [
     { id: 'class_secret', name: 'Secret class', desc: 'd', cost: 30, kind: 'class', target: 'secret' },
     { id: 'asc_1', name: 'Ascension I', desc: 'd', cost: 10, kind: 'ascension', requires: ['class_secret'] },
   ]);
-  registerContent('eventChain', [{ id: 'cure_blight', name: 'Cure', desc: 'd', steps: [{ id: 'rumor', desc: 'd' }, { id: 'source', desc: 'd', event: 'blight_source' }], reward: [{ op: 'flag', id: 'calamity_averted' }, { op: 'meter', id: 'fame', amount: 50 }] }]);
+  registerContent('eventChain', [{ id: 'cure_blight', name: 'Cure', desc: 'd', steps: [{ id: 'rumor', desc: 'd' }, { id: 'source', desc: 'd', event: 'blight_source' }], reward: [{ op: 'flag', id: 'legend_completed' }, { op: 'meter', id: 'fame', amount: 50 }] }]);
   registerContent('event', [
     { id: 'wolf', title: 'Wolf', text: 'A wolf.', decks: ['woods'], kind: 'combat', choices: [
       { text: 'Fight', check: { dc: 14, using: [{ attr: 'might' }, { attr: 'agility' }] }, outcomes: {
@@ -60,7 +56,7 @@ export function setup() {
     ] },
     { id: 'shrine', title: 'Shrine', text: 'A shrine.', decks: ['woods'], kind: 'blessing', rarity: 'rare', once: true, choices: [{ text: 'Pray', outcomes: [{ text: 'Calm', effects: [{ op: 'meter', id: 'piety', key: 'sun', amount: 10 }] }] }] },
     { id: 'market_day', title: 'Market', text: 'Busy.', decks: ['kind:settlement'], kind: 'merchant', choices: [{ text: 'Work', fatigue: 'market_work', outcomes: [{ text: 'Paid', effects: [{ op: 'gold', amount: 20, scale: true }] }] }] },
-    { id: 'blight_rumor', title: 'Rumor', text: 'Blight.', decks: ['any'], kind: 'rumor', cond: { notFlag: 'heard_rumor', calamity: 'blight' }, choices: [{ text: 'Listen', outcomes: [{ text: 'Noted', effects: [{ op: 'flag', id: 'heard_rumor' }, { op: 'chain', id: 'cure_blight', to: 'start' }] }] }] },
+    { id: 'blight_rumor', title: 'Rumor', text: 'Blight.', decks: ['any'], kind: 'rumor', cond: { notFlag: 'heard_rumor' }, choices: [{ text: 'Listen', outcomes: [{ text: 'Noted', effects: [{ op: 'flag', id: 'heard_rumor' }, { op: 'chain', id: 'cure_blight', to: 'start' }] }] }] },
     { id: 'blight_source', title: 'Source', text: 'The source.', decks: ['chain'], kind: 'chain', cond: { chain: { id: 'cure_blight', step: 'source' } }, choices: [{ text: 'Purge', outcomes: [{ text: 'Done', effects: [{ op: 'chain', id: 'cure_blight', to: 'done' }] }] }] },
   ]);
 }

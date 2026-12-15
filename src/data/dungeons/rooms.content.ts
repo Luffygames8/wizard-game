@@ -557,7 +557,7 @@ export default content('dungeonRoom', [
     text: 'A pane of nothing hangs in the air. In it, another you lives a better life — and beckons.',
     choices: [
       { text: 'Reach through', check: { dc: 20, using: [{ attr: 'willpower' }, { school: 'void' }], label: 'will' }, outcomes: { success: [{ text: 'You take something from the other you. They do not miss it.', effects: [loot(2), { op: 'attr', id: 'luck', amount: 1 }] }], fail: [{ text: 'They take something from you instead.', effects: [san(-15), cor(5)] }] } },
-      { text: 'Shatter it', cost: [hp(-8)], outcomes: [{ text: 'The pieces fall upward and are gone. The Rift shrinks by a hair.', effects: [{ op: 'doom', amount: -1 }] }] },
+      { text: 'Shatter it', cost: [hp(-8)], outcomes: [{ text: 'The pieces fall upward and are gone. The Rift shrinks by a hair.', effects: [] }] },
     ],
   },
   {

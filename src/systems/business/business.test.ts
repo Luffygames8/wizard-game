@@ -16,6 +16,7 @@ import { generateNpc } from '../social/npcs';
 import { setNpcAge } from '../../core/npcage';
 import { merchantsAt, stockLeft, offerFrom, merchantLocation } from '../trade';
 import { habitatWeight } from '../dungeons/delve';
+import { SAVE_VERSION } from '../../core/save';
 
 boot();
 const life = (cls = 'blacksmith', seed = 31) => newRun({ startAge: 20, mode: 'custom', seed, class: cls, race: 'human' });
@@ -123,7 +124,7 @@ describe('businesses', () => {
     f.run.sys.alchemy ??= {}; f.run.sys.alchemy.apothecary = { location: 'millbrook', region: 'heartlands', openedTurn: 0, stock: {}, inspections: 0 };
     f.run.sys.social ??= {}; f.run.sys.social.institution = { name: 'Millbrook College', kind: 'college', location: 'millbrook', founded: 0, unpaid: 0 };
     const r = deserialize(JSON.stringify(f));
-    expect(r.version).toBe(11);
+    expect(r.version).toBe(SAVE_VERSION);
     expect(bs(r).list.map(b => b.type).sort()).toEqual(['apothecary', 'private_academy']);
   });
 });

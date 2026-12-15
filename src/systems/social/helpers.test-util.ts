@@ -19,7 +19,6 @@ export function world() {
 export function mk(seed = 42): RunState {
   const s = run({ seed });
   s.location = 'town';
-  s.flags.calamity_averted = true; // keep the fixture calamity from ending long tests
   return s;
 }
 export function setRel(s: RunState, id: string, value: number, loyalty = 50) {

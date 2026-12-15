@@ -5,10 +5,7 @@
  * in Aldermere. Alchemy shines here: the cure is a Great Work (sets `alchemy:great_work`).
  */
 import { content } from '../schemas';
-import {
-  SHOW, USING, adv, villainChoice, canStart, checked, doom, fame, fight, gold, hintCond, hurt, plain, rep, shaken,
-  start, stepCond, time, tired, victory,
-} from './kit';
+import { SHOW, USING, adv, villainChoice, canStart, checked, fame, fight, gold, hintCond, hurt, plain, rep, shaken, reached, start, stepCond, time, tired, victory } from './kit';
 
 const CAL = 'plague_of_silence';
 const CH = 'chain_plague';
@@ -16,21 +13,6 @@ const step = (s: string) => stepCond(CAL, CH, s);
 const sick = (n: number) => ({ op: 'res' as const, id: 'toxicity', amount: n });
 
 export default [
-  content('calamity', [{
-    id: CAL, name: 'The Plague of Silence',
-    desc: 'It begins with a hoarse throat. Then the voice goes, then the names of things, then the self. The Hush, a drowned spirit sealed beneath a sunken bell for a thousand years, is loose in the Tidelands, and it wants a world with no voices left in it.',
-    doomMax: 100, perSeason: 0.55,
-    stages: [
-      { at: 0, name: 'The Hoarse Season', text: 'Fishermen in the Tidelands lose their voices and do not get them back.', decks: ['calamity:plague'] },
-      { at: 25, name: 'The Quiet Streets', text: 'Saltmere’s markets fall silent. Ships are turned away from every port.', effects: [{ op: 'res', id: 'health', amount: -3 }], decks: ['calamity:plague:quiet'] },
-      { at: 50, name: 'The Forgetting Sickness', text: 'The silent begin to forget their own names. Whole villages sit staring at the sea.', effects: [{ op: 'res', id: 'health', amount: -5 }, { op: 'res', id: 'sanity', amount: -3 }], decks: ['calamity:plague:forget'] },
-      { at: 75, name: 'The Bells Stop', text: 'Temple bells across the realm fall silent of their own accord. Aldermere quarantines its gates.', effects: [{ op: 'res', id: 'health', amount: -6 }, { op: 'res', id: 'sanity', amount: -5 }], decks: ['calamity:plague:bells'] },
-      { at: 90, name: 'The Great Hush', text: 'In the capital, no one speaks any more. The Hush walks the cathedral aisles like a bride.', effects: [{ op: 'res', id: 'sanity', amount: -10 }], decks: ['calamity:plague:hush'] },
-    ],
-    counterChain: CH,
-    villainPath: 'Let the Hush speak through you: become the one voice left in a silent world, and every hushed soul will obey it (win path dark_lord).',
-  }]),
-
   content('eventChain', [{
     id: CH, name: 'The Hush',
     desc: 'Trace the sickness to its source, save Saltmere, gather moonbloom for a cure, raise the Drowned Bell and silence the Hush in Aldermere.',
@@ -42,7 +24,7 @@ export default [
       { id: 'bell', desc: 'Raise the Drowned Bell from Mangrove Mire.' },
       { id: 'cathedral', desc: 'Silence the Hush in Aldermere’s cathedral.' },
     ],
-    reward: [{ op: 'feat', id: 'calamity_stopped' }, fame(60), rep(25, 'tidelands'), rep(15, 'heartlands'), { op: 'meter', id: 'piety', key: 'solenne', amount: 10 }],
+    reward: [{ op: 'feat', id: 'legend_the_hush' }, fame(60), rep(25, 'tidelands'), rep(15, 'heartlands'), { op: 'meter', id: 'piety', key: 'solenne', amount: 10 }],
   }]),
 
   content('event', [
@@ -52,13 +34,13 @@ export default [
       text: 'A healer of the Order, voice gone, presses a wax tablet into your hands. "Coralreach. The first one was a pearl-diver. Something came up with him from the deep. They will not listen to me any more — I cannot make them."',
       decks: ['chain:plague'], kind: 'chain', rarity: 'rare',
       choices: [
-        plain('Take her tablet and her task', { text: 'She bows. When you look back, she is writing the same word over and over: hurry.', effects: adv(CH, 'quarantine', 0) }),
+        plain('Take her tablet and her task', { text: 'She bows. When you look back, she is writing the same word over and over: hurry.', effects: adv(CH, 'quarantine') }),
         checked({
           text: 'Examine her throat', badge: 'Healing', dc: 14, using: [{ school: 'healing' }, { alchemy: true }, { attr: 'intellect' }], label: 'medicine',
-          win: { text: 'No wound, no swelling. Her voice has not been damaged; it has been taken. That is not a disease. That is a theft.', effects: [{ op: 'alchemyXp', amount: 15 }, ...adv(CH, 'quarantine', -2)] },
-          fail: { text: 'You find nothing, and leave with a faint itch in your own throat.', effects: [sick(5), ...adv(CH, 'quarantine', 0)] },
+          win: { text: 'No wound, no swelling. Her voice has not been damaged; it has been taken. That is not a disease. That is a theft.', effects: [{ op: 'alchemyXp', amount: 15 }, ...adv(CH, 'quarantine')] },
+          fail: { text: 'You find nothing, and leave with a faint itch in your own throat.', effects: [sick(5), ...adv(CH, 'quarantine')] },
         }),
-        plain('Ask what the Order will pay', { text: 'She writes a number. It is not much. You go anyway.', effects: [gold(25), { op: 'meter', id: 'honor', amount: -2 }, ...adv(CH, 'quarantine', 0)] }),
+        plain('Ask what the Order will pay', { text: 'She writes a number. It is not much. You go anyway.', effects: [gold(25), { op: 'meter', id: 'honor', amount: -2 }, ...adv(CH, 'quarantine')] }),
       ],
     },
     {
@@ -68,7 +50,7 @@ export default [
       choices: [
         checked({
           text: 'Treat him and study the sickness', badge: 'Alchemy', show: SHOW.alchemy, cost: [{ op: 'potion', id: 'antidote', qty: -1 }], dc: 16, using: USING.alchemy, label: 'medicine',
-          win: { text: 'He whispers one word before the silence takes him again: "Bell." You have the first piece of the cure.', effects: [{ op: 'alchemyXp', amount: 40 }, ...adv(CH, 'saltmere', -4)] },
+          win: { text: 'He whispers one word before the silence takes him again: "Bell." You have the first piece of the cure.', effects: [{ op: 'alchemyXp', amount: 40 }, ...adv(CH, 'saltmere')] },
           fail: { text: 'He slips further away under your hands.', effects: [sick(8)] },
         }),
         checked({
@@ -95,25 +77,25 @@ export default [
       choices: [
         checked({
           text: 'Brew a stopgap tonic for the whole city', badge: 'Alchemy', show: SHOW.alchemy, cost: [{ op: 'ingredient', id: '*', qty: -3 }, time(2)], dc: 18, using: USING.alchemy, label: 'alchemy',
-          win: { text: 'Vats of bitter tonic in every square. The spread slows; voices return to some. Saltmere lives.', effects: [{ op: 'feat', id: 'city_saved' }, { op: 'alchemyXp', amount: 60 }, rep(15), ...adv(CH, 'moonbloom', -5)] },
-          fail: { text: 'The tonic does nothing but make people sick in new ways.', effects: [rep(-8), doom(2)] },
+          win: { text: 'Vats of bitter tonic in every square. The spread slows; voices return to some. Saltmere lives.', effects: [{ op: 'feat', id: 'city_saved' }, { op: 'alchemyXp', amount: 60 }, rep(15), ...adv(CH, 'moonbloom')] },
+          fail: { text: 'The tonic does nothing but make people sick in new ways.', effects: [rep(-8)] },
         }),
         checked({
           text: 'Lay healing hands on the sick for a season', badge: 'Healing', show: { any: [{ school: { id: 'healing', rank: 2 } }, { school: { id: 'light', rank: 3 } }] }, cost: [time(4)], dc: 18, using: [{ school: 'healing' }, { school: 'light' }, { attr: 'willpower' }], label: 'faith',
-          win: { text: 'A season of exhaustion and miracles. The warehouses empty, one cured soul at a time.', effects: [{ op: 'feat', id: 'city_saved' }, { op: 'schoolXp', school: '*', amount: 50 }, rep(15), ...adv(CH, 'moonbloom', -5)] },
-          fail: { text: 'You heal dozens. Hundreds more fall silent.', effects: [tired(30), doom(2)] },
+          win: { text: 'A season of exhaustion and miracles. The warehouses empty, one cured soul at a time.', effects: [{ op: 'feat', id: 'city_saved' }, { op: 'schoolXp', school: '*', amount: 50 }, rep(15), ...adv(CH, 'moonbloom')] },
+          fail: { text: 'You heal dozens. Hundreds more fall silent.', effects: [tired(30)] },
         }),
         checked({
           text: 'Stop the Consortium from burning the poor quarter', badge: 'Diplomacy', dc: 18, using: [...USING.diplomacy, { meter: 'reputation', key: 'faction:tide_consortium', per: 0.2 }], label: 'persuade',
-          win: { text: 'You talk them into quarantine instead of fire, and pay for the first week’s bread yourself. The city holds.', effects: [{ op: 'feat', id: 'city_saved' }, gold(-50), rep(15), { op: 'meter', id: 'morality', amount: 5 }, ...adv(CH, 'moonbloom', -4)] },
-          fail: { text: 'You smell the smoke from the harbour.', effects: [shaken(10), rep(-5), doom(3)] },
+          win: { text: 'You talk them into quarantine instead of fire, and pay for the first week’s bread yourself. The city holds.', effects: [{ op: 'feat', id: 'city_saved' }, gold(-50), rep(15), { op: 'meter', id: 'morality', amount: 5 }, ...adv(CH, 'moonbloom')] },
+          fail: { text: 'You smell the smoke from the harbour.', effects: [shaken(10), rep(-5)] },
         }),
         checked({
           text: 'Enforce the quarantine with your blade', badge: 'Martial', show: SHOW.martial, dc: 16, using: USING.martial, label: 'command',
-          win: { text: 'Hard days. Nobody gets through the cordon, in or out. The sickness burns itself out in the closed streets.', effects: [{ op: 'feat', id: 'city_saved' }, { op: 'meter', id: 'honor', amount: 3 }, { op: 'meter', id: 'morality', amount: -3 }, ...adv(CH, 'moonbloom', -3)] },
+          win: { text: 'Hard days. Nobody gets through the cordon, in or out. The sickness burns itself out in the closed streets.', effects: [{ op: 'feat', id: 'city_saved' }, { op: 'meter', id: 'honor', amount: 3 }, { op: 'meter', id: 'morality', amount: -3 }, ...adv(CH, 'moonbloom')] },
           fail: { text: 'A riot at the cordon. You do things you will not tell anyone about.', effects: [hurt(12), { op: 'meter', id: 'morality', amount: -8 }] },
         }),
-        plain('Let the Consortium burn the quarter and move on', { text: 'It slows the spread. It is also a massacre, and the survivors know who stood aside.', effects: [rep(-20), { op: 'meter', id: 'morality', amount: -12 }, rep(8, 'faction:tide_consortium'), ...adv(CH, 'moonbloom', 0)] }),
+        plain('Let the Consortium burn the quarter and move on', { text: 'It slows the spread. It is also a massacre, and the survivors know who stood aside.', effects: [rep(-20), { op: 'meter', id: 'morality', amount: -12 }, rep(8, 'faction:tide_consortium'), ...adv(CH, 'moonbloom')] }),
       ],
     },
     {
@@ -125,7 +107,7 @@ export default [
         checked({
           text: 'Harvest under its nose in perfect stillness', dc: 18, using: [...USING.stealth, { alchemy: true }], label: 'gather',
           win: { text: 'A basket of pale flowers and not a ripple on the bog.', effects: adv(CH, 'bell') },
-          fail: { text: 'A splash, a hiss.', effects: [fight('bog_lurker', adv(CH, 'bell', 0), [hurt(10)])] },
+          fail: { text: 'A splash, a hiss.', effects: [fight('bog_lurker', adv(CH, 'bell'), [hurt(10)])] },
         }),
         checked({
           text: 'Send your beasts to gather while it sleeps', badge: 'Beasts', show: SHOW.beasts, dc: 14, using: USING.beasts, label: 'command',
@@ -137,7 +119,7 @@ export default [
           win: { text: 'A bud uncurls in your palm out of season, glowing faintly. The bog-thing never stirs.', effects: [{ op: 'meter', id: 'piety', key: 'verdana', amount: 5 }, ...adv(CH, 'bell')] },
           fail: { text: 'The wild does not answer.', effects: [shaken(4)] },
         }),
-        plain('Buy moonbloom from Sylvan herbalists', { text: 'They charge what it is worth: a great deal.', effects: adv(CH, 'bell', -1) }, { cost: [gold(-120)] }),
+        plain('Buy moonbloom from Sylvan herbalists', { text: 'They charge what it is worth: a great deal.', effects: adv(CH, 'bell') }, { cost: [gold(-120)] }),
       ],
     },
     {
@@ -147,7 +129,7 @@ export default [
       choices: [
         checked({
           text: 'Mend the crack with bronze and a forge-barge', badge: 'Smithing', show: { smithRank: { min: 2 } }, cost: [{ op: 'material', id: 'iron', qty: -2 }, time(2)], dc: 18, using: USING.smithing, label: 'forge',
-          win: { text: 'You weld the crack shut under a tarpaulin in the swamp heat. When you strike the bell, it rings true, and far away something screams.', effects: [{ op: 'smithXp', amount: 70 }, { op: 'flag', id: 'bell_rung', value: true }, ...adv(CH, 'cathedral', -5)] },
+          win: { text: 'You weld the crack shut under a tarpaulin in the swamp heat. When you strike the bell, it rings true, and far away something screams.', effects: [{ op: 'smithXp', amount: 70 }, { op: 'flag', id: 'bell_rung', value: true }, ...adv(CH, 'cathedral')] },
           fail: { text: 'The weld cracks as it cools.', effects: [tired(20)] },
         }),
         checked({
@@ -155,7 +137,7 @@ export default [
           win: { text: 'Lungs burning, you strike the bronze with all your strength. The note travels through the water and into your bones.', effects: [{ op: 'flag', id: 'bell_rung', value: true }, ...adv(CH, 'cathedral')] },
           fail: { text: 'You come up choking, with the itch of silence in your throat.', effects: [hurt(10), sick(10)] },
         }),
-        plain('Fight the things that guard the bell', { text: 'Pale shapes rise from the water, faces wiped blank.', effects: [fight('wraith', [{ op: 'flag', id: 'bell_rung', value: true }, ...adv(CH, 'cathedral')], [hurt(10), doom(2)])] }),
+        plain('Fight the things that guard the bell', { text: 'Pale shapes rise from the water, faces wiped blank.', effects: [fight('wraith', [{ op: 'flag', id: 'bell_rung', value: true }, ...adv(CH, 'cathedral')], [hurt(10)])] }),
         checked({
           text: 'Hire Consortium divers and a salvage barge', badge: 'Diplomacy', dc: 16, using: USING.diplomacy, label: 'persuade', cost: [gold(-100)],
           win: { text: 'Chains, winches and forty sweating divers. The bell breaks the surface at dawn, ringing.', effects: [{ op: 'flag', id: 'bell_rung', value: true }, ...adv(CH, 'cathedral')] },
@@ -170,9 +152,9 @@ export default [
       choices: [
         checked({
           text: 'Brew the cure here, at the altar, from moonbloom and bell-bronze', badge: 'Alchemy', show: { alchemyRank: { min: 2 } }, dc: 20, using: USING.alchemy, label: 'alchemy',
-          win: { text: 'The vapour rises through the nave. Voices return in a roar — and the Hush, stripped of her cloak, shrinks to a drowned girl, and then to nothing.', effects: [{ op: 'flag', id: 'alchemy:great_work', value: true }, { op: 'alchemyXp', amount: 120 }, ...victory(CH)] },
-          partial: { text: 'Half the congregation wakes. The Hush flees into the bell tower. She is weaker now.', effects: [doom(-6), sick(10)] },
-          fail: { text: 'The brew boils away into silence.', effects: [sick(15), doom(2)] },
+          win: { text: 'The vapour rises through the nave. Voices return in a roar — and the Hush, stripped of her cloak, shrinks to a drowned girl, and then to nothing.', effects: [{ op: 'flag', id: 'alchemy:great_work', value: true }, { op: 'alchemyXp', amount: 120 }, ...victory(CH, 'The Drowned Bell tolls once and the Hush goes still. Down the coast, people begin to speak again.')] },
+          partial: { text: 'Half the congregation wakes. The Hush flees into the bell tower. She is weaker now.', effects: [sick(10)] },
+          fail: { text: 'The brew boils away into silence.', effects: [sick(15)] },
         }),
         checked({
           text: 'Ring the cathedral bells with the note of the Drowned Bell', show: { flag: 'bell_rung' }, dc: 20, using: [{ attr: 'might' }, { attr: 'willpower' }, { school: 'sound' }, { smithing: true }, { martial: true }], label: 'ring',
@@ -181,14 +163,14 @@ export default [
         }),
         checked({
           text: 'Shout her back into silence with a voice of your own', badge: 'Sound', show: { any: [{ school: { id: 'sound', rank: 3 } }, { school: { id: 'light', rank: 4 } }] }, cost: [{ op: 'res', id: 'mana', amount: -35 }], dc: 22, using: [{ school: 'sound' }, { school: 'light' }, ...USING.magic], label: 'arcana',
-          win: { text: 'Your voice fills the cathedral, then the city. Every stolen voice tears loose from her cloak and flies home.', effects: [{ op: 'schoolXp', school: '*', amount: 100 }, ...victory(CH)] },
+          win: { text: 'Your voice fills the cathedral, then the city. Every stolen voice tears loose from her cloak and flies home.', effects: [{ op: 'schoolXp', school: '*', amount: 100 }, ...victory(CH, 'The Drowned Bell tolls once and the Hush goes still. Down the coast, people begin to speak again.')] },
           fail: { text: 'She takes your voice too, for a while.', effects: [shaken(20)] },
         }),
-        plain('Cut through her silent congregation to the altar', { text: 'The kneeling rise as one, eyes empty, and between them rises a death knight drowned in the same black water.', effects: [fight('death_knight', [{ op: 'random', options: [{ weight: 2, effects: victory(CH) }, { weight: 1, effects: [doom(-6), { op: 'log', text: 'The Hush flees into the bell tower.', tone: 'info' }] }] }], [hurt(20), doom(3)])] }, { badge: 'Martial' }),
+        plain('Cut through her silent congregation to the altar', { text: 'The kneeling rise as one, eyes empty, and between them rises a death knight drowned in the same black water.', effects: [fight('death_knight', [{ op: 'random', options: [{ weight: 2, effects: victory(CH) }, { weight: 1, effects: [{ op: 'log', text: 'The Hush flees into the bell tower.', tone: 'info' }] }] }], [hurt(20)])] }, { badge: 'Martial' }),
         checked({
           text: 'Let your beasts howl the silence out of the nave', badge: 'Beasts', show: { beast: { rarity: 'rare' } }, dc: 20, using: USING.beasts, label: 'command',
-          win: { text: 'Your beasts raise a din no cloak of stolen voices can swallow. The kneeling wake one by one, and the Hush comes apart like wet paper.', effects: [{ op: 'beastBond', amount: 20, beast: '*' }, ...victory(CH)] },
-          partial: { text: 'Half the nave wakes before your beasts fall silent. The Hush retreats to the bell tower.', effects: [doom(-5), shaken(8)] },
+          win: { text: 'Your beasts raise a din no cloak of stolen voices can swallow. The kneeling wake one by one, and the Hush comes apart like wet paper.', effects: [{ op: 'beastBond', amount: 20, beast: '*' }, ...victory(CH, 'The Drowned Bell tolls once and the Hush goes still. Down the coast, people begin to speak again.')] },
+          partial: { text: 'Half the nave wakes before your beasts fall silent. The Hush retreats to the bell tower.', effects: [shaken(8)] },
           fail: { text: 'The silence swallows their voices too. They cower at your feet.', effects: [{ op: 'beastBond', amount: -10, beast: '*' }, shaken(12)] },
         }),
         villainChoice({
@@ -219,7 +201,7 @@ export default [
       choices: [
         plain('Board her and tend the crew', { text: 'You get water into them and names onto them. Some of them may recover.', effects: [rep(6), { op: 'meter', id: 'morality', amount: 4 }, sick(6)] }),
         plain('Salvage the cargo before the harbour watch arrives', { text: 'Silks and spices. No one aboard can object.', effects: [{ op: 'loot', table: 'loot_t2' }, { op: 'meter', id: 'morality', amount: -6 }, sick(4)] }),
-        plain('Tell the watch to tow her out and burn her', { text: 'The harbour is safer. The crew drift out to sea in silence.', effects: [{ op: 'meter', id: 'morality', amount: -4 }, doom(-1)] }),
+        plain('Tell the watch to tow her out and burn her', { text: 'The harbour is safer. The crew drift out to sea in silence.', effects: [{ op: 'meter', id: 'morality', amount: -4 }] }),
       ],
     },
     {
@@ -239,26 +221,26 @@ export default [
     {
       id: 'plague_h_border', title: 'The Quarantine Line',
       text: 'Soldiers have chained the road. No one from the coast may pass inland. On the far side, a family begs to be let through; their daughter is not sick, they swear.',
-      decks: ['road', 'tidelands', 'heartlands'], kind: 'calamity', cond: hintCond(CAL, { calamityStage: { min: 1 } }),
+      decks: ['road', 'tidelands', 'heartlands'], kind: 'calamity', cond: hintCond(CAL, reached(CAL, 1)),
       choices: [
         checked({
           text: 'Examine the girl and vouch for her', dc: 16, using: [{ school: 'healing' }, { alchemy: true }, { attr: 'intellect' }], label: 'medicine',
           win: { text: 'Clean. You stake your name on it, and the sergeant lets them through.', effects: [{ op: 'meter', id: 'honor', amount: 3 }, rep(4)] },
-          fail: { text: 'You are not sure. You let them through anyway. Three weeks later the town beyond falls quiet.', effects: [doom(2), shaken(6)] },
+          fail: { text: 'You are not sure. You let them through anyway. Three weeks later the town beyond falls quiet.', effects: [shaken(6)] },
         }),
-        plain('Bribe the sergeant to look away', { text: 'The family slips through. So, perhaps, does the plague.', effects: [{ op: 'meter', id: 'morality', amount: 2 }, doom(1)] }, { cost: [gold(-20)] }),
+        plain('Bribe the sergeant to look away', { text: 'The family slips through. So, perhaps, does the plague.', effects: [{ op: 'meter', id: 'morality', amount: 2 }] }, { cost: [gold(-20)] }),
         plain('Hold the line with the soldiers', { text: 'The law is the law. The mother’s silent stare stays with you.', effects: [{ op: 'meter', id: 'honor', amount: 2 }, shaken(4)] }),
       ],
     },
     {
       id: 'plague_h_forgetting', title: 'The Woman Who Forgot Her Name',
       text: 'An old woman stands in the rain holding a basket, smiling politely. She does not know where she lives, or who she is. She has forgotten the word for "home".',
-      decks: ['kind:settlement'], kind: 'calamity', cond: hintCond(CAL, { calamityStage: { min: 2 } }),
+      decks: ['kind:settlement'], kind: 'calamity', cond: hintCond(CAL, reached(CAL, 2)),
       choices: [
         plain('Spend the day finding her family', { text: 'A son who had given up hope. She does not recognize him; he holds her anyway.', effects: [{ op: 'meter', id: 'morality', amount: 5 }, rep(4)] }, { cost: [time(1)] }),
         checked({
           text: 'Reach into her memory and pull her name back', badge: 'Mind', show: { school: { id: 'mind', rank: 2 } }, dc: 18, using: [{ school: 'mind' }, { school: 'spirit' }], label: 'arcana',
-          win: { text: '"Marta," she says, astonished. "My name is Marta." You learn something about how the Hush steals.', effects: [{ op: 'schoolXp', school: 'mind', amount: 25 }, doom(-1)] },
+          win: { text: '"Marta," she says, astonished. "My name is Marta." You learn something about how the Hush steals.', effects: [{ op: 'schoolXp', school: 'mind', amount: 25 }] },
           fail: { text: 'You find only silence in her, and a little of it follows you out.', effects: [shaken(10)] },
         }),
         plain('Walk on', { text: 'She is still smiling as you go.', effects: [shaken(3)] }),
@@ -267,7 +249,7 @@ export default [
     {
       id: 'plague_h_silent_mob', title: 'The Silent Mob',
       text: 'A crowd of the silent surrounds an apothecary’s shop, hammering on the shutters without a sound. The apothecary is screaming that she has no cure.',
-      decks: ['kind:city'], kind: 'calamity', cond: hintCond(CAL, { calamityStage: { min: 1 } }),
+      decks: ['kind:city'], kind: 'calamity', cond: hintCond(CAL, reached(CAL, 1)),
       choices: [
         checked({
           text: 'Calm the crowd with signs and patience', dc: 16, using: [{ attr: 'charisma' }, { attr: 'willpower' }], label: 'calm',
@@ -281,9 +263,9 @@ export default [
     {
       id: 'plague_h_wraiths', title: 'Voices in the Fog',
       text: 'Fog rolls in from the marsh, full of whispering. The voices are familiar: the stolen voices of the silent, calling your name.',
-      decks: ['kind:wild', 'tidelands', 'road'], kind: 'calamity', cond: hintCond(CAL, { calamityStage: { min: 2 } }),
+      decks: ['kind:wild', 'tidelands', 'road'], kind: 'calamity', cond: hintCond(CAL, reached(CAL, 2)),
       choices: [
-        plain('Fight what speaks with them', { text: 'A blank-faced wraith drifts out of the fog.', effects: [fight('wraith', [doom(-1), { op: 'loot', table: 'loot_undead' }], [shaken(8)])] }),
+        plain('Fight what speaks with them', { text: 'A blank-faced wraith drifts out of the fog.', effects: [fight('wraith', [{ op: 'loot', table: 'loot_undead' }], [shaken(8)])] }),
         checked({
           text: 'Stop your ears and walk straight through', dc: 16, using: USING.will, label: 'will',
           win: { text: 'You come out on the other side shaking, but yourself.', effects: [] },
@@ -299,20 +281,20 @@ export default [
         plain('Buy it and follow the hum', { text: 'The hum is a note — the remains of a bell’s voice. Someone at Coralreach, he says, found another piece.', effects: [start(CH)] }, { cost: [gold(-10)], show: canStart(CH) }),
         checked({
           text: 'Have it assayed', badge: 'Smithing', show: SHOW.smithing, dc: 14, using: USING.smithing, label: 'assay',
-          win: { text: 'Temple bronze, a thousand years old, cast with salt and prayer. Something was imprisoned with this metal.', effects: [{ op: 'smithXp', amount: 20 }, doom(-1)] },
+          win: { text: 'Temple bronze, a thousand years old, cast with salt and prayer. Something was imprisoned with this metal.', effects: [{ op: 'smithXp', amount: 20 }] },
           fail: { text: 'Just old bronze, as far as you can tell.', effects: [] },
         }),
-        plain('Throw it back into the sea', { text: 'The humming stops. Something under the water is displeased.', effects: [doom(1)] }),
+        plain('Throw it back into the sea', { text: 'The humming stops. Something under the water is displeased.', effects: [] }),
       ],
     },
     {
       id: 'plague_h_stopped_bells', title: 'The Bells Stop',
       text: 'At noon every bell in the town falls silent mid-peal. The ropes hang still. The priest weeps; the bell-ringer cannot say why, because he can no longer speak.',
-      decks: ['any'], kind: 'calamity', cond: hintCond(CAL, { calamityStage: { min: 3 } }), cooldown: 6,
+      decks: ['any'], kind: 'calamity', cond: hintCond(CAL, reached(CAL, 3)), cooldown: 6,
       choices: [
         checked({
           text: 'Climb the tower and ring it by hand', dc: 18, using: [{ attr: 'might' }, { attr: 'willpower' }], label: 'ring',
-          win: { text: 'One clang, then another. The town looks up. The silence retreats a little.', effects: [rep(8), fame(5), doom(-2)] },
+          win: { text: 'One clang, then another. The town looks up. The silence retreats a little.', effects: [rep(8), fame(5)] },
           fail: { text: 'The bell will not move for you.', effects: [tired(15), shaken(6)] },
         }),
         plain('Lead the town in singing instead', { text: 'Ragged, defiant, beautiful.', effects: [rep(5), { op: 'res', id: 'sanity', amount: 6 }] }, { cost: [time(1)] }),
@@ -326,10 +308,10 @@ export default [
       choices: [
         checked({
           text: 'Break their trance', dc: 18, using: [{ attr: 'charisma' }, { school: 'mind' }, { school: 'light' }], label: 'persuade',
-          win: { text: 'One by one they cut the threads, weeping. The headman tells you where the Drowned Bell lies.', effects: [rep(6), doom(-1), { op: 'if', cond: canStart(CH), then: [start(CH)] }] },
+          win: { text: 'One by one they cut the threads, weeping. The headman tells you where the Drowned Bell lies.', effects: [rep(6), { op: 'if', cond: canStart(CH), then: [start(CH)] }] },
           fail: { text: 'They stare at you in reproachful silence until you leave.', effects: [shaken(6)] },
         }),
-        plain('Take the needle', { text: 'A single stitch. The silence inside is very peaceful.', effects: [{ op: 'res', id: 'sanity', amount: 8 }, { op: 'res', id: 'corruption', amount: 6 }, doom(2)] }),
+        plain('Take the needle', { text: 'A single stitch. The silence inside is very peaceful.', effects: [{ op: 'res', id: 'sanity', amount: 8 }, { op: 'res', id: 'corruption', amount: 6 }] }),
         plain('Back away slowly', { text: 'No one follows. No one says anything.', effects: [] }),
       ],
     },

@@ -41,7 +41,7 @@ export interface RunResult {
 }
 
 export interface RunState {
-  version: 11;
+  version: 12;
   runId: string; seed: number; rng: number;
   mode: 'preset' | 'custom' | 'random';
   status: 'prologue' | 'active' | 'ended';
@@ -62,15 +62,6 @@ export interface RunState {
   discovered: string[];
   /** global meters hold a number; keyed meters (reputation, piety, guild rank) hold key -> number */
   meters: Record<string, number | Record<string, number>>;
-  calamity: {
-    id: string; doom: number; stage: number;
-    /** the doom clock runs only once world events trigger the Calamity (owner decision) */
-    started: boolean;
-    /** age (years) at which the trigger chain fires if nothing earlier does */
-    triggerAge: number;
-    /** story-pace minutes accrued this season (minutes x mode pace) */
-    pace: number;
-  };
   ascension: number;
   inventory: Stack[];
   injuries: string[];

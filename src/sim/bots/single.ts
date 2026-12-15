@@ -23,7 +23,7 @@ const firstOf = (s: RunState, ids: string[]): Decision | undefined => {
 
 export const greedyGoldBot: Bot = {
   id: 'greedy_gold',
-  weights: profile({ gold: 3, xp: 0.05, fame: 0.05, prestige: 0, influence: 0.1, honor: 0, infamy: -0.2, morality: 0, chain: 5, doom: -0.5, feat: 2 }),
+  weights: profile({ gold: 3, xp: 0.05, fame: 0.05, prestige: 0, influence: 0.1, honor: 0, infamy: -0.2, morality: 0, chain: 5, feat: 2 }),
   act(s) {
     const sv = survival(s, 0.25); if (sv) return sv;
     if (s.clock.slot === 0 && can(s, 'smith_take_order')) return { id: 'smith_take_order' };
@@ -40,7 +40,7 @@ export const greedyGoldBot: Bot = {
 
 export const pureStudyBot: Bot = {
   id: 'pure_study',
-  weights: profile({ gold: 0.3, xp: 3, chain: 5, doom: -0.5, fame: 0.05, influence: 0.05 }),
+  weights: profile({ gold: 0.3, xp: 3, chain: 5, fame: 0.05, influence: 0.05 }),
   act(s, ctx) {
     const sv = survival(s, 0.3); if (sv) return sv;
     const cfg = CLASS_CFG[s.hero.class];
@@ -85,7 +85,7 @@ export const combatHeavyBot: Bot = {
 const SOCIAL_ACTS = ['social_introduce', 'social_secrets', 'social_lend_influence', 'social_learn', 'social_companion', 'social_rumors', 'social_vouch', 'social_gift', 'social_visit'];
 export const socialBot: Bot = {
   id: 'social',
-  weights: profile({ gold: 0.3, influence: 3, fame: 1, prestige: 1, reputation: 1, xp: 0.1, chain: 5, doom: -0.5 }),
+  weights: profile({ gold: 0.3, influence: 3, fame: 1, prestige: 1, reputation: 1, xp: 0.1, chain: 5 }),
   act(s, ctx) {
     const sv = survival(s, 0.3); if (sv) return sv;
     for (const id of SOCIAL_ACTS) {
@@ -104,7 +104,7 @@ export const socialBot: Bot = {
 export function gamblerBot(informed = false): Bot {
   return {
     id: informed ? 'gambler_informed' : 'gambler',
-    weights: profile({ gold: 2, chain: 5, doom: -0.5 }),
+    weights: profile({ gold: 2, chain: 5 }),
     act(s, ctx) {
       const sv = survival(s, 0.25); if (sv) return sv;
       const card = cardView(s);

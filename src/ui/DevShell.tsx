@@ -35,7 +35,6 @@ export default function DevShell() {
       <h2>{s.hero.name} — {s.hero.race} {s.hero.class}, age {ageYears(s)}</h2>
       <p>{seasonName(s)} {year(s)} · slot {s.clock.slot}/4 · {find('location', s.location)?.name ?? s.location} · gold {s.gold}</p>
       <p>{Object.entries(s.res).map(([k, r]) => `${k} ${r.cur}/${r.max}`).join(' · ')}</p>
-      <p>Calamity: {find('calamity', s.calamity.id)?.name ?? 'none'} · doom {Math.round(s.calamity.doom)}</p>
       {s.status === 'ended' && <div><h3>{s.result?.text}</h3><p>Legacy +{s.result?.legacy.total}</p><button onClick={() => setS(null)}>Back</button></div>}
       {pend && (() => { const ev = get('event', pend.id); return (
         <div className="dev-event"><h3>{ev.title}</h3><p>{ev.text}</p>

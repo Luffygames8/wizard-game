@@ -1,5 +1,5 @@
 /**
- * Action resolution (§1, §4): time cost, diminishing returns for repetition, stagnation, per-season XP caps.
+ * Action resolution (§1, §4): time cost, diminishing returns for repetition, per-season XP caps.
  */
 import { REG, optionsOf, type Ctx } from './registry';
 import type { RunState } from './state';
@@ -12,24 +12,12 @@ import { newCtx } from './effects';
 /** §1: −25% per consecutive repeat, floored at 10%. */
 export const REPEAT_CURVE = [1, 0.75, 0.5, 0.25, 0.1];
 export function repeatMult(repeats: number) { return REPEAT_CURVE[Math.min(repeats, REPEAT_CURVE.length - 1)]; }
-/** Stagnation (0..100) further scales scaled gains: at 100 you get half. */
-export function stagnationMult(s: RunState) { return 1 - (s.res.stagnation?.cur ?? 0) / 200; }
-
-/** Register a repetition of `key`, update stagnation, and return the gain multiplier to use. */
+/** Register a repetition of `key` and return the gain multiplier to use (the consecutive-repeat curve; §1). */
 export function noteActivity(s: RunState, key: string | undefined): number {
-  if (!key) return stagnationMult(s);
+  if (!key) return 1;
   if (s.fatigue.last === key) s.fatigue.repeats++;
   else { s.fatigue.last = key; s.fatigue.repeats = 0; }
-  const st = s.res.stagnation;
-  // repeating builds Stagnation; changing activity bleeds half of it off (§1)
-  if (st) st.cur = s.fatigue.repeats > 0 ? Math.min(st.max, st.cur + 5 * s.fatigue.repeats) : Math.floor(st.cur / 2);
-  s.caps[`act:${key}`] = (s.caps[`act:${key}`] ?? 0) + 1;
-  return repeatMult(s.fatigue.repeats) * stagnationMult(s);
-}
-/** Novelty (new place, first-time event, new teacher) lowers stagnation. */
-export function novelty(s: RunState, amount = 6) {
-  const st = s.res.stagnation;
-  if (st) st.cur = Math.max(0, st.cur - amount);
+  return repeatMult(s.fatigue.repeats);
 }
 /**
  * Per-season cap for an XP source (§4). Returns how much of `amount` is allowed and records it.

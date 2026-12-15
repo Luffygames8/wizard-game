@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { applyEffects, newCtx, evalCond, getMeter, setMeter, doAction, actionView, modded } from '../../core';
+import { applyEffects, newCtx, evalCond, getMeter, setMeter, doAction, actionView, modded, REG } from '../../core';
 import { world, hero, season } from './testWorld';
 import { st, rankOrder } from './state';
 import { influenceIncome, taxIncome } from './noble';
@@ -145,12 +145,8 @@ describe('monarch', () => {
     s.location = 'capital'; s.gold = 5000; setMeter(s, 'influence', 500);
     return s;
   };
-  it('mobilizes the realm against the calamity (with a cooldown)', () => {
-    const s = crown();
-    s.calamity.started = true; s.calamity.doom = 20;
-    expect(doAction(s, 'standing:mobilize_realm').ok).toBe(true);
-    expect(s.calamity.doom).toBeLessThan(20);
-    expect(actionView(s, 'standing:mobilize_realm').ok).toBe(false);
+  it('has no calamity to mobilize against: the action is gone', () => {
+    expect(REG.actions.has('standing:mobilize_realm')).toBe(false);
   });
   it('declares war (deterministic per seed) with real costs', () => {
     const s = crown();

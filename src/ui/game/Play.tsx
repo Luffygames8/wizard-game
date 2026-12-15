@@ -1,7 +1,7 @@
-/** Main play screen: status header, bars, calamity, tabbed actions with option pickers, map, log, event modal. */
+/** Main play screen: status header, bars, tabbed actions with option pickers, map, log, event modal. */
 import { useReducer, useState, type ReactNode } from 'react';
 import {
-  actionMenu, doAction, choose, closeEvent, afterChange, find, all, get, getMeter, resMax, seasonName, year, formatTime, ageYears, doomMax, log,
+  actionMenu, doAction, choose, closeEvent, afterChange, find, all, get, getMeter, resMax, seasonName, year, formatTime, ageYears, log,
   SLOTS_PER_SEASON, type RunState, type ActionMenuEntry, type ActionOptionView,
 } from '../../core';
 import { chooseRoom, closeRoom, dismissReport, delveView } from '../../systems/dungeons';
@@ -13,9 +13,9 @@ import { useToast } from './App';
 
 const RES_COLORS: Record<string, string> = {
   health: '#d9485f', stamina: '#e0a030', sanity: '#5fa8e8', mana: '#8a6cff', vigor: '#e0703a', focus: '#3fbf9f', heat: '#ff7a30',
-  bond: '#7cdc8a', devotion: '#f0d060', corruption: '#9a3ad0', toxicity: '#6ac040', stagnation: '#8a8aa0',
+  bond: '#7cdc8a', devotion: '#f0d060', corruption: '#9a3ad0', toxicity: '#6ac040',
 };
-const LIMITED = ['corruption', 'toxicity', 'stagnation'];
+const LIMITED = ['corruption', 'toxicity'];
 const HEADLINE_METERS = ['fame', 'honor', 'morality', 'infamy', 'prestige', 'influence'];
 
 type Tab = 'act' | 'map' | 'log';
@@ -56,7 +56,6 @@ export default function Play({ run: s, onEnd, onQuit }: { run: RunState; onEnd: 
   try { menuList = actionMenu(s); } catch (e) { console.error(e); }
   const loc = find('location', s.location);
   const region = loc ? find('region', loc.region) : undefined;
-  const cal = find('calamity', s.calamity.id);
   const delve = s.sys.dungeons ? safe(() => delveView(s)) : undefined;
 
   return (
@@ -87,12 +86,6 @@ export default function Play({ run: s, onEnd, onQuit }: { run: RunState; onEnd: 
             const ps = all('powerSystem').find(p => p.resource.id === id);
             return <div key={id} className="bar-row"><span className="bar-name cap">{ps?.resource.name ?? nice(id)}</span><Bar cur={r.cur} max={max} color={RES_COLORS[id] ?? ps?.resource.color ?? '#8a6cff'} /></div>;
           })}
-          {cal && (
-            <div className="bar-row" title={cal.desc}>
-              <span className="bar-name">Doom</span>
-              <Bar cur={s.calamity.doom} max={doomMax(s)} color="#a02040" label={!s.calamity.started ? `${cal.name} (not yet begun)` : s.calamity.stage >= 0 ? cal.stages[s.calamity.stage]?.name : cal.name} />
-            </div>
-          )}
         </section>
         <section className="meters row wrap gap">
           {HEADLINE_METERS.filter(m => find('meter', m)).map(m => {

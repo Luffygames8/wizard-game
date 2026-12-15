@@ -12,7 +12,7 @@ import { COMBAT } from '../../core/combat';
 import { capabilityOptions, hasCapability } from '../../core/capabilities';
 import { modTotals } from '../../core/mods';
 import { checkBonus } from '../../core/checks';
-import { registerContent, validateContent } from '../../core/db';
+import { registerContent, validateContent, find } from '../../core/db';
 import { rollAbilities, forgeLevel, gearById, equippedWeapon, makeGear, addGear } from './state';
 import { sellPrice } from './forge';
 
@@ -301,20 +301,19 @@ describe('ancient weapons', () => {
     expect(s.res.corruption.cur).toBeGreaterThan(c0);
     expect(doAction(s, 'smith_unequip', { slot: 'weapon' }).ok).toBe(false);
   });
-  it('calamity-tied weapons move the doom clock while wielded', () => {
+  it('weapons that were once tied to the calamity are plain ancient weapons: wielding one touches no world clock', () => {
     const s = run();
     const w = give(s, 'wardstone'); equip(s, w.uid);
-    s.calamity.started = true; s.calamity.doom = 10;
-    endSeason(s); // −2 from the blade, +2 from the blight
-    expect(s.calamity.doom).toBe(10);
-    const g = give(s, 'gravetongue'); equip(s, g.uid);
-    const d0 = s.calamity.doom; endSeason(s);
-    expect(s.calamity.doom - d0).toBe(5);
+    expect(Object.keys(find('weapon', 'wardstone')?.ancient ?? {})).not.toContain('calamity');
+    const before = JSON.stringify(Object.keys(s).sort());
+    endSeason(s); endSeason(s);
+    expect(JSON.stringify(Object.keys(s).sort())).toBe(before);
+    expect('calamity' in s).toBe(false);
   });
 });
 
 describe('legendary, masterpieces, win path', () => {
-  it('master smiths reforge a Unique into a Legendary after a great deed; wielding it when the calamity is averted wins', () => {
+  it('master smiths reforge a Unique into a Legendary after a great deed; wielding it when a legend is completed wins', () => {
     let won = false;
     for (let seed = 1; seed < 20 && !won; seed++) {
       world();
@@ -327,7 +326,7 @@ describe('legendary, masterpieces, win path', () => {
       if (u.grade !== 'legendary') continue;
       expect(u.abilities.length).toBe(2);
       equip(s, u.uid);
-      applyEffects(s, [{ op: 'flag', id: 'calamity_averted' }]);
+      applyEffects(s, [{ op: 'flag', id: 'legend_completed' }]);
       doAction(s, 'rest');
       expect(s.status).toBe('active'); // Phase 11: the win is secured, not the end of the life
       expect(s.victory?.path).toBe('legendary_forging');

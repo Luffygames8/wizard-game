@@ -59,7 +59,7 @@ All take `{ npc }` unless noted. Unless noted, the NPC must be with you: at your
 520 `social:upkeep`: stipends (4 gold per direct apprentice), institution upkeep (8×tier; 4 unpaid seasons → closes, `founded` removed), debts, companion upkeep.
 540 `social:lineage`: placements, growth, sub-apprentices, risks, Influence/Prestige income, win check.
 600 `social:decay`: relations untouched for more than 4 seasons drift toward 0 (+side −2/season, or −1 if loyal; −side +1/season, not for vengeful NPCs). Companions never decay.
-620 `social:betrayal`: at most one per season. p = (incentive − loyalty)/300, capped at 0.2, only if loyalty < 25 and rel ≥ 6. Incentive comes from greed/ambition/scheming, your gold, Infamy, `hunted` and Calamity stage.
+620 `social:betrayal`: at most one per season. p = (incentive − loyalty)/300, capped at 0.2, only if loyalty < 25 and rel ≥ 6. Incentive comes from greed/ambition/scheming, your gold, Infamy, and `hunted` (the Calamity stage term was removed in v12).
 640 `social:hostiles`: Rival 10% → flag `duel_challenge`. Enemy 12% → sabotage (gold), rumors (−3 Prestige, −3 region reputation), or reports crimes (`hunted` if Infamy ≥ 10). Nemesis 8% → assassins (queues event `nemesis_assassins` if it exists; else a `combat` vs enemy `assassin` if both exist; else a sworn companion intercepts or you lose health). 4% → Calamity pact (+3 doom, then +0.25 doom/season). Phase 4: at most one living pact-holder at a time, and pacts add at most 15 per-season doom in a life (`MAX_CALAMITY_PACTS`, `PACT_DOOM_PER_SEASON`, `PACT_DOOM_CAP`).
 660 `social:prune`.
 
@@ -98,7 +98,7 @@ XP per skill point = 40×(skill+1) (Phase 4: was 20). An apprentice's skill is c
   companions: string[], debts: Record<npcId, { amount, since }>, cd: Record<'<what>:<npc>', turn>,
   institution?: { name, kind, location, founded, unpaid }, transient: Record<npcId, turn>, lineageDepth: number }
 ```
-Relations use core `Relation`: loyalty 0..100. Tags: `met`, `apprentice`, `betrayed`, `introduced`, `secret`, `calamity_pact`.
+Relations use core `Relation`: loyalty 0..100. Tags: `met`, `apprentice`, `betrayed`, `introduced`, `secret` (`calamity_pact` existed before v12 and is removed on load).
 
 ## 2. Content expected from Phase 3
 - `npc` entries: set `values` to meter ids, prefixed `-` for meters they dislike. `skills` keys: `school:<id>`, `style:<id>`, `martial`, `smith`, `alchemy`, `tamer`, plus flavour keys (trade, intrigue, faith, stealth…). `events` = their secret / personal event ids, used by `social_secrets`.

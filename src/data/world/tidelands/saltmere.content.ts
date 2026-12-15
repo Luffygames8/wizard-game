@@ -273,7 +273,7 @@ export default content('event', [
     id: 'td_sm_tidewright_lecture', title: 'The Open Lecture', kind: 'guild', decks: ['saltmere'], cooldown: 6, npc: { id: 'td_npc_magister_lenne' },
     text: 'Once a season, Tidewright College opens its tiered hall to the public. Magister Lenne Quill demonstrates how kelp ash turns poison into medicine, and explodes only one beaker.',
     choices: [
-      { text: 'Sit and listen', cost: [time(1)], fatigue: 'td_lecture', outcomes: [{ text: 'You understand perhaps half. That half is useful.', effects: [{ op: 'alchemyXp', amount: 15, source: 'mentor' }, res('stagnation', -5)] }] },
+      { text: 'Sit and listen', cost: [time(1)], fatigue: 'td_lecture', outcomes: [{ text: 'You understand perhaps half. That half is useful.', effects: [{ op: 'alchemyXp', amount: 15, source: 'mentor' }] }] },
       { text: 'Ask a sharp question', check: { dc: 16, using: [{ attr: 'intellect' }, { alchemy: true }], label: 'academic' }, outcomes: {
         success: [{ text: 'Lenne stops, smiles, and asks your name. "Come and sit the entrance exam. I will see to the fees."', effects: [flag('sponsor:tidewright_college'), relNpc(10)] }],
         fail: [{ text: 'Your question is answered in the first chapter of the set text. Students snigger.', effects: [meter('prestige', -1)] }],

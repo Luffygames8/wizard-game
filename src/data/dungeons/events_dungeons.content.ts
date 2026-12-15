@@ -261,8 +261,8 @@ export default content('event', [
     id: 'dg_hd_what_was_sealed', title: 'What Was Sealed', kind: 'calamity', decks: ['dungeon:hammerdeep_sealed_halls'], rarity: 'rare',
     text: 'Deep in the halls, a vault door bears a warning in every tongue the dwarves knew: “It sleeps. It dreams of the surface.”',
     choices: [
-      { text: 'Strengthen the seal', cost: [st(-10)], outcomes: [{ text: 'Your seal holds. Whatever sleeps sleeps deeper.', effects: [{ op: 'doom', amount: -2 }, m('reputation', 4, 'ironpeaks')] }] },
-      { text: 'Peek inside', check: { dc: 20, using: [{ attr: 'willpower' }], label: 'nerve' }, outcomes: { success: [{ text: 'You see it, and it does not see you. You leave with its hoard’s edge.', effects: [loot(3), san(-10)] }], fail: [{ text: 'It sees you.', effects: [san(-20), { op: 'doom', amount: 2 }] }] } },
+      { text: 'Strengthen the seal', cost: [st(-10)], outcomes: [{ text: 'Your seal holds. Whatever sleeps sleeps deeper.', effects: [m('reputation', 4, 'ironpeaks')] }] },
+      { text: 'Peek inside', check: { dc: 20, using: [{ attr: 'willpower' }], label: 'nerve' }, outcomes: { success: [{ text: 'You see it, and it does not see you. You leave with its hoard’s edge.', effects: [loot(3), san(-10)] }], fail: [{ text: 'It sees you.', effects: [san(-20)] }] } },
       { text: 'Back away', outcomes: [{ text: 'Wise.', effects: [] }] },
     ],
   },
@@ -374,7 +374,7 @@ export default content('event', [
     id: 'dg_vs_rift_anchor', title: 'The Rift Anchor', kind: 'calamity', decks: ['dungeon:cinderpass_void_scar'],
     text: 'A spike of black crystal hums at the center of the room, pinning the tear open. Breaking it might slow the Rift — or flood the room with nothing.',
     choices: [
-      { text: 'Shatter it', cost: [hp(-15)], outcomes: [{ text: 'The Rift shudders and shrinks.', effects: [{ op: 'doom', amount: -4 }, m('fame', 3)] }] },
+      { text: 'Shatter it', cost: [hp(-15)], outcomes: [{ text: 'The Rift shudders and shrinks.', effects: [m('fame', 3)] }] },
       { text: 'Study it', badge: 'Void', show: { school: { id: 'void' } }, outcomes: [{ text: 'You learn how the Rift breathes. The knowledge is not clean.', effects: [{ op: 'schoolXp', school: 'void', amount: 25, source: 'dungeon' }, cor(4)] }] },
       { text: 'Leave it', outcomes: [{ text: 'Not your fight. Not yet.', effects: [] }] },
     ],

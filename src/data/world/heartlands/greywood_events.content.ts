@@ -4,6 +4,7 @@ import {
   gold, rep, crown, dawn, fame, honor, infamy, morality, piety, hp, stam, sanity, time, flag, item, ingredient,
   loot, rel, injury, encounter, fight, AGI, CHA, INT, WIL, FIGHT, SNEAK, TALK, TAME, TRACK, FORGE,
 } from './hl_helpers';
+import { anyLegendReached } from '../../legends/kit';
 
 /** The Greywood (deck `greywood`, wild) — 15 events — plus Heartlands region and road events (decks `heartlands`, `road`). */
 export default [
@@ -199,12 +200,12 @@ export default [
       ],
     },
     {
-      id: 'hl_gw_ghoul_tracks', title: 'Tracks That Walk Backward', kind: 'calamity', decks: ['greywood'], cond: { any: [{ calamityStage: { min: 1 } }, { flag: 'hl_door_heard' }] },
+      id: 'hl_gw_ghoul_tracks', title: 'Tracks That Walk Backward', kind: 'calamity', decks: ['greywood'], cond: { any: [anyLegendReached(1), { flag: 'hl_door_heard' }] },
       text: 'Bare footprints in the mud, leading away from the iron door\'s hillside, heels and toes reversed. The smell of an opened grave hangs in the air. The Underworld is leaking.',
       choices: [
-        { text: 'Follow and hunt it', outcomes: [{ text: 'You find it chewing on a charcoal burner\'s mule.', effects: [fight('grave_ghoul', [fame(5), rep(4), { op: 'doom', amount: -1 }], [])] }] },
+        { text: 'Follow and hunt it', outcomes: [{ text: 'You find it chewing on a charcoal burner\'s mule.', effects: [fight('grave_ghoul', [fame(5), rep(4)], [])] }] },
         { text: 'Warn the charcoal burners', cost: [time(1)], outcomes: [{ text: 'They bar their doors. One gives you a smoked ham and a blessing.', effects: [rep(3), morality(2), item('rations', 2)] }] },
-        { text: 'Seal the trail with holy light', badge: 'Light', show: { any: [{ school: { id: 'light', rank: 2 } }, { spell: 'tag:purify' }] }, outcomes: [{ text: 'The prints smoke and fade. Whatever walked here will not walk back easily.', effects: [{ op: 'doom', amount: -2 }, piety(4), { op: 'schoolXp', school: '*', amount: 10 }] }] },
+        { text: 'Seal the trail with holy light', badge: 'Light', show: { any: [{ school: { id: 'light', rank: 2 } }, { spell: 'tag:purify' }] }, outcomes: [{ text: 'The prints smoke and fade. Whatever walked here will not walk back easily.', effects: [piety(4), { op: 'schoolXp', school: '*', amount: 10 }] }] },
         { text: 'Leave; this is beyond you', outcomes: [{ text: 'You hear that a burner went missing that night.', effects: [sanity(-3)] }] },
       ],
     },

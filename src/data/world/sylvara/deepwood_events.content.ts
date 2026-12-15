@@ -1,10 +1,7 @@
 import { content } from '../../schemas';
 import { hiddenDeed } from '../../standing/witness';
-import {
-  rep, court, fame, honor, morality, piety, gold, hp, sta, san, corrupt, time, flag, item, ing,
-  loot, encounter, bond, egg, doom, fight, schoolXp, martialXp, alchemyXp,
-  BEASTLY, CLIMB, HERBAL, WILDCRAFT,
-} from './fx';
+import { rep, court, fame, honor, morality, piety, gold, hp, sta, san, corrupt, time, flag, item, ing, loot, encounter, bond, egg, fight, schoolXp, martialXp, alchemyXp, BEASTLY, CLIMB, HERBAL, WILDCRAFT } from './fx';
+import { anyLegendReached } from '../../legends/kit';
 
 /** The Deepwood (wild, T2, danger 3) and the hidden Moonwell. Decks = "deepwood", "sy_moonwell". */
 export default content('event', [
@@ -152,13 +149,13 @@ export default content('event', [
     ],
   },
   {
-    id: 'sy_dw_grey_rot', title: 'The Grey Rot', kind: 'calamity', decks: ['deepwood'], cond: { calamityStage: { min: 1 } },
+    id: 'sy_dw_grey_rot', title: 'The Grey Rot', kind: 'calamity', decks: ['deepwood'], cond: anyLegendReached(1),
     text: 'A patch of the Deepwood has gone grey: trees without colour, birds without song, moss that crumbles like ash. It is spreading, an inch a day.',
     choices: [
       { text: 'Study the rot', check: { dc: 17, using: [{ attr: 'intellect' }, { school: 'nature' }, { school: 'void' }, { alchemy: true }], label: 'study' }, outcomes: {
-        success: [{ text: 'It is not disease. It is absence: something feeding on the world. You learn how to slow it.', effects: [doom(-2), flag('sy_calamity_lore'), schoolXp(15, '*', 'study')] }],
+        success: [{ text: 'It is not disease. It is absence: something feeding on the world. You learn how to slow it.', effects: [flag('sy_calamity_lore'), schoolXp(15, '*', 'study')] }],
         fail: [{ text: 'You touch it. Your fingertips stay grey for a month.', effects: [corrupt(6), san(-6)] }] } },
-      { text: 'Burn a firebreak around it', cost: [time(1), sta(-10)], outcomes: [{ text: 'The rot halts at the char. The wardens are horrified, then grateful.', effects: [doom(-1), court(-2), rep(3)] }] },
+      { text: 'Burn a firebreak around it', cost: [time(1), sta(-10)], outcomes: [{ text: 'The rot halts at the char. The wardens are horrified, then grateful.', effects: [court(-2), rep(3)] }] },
       { text: 'Warn the court at Lumenhal', outcomes: [{ text: 'The Speaker listens, for once.', effects: [court(5)] }] },
     ],
   },

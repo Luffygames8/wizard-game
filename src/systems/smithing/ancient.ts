@@ -1,4 +1,4 @@
-/** Ancient weapons (§8.4): dormant until awakened; sentient ones judge you; calamity-tied ones move the doom clock. */
+/** Ancient weapons (§8.4): dormant until awakened; sentient ones judge you. */
 import { find } from '../../core/db';
 import { registerAction, registerSeasonHook, registerMeterHook } from '../../core/registry';
 import { log, bump, type RunState } from '../../core/state';
@@ -91,15 +91,6 @@ export function installAncient() {
         applyEffects(s, [{ op: 'res', id: 'corruption', amount: g === eq ? CORRUPT_EQUIPPED : CORRUPT_OWNED }]);
       }
     }
-  });
-
-  // calamity-tied weapons move the doom clock while wielded (runs before core:calamity at 900)
-  registerSeasonHook('smithing:calamity_blades', 870, s => {
-    const g = equippedWeapon(s);
-    const cal = g && !g.dormant ? find('weapon', g.tpl)?.ancient?.calamity : undefined;
-    if (!cal || !s.calamity.id || s.flags.calamity_averted) return;
-    if (cal.id !== '*' && cal.id !== s.calamity.id) return;
-    applyEffects(s, [{ op: 'doom', amount: cal.doomPerSeason }]);
   });
 }
 

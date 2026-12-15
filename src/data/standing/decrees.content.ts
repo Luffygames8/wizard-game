@@ -50,6 +50,6 @@ export default content('decree', [
   },
   {
     id: 'conscription', name: 'Conscription Against the Calamity', desc: 'Every house sends sons to the walls. The doom slows; the people resent it.',
-    effects: [{ op: 'doom', amount: -4 }, { op: 'meter', id: 'reputation', key: '$region', amount: -10 }, { op: 'unflag', id: 'decree:conscription' }],
+    effects: [{ op: 'meter', id: 'reputation', key: '$region', amount: -10 }, { op: 'unflag', id: 'decree:conscription' }],
   },
 ]);

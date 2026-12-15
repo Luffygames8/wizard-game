@@ -3,6 +3,7 @@
  * Deterministic per (bot, class, race, seed, meta). Content loading uses import.meta.glob, so run under Vite
  * (vite-node / vitest).
  */
+import { LEGEND_CHAINS } from '../core/save';
 import { boot } from '../core/boot';
 import { all, find } from '../core/db';
 import { newRun, creationCost } from '../core/run';
@@ -44,7 +45,7 @@ export interface RunRecord {
   meters: Record<string, number>;
   res: Record<string, number>;
   events: number; eventIds?: string[];
-  chainsStarted: string[]; chainsDone: string[]; chainState: Record<string, string>; calamity: string; calamityChain?: string; calamityStage: number; doomFrac: number; calamityAverted: boolean;
+  chainsStarted: string[]; chainsDone: string[]; chainState: Record<string, string>; legendsStarted: string[]; legendsDone: string[]; legendCompleted: boolean;
   dungeonsCleared: number; delves: number;
   arenaFights: number; arenaWins: number; arenaBets: number; arenaStaked: number; arenaBetWinnings: number; betProfit: number;
   debtSeasons: number; maxDebt: number; prisonSeasons: number;
@@ -110,7 +111,7 @@ export function runOne(o: SimOpts, seed: number): RunRecord {
     bot: o.bot.id, cls: s.hero.class, race: s.hero.race, seed, meta: metaKind, outcome: 'cap', kind: 'cap',
     ageStart: Math.floor(s.hero.ageSeasons / 4), ageEnd: 0, seasons: 0, steps: 0, actions: 0, goldCurve: [], peakGold: s.gold, endGold: 0,
     peakRanks: {}, primaryRankAge: {}, primaryPeak: 0, feats: 0, titles: [], meters: {}, res: {}, events: 0,
-    chainsStarted: [], chainsDone: [], chainState: {}, calamity: s.calamity.id, calamityStage: 0, doomFrac: 0, calamityAverted: false,
+    chainsStarted: [], chainsDone: [], chainState: {}, legendsStarted: [], legendsDone: [], legendCompleted: false,
     dungeonsCleared: 0, delves: 0, arenaFights: 0, arenaWins: 0, arenaBets: 0, arenaStaked: 0, arenaBetWinnings: 0, betProfit: 0,
     debtSeasons: 0, maxDebt: 0, prisonSeasons: 0,
   };
@@ -201,10 +202,9 @@ function finish(s: RunState, rec: RunRecord) {
   rec.chainsStarted = Object.keys(s.chains);
   rec.chainState = { ...s.chains };
   rec.chainsDone = Object.entries(s.chains).filter(([, v]) => v === 'done').map(([k]) => k);
-  rec.calamityChain = find('calamity', s.calamity.id)?.counterChain;
-  rec.calamityStage = s.calamity.stage;
-  rec.doomFrac = Math.round((s.calamity.doom / ((s.flags.doom_max as number) || 100)) * 100) / 100;
-  rec.calamityAverted = !!s.flags.calamity_averted;
+  rec.legendsStarted = rec.chainsStarted.filter(c => LEGEND_CHAINS.includes(c));
+  rec.legendsDone = rec.chainsDone.filter(c => LEGEND_CHAINS.includes(c));
+  rec.legendCompleted = !!s.flags.legend_completed;
   const st = s.stats;
   rec.dungeonsCleared = st.dungeonsCleared ?? 0; rec.delves = st.delves ?? 0;
   const lr = s.sys.lore as { hiddenFound?: string[]; heard?: string[]; knowledge?: string[]; combos?: string[] } | undefined;

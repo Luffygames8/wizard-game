@@ -3,7 +3,7 @@
  * NPCs may betray you, debts sour friendships, and hostile NPCs act against you each season.
  */
 import { find, getMeter, addMeter, chance, pick, relation, log, applyEffects, REG, newCtx, all, type RunState, type NpcRuntime } from '../../core';
-import { NEGLECT_SEASONS, DECAY_POS, DECAY_NEG, BETRAY_LOYALTY, BETRAY_MAX_P, DEBT_GRACE, COMPANION_UPKEEP, MAX_CALAMITY_PACTS, PACT_DOOM_PER_SEASON, PACT_DOOM_CAP } from './config';
+import { NEGLECT_SEASONS, DECAY_POS, DECAY_NEG, BETRAY_LOYALTY, BETRAY_MAX_P, DEBT_GRACE, COMPANION_UPKEEP } from './config';
 import { soc } from './state';
 import { tierOf, meetsTier } from './tiers';
 import { defect, killMember } from './lineage';
@@ -57,7 +57,6 @@ export function incentive(s: RunState, n: NpcRuntime): number {
   x += Math.min(20, Math.floor(s.gold / 50));
   x += Math.min(20, Math.floor(getMeter(s, 'infamy') / 4));      // a bounty on you
   if (s.flags.hunted) x += 15;
-  x += Math.max(0, s.calamity.stage) * 3;
   if (soc(s).debts[n.id]) x -= 10;                               // they want their money back
   return Math.max(0, Math.min(100, x));
 }
@@ -129,7 +128,7 @@ export function hostileDecks(s: RunState): string[] {
 
 /**
  * Season hook: hostile NPCs act without needing content. Rivals issue duel challenges (flag duel_challenge),
- * enemies sabotage / spread rumors / report crimes, a nemesis sends assassins and may join the Calamity.
+ * enemies sabotage / spread rumors / report crimes, a nemesis sends assassins.
  */
 export function hostiles(s: RunState) {
   const ids = Object.keys(s.relations).filter(id => s.npcs[id]?.alive).sort();
@@ -143,16 +142,6 @@ export function hostiles(s: RunState) {
       else if (getMeter(s, 'infamy') >= 10) { s.flags.hunted = true; log(s, `${n.name} reports your crimes to the guard. You are hunted.`, 'bad'); }
     } else if (t === 'nemesis') {
       if (chance(s, 0.08)) assassins(s, n);
-      const pacts = ids.filter(x => s.relations[x]?.tags.includes('calamity_pact')).length;
-      if (!rel.tags.includes('calamity_pact') && pacts < MAX_CALAMITY_PACTS && s.calamity.id && chance(s, 0.04)) {
-        rel.tags.push('calamity_pact');
-        applyEffects(s, [{ op: 'doom', amount: 3 }], newCtx({ source: 'social:nemesis' }));
-        log(s, `${n.name} has made a pact with the Calamity.`, 'bad');
-      }
-      const st = soc(s);
-      if (rel.tags.includes('calamity_pact') && (st.pactDoom ?? 0) < PACT_DOOM_CAP) {
-        s.calamity.doom += PACT_DOOM_PER_SEASON; st.pactDoom = (st.pactDoom ?? 0) + PACT_DOOM_PER_SEASON;
-      }
     }
   }
 }

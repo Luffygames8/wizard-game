@@ -13,9 +13,9 @@ import { addMeter, decayMeters, getMeter } from './meters';
 import { addRel, relation } from './relations';
 import { ageYears, seasonName, spendTime, timeOfDay, year, endSeason, SEASON_MINUTES, formatDuration, travelMinutes } from './clock';
 import { attr, resMax, modded } from './mods';
-import { doomMax, endRun, startCalamity, updateCalamityStage } from './run';
+import { endRun } from './run';
 import { drawEvent, releaseScheduled, setChain, startEvent, pumpQueue } from './events';
-import { novelty, repeatMult } from './actions';
+import { repeatMult } from './actions';
 import { hasCapability } from './capabilities';
 import { installCharacter } from './character';
 import { ageNpcs } from './npcage';
@@ -74,9 +74,6 @@ export function installCore() {
   registerCondition('time', (s, a) => oneOf(timeOfDay(s), a), { owner: O, schema: z.union([z.enum(TIMES), z.array(z.enum(TIMES))]) });
   registerCondition('age', (s, a) => inRange(ageYears(s), a), { owner: O, schema: range });
   registerCondition('year', (s, a) => inRange(year(s), a), { owner: O, schema: range });
-  registerCondition('calamity', (s, a) => oneOf(s.calamity.id, a), { owner: O, schema: strOrArr });
-  registerCondition('doom', (s, a) => inRange(a.pct ? (s.calamity.doom / doomMax(s)) * 100 : s.calamity.doom, a), { owner: O, schema: range.extend({ pct: z.boolean().optional() }) });
-  registerCondition('calamityStage', (s, a) => inRange(s.calamity.stage, a), { owner: O, schema: range });
   registerCondition('item', (s, a) => { const id = typeof a === 'string' ? a : a.id; const q = typeof a === 'string' ? 1 : a.qty ?? 1; return (s.inventory.find(i => i.id === id)?.qty ?? 0) >= q; }, { owner: O });
   registerCondition('stat', (s, a) => { const v = s.stats[a.id] ?? 0; return v >= (a.min ?? -Infinity) && v <= (a.max ?? Infinity); },
     { owner: O, schema: z.object({ id: z.string(), min: z.number().optional(), max: z.number().optional() }).strict() });
@@ -118,7 +115,7 @@ export function installCore() {
     const before = r.cur;
     r.cur = Math.max(0, Math.min(resMax(s, e.id), r.cur + amt));
     if (r.cur !== before) c.notes.push(`${r.cur > before ? '+' : ''}${r.cur - before} ${e.id}`);
-  }, { owner: O, affordable: (s, e) => e.amount >= 0 || ['corruption', 'toxicity', 'stagnation'].includes(e.id) || (s.res[e.id]?.cur ?? 0) >= -e.amount });
+  }, { owner: O, affordable: (s, e) => e.amount >= 0 || ['corruption', 'toxicity'].includes(e.id) || (s.res[e.id]?.cur ?? 0) >= -e.amount });
   registerEffect('resMax', (s, e, c) => { const r = (s.res[e.id] ??= { cur: 0, max: 0 }); r.max = Math.max(1, r.max + e.amount); if (e.amount > 0) r.cur += e.amount; r.cur = Math.min(r.cur, r.max); c.notes.push(`Max ${e.id} ${e.amount > 0 ? '+' : ''}${e.amount}`); }, { owner: O });
   registerEffect('attr', (s, e, c) => { const id = e.id as Attr; s.hero.attrs[id] = Math.max(1, Math.min(30, s.hero.attrs[id] + e.amount)); c.notes.push(`${id} ${e.amount > 0 ? '+' : ''}${e.amount}`); }, { owner: O, schema: z.object({ op: z.string(), id: z.enum(ATTRS), amount: z.number() }) });
   registerEffect('item', (s, e, c) => {
@@ -151,20 +148,12 @@ export function installCore() {
   registerEffect('age', (s, e) => { s.hero.ageSeasons += e.seasons; }, { owner: O });
   registerEffect('injury', (s, e, c) => { if (!s.injuries.includes(e.id)) { s.injuries.push(e.id); c.notes.push(`Injury: ${find('injury', e.id)?.name ?? e.id}`); bump(s, 'injuries'); } }, { owner: O });
   registerEffect('cure', (s, e, c) => { const i = s.injuries.indexOf(e.id); if (i >= 0) { s.injuries.splice(i, 1); c.notes.push(`Cured: ${find('injury', e.id)?.name ?? e.id}`); } }, { owner: O });
-  registerEffect('doom', (s, e, c) => {
-    if (!s.calamity.started) {
-      // before the trigger, ominous deeds hasten the trigger chain instead of filling the clock
-      if (e.amount > 0 && s.calamity.id) { s.calamity.triggerAge = Math.max(15, s.calamity.triggerAge - 1); c.notes.push('The omens grow darker'); }
-      return;
-    }
-    s.calamity.doom = Math.max(0, s.calamity.doom + e.amount); c.notes.push(`Doom ${e.amount > 0 ? '+' : ''}${e.amount}`); updateCalamityStage(s);
-  }, { owner: O });
   registerEffect('schedule', (s, e) => { s.scheduled.push({ event: e.event, due: s.clock.turn + e.inSeasons, location: e.location }); }, { owner: O });
   registerEffect('chain', (s, e, c) => setChain(s, e.id, e.to, c), { owner: O });
-  registerEffect('discover', (s, e, c) => { if (!s.discovered.includes(e.location)) { s.discovered.push(e.location); novelty(s); c.notes.push(`Discovered ${find('location', e.location)?.name ?? e.location}`); } }, { owner: O });
+  registerEffect('discover', (s, e, c) => { if (!s.discovered.includes(e.location)) { s.discovered.push(e.location); c.notes.push(`Discovered ${find('location', e.location)?.name ?? e.location}`); } }, { owner: O });
   registerEffect('travel', (s, e) => {
     s.location = e.location;
-    if (!s.discovered.includes(e.location)) { s.discovered.push(e.location); novelty(s); }
+    if (!s.discovered.includes(e.location)) { s.discovered.push(e.location); }
     // like the travel action: the roads out of where you arrive are known (otherwise a homeland start strands you)
     for (const n of Object.keys(find('location', e.location)?.connections ?? {})) if (!s.discovered.includes(n) && !find('location', n)?.hidden) s.discovered.push(n);
   }, { owner: O });
@@ -196,33 +185,11 @@ export function installCore() {
     const tox = s.res.toxicity; if (tox) tox.cur = Math.max(0, tox.cur - 10);
   });
   registerSeasonHook('core:meters', 200, decayMeters);
-  /** Stagnation (§1): a varied season (3+ different activities) lowers it, a monotonous one raises it. */
-  registerSeasonHook('core:stagnation', 300, s => {
-    const st = s.res.stagnation; if (!st) return;
-    const variety = s.stats._lastVariety ?? 0;
-    st.cur = Math.max(0, Math.min(st.max, st.cur + (variety >= 3 ? -6 : variety <= 1 ? 4 : 0)));
-  });
   registerSeasonHook('core:debt', 400, s => {
     if (s.debt.amount <= 0) { s.debt.overdue = 0; return; }
     s.debt.amount = Math.ceil(s.debt.amount * 1.1);
     s.debt.overdue++;
     if (s.debt.overdue === 4) log(s, `Creditors grow impatient: ${s.debt.amount} gold owed. Two more seasons and they take everything.`, 'bad');
-  });
-  registerSeasonHook('core:calamity', 900, s => {
-    const cal = find('calamity', s.calamity.id);
-    const pace = Math.min(2, (s.calamity.pace ?? SEASON_MINUTES) / SEASON_MINUTES);
-    if (!cal || s.flags.calamity_averted) return;
-    if (!s.calamity.started) {
-      if (ageYears(s) >= s.calamity.triggerAge) startCalamity(s);
-      else if (ageYears(s) === s.calamity.triggerAge - 1 && !s.flags.calamity_foreshadowed) {
-        s.flags.calamity_foreshadowed = true;
-        log(s, `Travellers whisper of ill omens. Something is stirring: ${cal.name}.`, 'info');
-      }
-      return;
-    }
-    // story pace (§5.3): doom runs slower in academies, dungeons and other time-dilated modes
-    s.calamity.doom += Math.max(0, modded(s, 'doom:rate', cal.perSeason) * pace);
-    updateCalamityStage(s);
   });
   registerSeasonHook('core:schedule', 940, releaseScheduled);
   registerSeasonHook('core:aging', 950, s => {
@@ -246,8 +213,6 @@ export function installCore() {
   });
   registerLossCheck('poison', s => ((s.res.toxicity?.cur ?? 0) >= 100 ? { cause: 'toxicity', text: `${s.hero.name}'s body gives out to accumulated poison.` } : null));
   registerLossCheck('debt', s => (s.debt.overdue >= 6 ? { cause: 'debt', text: `Creditors seize everything. ${s.hero.name} ends their days in a debtors' prison.` } : null));
-  registerLossCheck('calamity', s => (s.calamity.id && s.calamity.started && !s.flags.calamity_averted && s.calamity.doom >= doomMax(s)
-    ? { cause: 'calamity', text: `${find('calamity', s.calamity.id)?.name ?? 'The calamity'} comes to pass. The world you knew is gone.` } : null));
 
   // ------------------------------------------------------------ core actions
   registerAction<{ slots?: number }>({

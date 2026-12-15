@@ -1,5 +1,11 @@
 # Arcane Life — Game Design Document (v2, roguelite)
 
+> **Superseded in parts.** The owner's later decisions are in `docs/STORY.md` and `docs/DIRECTION_PLAN.md` and win wherever they differ.
+> Already in the code (save v12): **the Calamity, its doom clock, story pace and the stagnation resource are removed.** The four former
+> Calamities are independent legendary storylines available in every life; finishing one is a legendary accomplishment, not a victory.
+> Sections below that describe the doom clock, calamity rolls, "you can lose to the Calamity" or stagnation are historical.
+> Decided but not yet in the code: lives starting at 10, optional calling, no tuition, the Fourth Crown.
+
 *GDD = Game Design Document: the single description of what the game is and how it plays, which every
 builder (human or agent) works from. Part 1 is the design, in plain language. Part 2 is the technical contract
 the build agents follow. Part 3 lists decisions I made where the spec was silent, plus open questions for you.*

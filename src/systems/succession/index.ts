@@ -52,14 +52,13 @@ export function succeed(prev: RunState, npcId: string, meta?: MetaState): RunSta
   s.hero.ageSeasons = age * 4;
   s.hero.birthplace = n.location;
 
-  // ---- the world carries on: calendar, map, people, calamity, unique items, institution and businesses
+  // ---- the world carries on: calendar, map, people, unique items, institution and businesses
   s.clock = { ...old.clock, slot: 0, minute: 0 };
   s.flags = { ...old.flags, ...Object.fromEntries(Object.entries(s.flags).filter(([k]) => k.startsWith('unlock:'))) };
   for (const k of PERSONAL_FLAGS) delete s.flags[k];
   s.flags.life_from = old.clock.turn;
   s.flags.successor_of = prev.hero.name;
   s.flags.succession = Number(old.flags.succession ?? 0) + 1;
-  s.calamity = old.calamity;
   s.discovered = [...new Set([...old.discovered, ...s.discovered])];
   s.location = n.location;
   s.chains = old.chains; s.seen = old.seen; s.scheduled = old.scheduled;
@@ -108,7 +107,7 @@ export const successorRanks = (s: RunState) => Object.entries(tracks(s)).filter(
 
 export function install() {
   registerMode({
-    id: 'victory', name: 'Victory', priority: 100, pace: 0, active: s => !!s.victoryChoice,
+    id: 'victory', name: 'Victory', priority: 100, active: s => !!s.victoryChoice,
     allows: (_s, a) => (a.category === 'victory' ? true : 'Your victory is secured: choose to end your story or to live on.'),
   });
   registerAction({

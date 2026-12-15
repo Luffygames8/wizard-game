@@ -1,5 +1,6 @@
 import { content } from '../../schemas';
 import { meter, rep, gold, res, flag, time, loot, encounter, hiddenDeed } from './helpers';
+import { anyLegendReached } from '../../legends/kit';
 
 /** The Mangrove Mire (wild, T2, danger 3): smugglers' channels, beasts, the serpent. 15 events on deck `mangrove_mire`. */
 export default content('event', [
@@ -156,12 +157,12 @@ export default content('event', [
     ],
   },
   {
-    id: 'td_mm_drowned_rite', title: 'The Drowned Rite', kind: 'calamity', decks: ['mangrove_mire'], rarity: 'uncommon', cond: { calamityStage: { min: 1 } },
+    id: 'td_mm_drowned_rite', title: 'The Drowned Rite', kind: 'calamity', decks: ['mangrove_mire'], rarity: 'uncommon', cond: anyLegendReached(1),
     text: 'Robed figures stand waist-deep in black water, chanting to something below. The water around them is glowing a sick violet. The chant speaks of the end of things.',
     choices: [
-      { text: 'Break up the rite', outcomes: [{ text: 'The nearest cultist turns with a sacrificial knife.', effects: [{ op: 'combat', enemy: 'cultist', onWin: [{ op: 'doom', amount: -2 }, meter('fame', 3), loot('loot_arcane')], onLose: [res('health', -10), { op: 'doom', amount: 1 }] }] }] },
-      { text: 'Disrupt it from afar with a ward', badge: 'Warding', show: { any: [{ school: { id: 'warding', rank: 2 } }, { spell: 'tag:ward' }] }, cost: [res('mana', -20)], outcomes: [{ text: 'The violet light gutters and dies. The cultists scatter.', effects: [{ op: 'doom', amount: -3 }, meter('fame', 2)] }] },
-      { text: 'Report it in Saltmere', cost: [time(1)], outcomes: [{ text: 'The temple sends knights. By the time they come, the water is still.', effects: [{ op: 'doom', amount: -1 }, rep(2)] }] },
+      { text: 'Break up the rite', outcomes: [{ text: 'The nearest cultist turns with a sacrificial knife.', effects: [{ op: 'combat', enemy: 'cultist', onWin: [meter('fame', 3), loot('loot_arcane')], onLose: [res('health', -10)] }] }] },
+      { text: 'Disrupt it from afar with a ward', badge: 'Warding', show: { any: [{ school: { id: 'warding', rank: 2 } }, { spell: 'tag:ward' }] }, cost: [res('mana', -20)], outcomes: [{ text: 'The violet light gutters and dies. The cultists scatter.', effects: [meter('fame', 2)] }] },
+      { text: 'Report it in Saltmere', cost: [time(1)], outcomes: [{ text: 'The temple sends knights. By the time they come, the water is still.', effects: [rep(2)] }] },
       { text: 'Listen to the chant', cost: [res('sanity', -10)], outcomes: [{ text: 'You understand more than you wanted to.', effects: [res('corruption', 6), { op: 'schoolXp', school: '*', amount: 15, source: 'study' }] }] },
     ],
   },

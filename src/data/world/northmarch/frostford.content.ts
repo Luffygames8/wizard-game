@@ -1,9 +1,6 @@
 import { content } from '../../schemas';
-import {
-  gold, pay, hp, sta, san, mana, vigor, tox, stag, time, injury, doom, honor, fame, infamy, prestige, influence, morality, rep, clan, crown,
-  piety, rel, flag, unflag, enc, item, ingr, weapon, loot, offer, fight, mxp, sxp, schXp, alcXp, smXp, bond, learnStyle, learnRecipe,
-  MARTIAL, DUEL, MIGHT, AGILE, TALK, WITS, WILL, LUCK, TAMER, ALCH, SMITH, HUNT, SURVIVE,
-} from './fx';
+import { gold, pay, hp, sta, san, mana, vigor, tox, time, injury, honor, fame, infamy, prestige, influence, morality, rep, clan, crown, piety, rel, flag, unflag, enc, item, ingr, weapon, loot, offer, fight, mxp, sxp, schXp, alcXp, smXp, bond, learnStyle, learnRecipe, MARTIAL, DUEL, MIGHT, AGILE, TALK, WITS, WILL, LUCK, TAMER, ALCH, SMITH, HUNT, SURVIVE } from './fx';
+import { anyLegendReached, legendOpen } from '../../legends/kit';
 
 /** Frostford (town, T1): 20+ events. Tolls, smugglers, two laws on two banks, the southern road meeting clan land. */
 export default content('event', [
@@ -91,7 +88,7 @@ export default content('event', [
     ],
   },
   {
-    id: 'nm_ff_refugees', title: 'Folk from the North', kind: 'social', decks: ['frostford'], cond: { calamityStage: { min: 1 } },
+    id: 'nm_ff_refugees', title: 'Folk from the North', kind: 'social', decks: ['frostford'], cond: anyLegendReached(1),
     text: 'A column of families from the far steadings shuffles to the ford: whatever is happening in the world has reached the north too. They want to cross south, and Osk wants a toll.',
     choices: [
       { text: 'Pay their toll', cost: [pay(20)], outcomes: [{ text: 'They cross, blessing you in a dialect you barely follow.', effects: [morality(5), rep(4), fame(1)] }] },
@@ -133,7 +130,7 @@ export default content('event', [
         { weight: 1, text: 'A river-mussel with a pearl inside.', effects: [item('pearl', 1), san(6)] },
         { weight: 1, text: 'Something big pulls you halfway into the hole.', effects: [hp(-6), sta(-10)] },
       ] },
-      { text: 'Sit with the old men and listen', outcomes: [{ text: 'Gossip from both banks. A clan feud here, a smuggler there.', effects: [san(8), stag(-6)] }] },
+      { text: 'Sit with the old men and listen', outcomes: [{ text: 'Gossip from both banks. A clan feud here, a smuggler there.', effects: [san(8)] }] },
     ],
   },
   {
@@ -302,12 +299,12 @@ export default content('event', [
     ],
   },
   {
-    id: 'nm_ff_silent_travelers', title: 'The Silent Travellers', kind: 'calamity', decks: ['frostford'], cond: { calamity: 'plague_of_silence' },
+    id: 'nm_ff_silent_travelers', title: 'The Silent Travellers', kind: 'calamity', decks: ['frostford'], cond: legendOpen('plague_of_silence'),
     text: 'A family crosses the ford from the south. None of them speak. They smile, and point, and their eyes are wet. Maren will not let them into the inn.',
     choices: [
-      { text: 'Turn them back at the ford', outcomes: [{ text: 'They go without a sound. The town breathes again.', effects: [doom(-1), morality(-3), rep(2)] }] },
-      { text: 'House them in the barn and watch them', cost: [time(1)], outcomes: [{ weight: 2, text: 'You learn something: the silence spreads by song, not breath.', effects: [flag('nm_silence_lore'), san(-6), doom(-1)] }, { weight: 1, text: 'You wake unable to speak for a day.', effects: [san(-12)] }] },
-      { text: 'Purify them', badge: 'Purify', show: { spell: 'tag:purify' }, cost: [mana(-20)], outcomes: [{ text: 'One of them says "thank you". It is the first word in weeks.', effects: [doom(-2), fame(3), morality(4)] }] },
+      { text: 'Turn them back at the ford', outcomes: [{ text: 'They go without a sound. The town breathes again.', effects: [morality(-3), rep(2)] }] },
+      { text: 'House them in the barn and watch them', cost: [time(1)], outcomes: [{ weight: 2, text: 'You learn something: the silence spreads by song, not breath.', effects: [flag('nm_silence_lore'), san(-6)] }, { weight: 1, text: 'You wake unable to speak for a day.', effects: [san(-12)] }] },
+      { text: 'Purify them', badge: 'Purify', show: { spell: 'tag:purify' }, cost: [mana(-20)], outcomes: [{ text: 'One of them says "thank you". It is the first word in weeks.', effects: [fame(3), morality(4)] }] },
     ],
   },
   {

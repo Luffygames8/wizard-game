@@ -17,7 +17,7 @@ import { delveAction, inDelve, roomChoice } from '../../sim/bots/common';
 import { roomView, chooseRoom, closeRoom, dismissReport } from '../../systems/dungeons';
 
 boot();
-const RAW = import.meta.glob('./saves/*.json', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const RAW = import.meta.glob('./saves/v2_*.json', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const files = Object.keys(RAW).map(k => k.slice('./saves/'.length)).sort();
 
 describe('fixture saves', () => {

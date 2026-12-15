@@ -1,9 +1,6 @@
 import { content } from '../../schemas';
-import {
-  UNDEAD, LIVING, gold, pay, hp, sta, san, cor, fame, honor, infamy, moral, prestige, influence, piety, rep, court, flag, item,
-  time, age, loot, injury, doom, rel, meet, encounter, schoolXp, martialXp, alchemyXp, smithXp, bond, fight, mend, log,
-  MIGHT, WITS, SILVER, NECRO, SNEAK, NERVE, BEASTLY,
-} from './uw';
+import { UNDEAD, LIVING, gold, pay, hp, sta, san, cor, fame, honor, infamy, moral, prestige, influence, piety, rep, court, flag, item, time, age, loot, injury, rel, meet, encounter, schoolXp, martialXp, alchemyXp, smithXp, bond, fight, mend, log, MIGHT, WITS, SILVER, NECRO, SNEAK, NERVE, BEASTLY } from './uw';
+import { legendOpen } from '../../legends/kit';
 
 /** Duskhallow, city of the dead (deck "duskhallow"): 25 events. Living and Undead heroes see different sides of it. */
 export default content('event', [
@@ -280,16 +277,16 @@ export default content('event', [
   {
     id: 'uw_dh_lich_whispers', title: 'The Gospel of the Undying',
     text: 'Robed figures preach on the canal steps: "The Ascendant rises! The surface will die, and all will be equal in the dark!" The crowd of dead listens far too intently.',
-    decks: ['duskhallow'], kind: 'calamity', cond: { calamity: 'lich_ascendant' },
+    decks: ['duskhallow'], kind: 'calamity', cond: legendOpen('lich_ascendant'),
     choices: [
-      { text: 'Break up the sermon', outcomes: [{ text: 'An acolyte draws a dagger of black glass.', effects: [fight('lich_acolyte', [doom(-2), court(4), fame(3)], [hp(-8)])] }] },
+      { text: 'Break up the sermon', outcomes: [{ text: 'An acolyte draws a dagger of black glass.', effects: [fight('lich_acolyte', [court(4), fame(3)], [hp(-8)])] }] },
       { text: 'Turn the crowd with a counter-sermon', check: { dc: 18, using: [{ attr: 'charisma' }, { meter: 'piety', key: 'morrowen', per: 0.2 }], label: 'sermon' },
         outcomes: {
-          success: [{ text: 'Morrowen\'s dead do not need a new master, you remind them. The crowd jeers the preachers away.', effects: [doom(-3), piety(5), rep(4)] }],
-          fail: [{ text: 'They jeer you instead. One of them takes your name.', effects: [doom(1), flag('uw_lich_marked')] }],
+          success: [{ text: 'Morrowen\'s dead do not need a new master, you remind them. The crowd jeers the preachers away.', effects: [piety(5), rep(4)] }],
+          fail: [{ text: 'They jeer you instead. One of them takes your name.', effects: [flag('uw_lich_marked')] }],
         } },
       { text: 'Listen, and take a pamphlet', outcomes: [{ text: 'The Ascendant promises an end to hunger, to rot, to the living. Some of it is persuasive. That is the horror.', effects: [cor(3), flag('uw_lich_pamphlet'), schoolXp('necromancy', 10, 'tome')] }] },
-      { text: 'Report them to the Pale Court', outcomes: [{ text: 'The Court thanks you for the names. The preachers are gone by morning. So, oddly, is one of the Court\'s own lords.', effects: [court(6), doom(-1)] }] },
+      { text: 'Report them to the Pale Court', outcomes: [{ text: 'The Court thanks you for the names. The preachers are gone by morning. So, oddly, is one of the Court\'s own lords.', effects: [court(6)] }] },
     ],
   },
   {

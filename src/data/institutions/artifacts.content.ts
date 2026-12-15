@@ -2,7 +2,7 @@ import { content } from '../schemas';
 
 /**
  * ARTIFACTS — unique relics of power (§21: 15 in v1). Each is one of a kind; several are cursed (tag `cursed`)
- * and charge for their gifts with sanity, corruption, honor or doom. Utility tags mirror item/spell tags
+ * and charge for their gifts with sanity, corruption or honor. Utility tags mirror item/spell tags
  * (light, veil, scry, underworld_passage, swim…) so systems can read them.
  */
 export default content('artifact', [
@@ -52,7 +52,7 @@ export default content('artifact', [
     lore: 'Made by a time mage who wished to finish his life’s work. He did. Then he kept going, long after he had forgotten what the work was.',
     mods: [{ target: 'lifespan:bonus', add: 15 }, { target: 'res:sanity:max', add: -20 }, { target: 'res:sanity:regen', add: -3 }],
     tags: ['time', 'cursed'],
-    effectsOnGain: [{ op: 'res', id: 'stagnation', amount: 10 }],
+    effectsOnGain: [],
   },
   {
     id: 'void_lens', name: 'The Void Lens', rarity: 'epic', realm: 'any',
@@ -106,9 +106,9 @@ export default content('artifact', [
     id: 'phylactery_shard', name: 'Phylactery Shard', rarity: 'legendary', realm: 'underworld',
     desc: 'A sliver of a lich’s soul-vessel, cold as a grave. It promises you will not die. It does not promise you will stay yourself.',
     lore: 'When the Lich Ascendant was last broken, its phylactery shattered into seven pieces. Six were found and destroyed.',
-    mods: [{ target: 'lifespan:bonus', add: 30 }, { target: 'res:health:max', add: 10 }, { target: 'doom:rate', mul: 1.1 }],
+    mods: [{ target: 'lifespan:bonus', add: 30 }, { target: 'res:health:max', add: 10 }],
     tags: ['necromancy', 'death', 'cursed'],
-    effectsOnGain: [{ op: 'res', id: 'corruption', amount: 20 }, { op: 'meter', id: 'morality', amount: -10 }, { op: 'doom', amount: 3 }],
+    effectsOnGain: [{ op: 'res', id: 'corruption', amount: 20 }, { op: 'meter', id: 'morality', amount: -10 }],
   },
   {
     id: 'gilded_ledger', name: 'The Gilded Ledger', rarity: 'rare', realm: 'any',

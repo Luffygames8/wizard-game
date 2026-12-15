@@ -12,7 +12,6 @@ import {
 import { all, find } from '../../core/db';
 import { chance } from '../../core/rng';
 import { relation, addRel } from '../../core/relations';
-import { novelty } from '../../core/actions';
 import { resMax } from '../../core/mods';
 import { log, type RunState } from '../../core/state';
 import type { Modifier, SpellDef } from '../../data/schemas';
@@ -75,7 +74,7 @@ export function install() {
     const t = ensureTrack(s, def.id);
     const want = Math.min(e.rank ?? 1, capOf(s, def.id));
     if (want > t.rank) { const from = t.rank; t.rank = want; t.xp = 0; t.ready = false; onRankUp(s, def.id, from, want); }
-    if (!existed) { c.notes.push(`New school: ${def.name}`); log(s, `You begin the study of ${def.name} magic.`, 'good'); novelty(s); }
+    if (!existed) { c.notes.push(`New school: ${def.name}`); log(s, `You begin the study of ${def.name} magic.`, 'good'); }
   }, { owner: O, schema: z.object({ op: z.literal('learnSchool'), school: z.string(), rank: z.number().int().min(0).max(7).optional() }).strict() });
 
   registerEffect('schoolXp', (s, e, c) => {
@@ -224,7 +223,6 @@ export function install() {
     run: (s, p, ctx) => {
       s.gold -= 10 * tierOf(p.school);
       ensureTrack(s, p.school);
-      novelty(s);
       log(s, `You begin the study of ${schoolName(p.school)} magic.`, 'good');
       ctx.notes.push(`New school: ${schoolName(p.school)}`);
       return { ok: true, msg: `You begin ${schoolName(p.school)} (Untrained).` };

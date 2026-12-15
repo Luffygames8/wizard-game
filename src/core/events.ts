@@ -10,21 +10,19 @@ import type { RunState, CheckTier } from './state';
 import { evalCond } from './conditions';
 import { applyEffects, canAfford, newCtx } from './effects';
 import { oddsView, rollCheck } from './checks';
-import { noteActivity, novelty, afterChange } from './actions';
+import { noteActivity, afterChange } from './actions';
 import { relation } from './relations';
 
 export const RARITY_WEIGHT: Record<string, number> = { common: 60, uncommon: 25, rare: 10, epic: 4, legendary: 1 };
 export const DEFAULT_COOLDOWN = 8;
 
-/** Deck keys active right now: location, region, location kind, realm, calamity stage, "any", plus system providers. */
+/** Deck keys active right now: location, region, location kind, realm, "any", plus system providers. */
 export function activeDecks(s: RunState, extra: string[] = []): Set<string> {
   const loc = find('location', s.location);
   const region = loc ? find('region', loc.region) : undefined;
   const keys = new Set<string>(['any', 'chain', ...extra]);
   if (loc) { keys.add(loc.id); keys.add(`kind:${loc.kind}`); loc.decks.forEach(d => keys.add(d)); if (loc.kind === 'city' || loc.kind === 'town') keys.add('kind:settlement'); }
   if (region) { keys.add(region.id); keys.add(`realm:${region.realm}`); }
-  const cal = find('calamity', s.calamity.id);
-  if (cal) for (let i = 0; i <= s.calamity.stage && i < cal.stages.length; i++) cal.stages[i].decks.forEach(d => keys.add(d));
   for (const p of REG.deckProviders) p(s).forEach(d => keys.add(d));
   return keys;
 }
@@ -67,7 +65,6 @@ export function startEvent(s: RunState, id: string, npc?: string) {
   if (!bound && ev.npc) bound = resolveNpc(s, ev.npc);
   s.pending = { id, npc: bound };
   s.flags._lastEventKind = ev.kind;
-  if (s.seen[id] === undefined) novelty(s, 3);
 }
 
 export interface ChoiceView {

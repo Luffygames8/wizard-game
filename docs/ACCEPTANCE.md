@@ -14,8 +14,8 @@ Every criterion is covered either by an automated **test** (file › test name) 
 | 6.1 | The same action takes different time for different distances, recipes or facilities | test: foundations › *travel time depends on distance and mount speed*, *actions can declare context-dependent durations* |
 | 6.1 | A month-long planned study block stops when an event interrupts it | test: foundations › *a planned block stops when an event interrupts it* |
 | 6.2 | Across 200 simulated lives, trigger ages peak in the late academy years and early triggers are rare | test: foundations › *trigger ages over 200 lives peak in the late academy years* |
-| 6.2 | Doom advances less during a month in the academy than in world play | test: foundations › *advances less during academy-paced time* |
-| 6.2 | A character who skips the academy meets the Calamity in the same age range | test: foundations › *a character who skips the academy meets the Calamity in the same age range* (new) |
+| 6.2 | *(replaced in v12)* There is no doom clock: no mode, age or season can start or advance one | test: foundations › *no doom clock*; removal › *nothing of the Calamity or stagnation is left in the content* |
+| 6.2 | *(replaced in v12)* An academy student and a wanderer of the same seed reach the same age in the same world; modes gate actions, not the calendar | test: foundations › *a character who skips the academy and one who attends reach the same age…* |
 | 6.3 | A blocked action called directly in academy or dungeon mode is refused with a reason; a dungeon is left only through its own exits | test: academylife › *term time is academy mode: adventuring is refused, even by direct call*; `lore/lore.test.ts` › *inside a dungeon, travel, town and academy actions are refused, even by direct call* |
 | 6.3 | The mode survives save and load | test: academylife › *academy mode … survive save and load*; lore › *an active delve survives a save and resumes in dungeon mode* |
 | 6.3 | Leaving a mode restores world mode with records intact | test: academylife › *breaks and leave return the world; records and friendships are kept*; `childhood/childhood.test.ts` › *coming of age…* |

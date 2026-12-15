@@ -264,14 +264,6 @@ export function lineageSeason(s: RunState) {
 
 function risks(s: RunState, n: NpcRuntime, r: ApprenticeRec) {
   if (chance(s, 0.003)) { killMember(s, n, `${n.name} of your lineage has died.`); return; }
-  // corruption by the Calamity
-  const stage = Math.max(0, s.calamity.stage);
-  if (!r.corrupted && chance(s, 0.002 * (stage + 1) * (n.morality < 0 ? 3 : 1))) {
-    r.corrupted = true;
-    disgrace(s, n, r, `${n.name} has been corrupted by the Calamity.`);
-    sever(s, n, `${n.name} turns on everything you taught them.`, -80);
-    return;
-  }
   if (n.honor < 0 && !r.disgraced && chance(s, 0.004)) disgrace(s, n, r, `${n.name} disgraces your name.`);
   if (n.mentor !== HERO) {
     if (n.personality.includes('scheming') && chance(s, 0.005)) sever(s, n, `${n.name} breaks from your lineage.`, -10);

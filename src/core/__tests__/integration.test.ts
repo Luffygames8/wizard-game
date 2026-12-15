@@ -18,7 +18,6 @@ registerContent('location', [
   { id: 'smoke_city', name: 'City', desc: 'd', region: 'smoke_vale', kind: 'city', tier: 2, connections: { smoke_woods: 1 }, services: ['market', 'arena', 'forge', 'court', 'inn', 'temple:sun'], danger: 1 },
   { id: 'smoke_woods', name: 'Woods', desc: 'd', region: 'smoke_vale', kind: 'wild', tier: 1, connections: { smoke_city: 1 }, danger: 2 },
 ], 'smoke');
-registerContent('calamity', [{ id: 'smoke_blight', name: 'Blight', desc: 'd', doomMax: 160, perSeason: 1, counterChain: 'none', villainPath: 'x', stages: [{ at: 0, name: 'Start', text: 't' }] }], 'smoke');
 registerContent('event', [{ id: 'smoke_ev', title: 'A stranger', text: 't', decks: ['any'], kind: 'npc', choices: [{ text: 'Nod', outcomes: [{ text: 'ok', effects: [{ op: 'gold', amount: 1 }] }] }] }], 'smoke');
 
 it('shipped content validates with all systems installed', () => {

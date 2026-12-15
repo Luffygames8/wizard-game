@@ -36,7 +36,6 @@ export const meet = (npc: string): Effect => ({ op: 'meetNpc', npc });
 export const encounter = (beast: string): Effect => flag(`encounter:${beast}`);
 export const bond = (amount: number): Effect => ({ op: 'beastBond', amount });
 export const egg = (id: string): Effect => ({ op: 'egg', id });
-export const doom = (amount: number): Effect => ({ op: 'doom', amount });
 export const chain = (id: string, to: string): Effect => ({ op: 'chain', id, to });
 export const log = (text: string, tone: 'good' | 'bad' | 'info' | 'gold' = 'info'): Effect => ({ op: 'log', text, tone });
 export const fight = (enemy: string, onWin: Effect[] = [], onLose: Effect[] = [], deadly?: boolean): Effect =>

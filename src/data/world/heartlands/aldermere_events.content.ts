@@ -5,6 +5,7 @@ import {
   potion, loot, rel, meet, injury, chain, encounter, fight, chance, CHA, INT, AGI, MIG, WIL, LUCK, FIGHT, SNEAK, LOCKS,
   TALK, COURT, ARCANA, BREW, FORGE, TAME,
 } from './hl_helpers';
+import { anyLegendReached } from '../../legends/kit';
 
 /** Aldermere, the royal capital (deck `aldermere`): 25+ events — court, colosseum, guilds, crime, one per core class. */
 export default content('event', [
@@ -436,12 +437,12 @@ export default content('event', [
     ],
   },
   {
-    id: 'hl_al_beggar_prophet', title: 'The Beggar at the Dawn Gate', kind: 'calamity', decks: ['aldermere'], cond: { calamityStage: { min: 1 } },
+    id: 'hl_al_beggar_prophet', title: 'The Beggar at the Dawn Gate', kind: 'calamity', decks: ['aldermere'], cond: anyLegendReached(1),
     text: 'A blind beggar clutches your sleeve at the Dawn Gate. "It is closer than they say. I hear it in the stones at night. The clock is running, and the king is counting coins."',
     choices: [
-      { text: 'Sit and listen to all of it', cost: [time(1)], outcomes: [{ text: 'Mad, mostly. But some of it matches what the Arcanum will not say aloud.', effects: [sanity(-4), flag('hl_prophet_heard'), { op: 'doom', amount: -1 }] }] },
+      { text: 'Sit and listen to all of it', cost: [time(1)], outcomes: [{ text: 'Mad, mostly. But some of it matches what the Arcanum will not say aloud.', effects: [sanity(-4), flag('hl_prophet_heard')] }] },
       { text: 'Give him a coin and move on', cost: [gold(-2)], outcomes: [{ text: '"Thank you. Run, when it comes. Run east."', effects: [morality(1)] }] },
-      { text: 'Scry what he sees', badge: 'Divination', show: { spell: 'tag:scry' }, outcomes: [{ text: 'You glimpse it through his milky eyes. You will not sleep well, but you know where to look.', effects: [sanity(-8), { op: 'doom', amount: -2 }, { op: 'schoolXp', school: 'divination', amount: 12 }] }] },
+      { text: 'Scry what he sees', badge: 'Divination', show: { spell: 'tag:scry' }, outcomes: [{ text: 'You glimpse it through his milky eyes. You will not sleep well, but you know where to look.', effects: [sanity(-8), { op: 'schoolXp', school: 'divination', amount: 12 }] }] },
       { text: 'Report him for spreading panic', outcomes: [{ text: 'The watch drags him off. The crowd mutters.', effects: [crown(2), rep(-2), morality(-3)] }] },
     ],
   },

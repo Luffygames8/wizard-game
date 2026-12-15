@@ -1,7 +1,7 @@
 /**
  * "Sensible mixed" bot, one per class: plays like a careful human. Keeps health and money safe, trains its main
  * power system with variety (to dodge diminishing returns), takes contracts with good odds, travels to its class hub
- * (academy / guild / forge / training hall), attempts breakthroughs when the odds look fair, follows the Calamity
+ * (academy / guild / forge / training hall), attempts breakthroughs when the odds look fair, follows the legendary chains
  * counter chain (and other quest chains) step by step, and takes apprentices late in life. Public APIs only.
  */
 import { find } from '../../core/db';
@@ -450,16 +450,15 @@ function lineage(s: RunState): Scored[] {
 }
 
 // ---------------------------------------------------------------- chains
-/** Is the hero strong enough to walk into this step? The last two calamity steps wait for real power (or desperation). */
-function readyFor(s: RunState, chain: string, step: string, calamity: boolean): boolean {
-  if (!calamity) return true;
+/** Is the hero strong enough to walk into this step? The last two legend steps wait for real power (or a long life). */
+function readyFor(s: RunState, chain: string, step: string, legend: boolean): boolean {
+  if (!legend) return true;
   const def = find('eventChain', chain);
   const idx = def ? def.steps.findIndex(x => x.id === step) : 0;
   const late = def ? idx >= def.steps.length - 2 : false;
   if (!late) return true;
-  const doom = s.calamity.doom / ((s.flags.doom_max as number) || 100);
   const top = Math.max(0, ...Object.values((s.sys.progress ?? {}) as Record<string, { rank: number }>).map(t => t.rank));
-  return top >= 5 || doom > 0.75 || s.hero.ageSeasons / 4 > 55;
+  return top >= 5 || s.hero.ageSeasons / 4 > 55;
 }
 /**
  * Expeditions: pick the most urgent active chain whose next step we can reach, travel there and explore until the
@@ -473,20 +472,20 @@ function chainMove(s: RunState, m: Mem): Decision | undefined {
   for (const ch of activeChains(s)) {
     const key = `${ch.id}:${ch.step}`;
     if ((m.cool[key] ?? -1) > s.clock.turn) continue;
-    if (!readyFor(s, ch.id, ch.step, ch.calamity)) continue;
+    if (!readyFor(s, ch.id, ch.step, ch.legend)) continue;
     const locs = chainStepLocations(ch.id, ch.step);
     if (locs && !locs.length) continue;
     const here = !locs || locs.includes(s.location);
     const step = here ? undefined : stepToward(s, locs!);
     if (!here && !step) continue;
     // side quests: only nearby ones, one look a season, dropped sooner; the Calamity gets the full treatment
-    if (!ch.calamity && !here && step!.dist > 2) continue;
+    if (!ch.legend && !here && step!.dist > 2) continue;
     m.expedition = key;
     if (here) {
-      if (m.chainTries >= (ch.calamity ? 3 : 1)) { if (!ch.calamity) m.expedition = undefined; return undefined; }
+      if (m.chainTries >= (ch.legend ? 3 : 1)) { if (!ch.legend) m.expedition = undefined; return undefined; }
       m.chainTries++;
       m.stepTries[key] = (m.stepTries[key] ?? 0) + 1;
-      if (m.stepTries[key] > (ch.calamity ? 18 : 8)) { m.cool[key] = s.clock.turn + (ch.calamity ? 12 : 20); m.stepTries[key] = 0; }
+      if (m.stepTries[key] > (ch.legend ? 18 : 8)) { m.cool[key] = s.clock.turn + (ch.legend ? 12 : 20); m.stepTries[key] = 0; }
       return { id: 'explore' };
     }
     return { id: 'travel', params: { to: step!.to } };

@@ -1,7 +1,7 @@
 /** Noble rank & royalty (§15): ranks, income, obligations, decrees, Monarch powers, the throne win. */
 import { z } from 'zod';
 import {
-  all, find, addMeter, applyEffects, applyEffect, canAfford, evalCond, log, bump, newCtx, setMeter, getMeter, modded, rollCheck, doomMax, chance,
+  all, find, addMeter, applyEffects, applyEffect, canAfford, evalCond, log, bump, newCtx, setMeter, getMeter, modded, rollCheck, chance,
   registerAction, registerCondition, registerEffect, registerSeasonHook, type Ctx, type RunState,
 } from '../../core';
 import { SYS, st, rankOrder, orderOfRank, rankByOrder, m, drain, hasService, type ObligationKind } from './state';
@@ -208,19 +208,6 @@ export function installNoble() {
       drain(s, 'prestige', 40);
       applyEffects(s, [{ op: 'meter', id: 'reputation', key: '$region', amount: -15 }, { op: 'res', id: 'health', amount: -20 }], c);
       return { ok: true, msg: 'Defeat. Your armies break and you are wounded in the rout.' };
-    },
-  });
-  registerAction({
-    id: 'standing:mobilize_realm', name: 'Mobilize against the Calamity', category: 'crown', desc: 'Rally the kingdoms (80 Influence, 150 gold): the doom clock is pushed back.', slots: 2, fatigueKey: 'mobilize',
-    available: s => !monarch(s) ? 'hidden' : !s.calamity.id || s.flags.calamity_averted ? 'There is nothing to march against'
-      : s.clock.turn - st(s).lastMobilize < 4 ? 'The armies are still regrouping' : m(s, 'influence') < 80 ? 'Needs 80 Influence' : s.gold < 150 ? 'Needs 150 gold' : true,
-    run: (s, _p, c) => {
-      st(s).lastMobilize = s.clock.turn;
-      drain(s, 'influence', 80); applyEffect(s, { op: 'gold', amount: -150 }, c);
-      const cut = Math.max(3, Math.round(doomMax(s) * 0.06 * c.scale));
-      applyEffects(s, [{ op: 'doom', amount: -cut }, { op: 'meter', id: 'fame', amount: 20 }, { op: 'meter', id: 'reputation', key: '$region', amount: 10 }], c);
-      bump(s, 'mobilizations');
-      return { ok: true, msg: `The kingdoms march. The doom recedes (−${cut}).` };
     },
   });
   registerAction({

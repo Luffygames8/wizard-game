@@ -34,8 +34,3 @@ export const LINEAGE_WIN_MIN_SEASONS = 20;
 export const LINEAGE_WIN_REQUIRES_FOUNDING = true;
 export const TRANSIENT_TTL = 12;
 export const DEBT_GRACE = 8;
-/** Phase 4: nemesis Calamity pacts. Was +0.5 doom/season per nemesis, uncapped (social play ended the world at ~44).
- *  Now at most one pact at a time, a smaller tick, and a lifetime cap on the per-season doom pacts can add. */
-export const MAX_CALAMITY_PACTS = 1;
-export const PACT_DOOM_PER_SEASON = 0.25;
-export const PACT_DOOM_CAP = 15;

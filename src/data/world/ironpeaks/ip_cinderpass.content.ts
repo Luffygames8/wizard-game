@@ -1,9 +1,5 @@
 import { content } from '../../schemas';
-import {
-  gold, hp, stam, san, tox, rep, holds, fame, honor, infamy, moral, prestige, influence, piety, flag, rel, meet, time, loot, item,
-  ingr, potion, mat, smithXp, alcXp, martialXp, schoolXp, bond, injury, doom, fight, encounter, chain, ifDragon,
-  MIGHT, AGI, INT, WIL, CHA, LUCK, SMITH, MARTIAL, ALC, TAMER, MAGIC, school, CLASS,
-} from './ip_lib';
+import { gold, hp, stam, san, tox, rep, holds, fame, honor, infamy, moral, prestige, influence, piety, flag, rel, meet, time, loot, item, ingr, potion, mat, smithXp, alcXp, martialXp, schoolXp, bond, injury, fight, encounter, chain, ifDragon, MIGHT, AGI, INT, WIL, CHA, LUCK, SMITH, MARTIAL, ALC, TAMER, MAGIC, school, CLASS } from './ip_lib';
 
 /** Cinderpass (town, T2): 20 events on deck "cinderpass". */
 export default content('event', [
@@ -193,7 +189,7 @@ export default content('event', [
     id: 'ip_cp_refugees', title: 'Smoke From the High Farms', kind: 'calamity', decks: ['cinderpass'],
     text: 'Herders stream down from the high farms with singed sheep and wild eyes. "Fire from the sky," they say. "Wings."',
     choices: [
-      { text: 'Take their testimony', cost: [time(1)], outcomes: [{ text: 'Too many describe the same shape. Something winged and huge hunts the high pastures.', effects: [flag('ip_wings_seen'), ifDragon([doom(-1), prestige(2)], [])] }] },
+      { text: 'Take their testimony', cost: [time(1)], outcomes: [{ text: 'Too many describe the same shape. Something winged and huge hunts the high pastures.', effects: [flag('ip_wings_seen'), ifDragon([prestige(2)], [])] }] },
       { text: 'Feed them', cost: [gold(-20)], outcomes: [{ text: 'A pot of stew for forty mouths. They remember who fed them.', effects: [rep(4), moral(3)] }] },
       { text: 'Guide them on to Hammerdeep', cost: [stam(-10)], check: { dc: 12, using: [CHA, MIGHT] }, outcomes: {
         success: [{ text: 'Safe within the gates. The Thane hears your name.', effects: [rel('ip_thane_brunhild', 5), holds(3)] }],

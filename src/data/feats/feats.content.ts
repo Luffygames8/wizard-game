@@ -210,13 +210,29 @@ export default content('feat', [
     rewards: [{ op: 'meter', id: 'prestige', amount: -10 }], legacy: 2,
   },
   {
-    id: 'last_bastion', name: 'Last Bastion', desc: 'The Calamity is three-quarters come and you are still fighting. The desperate gather around you.',
-    tier: 'notable', trigger: { doom: { min: 75, pct: true } }, rewards: [{ op: 'meter', id: 'honor', amount: 3 }], legacy: 5,
+    id: 'last_bastion', name: 'Last Bastion', desc: 'You held out when the Calamity was three-quarters come. (No longer earnable: the Calamity is gone.)',
+    tier: 'notable', hidden: true, rewards: [{ op: 'meter', id: 'honor', amount: 3 }], legacy: 5,
   },
   {
-    id: 'calamity_stopped', name: 'The Calamity Stopped', desc: 'The thing that would have ended the world is ended instead. Children not yet born will owe you everything.',
-    tier: 'legendary',
-    trigger: { any: [{ flag: 'calamity_averted' }, ...['chain_lich', 'chain_void', 'chain_dragon', 'chain_plague'].map(c => ({ chain: { id: c, step: 'done' } }))] },
+    id: 'calamity_stopped', name: 'The Calamity Stopped', desc: 'The thing that would have ended the world is ended instead. Children not yet born will owe you everything. (Earned before legends replaced the Calamity; kept for those lives.)',
+    tier: 'legendary', trigger: { flag: 'calamity_averted' },
     rewards: [{ op: 'meter', id: 'prestige', amount: 50 }], legacy: 30,
+  },
+  // The four legendary accomplishments: one per legend, granted when its chain is completed. An accomplishment, never a victory.
+  {
+    id: 'legend_hollow_king', name: 'Slayer of the Hollow King', desc: 'You broke the phylactery of Ossian Vire. The graves of the Heartlands lie quiet.',
+    tier: 'legendary', trigger: { chain: { id: 'chain_lich', step: 'done' } }, rewards: [{ op: 'meter', id: 'prestige', amount: 50 }], legacy: 30,
+  },
+  {
+    id: 'legend_void_rift', name: 'Sealer of the Rift', desc: 'You closed the wound in Deepwood before the world forgot itself.',
+    tier: 'legendary', trigger: { chain: { id: 'chain_void', step: 'done' } }, rewards: [{ op: 'meter', id: 'prestige', amount: 50 }], legacy: 30,
+  },
+  {
+    id: 'legend_ember_tyrant', name: 'Bane of the Ember Tyrant', desc: 'You faced Vharoskar on the Ashen Slopes and the mountains cooled.',
+    tier: 'legendary', trigger: { chain: { id: 'chain_dragon', step: 'done' } }, rewards: [{ op: 'meter', id: 'prestige', amount: 50 }], legacy: 30,
+  },
+  {
+    id: 'legend_the_hush', name: 'Voice Against the Hush', desc: 'You raised the Drowned Bell and silenced the Hush. The coast speaks again.',
+    tier: 'legendary', trigger: { chain: { id: 'chain_plague', step: 'done' } }, rewards: [{ op: 'meter', id: 'prestige', amount: 50 }], legacy: 30,
   },
 ]);

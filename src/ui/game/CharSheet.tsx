@@ -4,6 +4,7 @@
  */
 import { useState } from 'react';
 import { all, find, attr, getMeter, npcAge, allItems, character, type RunState } from '../../core';
+import { LEGEND_CHAINS } from '../../core/save';
 import { itemDetail } from '../../systems/trade';
 import { smithingJournal } from '../../systems/smithing/blueprints';
 import { currentStep, type LoreState } from '../../systems/lore';
@@ -256,8 +257,15 @@ function SelfTab({ s }: { s: RunState }) {
     <div className="stats-grid">{ATTRS.map(a => { const v = attr(s, a); const base = h.attrs[a]; return <div key={a} className="row between small"><span>{ATTR_NAMES[a] ?? a}</span><b>{v}{v !== base ? <span className="muted"> ({base})</span> : null}</b></div>; })}</div>
     <h3>Injuries</h3>
     {s.injuries.length ? s.injuries.map((id, i) => <div key={i} className="small"><b className="bad">{nameOf('injury', id)}</b> <span className="muted">{find('injury', id)?.desc}</span></div>) : <Empty text="None." />}
-    <h3>Calamity</h3>
-    <div className="small">{find('calamity', s.calamity.id)?.name ?? 'None'} <span className="muted">{find('calamity', s.calamity.id)?.desc}</span></div>
+    <h3>Legendary quests</h3>
+    {(() => {
+      const legends = all('eventChain').filter(c => LEGEND_CHAINS.includes(c.id) && s.chains[c.id] !== undefined);
+      if (!legends.length) return <Empty text="None taken up." />;
+      return legends.map(c => {
+        const st = s.chains[c.id]; const step = c.steps.find(x => x.id === st);
+        return <div key={c.id} className="small"><b>{c.name}</b> <span className="muted">{st === 'done' ? 'Ended.' : st === 'failed' ? 'Failed.' : step?.desc ?? c.desc}</span></div>;
+      });
+    })()}
   </>;
 }
 

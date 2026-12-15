@@ -55,9 +55,9 @@ export function install() {
     if (isBlacksmith(s) || s.flags.forge) syncForge(s);
   });
 
-  // Blacksmith win path (§3): a Legendary weapon you forged (or reforged) is in your hand when the Calamity is stopped or a throne won.
+  // Blacksmith win path (§3): a Legendary weapon you forged (or reforged) is in your hand when a legendary threat is ended or a throne won.
   registerPostAction('smithing:legendary_blade', s => {
-    if (!s.sys[O] || !(s.flags.calamity_averted || s.flags.throne_won)) return;
+    if (!s.sys[O] || !(s.flags.legend_completed || s.flags.throne_won)) return;
     const w = equippedWeapon(s);
     if (w && w.grade === 'legendary' && (w.forgedBy === 'hero' || w.reforgedBy === 'hero')) {
       endRun(s, 'win', 'legendary_forging', `${w.name}, forged by your own hand, is raised over a saved world. Its name will outlive yours.`);

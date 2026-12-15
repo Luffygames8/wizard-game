@@ -32,5 +32,5 @@ export const TIER_UNLOCKS: Partial<Record<Tier, string[]>> = {
   sworn_ally: ['Fight to the death for you', 'Custody of your apprentices and beasts', 'Lend you Influence'],
   rival: ['Challenges you to duels', 'Competes for contracts and brackets'],
   enemy: ['Sabotage', 'Spreads rumors', 'Reports your crimes'],
-  nemesis: ['Sends assassins', 'May side with the Calamity'],
+  nemesis: ['Sends assassins'],
 };

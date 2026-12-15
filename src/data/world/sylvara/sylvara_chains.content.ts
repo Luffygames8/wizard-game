@@ -1,8 +1,5 @@
 import { content } from '../../schemas';
-import {
-  rep, court, fame, honor, morality, prestige, influence, gold, hp, san, corrupt, time, flag, ing, rel, egg, doom, fight, chain,
-  schoolXp, alchemyXp, COURTLY, WILDCRAFT, HERBAL, CLIMB,
-} from './fx';
+import { rep, court, fame, honor, morality, prestige, influence, gold, hp, san, corrupt, time, flag, ing, rel, egg, fight, chain, schoolXp, alchemyXp, COURTLY, WILDCRAFT, HERBAL, CLIMB } from './fx';
 
 /**
  * Two Sylvara quest chains. Steps carry no `event` (nothing is force-queued); each step's event sits in the deck of the
@@ -33,7 +30,7 @@ export default [
         { id: 'sy_gr_moonwater', desc: 'Draw moonwater from the hidden Moonwell.' },
         { id: 'sy_gr_cure', desc: 'Brew and spread the cure in Thornvale.' },
       ],
-      reward: [{ op: 'feat', id: 'recipe_discovered' }, fame(8), rep(12), doom(-3)],
+      reward: [{ op: 'feat', id: 'recipe_discovered' }, fame(8), rep(12)],
     },
   ]),
   content('event', [
@@ -122,7 +119,7 @@ export default [
       id: 'sy_ch_gr_source', title: 'The Hollow at the Heart', kind: 'chain', decks: ['deepwood'], cond: { chain: { id: GR, step: 'sy_gr_source' } },
       text: 'At the centre of the grey lies a hollow where an ancient tree once stood. Only its stump remains, split open, and inside the split there is nothing: not dark, not empty — nothing. Something pale crawls out of it.',
       choices: [
-        { text: 'Fight what comes out', outcomes: [{ text: 'It is wrong to look at.', effects: [fight('void_spawn', [doom(-1), chain(GR, 'sy_gr_moonwater')], [hp(-15), san(-10), chain(GR, 'sy_gr_moonwater')], true)] }] },
+        { text: 'Fight what comes out', outcomes: [{ text: 'It is wrong to look at.', effects: [fight('void_spawn', [chain(GR, 'sy_gr_moonwater')], [hp(-15), san(-10), chain(GR, 'sy_gr_moonwater')], true)] }] },
         { text: 'Seal the split with wards while it sleeps', check: { dc: 18, using: [{ school: 'warding' }, { school: 'runecraft' }, { school: 'nature' }, { attr: 'willpower' }], label: 'seal' }, outcomes: {
           success: [{ text: 'The seal holds, for now. The hermit\'s stories say only moonwater will close it for good.', effects: [schoolXp(20, '*', 'practice'), chain(GR, 'sy_gr_moonwater')] }],
           fail: [{ text: 'The nothing looks at you. Then the seal snaps.', effects: [san(-15), corrupt(6), chain(GR, 'sy_gr_moonwater')] }] } },

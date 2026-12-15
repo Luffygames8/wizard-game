@@ -1,9 +1,6 @@
 import { content } from '../../schemas';
-import {
-  gold, pay, hp, sta, san, mana, vigor, tox, stag, time, injury, doom, honor, fame, infamy, prestige, influence, morality, rep, clan, crown,
-  piety, rel, flag, unflag, enc, item, ingr, weapon, loot, egg, log, schedule, offer, fight, random, mxp, sxp, schXp, alcXp, smXp, bond,
-  learnStyle, MARTIAL, DUEL, MIGHT, AGILE, TALK, WITS, WILL, LUCK, MAGIC, TAMER, ALCH, SMITH, HUNT,
-} from './fx';
+import { gold, pay, hp, sta, san, mana, vigor, tox, time, injury, honor, fame, infamy, prestige, influence, morality, rep, clan, crown, piety, rel, flag, unflag, enc, item, ingr, weapon, loot, egg, log, schedule, offer, fight, random, mxp, sxp, schXp, alcXp, smXp, bond, learnStyle, MARTIAL, DUEL, MIGHT, AGILE, TALK, WITS, WILL, LUCK, MAGIC, TAMER, ALCH, SMITH, HUNT } from './fx';
+import { legendOpen } from '../../legends/kit';
 
 /** Skaldhold (city, T2): 25+ events. Feuds, holmgangs, oaths, the Thing, the Skald Dojo, winter hardship. Honor matters here. */
 export default content('event', [
@@ -78,7 +75,7 @@ export default content('event', [
         },
       },
       { text: 'Pay her to compose a verse about you', cost: [pay(30)], outcomes: [{ text: 'A fine verse. By spring, children in Frostford are singing it wrong.', effects: [fame(6), rel('$npc', 4)] }] },
-      { text: 'Sit back and listen to the old sagas', cost: [time(1)], outcomes: [{ text: 'Frost giants, sea-serpents, oath-brothers. You walk out lighter.', effects: [san(10), stag(-10)] }] },
+      { text: 'Sit back and listen to the old sagas', cost: [time(1)], outcomes: [{ text: 'Frost giants, sea-serpents, oath-brothers. You walk out lighter.', effects: [san(10)] }] },
     ],
   },
   {
@@ -278,7 +275,7 @@ export default content('event', [
     id: 'nm_sk_bone_dice', title: 'The Bone-Throwers', kind: 'crime', decks: ['skaldhold'], cond: { time: ['dusk', 'night'] },
     text: 'Behind the smokehouse, warriors throw knucklebones for silver. One of them throws far too many sixes.',
     choices: [
-      { text: 'Play a few honest rounds', cost: [pay(10)], outcomes: [{ weight: 2, text: 'You lose it all, slowly and cheerfully.', effects: [stag(-5)] }, { weight: 1, text: 'A lucky streak.', effects: [gold(25)] }] },
+      { text: 'Play a few honest rounds', cost: [pay(10)], outcomes: [{ weight: 2, text: 'You lose it all, slowly and cheerfully.', effects: [] }, { weight: 1, text: 'A lucky streak.', effects: [gold(25)] }] },
       {
         text: 'Cheat better than he does', badge: 'Dishonor', check: { dc: 15, using: [{ attr: 'agility' }, { attr: 'luck' }] },
         outcomes: {
@@ -307,18 +304,18 @@ export default content('event', [
     choices: [
       { text: 'Run with them', cost: [sta(-15), hp(-4)], outcomes: [{ text: 'Your feet are blue, your heart is pounding, and Sigrun marks your brow with ash.', effects: [piety(8), san(6), rel('nm_volva_sigrun', 3)] }] },
       { text: 'Give an antler-gift at the temple', cost: [pay(15)], outcomes: [{ text: 'A quieter devotion, still counted.', effects: [piety(5)] }] },
-      { text: 'Watch from the warm side of a window', outcomes: [{ text: 'You see the steam rise off the runners. It is quite something.', effects: [stag(-3)] }] },
+      { text: 'Watch from the warm side of a window', outcomes: [{ text: 'You see the steam rise off the runners. It is quite something.', effects: [] }] },
     ],
   },
   {
-    id: 'nm_sk_dragon_sails', title: 'Scorched Sails', kind: 'calamity', decks: ['skaldhold'], cond: { calamity: 'dragon_war' },
+    id: 'nm_sk_dragon_sails', title: 'Scorched Sails', kind: 'calamity', decks: ['skaldhold'], cond: legendOpen('dragon_war'),
     text: 'Longships limp into the fjord with sails burned to rags. The crews talk of wings over the northern sea and towns that are now only smoke.',
     choices: [
       { text: 'Help house the survivors', cost: [pay(20), time(1)], outcomes: [{ text: 'They will fight again, and they will remember who fed them.', effects: [rep(5), morality(4)] }] },
       {
         text: 'Question the crews about the dragon', check: { dc: 15, using: WITS },
         outcomes: {
-          success: [{ text: 'A pattern: it hunts fleets by moonlight and rests where the sea steams. Knowledge for the war.', effects: [doom(-1), flag('nm_dragon_lore'), fame(1)] }],
+          success: [{ text: 'A pattern: it hunts fleets by moonlight and rests where the sea steams. Knowledge for the war.', effects: [flag('nm_dragon_lore'), fame(1)] }],
           fail: [{ text: 'Terror and contradictions. One sailor swears it had three heads.', effects: [san(-4)] }],
         },
       },
@@ -326,16 +323,16 @@ export default content('event', [
     ],
   },
   {
-    id: 'nm_sk_draugr_rising', title: 'The Barrows Open', kind: 'calamity', decks: ['skaldhold'], cond: { calamity: 'lich_ascendant' },
+    id: 'nm_sk_draugr_rising', title: 'The Barrows Open', kind: 'calamity', decks: ['skaldhold'], cond: legendOpen('lich_ascendant'),
     text: 'The old barrows beyond the hall are open from the inside. Sigrun says the dead heard a voice from the south and answered it.',
     choices: [
       {
         text: 'Join the barrow-watch for a night', cost: [time(1)],
-        outcomes: [{ text: 'At midnight the dead walk out of the hill.', effects: [fight('skeleton', [honor(3), rep(4), doom(-1), loot('loot_undead')], [hp(-10), san(-6)])] }],
+        outcomes: [{ text: 'At midnight the dead walk out of the hill.', effects: [fight('skeleton', [honor(3), rep(4), loot('loot_undead')], [hp(-10), san(-6)])] }],
       },
       {
         text: 'Seal a barrow with light', badge: 'Light', show: { spell: 'tag:light' }, cost: [mana(-15)],
-        outcomes: [{ text: 'The barrow-door blazes and stays shut. The watch salutes you.', effects: [doom(-2), rep(5), schXp(20)] }],
+        outcomes: [{ text: 'The barrow-door blazes and stays shut. The watch salutes you.', effects: [rep(5), schXp(20)] }],
       },
       { text: 'Ask Sigrun what the voice said', outcomes: [{ text: '"It said: soon." She will not say more.', effects: [san(-5), flag('nm_lich_omen'), rel('nm_volva_sigrun', 2)] }] },
     ],
@@ -423,7 +420,7 @@ export default content('event', [
       },
       { text: 'Buy a lawspeaker\'s vote', badge: 'Dishonor', cost: [pay(40)], outcomes: [{ text: 'The law swings your way. One more debt in a land that never forgets debts.', effects: [influence(5), honor(-5), infamy(2)] }] },
       { text: 'Back the crown\'s envoy who is watching', outcomes: [{ text: 'Aldermere will remember. The clans will too.', effects: [crown(6), clan(-5)] }] },
-      { text: 'Watch from the edge', outcomes: [{ text: 'You learn which chiefs owe which. Useful.', effects: [stag(-4)] }] },
+      { text: 'Watch from the edge', outcomes: [{ text: 'You learn which chiefs owe which. Useful.', effects: [] }] },
     ],
   },
   {
@@ -453,7 +450,7 @@ export default content('event', [
         success: [{ text: 'Hakon nods once. Leif bows, stiffly. You have made a respectful enemy.', effects: [{ op: 'credits', amount: 2 }, honor(3), mxp(25)] }],
         fail: [{ text: 'Leif wins and Hakon tells you why, at length.', effects: [mxp(15), prestige(-1)] }],
       } },
-      { text: 'Ignore him', outcomes: [{ text: 'He calls you a coward in the dining hall all season.', effects: [honor(-1), stag(3)] }] },
+      { text: 'Ignore him', outcomes: [{ text: 'He calls you a coward in the dining hall all season.', effects: [honor(-1)] }] },
     ],
   },
 ]);

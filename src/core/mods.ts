@@ -3,7 +3,7 @@
  *   attr:<attr>            res:<id>:max          res:<id>:regen
  *   xp:*  xp:<system>  xp:school:<id>             check:*  check:<label>
  *   meter:<id>             gold:income           price:buy  price:sell
- *   beastSlots             doom:rate             upkeep
+ *   beastSlots             upkeep
  */
 import type { Attr, Modifier } from '../data/schemas';
 import { find } from './db';

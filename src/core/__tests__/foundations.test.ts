@@ -1,12 +1,12 @@
-/** Roadmap Phase 1: calendar, durations, planned blocks, modes, story-pace doom, v2 -> v3 migration. */
+/** Roadmap Phase 1: calendar, durations, planned blocks, modes, v2 -> v3 migration (the story-pace doom clock was removed in v12). */
 import { it, expect, describe } from 'vitest';
 import { boot } from '../boot';
-import { newRun, rollTriggerAge } from '../run';
+import { newRun } from '../run';
 import { doAction, runPlannedBlock, actionMinutes } from '../actions';
 import { registerAction, REG } from '../registry';
 import { advanceMinutes, totalMinutes, endSeason, calendar, SEASON_MINUTES, SLOT_MINUTES, DAY, HOUR, ageYears } from '../clock';
 import { currentMode, registerMode } from '../modes';
-import { serialize, deserialize } from '../save';
+import { serialize, deserialize, SAVE_VERSION } from '../save';
 import { all } from '../db';
 import type { RunState } from '../state';
 
@@ -61,7 +61,7 @@ describe('calendar', () => {
 
 describe('modes', () => {
   it('derives the mode from state and enforces it in doAction', () => {
-    registerMode({ id: 'test_lock', name: 'Locked', priority: 99, pace: 0.5, active: s => !!s.flags.test_lock,
+    registerMode({ id: 'test_lock', name: 'Locked', priority: 99, active: s => !!s.flags.test_lock,
       allows: (_s, a) => (a.id === 'end_season' ? true : 'Locked in.') });
     const s = fresh();
     s.flags.test_lock = true;
@@ -70,64 +70,44 @@ describe('modes', () => {
     expect(r.ok).toBe(false); expect(r.msg).toBe('Locked in.');
     delete s.flags.test_lock;
     expect(currentMode(s).id).toBe('world');
-    registerMode({ id: 'test_lock', name: 'Locked', priority: 99, pace: 1, active: () => false, allows: () => true });
+    registerMode({ id: 'test_lock', name: 'Locked', priority: 99, active: () => false, allows: () => true });
   });
 });
 
-describe('story-pace doom clock', () => {
-  it('does not run before the trigger, then starts at the trigger age', () => {
+describe('no doom clock (replaces the story-pace doom clock tests)', () => {
+  it('a life has no calamity state, and nothing starts one at any age', () => {
     const s = fresh();
-    expect(s.calamity.started).toBe(false);
-    s.calamity.triggerAge = ageYears(s) + 1;
-    endSeason(s);
-    expect(s.calamity.doom).toBe(0);
-    while (ageYears(s) < s.calamity.triggerAge) endSeason(s);
-    expect(s.calamity.started).toBe(true);
-    const d = s.calamity.doom; endSeason(s);
-    expect(s.calamity.doom).toBeGreaterThan(d);
+    for (let i = 0; i < 40 && s.status === 'active'; i++) endSeason(s);
+    expect('calamity' in s).toBe(false);
+    for (const k of ['doom_max', 'calamity_trigger_age', 'calamity_foreshadowed']) expect(s.flags[k], k).toBeUndefined();
+    expect(s.result?.cause).not.toBe('calamity');
   });
-  it('a character who skips the academy meets the Calamity in the same age range (§6.2)', () => {
-    // the trigger age is drawn at birth from the seed alone, and the trigger fires from the calendar, in any mode
+  it('a character who skips the academy and one who attends reach the same age in the same world: modes only gate actions, not the calendar', () => {
+    registerMode({ id: 'test_school', name: 'School', priority: 97, active: s => !!s.flags.school, allows: () => true });
     const scholar = fresh(11), wanderer = fresh(11);
-    registerMode({ id: 'test_school', name: 'School', priority: 97, pace: 0.35, active: s => !!s.flags.school, allows: () => true });
     scholar.flags.school = true;
-    expect(scholar.calamity.triggerAge).toBe(wanderer.calamity.triggerAge);
-    for (const s of [scholar, wanderer]) {
-      while (!s.calamity.started && ageYears(s) < 30) endSeason(s);
-      expect(s.flags.calamity_trigger_age).toBeGreaterThanOrEqual(15); expect(s.flags.calamity_trigger_age).toBeLessThanOrEqual(22);
-    }
-    expect(scholar.flags.calamity_trigger_age).toBe(wanderer.flags.calamity_trigger_age);
-  });
-  it('advances less during academy-paced time than during world time', () => {
-    registerMode({ id: 'test_slow', name: 'Slow', priority: 98, pace: 0.35, active: s => !!s.flags.slow, allows: () => true });
-    const a = fresh(3), b = fresh(3);
-    a.calamity.started = b.calamity.started = true;
-    b.flags.slow = true;
-    endSeason(a); endSeason(b);
-    expect(b.calamity.doom).toBeLessThan(a.calamity.doom);
-    registerMode({ id: 'test_slow', name: 'Slow', priority: 98, pace: 1, active: () => false, allows: () => true });
-  });
-  it('trigger ages over 200 lives peak in the late academy years; early triggers are rare', () => {
-    const ages = Array.from({ length: 200 }, (_, i) => rollTriggerAge({ seed: i * 7919 + 1 } as RunState));
-    const early = ages.filter(a => a <= 16).length, late = ages.filter(a => a >= 18 && a <= 21).length;
-    expect(Math.min(...ages)).toBeGreaterThanOrEqual(15); expect(Math.max(...ages)).toBeLessThanOrEqual(22);
-    expect(early / 200).toBeLessThan(0.12);
-    expect(late / 200).toBeGreaterThan(0.6);
+    for (let i = 0; i < 40; i++) { endSeason(scholar); endSeason(wanderer); }
+    expect(ageYears(scholar)).toBe(ageYears(wanderer));
+    expect(scholar.clock.turn).toBe(wanderer.clock.turn);
+    registerMode({ id: 'test_school', name: 'School', priority: 97, active: () => false, allows: () => true });
   });
 });
 
-describe('save migration v2 -> v3', () => {
-  it('loads a v2 save with the doom clock already running and the mode set', () => {
+describe('save migration v2 -> v3 (through every later version)', () => {
+  it('loads a v2 save written with a doom clock: the clock is dropped, the mode and calendar are set', () => {
     const s = fresh(11) as any;
     const v2 = JSON.parse(serialize(s));
     v2.version = 2; v2.run.version = 2; delete v2.run.clock.minute; delete v2.run.gameMode;
-    v2.run.calamity = { id: s.calamity.id, doom: 12, stage: 0 };
+    v2.run.calamity = { id: 'lich_ascendant', doom: 12, stage: 0 }; v2.run.res.stagnation = { cur: 30, max: 100 };
+    v2.run.chains = { chain_lich: 'true_name' };
     const r = deserialize(JSON.stringify(v2));
-    expect(r.version).toBe(11); expect(r.hero.char.level).toBeGreaterThanOrEqual(1); expect(r.clock.minute).toBe(0); expect(r.gameMode).toBe('world');
-    expect(r.calamity.started).toBe(true); expect(r.calamity.doom).toBe(12);
+    expect(r.version).toBe(SAVE_VERSION); expect(r.hero.char.level).toBeGreaterThanOrEqual(1); expect(r.clock.minute).toBe(0); expect(r.gameMode).toBe('world');
+    expect('calamity' in r).toBe(false); expect(r.res.stagnation).toBeUndefined();
+    expect(r.chains.chain_lich).toBe('true_name'); // the legendary chain survives, exactly where it was
     expect(doAction(r, 'end_season').ok).toBe(true);
   });
 });
+
 
 import { character, gainCharXp, xpForLevel, ageStageOf, CHAR_XP_WEIGHT } from '../character';
 import { uniques, claimUnique, canClaimUnique } from '../uniques';

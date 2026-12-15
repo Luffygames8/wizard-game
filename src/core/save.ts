@@ -18,7 +18,7 @@ export function browserStorage(): Storage {
   } catch { return memoryStorage(); }
 }
 
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 export const SLOTS = ['auto', '1', '2', '3'] as const;
 export type Slot = (typeof SLOTS)[number];
 const key = (slot: Slot) => `arcane-life:run:v2:${slot}`;
@@ -147,7 +147,30 @@ const MIGRATIONS: Record<number, (f: any) => any> = {
   },
   // Phase 11: wins are secured rather than ending the life; existing saves carry no open victory
   10: (f: any) => ({ ...f, version: 11, run: { ...f.run, version: 11 } }),
+  /**
+   * v11 -> v12 (removal pass): the Calamity doom clock, story pace and the stagnation resource are gone. The four counter chains
+   * are now independent legendary storylines, so chains, steps, flags and feats are left exactly as they are: an unfinished chain
+   * carries on, and a finished one earns its legendary feat on the next check. Nothing the player earned is removed.
+   */
+  11: (f: any) => {
+    const r = f.run;
+    r.version = 12;
+    delete r.calamity;
+    if (r.res) delete r.res.stagnation;
+    if (r.stats) delete r.stats._lastVariety;
+    r.flags ??= {};
+    for (const k of ['doom_max', 'calamity_foreshadowed', 'calamity_trigger_age']) delete r.flags[k];
+    // a threat already ended (the old flag, or any finished legend chain) counts as a completed legend
+    const done = Object.entries(r.chains ?? {}).some(([id, st]) => LEGEND_CHAINS.includes(id) && st === 'done');
+    if (r.flags.calamity_averted || done) r.flags.legend_completed = true;
+    // nemesis pacts with the Calamity: there is no doom to feed any more
+    for (const rel of Object.values(r.relations ?? {}) as { tags?: string[] }[]) if (rel.tags) rel.tags = rel.tags.filter(t => t !== 'calamity_pact');
+    if (r.sys?.social) delete r.sys.social.pactDoom;
+    return { ...f, version: 12, run: r };
+  },
 };
+/** The four legendary counter-chains (formerly the Calamity counter chains). Their ids never change: saves refer to them. */
+export const LEGEND_CHAINS = ['chain_lich', 'chain_void', 'chain_dragon', 'chain_plague'];
 /** Old badge (1 Copper .. 6 Guildmaster) -> new rank (1 F .. 7 S). */
 export const ADVENTURER_BADGE_TO_RANK = [0, 1, 2, 3, 5, 6, 7];
 

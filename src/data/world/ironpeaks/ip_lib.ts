@@ -2,6 +2,7 @@
  * Small effect/check helpers shared by the Ironpeaks content files (not a content file itself).
  */
 import type { Effect, CheckSource, Cond } from '../../schemas';
+import { legendOpen } from '../../legends/kit';
 
 export const gold = (amount: number): Effect => ({ op: 'gold', amount });
 export const pay = (amount: number, allowDebt = false): Effect => (allowDebt ? { op: 'pay', amount, allowDebt } : { op: 'pay', amount });
@@ -37,14 +38,13 @@ export const martialXp = (amount: number): Effect => ({ op: 'martialXp', amount 
 export const schoolXp = (school: string, amount: number): Effect => ({ op: 'schoolXp', school, amount });
 export const bond = (amount: number, beast?: string): Effect => (beast ? { op: 'beastBond', amount, beast } : { op: 'beastBond', amount });
 export const injury = (id: string): Effect => ({ op: 'injury', id });
-export const doom = (amount: number): Effect => ({ op: 'doom', amount });
 export const fight = (enemy: string, onWin: Effect[] = [], onLose: Effect[] = [], deadly = false): Effect =>
   ({ op: 'combat', enemy, onWin, onLose, ...(deadly ? { deadly } : {}) });
 export const encounter = (beast: string) => flag(`encounter:${beast}`, true);
 export const chain = (id: string, to: string): Effect => ({ op: 'chain', id, to });
 export const log = (text: string, tone: 'good' | 'bad' | 'info' | 'gold' = 'info'): Effect => ({ op: 'log', text, tone });
 /** Only when the run's calamity is the dragon war. */
-export const ifDragon = (then: Effect[], otherwise: Effect[] = []): Effect => ({ op: 'if', cond: { calamity: 'dragon_war' }, then, else: otherwise });
+export const ifDragon = (then: Effect[], otherwise: Effect[] = []): Effect => ({ op: 'if', cond: legendOpen('dragon_war'), then, else: otherwise });
 
 export const MIGHT: CheckSource = { attr: 'might' };
 export const AGI: CheckSource = { attr: 'agility' };

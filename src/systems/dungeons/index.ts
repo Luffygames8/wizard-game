@@ -47,9 +47,9 @@ export function install() {
 
   // ------------------------------------------------------------ mode (roadmap §5.2)
   /** Inside a delve only dungeon actions are allowed (enforced in core doAction); you leave only by the dungeon's own
-   *  exits: clearing it, extracting, retreating or escaping. Story time runs at half pace for the doom clock. */
+   *  exits: clearing it, extracting, retreating or escaping. */
   registerMode({
-    id: 'dungeon', name: 'Dungeon', priority: 50, pace: 0.5, active: s => !!delveOf(s),
+    id: 'dungeon', name: 'Dungeon', priority: 50, active: s => !!delveOf(s),
     allows: (_s, a) => (a.category === 'dungeon' ? true : 'You are inside a dungeon: clear it, extract, retreat or escape first.'),
   });
 

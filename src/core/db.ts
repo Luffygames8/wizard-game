@@ -123,7 +123,7 @@ const EFFECT_REFS: Record<string, [string, ContentType[]][]> = {
 };
 const COND_REFS: Record<string, ContentType[]> = {
   spell: ['spell'], recipe: ['recipe'], feat: ['feat'], title: ['title'], injury: ['injury'], seen: ['event'],
-  class: ['class'], race: ['race'], location: ['location'], region: ['region'], calamity: ['calamity'], potion: ['potion'], item: ['item'],
+  class: ['class'], race: ['race'], location: ['location'], region: ['region'], potion: ['potion'], item: ['item'],
 };
 /** Checks that every id referenced by effects/conditions exists. Run after ALL content is loaded. */
 export function validateRefs(): ValidationIssue[] {

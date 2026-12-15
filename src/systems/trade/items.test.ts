@@ -14,6 +14,7 @@ import { st, equippedArmor } from '../smithing/state';
 import { schoolTrack, spellUsable } from '../magic/lib';
 import { itemDetail } from './index';
 import { serialize, deserialize } from '../../core/save';
+import { SAVE_VERSION } from '../../core/save';
 
 boot();
 const life = (cls = 'wizard', seed = 11) => newRun({ startAge: 16, mode: 'custom', seed, class: cls, race: 'human' });
@@ -101,7 +102,7 @@ describe('items', () => {
     const f = JSON.parse(serialize(s));
     f.version = 6; f.run.version = 6; delete f.run.sys.smithing.blueprints;
     const r = deserialize(JSON.stringify(f));
-    expect(r.version).toBe(11);
+    expect(r.version).toBe(SAVE_VERSION);
     expect(Array.isArray((r.sys.smithing as { blueprints?: string[] }).blueprints)).toBe(true);
   });
 });

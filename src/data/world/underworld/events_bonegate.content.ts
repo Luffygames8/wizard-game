@@ -1,9 +1,6 @@
 import { content } from '../../schemas';
-import {
-  UNDEAD, LIVING, gold, pay, hp, sta, san, cor, fame, honor, infamy, moral, prestige, influence, piety, rep, court, flag, item,
-  time, age, loot, injury, doom, rel, meet, encounter, schoolXp, martialXp, alchemyXp, smithXp, bond, fight, mend,
-  MIGHT, WITS, SILVER, NECRO, SNEAK, NERVE, BEASTLY,
-} from './uw';
+import { UNDEAD, LIVING, gold, pay, hp, sta, san, cor, fame, honor, infamy, moral, prestige, influence, piety, rep, court, flag, item, time, age, loot, injury, rel, meet, encounter, schoolXp, martialXp, alchemyXp, smithXp, bond, fight, mend, MIGHT, WITS, SILVER, NECRO, SNEAK, NERVE, BEASTLY } from './uw';
+import { legendOpen } from '../../legends/kit';
 
 /** The Bonegate (deck "bonegate"): 20 events at the threshold between the living world and the Hollow Deep. */
 export default content('event', [
@@ -77,8 +74,8 @@ export default content('event', [
     decks: ['bonegate'], kind: 'combat',
     choices: [
       { text: 'Stop it', outcomes: [{ text: 'It turns, and the cold hits like a wave.', effects: [fight('wraith', [honor(3), fame(4), court(3)], [san(-10)])] }] },
-      { text: 'Raise the alarm', outcomes: [{ weight: 1, text: 'Sable and her knights pin it in the arch. She notes your sharp eyes.', effects: [rel('uw_warden_sable', 5)] }, { weight: 1, text: 'Too late. It is gone up the stair.', effects: [moral(-2), doom(1)] }] },
-      { text: 'Let it go', outcomes: [{ text: 'Not your world. Not your children. You tell yourself that.', effects: [moral(-6), doom(1)] }] },
+      { text: 'Raise the alarm', outcomes: [{ weight: 1, text: 'Sable and her knights pin it in the arch. She notes your sharp eyes.', effects: [rel('uw_warden_sable', 5)] }, { weight: 1, text: 'Too late. It is gone up the stair.', effects: [moral(-2)] }] },
+      { text: 'Let it go', outcomes: [{ text: 'Not your world. Not your children. You tell yourself that.', effects: [moral(-6)] }] },
       { text: 'Bind it to a lantern', show: { any: [{ school: { id: 'warding', rank: 2 } }, { itemTag: 'light' }] }, badge: 'Light', check: { dc: 16, using: [{ school: 'warding' }, { school: 'light' }, { attr: 'willpower' }], label: 'bind' },
         outcomes: { success: [{ text: 'It shrieks into the lantern glass and stays there, a pale captive flame. The Athenaeum would pay for this.', effects: [gold(40), schoolXp('*', 20)] }], fail: [{ text: 'The glass cracks; the cold burns your hands.', effects: [hp(-10), san(-6)] }] } },
     ],
@@ -110,8 +107,8 @@ export default content('event', [
     text: 'At the turning of the hour, priests of Morrowen sing the hymn that keeps the Gate shut against what lies beneath even the Underworld. One voice is missing tonight.',
     decks: ['bonegate'], kind: 'blessing',
     choices: [
-      { text: 'Join the choir', cost: [time(1)], outcomes: [{ text: 'Your voice is not good. It is enough. The stones hum.', effects: [piety(8), doom(-1)] }] },
-      { text: 'Lead the hymn with your magic', show: { school: { id: 'sound' } }, badge: 'Sound', outcomes: [{ text: 'The hymn rings through the arch like a struck bell.', effects: [piety(10), schoolXp('sound', 25), doom(-2)] }] },
+      { text: 'Join the choir', cost: [time(1)], outcomes: [{ text: 'Your voice is not good. It is enough. The stones hum.', effects: [piety(8)] }] },
+      { text: 'Lead the hymn with your magic', show: { school: { id: 'sound' } }, badge: 'Sound', outcomes: [{ text: 'The hymn rings through the arch like a struck bell.', effects: [piety(10), schoolXp('sound', 25)] }] },
       { text: 'Listen at the stones for what lies below', check: { dc: 17, using: NERVE, label: 'listen' },
         outcomes: { success: [{ text: 'Something enormous turns over in its sleep far below. You learn its rhythm.', effects: [schoolXp('*', 15, 'study'), san(-4)] }], fail: [{ text: 'It hears you listening.', effects: [san(-15), injury('nightmares')] }] } },
     ],
@@ -154,11 +151,11 @@ export default content('event', [
   {
     id: 'uw_bg_gate_cracks', title: 'Cracks in the Gate',
     text: 'A crack has opened through the carved faces of the arch, and cold mist bleeds from it. The stonemasons of the dead are afraid to touch it.',
-    decks: ['bonegate'], kind: 'calamity', rarity: 'uncommon', cond: { any: [{ calamity: 'lich_ascendant' }, { flag: 'uw_rumor_gate_cracks' }] },
+    decks: ['bonegate'], kind: 'calamity', rarity: 'uncommon', cond: { any: [legendOpen('lich_ascendant'), { flag: 'uw_rumor_gate_cracks' }] },
     choices: [
       { text: 'Seal it with a ward', show: { any: [{ school: { id: 'warding', rank: 2 } }, { spell: 'tag:ward' }] }, badge: 'Warding', check: { dc: 18, using: [{ school: 'warding' }, { school: 'runecraft' }, { attr: 'willpower' }], label: 'seal' },
-        outcomes: { success: [{ text: 'The crack closes with a sound like a held breath let go.', effects: [doom(-4), fame(5), court(5)] }], fail: [{ text: 'The ward shatters. The crack grows.', effects: [doom(2), hp(-10)] }] } },
-      { text: 'Patch it with mortar and iron', show: { smithRank: { min: 1 } }, badge: 'Smith', cost: [time(2)], outcomes: [{ text: 'Iron staples and dead men\'s mortar. It will hold a while.', effects: [doom(-2), smithXp(20, 'repair')] }] },
+        outcomes: { success: [{ text: 'The crack closes with a sound like a held breath let go.', effects: [fame(5), court(5)] }], fail: [{ text: 'The ward shatters. The crack grows.', effects: [hp(-10)] }] } },
+      { text: 'Patch it with mortar and iron', show: { smithRank: { min: 1 } }, badge: 'Smith', cost: [time(2)], outcomes: [{ text: 'Iron staples and dead men\'s mortar. It will hold a while.', effects: [smithXp(20, 'repair')] }] },
       { text: 'Study what bleeds out of it', outcomes: [{ text: 'The mist whispers of a lich who will open every gate. You understand more than you wanted to.', effects: [cor(4), schoolXp('necromancy', 15, 'study'), flag('uw_lich_whisper_heard', true)] }] },
       { text: 'Report it and move on', outcomes: [{ text: 'Sable hears you out grimly.', effects: [rel('uw_warden_sable', 2)] }] },
     ],

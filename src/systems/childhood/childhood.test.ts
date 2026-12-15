@@ -68,7 +68,7 @@ describe('childhood', () => {
     expect(character(s).level).toBe(level);
     expect(s.hero.attrs.intellect).toBeGreaterThanOrEqual(int);
     expect(s.gold).toBeGreaterThanOrEqual(inherit);
-    expect(s.res.stagnation.cur).toBe(0);
+    expect(s.res.stagnation).toBeUndefined(); // no stagnation resource
     const opt = actionMenu(s).find(a => a.id === 'travel')!.options!.find(o => o.ok)!;
     const tr = doAction(s, 'travel', opt.params); expect(tr.msg).toMatch(/arrive/);
   });

@@ -9,7 +9,7 @@ import { doAction, capped, noteActivity, repeatMult, actionView, afterChange } f
 import { tierOdds, tierFor, oddsView } from '../checks';
 import { attr, resMax } from '../mods';
 import { all, registerContent, validateContent, clearContent } from '../db';
-import { registerOddsRevealer } from '../registry';
+import { registerOddsRevealer, REG } from '../registry';
 import { relTierOf } from '../relations';
 import { choiceViews, choose, closeEvent, drawEvent, startEvent, activeDecks } from '../events';
 import { endRun, finishRun, computeLegacy, creationCost, newRun, raceBudget } from '../run';
@@ -50,7 +50,7 @@ describe('run creation', () => {
     expect(s.res.mana.max).toBe(40);
     expect(s.res.corruption).toEqual({ cur: 0, max: 100 });
     expect(s.gold).toBe(10);
-    expect(s.calamity.id).toBe('blight');
+    expect('calamity' in s).toBe(false); // no doom clock
     expect(s.meters.social_class).toBe(1); // family 'poor'
     expect(s.discovered).toContain('woods');
     expect(s.discovered).not.toContain('ruin'); // hidden
@@ -179,29 +179,26 @@ describe('clock', () => {
     spendTime(s, 1); expect(s.clock.turn).toBe(1); expect(seasonName(s)).toBe('summer');
     spendTime(s, 12); expect(year(s)).toBe(y0 + 1); expect(ageYears(s)).toBe(17);
   });
-  it('season hooks regenerate, advance doom, and reset caps', () => {
+  it('season hooks regenerate and reset caps', () => {
     const s = run();
     s.res.mana.cur = 0; s.caps['xp:test'] = 5;
-    s.calamity.started = true; // doom runs only after the trigger chain
     spendTime(s, 4);
     expect(s.res.mana.cur).toBe(10);
-    expect(s.calamity.doom).toBe(2);
     expect(s.caps).toEqual({});
   });
 });
 
-describe('actions: diminishing returns, stagnation, caps', () => {
-  it('repeats lose value and raise stagnation; variety lowers it', () => {
+describe('actions: diminishing returns and caps', () => {
+  it('repeats lose value along the repeat curve; there is no stagnation resource any more', () => {
     const s = run();
     const mults = [0, 1, 2, 3].map(() => noteActivity(s, 'study'));
     expect(mults[0]).toBe(1);
     expect(mults[1]).toBeLessThan(mults[0]);
     expect(mults[3]).toBeLessThan(mults[2]);
-    expect(s.res.stagnation.cur).toBeGreaterThan(0);
-    const before = s.res.stagnation.cur;
-    noteActivity(s, 'explore'); noteActivity(s, 'rest');
-    expect(s.res.stagnation.cur).toBeLessThan(before);
-    expect(mults[1]).toBeCloseTo(0.75 * (1 - s.res.stagnation.cur / 200), 0);
+    expect(s.res.stagnation).toBeUndefined();
+    expect(mults[1]).toBe(0.75);
+    noteActivity(s, 'explore'); // a change of activity resets the run of repeats
+    expect(noteActivity(s, 'rest')).toBe(1);
     expect(repeatMult(99)).toBe(0.1);
   });
   it('exploring the same place again and again finds less (Phase 4: repeat curve gates the event draw)', () => {
@@ -278,14 +275,11 @@ describe('checks & odds', () => {
 });
 
 describe('events', () => {
-  it('builds decks from location, region, kind and calamity stage', () => {
+  it('builds decks from location, region and kind (and system providers)', () => {
     const s = run();
     const d = activeDecks(s);
     expect(d.has('town')).toBe(true); expect(d.has('vale')).toBe(true); expect(d.has('kind:settlement')).toBe(true);
-    expect(d.has('blight')).toBe(false);
-    s.calamity.started = true; s.calamity.doom = 30; applyEffects(s, [{ op: 'doom', amount: 0 }]);
-    expect(activeDecks(s).has('blight')).toBe(true);
-    expect(s.flags.blight_spread).toBe(true);
+    expect(d.has('blight')).toBe(false); // no stage decks: nothing escalates with time
   });
   it('filters choices by show/enable/cost and resolves checks', () => {
     const s = run(); s.location = 'woods';
@@ -313,7 +307,7 @@ describe('events', () => {
     s.seen.wolf = s.clock.turn; s.seen.blight_rumor = s.clock.turn; s.seen.shrine = s.clock.turn;
     expect(drawEvent(s)).toBeUndefined();
   });
-  it('runs a chain to completion and averts the calamity', () => {
+  it('runs a chain to completion', () => {
     const s = run();
     startEvent(s, 'blight_rumor'); choose(s, 0); closeEvent(s);
     expect(s.chains.cure_blight).toBe('rumor');
@@ -323,7 +317,7 @@ describe('events', () => {
     expect(s.pending?.id).toBe('blight_source');
     choose(s, 0); closeEvent(s);
     expect(s.chains.cure_blight).toBe('done');
-    expect(s.flags.calamity_averted).toBe(true);
+    expect(s.flags.legend_completed).toBe(true);
     expect(getMeter(s, 'fame')).toBe(50);
   });
   it('scheduled events fire when due', () => {
@@ -353,18 +347,14 @@ describe('losing and winning', () => {
     for (let i = 0; i < 6 && debt.status === 'active'; i++) { spendTime(debt, 4); doAction(debt, 'rest'); }
     expect(debt.result?.cause).toBe('debt');
   });
-  it('the calamity completing ends the run', () => {
+  it('no world event ends a life: 60 idle seasons leave the hero alive and the loss checks are the core five', () => {
     const s = run();
-    for (let i = 0; i < 30 && s.status === 'active'; i++) doAction(s, 'end_season');
-    expect(s.result?.cause).toBe('calamity');
-  });
-  it('averting the calamity stops the clock', () => {
-    const s = run(); s.flags.calamity_averted = true;
-    for (let i = 0; i < 30; i++) doAction(s, 'end_season');
-    expect(s.status).toBe('active');
+    for (let i = 0; i < 60 && s.status === 'active'; i++) doAction(s, 'end_season');
+    expect(s.result?.cause).not.toBe('calamity');
+    expect(REG.lossChecks.map(l => l.id).sort()).toEqual(['corruption', 'death', 'debt', 'madness', 'poison']);
   });
   it('old age eventually takes everyone', () => {
-    const s = run(); s.flags.calamity_averted = true; s.hero.ageSeasons = 75 * 4;
+    const s = run(); s.hero.ageSeasons = 75 * 4;
     for (let i = 0; i < 200 && s.status === 'active'; i++) doAction(s, 'end_season');
     expect(s.result?.cause).toBe('old_age');
   });

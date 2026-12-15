@@ -29,7 +29,7 @@ Tests: `feats.test.ts`, `noble.test.ts`, `meters.test.ts` (48 tests).
   - `standing:repeal_decree {decree}`: costs 10 Influence.
 - **crown** (Monarch only)
   - `standing:declare_war {target}` (4 slots, 60 Influence + 200 gold, 4-season cooldown). `target` is a reputation key: a region id or `faction:<id>`. A check decides the result: victory sets `conquered:<target>`, gives Fame, Prestige and gold, and costs Reputation with the target.
-  - `standing:mobilize_realm` (2 slots, 80 Influence + 150 gold, 4-season cooldown): doom −max(3, 6% of doomMax).
+  - *(removed in v12)* `standing:mobilize_realm`: there is no doom clock to push back.
   - `standing:rule_as_tyrant` (one-time): sets flags `tyrant` and `villain`; Morality −30, Infamy +40, Honor −20; taxes ×2, Influence ×1.5; no arrests; rebellion risk.
   - `standing:coronation` (4 slots, 100 Influence + 500 gold, at court): needs legitimacy, meaning region Reputation ≥ 30, or tyrant with Infamy ≥ 80. Sets flag `throne_won` and wins the run with **`throne`**.
 - **society / influence / self**

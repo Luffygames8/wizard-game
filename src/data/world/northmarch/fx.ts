@@ -17,10 +17,8 @@ export const mana = (amount: number) => e({ op: 'res', id: 'mana', amount });
 export const vigor = (amount: number) => e({ op: 'res', id: 'vigor', amount });
 export const tox = (amount: number) => e({ op: 'res', id: 'toxicity', amount });
 export const cor = (amount: number) => e({ op: 'res', id: 'corruption', amount });
-export const stag = (amount: number) => e({ op: 'res', id: 'stagnation', amount });
 export const time = (slots: number) => e({ op: 'time', slots });
 export const injury = (id: string) => e({ op: 'injury', id });
-export const doom = (amount: number) => e({ op: 'doom', amount });
 
 // --- meters
 const meter = (id: string, amount: number, key?: string) => e(key ? { op: 'meter', id, amount, key } : { op: 'meter', id, amount });

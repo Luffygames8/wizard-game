@@ -1,9 +1,6 @@
 import { content } from '../../schemas';
-import {
-  UNDEAD, LIVING, gold, pay, hp, sta, san, cor, fame, honor, infamy, moral, piety, rep, court, flag, item,
-  time, age, loot, injury, doom, rel, encounter, schoolXp, martialXp, alchemyXp, bond, fight, log,
-  MIGHT, SNEAK, NERVE, BEASTLY,
-} from './uw';
+import { UNDEAD, LIVING, gold, pay, hp, sta, san, cor, fame, honor, infamy, moral, piety, rep, court, flag, item, time, age, loot, injury, rel, encounter, schoolXp, martialXp, alchemyXp, bond, fight, log, MIGHT, SNEAK, NERVE, BEASTLY } from './uw';
+import { legendOpen } from '../../legends/kit';
 
 /** The River of Ash (deck "river_of_ash", T4 wild): 15 events. */
 export default content('event', [
@@ -78,13 +75,13 @@ export default content('event', [
   {
     id: 'uw_ra_lich_shrine', title: 'A Shrine of Black Glass',
     text: 'On an island in the ash, acolytes in black glass masks tend a shrine to the Ascendant. The air hums with stolen life.',
-    decks: ['river_of_ash'], kind: 'calamity', cond: { any: [{ calamity: 'lich_ascendant' }, { flag: 'uw_lich_whisper_heard' }] },
+    decks: ['river_of_ash'], kind: 'calamity', cond: { any: [legendOpen('lich_ascendant'), { flag: 'uw_lich_whisper_heard' }] },
     choices: [
-      { text: 'Destroy the shrine', outcomes: [{ text: 'An acolyte steps between you and the glass.', effects: [fight('lich_acolyte', [doom(-4), fame(6), loot('loot_arcane')], [hp(-12), cor(3)])] }] },
+      { text: 'Destroy the shrine', outcomes: [{ text: 'An acolyte steps between you and the glass.', effects: [fight('lich_acolyte', [fame(6), loot('loot_arcane')], [hp(-12), cor(3)])] }] },
       { text: 'Steal its focus stone', check: { dc: 18, using: SNEAK, label: 'steal' },
-        outcomes: { success: [{ text: 'The shrine dims. In your pack, the stone whispers.', effects: [doom(-2), loot('loot_arcane'), cor(3)] }], fail: [{ text: 'The acolytes catch you and drain a little of your life into the glass.', effects: [hp(-15), doom(1)] }] } },
-      { text: 'Pray at it', outcomes: [{ text: 'Power answers. It always does, at first.', effects: [cor(10), schoolXp('necromancy', 30, 'tome'), doom(1), moral(-8)] }] },
-      { text: 'Report it to the Pale Court', outcomes: [{ text: 'The Court sends knights. Some do not come back. The shrine is gone.', effects: [court(6), doom(-1)] }] },
+        outcomes: { success: [{ text: 'The shrine dims. In your pack, the stone whispers.', effects: [loot('loot_arcane'), cor(3)] }], fail: [{ text: 'The acolytes catch you and drain a little of your life into the glass.', effects: [hp(-15)] }] } },
+      { text: 'Pray at it', outcomes: [{ text: 'Power answers. It always does, at first.', effects: [cor(10), schoolXp('necromancy', 30, 'tome'), moral(-8)] }] },
+      { text: 'Report it to the Pale Court', outcomes: [{ text: 'The Court sends knights. Some do not come back. The shrine is gone.', effects: [court(6)] }] },
     ],
   },
   {

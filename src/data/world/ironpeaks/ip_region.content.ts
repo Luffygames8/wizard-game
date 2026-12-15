@@ -1,9 +1,6 @@
 import { content } from '../../schemas';
-import {
-  gold, hp, stam, san, rep, holds, fame, honor, infamy, moral, prestige, influence, piety, flag, rel, time, loot, item,
-  mat, smithXp, schoolXp, bond, injury, doom, fight, ifDragon,
-  MIGHT, AGI, INT, WIL, CHA, LUCK, SMITH, MARTIAL, CLASS,
-} from './ip_lib';
+import { gold, hp, stam, san, rep, holds, fame, honor, infamy, moral, prestige, influence, piety, flag, rel, time, loot, item, mat, smithXp, schoolXp, bond, injury, fight, ifDragon, MIGHT, AGI, INT, WIL, CHA, LUCK, SMITH, MARTIAL, CLASS } from './ip_lib';
+import { legendOpen } from '../../legends/kit';
 
 const IP = { region: 'ironpeaks' };
 
@@ -30,7 +27,7 @@ export default content('event', [
     text: 'Six dwarven guards in soot-black mail stop you on the road. "Papers, purpose, and whether you\'ve seen any robed fanatics."',
     choices: [
       { text: 'Answer plainly', outcomes: [{ text: 'They wave you through. One shares his flask.', effects: [stam(5)] }] },
-      { text: 'Report the cultists you saw', show: { flag: 'ip_cult_plan_known' }, badge: 'Intel', outcomes: [{ text: 'The sergeant\'s face hardens. "The Thane will hear of this." She does.', effects: [rel('ip_thane_brunhild', 6), holds(3), ifDragon([doom(-1)])] }] },
+      { text: 'Report the cultists you saw', show: { flag: 'ip_cult_plan_known' }, badge: 'Intel', outcomes: [{ text: 'The sergeant\'s face hardens. "The Thane will hear of this." She does.', effects: [rel('ip_thane_brunhild', 6), holds(3)] }] },
       { text: 'Show the Thane\'s seal', show: { item: 'ip_hold_seal' }, badge: 'Seal', outcomes: [{ text: 'They salute and escort you a stretch. Nobody bothers you.', effects: [influence(1)] }] },
       { text: 'Refuse to be searched', check: { dc: 15, using: [CHA, { meter: 'fame', per: 0.05 }] }, outcomes: {
         success: [{ text: 'They recognize your name and let it go.', effects: [] }],
@@ -72,12 +69,12 @@ export default content('event', [
   },
   {
     id: 'ip_rg_earthquake', title: 'The Peaks Shake', kind: 'calamity', decks: ['ironpeaks'],
-    cond: { calamity: 'dragon_war' },
+    cond: legendOpen('dragon_war'),
     text: 'A deep quake rolls under the whole range. Somewhere far below, something vast exhales, and every forge in the Ironpeaks flares at once.',
     choices: [
       { text: 'Help the injured', cost: [time(1)], outcomes: [{ text: 'Bandages, splints and a long night.', effects: [rep(3), moral(2)] }] },
       { text: 'Track the quake to its source', check: { dc: 18, using: [INT, WIL, { school: 'earth' }] }, outcomes: {
-        success: [{ text: 'You chart the tremors to a point beneath Hammerdeep. Your map changes how the holds prepare.', effects: [doom(-3), prestige(3)] }],
+        success: [{ text: 'You chart the tremors to a point beneath Hammerdeep. Your map changes how the holds prepare.', effects: [prestige(3)] }],
         fail: [{ text: 'The aftershock drops you into a fissure.', effects: [hp(-12)] }],
       } },
       { text: 'Profit from the panic', outcomes: [{ text: 'Shovels and timber, sold at triple.', effects: [gold(40), rep(-4), moral(-2)] }] },

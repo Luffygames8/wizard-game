@@ -1,9 +1,5 @@
 import { content } from '../../schemas';
-import {
-  gold, pay, hp, stam, san, tox, rep, holds, fame, honor, infamy, moral, prestige, influence, piety, flag, rel, meet, time, loot, item,
-  ingr, potion, mat, smithXp, alcXp, martialXp, schoolXp, bond, injury, doom, fight, encounter, chain, ifDragon,
-  MIGHT, AGI, INT, WIL, CHA, LUCK, SMITH, MARTIAL, ALC, TAMER, MAGIC, school, CLASS,
-} from './ip_lib';
+import { gold, pay, hp, stam, san, tox, rep, holds, fame, honor, infamy, moral, prestige, influence, piety, flag, rel, meet, time, loot, item, ingr, potion, mat, smithXp, alcXp, martialXp, schoolXp, bond, injury, fight, encounter, chain, ifDragon, MIGHT, AGI, INT, WIL, CHA, LUCK, SMITH, MARTIAL, ALC, TAMER, MAGIC, school, CLASS } from './ip_lib';
 
 /** Hammerdeep (city, T2): 25 events on deck "hammerdeep". */
 export default content('event', [
@@ -406,7 +402,7 @@ export default content('event', [
     text: 'The whole hold shudders. Lamps swing. Far below, the magma that feeds the great forges is rising, and the oldest dwarves are muttering about something that sleeps under the mountain.',
     choices: [
       { text: 'Go down with the surveyors', cost: [time(1)], check: { dc: 16, using: [WIL, INT, { school: 'earth' }] }, outcomes: {
-        success: [{ text: 'In the magma\'s glow you see scales the size of shields. Something enormous is turning in its sleep.', effects: [flag('ip_saw_sleeper'), ifDragon([doom(-2), fame(3)], [prestige(2)])] }],
+        success: [{ text: 'In the magma\'s glow you see scales the size of shields. Something enormous is turning in its sleep.', effects: [flag('ip_saw_sleeper'), ifDragon([fame(3)], [prestige(2)])] }],
         fail: [{ text: 'The heat drives you back with blistered skin.', effects: [hp(-8)] }],
       } },
       { text: 'Help shore the upper halls', cost: [stam(-15)], outcomes: [{ text: 'Grim work, but the halls hold.', effects: [holds(3), rep(2)] }] },

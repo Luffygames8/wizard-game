@@ -5,6 +5,7 @@ import { soc } from '../social/state';
 import { takeApprentice } from '../social/lineage';
 import { install } from './index';
 import { succeed, successors, GOLD_SHARE } from './index';
+import { SAVE_VERSION } from '../../core/save';
 
 beforeEach(() => { world(); install(); });
 
@@ -54,7 +55,7 @@ describe('secured victory (Phase 11)', () => {
   it('a secured victory survives save and load', () => {
     const s = mk(); endRun(s, 'win', 'archmage');
     const r = deserialize(serialize(s));
-    expect(r.victory?.path).toBe('archmage'); expect(r.victoryChoice).toBe(true); expect(r.version).toBe(11);
+    expect(r.victory?.path).toBe('archmage'); expect(r.victoryChoice).toBe(true); expect(r.version).toBe(SAVE_VERSION);
   });
 });
 

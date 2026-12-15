@@ -1,10 +1,7 @@
 import { content } from '../../schemas';
 import { hiddenDeed } from '../../standing/witness';
-import {
-  rep, court, fame, honor, morality, prestige, infamy, influence, piety, gold, pay, hp, sta, san, corrupt, tox, time, flag, item, ing,
-  potion, loot, rel, meet, encounter, bond, egg, doom, fight, schoolXp, martialXp, styleXp, alchemyXp, smithXp,
-  CHA, WIT, AGI, WIL, LUCK, COURTLY, BEASTLY, FIGHT, CLIMB, HERBAL, ELFKIN,
-} from './fx';
+import { rep, court, fame, honor, morality, prestige, infamy, influence, piety, gold, pay, hp, sta, san, corrupt, tox, time, flag, item, ing, potion, loot, rel, meet, encounter, bond, egg, fight, schoolXp, martialXp, styleXp, alchemyXp, smithXp, CHA, WIT, AGI, WIL, LUCK, COURTLY, BEASTLY, FIGHT, CLIMB, HERBAL, ELFKIN } from './fx';
+import { anyLegendReached } from '../../legends/kit';
 
 /** Lumenhal (city, T2): elven court, Starlight Conservatory, Beastmasters' Lodge, temple of Verdana. Deck = "lumenhal". */
 export default content('event', [
@@ -210,11 +207,11 @@ export default content('event', [
     ],
   },
   {
-    id: 'sy_lum_dimming_lanterns', title: 'The Lanterns Dim', kind: 'calamity', decks: ['lumenhal'], cond: { calamityStage: { min: 1 } }, cooldown: 14,
+    id: 'sy_lum_dimming_lanterns', title: 'The Lanterns Dim', kind: 'calamity', decks: ['lumenhal'], cond: anyLegendReached(1), cooldown: 14,
     text: 'All across Lumenhal the captive stars gutter at once, as if something far away inhaled. Elves stand in the streets in silence. Vaelith the astromancer says it is a sign.',
     choices: [
       { text: 'Help Vaelith read the sky', check: { dc: 18, using: [{ school: 'divination' }, { school: 'light' }, { attr: 'intellect' }], label: 'scry' }, outcomes: {
-        success: [{ text: 'You trace the shudder back to its source. Knowing where the doom is coming from slows it.', effects: [doom(-3), schoolXp(25, '*', 'practice'), rel('sy_vaelith', 8)] }],
+        success: [{ text: 'You trace the shudder back to its source. Knowing where the doom is coming from slows it.', effects: [schoolXp(25, '*', 'practice'), rel('sy_vaelith', 8)] }],
         fail: [{ text: 'The stars show you something you cannot unsee.', effects: [san(-12)] }] } },
       { text: 'Calm the crowds in the market', check: { dc: 15, using: CHA, label: 'persuade' }, outcomes: {
         success: [{ text: 'No riot tonight. The court notes who kept the peace.', effects: [court(6), rep(4)] }],

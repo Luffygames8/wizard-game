@@ -1,10 +1,7 @@
 import { content } from '../../schemas';
 import { hiddenDeed } from '../../standing/witness';
-import {
-  rep, court, fame, honor, morality, prestige, infamy, piety, gold, pay, hp, sta, san, tox, time, flag, item, ing,
-  potion, loot, rel, meet, encounter, bond, egg, doom, fight, schoolXp, martialXp, styleXp, alchemyXp, smithXp,
-  CHA, AGI, LUCK, BEASTLY, FIGHT, CLIMB, HERBAL, WILDCRAFT,
-} from './fx';
+import { rep, court, fame, honor, morality, prestige, infamy, piety, gold, pay, hp, sta, san, tox, time, flag, item, ing, potion, loot, rel, meet, encounter, bond, egg, fight, schoolXp, martialXp, styleXp, alchemyXp, smithXp, CHA, AGI, LUCK, BEASTLY, FIGHT, CLIMB, HERBAL, WILDCRAFT } from './fx';
+import { anyLegendReached } from '../../legends/kit';
 
 const guildRep = (key: string, amount: number) => ({ op: 'meter' as const, id: 'reputation', key, amount });
 
@@ -233,10 +230,10 @@ export default content('event', [
     ],
   },
   {
-    id: 'sy_tho_refugees', title: 'Strangers on the Millbrook Road', kind: 'calamity', decks: ['thornvale'], cond: { calamityStage: { min: 1 } }, cooldown: 14,
+    id: 'sy_tho_refugees', title: 'Strangers on the Millbrook Road', kind: 'calamity', decks: ['thornvale'], cond: anyLegendReached(1), cooldown: 14,
     text: 'Refugees from the east crowd the Millbrook road, fleeing whatever is spreading out there. The wardens will not let them into the forest. Thornvale has little to spare.',
     choices: [
-      { text: 'Organise food and shelter', cost: [gold(-30), time(1)], outcomes: [{ text: 'A camp, soup, blankets. Some of them will remember you for the rest of their lives.', effects: [rep(10), morality(6), fame(3), doom(-1)] }] },
+      { text: 'Organise food and shelter', cost: [gold(-30), time(1)], outcomes: [{ text: 'A camp, soup, blankets. Some of them will remember you for the rest of their lives.', effects: [rep(10), morality(6), fame(3)] }] },
       { text: 'Argue with the wardens to let them in', check: { dc: 18, using: COURTLY_LITE(), label: 'persuade' }, outcomes: {
         success: [{ text: 'Ysolde opens the hedge gate, against orders.', effects: [morality(5), rel('sy_ysolde', 8), court(-5), fame(2)] }],
         fail: [{ text: 'The gate stays shut.', effects: [rel('sy_ysolde', -3)] }] } },

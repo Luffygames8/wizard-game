@@ -3,7 +3,7 @@
  * and awakened by `awakenWeapon` in ritual events, by `smith_awaken` (ritual if `awaken.cond` holds; else an Expert
  * smith at the forge) or by a Confidant-tier NPC smith commission.
  * Sentient ones track the hero's Morality/Honor (smithing NOTES: loyalty, corruption, abandonment).
- * Calamity-tied ones change the doom clock each season while equipped and awake (negative slows it).
+ * Legendary weapons that once moved the doom clock are now plain ancient weapons; their lore and powers stay.
  *   lich_ascendant: sunwarden −2, ferrymans_oar −1 · dragon_war: wyrmsbane −3, ashmaw +3
  *   plague_of_silence: carillon −3, the_hush +2 · void_rift: riftseal −3, hollowstar +2
  */
@@ -19,7 +19,6 @@ export default content('weapon', [
       awaken: { desc: 'Raise it at dawn on the steps of Solenne\'s temple in Aldermere, as one the goddess knows.',
         cond: { location: 'aldermere', time: 'dawn', meter: { id: 'piety', key: 'solenne', min: 20 } } },
       sentient: { morality: 60, honor: 50, agenda: 'Shield the helpless and return every risen dead to the grave.', loyalty: 50 },
-      calamity: { id: 'lich_ascendant', doomPerSeason: -2 },
     },
     art: { color: '#ffd76a', color2: '#dfe7ef' } },
   { id: 'ferrymans_oar', name: 'The Ferryman\'s Oar', type: 'staff', grade: 'ancient', material: 'grave_iron', power: 22, value: 1800,
@@ -30,7 +29,6 @@ export default content('weapon', [
       dormant: true,
       awaken: { desc: 'Dip it in the River of Ash and let it taste the current.', cond: { location: 'river_of_ash' } },
       sentient: { morality: 0, honor: 30, agenda: 'Every soul must cross. No one cheats the river, not even you.', loyalty: 40 },
-      calamity: { id: 'lich_ascendant', doomPerSeason: -1 },
     },
     art: { color: '#3b3f47', color2: '#8fd3c7' } },
   { id: 'wyrmsbane', name: 'Wyrmsbane', type: 'spear', grade: 'ancient', material: 'adamant', power: 28, value: 2400,
@@ -40,7 +38,6 @@ export default content('weapon', [
       lore: 'The dwarves of Hammerdeep forged it to end the last Dragon War. It did, at the cost of the smith, the spearman and the hold that paid for it.',
       dormant: true,
       awaken: { desc: 'Carry it onto the Ashen Slopes, where the old wyrms died, and let the ash remember.', cond: { location: 'ashen_slopes' } },
-      calamity: { id: 'dragon_war', doomPerSeason: -3 },
     },
     art: { color: '#264d3a', color2: '#a8331b' } },
   { id: 'ashmaw', name: 'Ashmaw', type: 'greatsword', grade: 'ancient', material: 'dragonbone', power: 32, value: 3000,
@@ -51,7 +48,6 @@ export default content('weapon', [
       dormant: true,
       awaken: { desc: 'Bathe it in the summer heat of the Ashen Slopes lava tubes.', cond: { location: 'ashen_slopes', season: 'summer' } },
       sentient: { morality: -40, honor: 30, agenda: 'Wake the old wyrms and let the world burn clean.', loyalty: 35 },
-      calamity: { id: 'dragon_war', doomPerSeason: 3 },
     },
     art: { color: '#f2e1c2', color2: '#a8331b' } },
   { id: 'the_hush', name: 'The Hush', type: 'dagger', grade: 'ancient', material: 'void_glass', power: 22, value: 2000,
@@ -62,7 +58,6 @@ export default content('weapon', [
       dormant: false,
       awaken: { desc: 'It is already awake. It has never slept.' },
       sentient: { morality: -60, honor: -20, agenda: 'Silence every voice, one at a time.', loyalty: 30 },
-      calamity: { id: 'plague_of_silence', doomPerSeason: 2 },
     },
     art: { color: '#120f1c', color2: '#5e5a6b' } },
   { id: 'carillon', name: 'Carillon', type: 'mace', grade: 'ancient', material: 'silversteel', power: 24, value: 1900,
@@ -72,7 +67,6 @@ export default content('weapon', [
       lore: 'Cast from the bells of a hundred Northmarch halls when the first Silence fell. Its ringing broke the plague then. It has been mute since.',
       dormant: true,
       awaken: { desc: 'Strike it at midwinter in the great hall of Skaldhold, where the clans first sang it.', cond: { location: 'skaldhold', season: 'winter' } },
-      calamity: { id: 'plague_of_silence', doomPerSeason: -3 },
     },
     art: { color: '#dfe7ef', color2: '#c9a46a' } },
   { id: 'riftseal', name: 'Riftseal, the Last Nail', type: 'hammer', grade: 'ancient', material: 'starmetal', power: 27, value: 2300,
@@ -83,7 +77,6 @@ export default content('weapon', [
       dormant: true,
       awaken: { desc: 'Raise it under the stars of Lumenhal at night, where its maker was born.', cond: { location: 'lumenhal', time: 'night' } },
       sentient: { morality: 20, honor: 60, agenda: 'Close every door that should never have opened.', loyalty: 45 },
-      calamity: { id: 'void_rift', doomPerSeason: -3 },
     },
     art: { color: '#8fa8ff', color2: '#1b1f3a' } },
   { id: 'hollowstar', name: 'Hollowstar', type: 'bow', grade: 'ancient', material: 'void_glass', power: 25, value: 2100,
@@ -94,7 +87,6 @@ export default content('weapon', [
       dormant: true,
       awaken: { desc: 'Loose an empty shot into the dark of the Underworld at night.', cond: { realm: 'underworld', time: 'night' } },
       sentient: { morality: -20, honor: 0, agenda: 'Widen the rift and see what lies beyond.', loyalty: 35 },
-      calamity: { id: 'void_rift', doomPerSeason: 2 },
     },
     art: { color: '#120f1c', color2: '#7a4dff' } },
   { id: 'crownless', name: 'Crownless', type: 'sword', grade: 'ancient', material: 'mithril', power: 24, value: 2600,

@@ -1,5 +1,6 @@
 import { content } from '../../schemas';
 import { meter, rep, consortium, gold, res, flag, time, loot, encounter, hiddenDeed } from './helpers';
+import { anyLegendReached } from '../../legends/kit';
 
 /** Region-wide (`tidelands`) and road (`road`, gated to the Tidelands) events. */
 const inTidelands = { region: 'tidelands' };
@@ -31,7 +32,7 @@ export default content('event', [
     id: 'td_rd_pilgrims', title: 'The Sunward Procession', kind: 'blessing', decks: ['tidelands', 'road'], cond: inTidelands,
     text: 'Barefoot pilgrims in white walk the coast road toward Saltmere\'s great temple of Solenne, singing. They invite you to walk with them.',
     choices: [
-      { text: 'Walk with them a while', cost: [time(1)], outcomes: [{ text: 'Your feet blister. Your mind clears.', effects: [{ op: 'meter', id: 'piety', key: 'solenne', amount: 5 }, res('sanity', 8), res('stagnation', -8)] }] },
+      { text: 'Walk with them a while', cost: [time(1)], outcomes: [{ text: 'Your feet blister. Your mind clears.', effects: [{ op: 'meter', id: 'piety', key: 'solenne', amount: 5 }, res('sanity', 8)] }] },
       { text: 'Guard them through the dunes', cost: [res('stamina', -8)], outcomes: [{ text: 'Bandits watch the procession pass and think better of it.', effects: [meter('honor', 2), rep(3)] }] },
       { text: 'Sell them water at a markup', outcomes: [{ text: 'Profitable. Solenne sees, though.', effects: [gold(12), { op: 'meter', id: 'piety', key: 'solenne', amount: -4 }, meter('morality', -2)] }] },
     ],
@@ -79,18 +80,18 @@ export default content('event', [
     ],
   },
   {
-    id: 'td_rg_red_sky', title: 'A Red Sky at Morning', kind: 'calamity', decks: ['tidelands'], rarity: 'uncommon', cond: { calamityStage: { min: 1 } },
+    id: 'td_rg_red_sky', title: 'A Red Sky at Morning', kind: 'calamity', decks: ['tidelands'], rarity: 'uncommon', cond: anyLegendReached(1),
     text: 'Dawn comes up the colour of blood over the whole coast. Fishers refuse to put out. Dead gulls lie in rows on the beach, all facing the same way: north.',
     choices: [
       { text: 'Study the omen', check: { dc: 16, using: [{ school: 'divination' }, { attr: 'intellect' }], label: 'omen' }, outcomes: {
-        success: [{ text: 'You read in the gulls the shape of the doom to come, and how it may be slowed.', effects: [{ op: 'doom', amount: -1 }, flag('td_red_sky_read')] }],
+        success: [{ text: 'You read in the gulls the shape of the doom to come, and how it may be slowed.', effects: [flag('td_red_sky_read')] }],
         fail: [{ text: 'You see only death, and it stays with you.', effects: [res('sanity', -8)] }],
       } },
       { text: 'Calm the fishers', check: { dc: 14, using: [{ attr: 'charisma' }, { meter: 'fame', per: 0.05 }], label: 'calm' }, outcomes: {
         success: [{ text: 'They put out. The catch is poor but the panic breaks.', effects: [rep(4)] }],
         fail: [{ text: 'They mob the temple instead.', effects: [rep(-2)] }],
       } },
-      { text: 'Sell "protective" charms to the frightened', outcomes: [{ text: 'Fear is good for business.', effects: [gold(25), meter('morality', -5), { op: 'doom', amount: 1 }] }] },
+      { text: 'Sell "protective" charms to the frightened', outcomes: [{ text: 'Fear is good for business.', effects: [gold(25), meter('morality', -5)] }] },
     ],
   },
   {

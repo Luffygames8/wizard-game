@@ -110,7 +110,7 @@ const ACT = (o: { id: string; name: string; desc: string; minAge: number; maxAge
 
 export function install() {
   registerMode({
-    id: 'childhood', name: 'Childhood', priority: 40, pace: 0.25, active: inChildhood,
+    id: 'childhood', name: 'Childhood', priority: 40, active: inChildhood,
     // from 10, children may apply to academies (by letter or referral)
     allows: (s, a) => (a.category === 'childhood' || (a.category === 'academy' && ageYears(s) >= 10) || a.id === 'end_season' || a.id === 'use_item' || a.id === 'allocate_stat' || s.flags[`child_exception:${a.id}`]
       ? true : 'Children cannot do that yet.'),
@@ -189,8 +189,7 @@ export function install() {
     run: (s, p) => {
       const ch = child(s);
       for (const e of character(s).education) e.toTurn ??= s.clock.turn;
-      // a new chapter: childhood routine does not count as adult stagnation; the family's standing and purse pass on
-      if (s.res.stagnation) s.res.stagnation.cur = 0;
+      // a new chapter: the family's standing and purse pass on
       s.fatigue = { repeats: 0 };
       restoreStanding(s);
       applyProfession(s, p!.profession);
@@ -205,15 +204,6 @@ export function install() {
   });
   // the family's social standing is the child's until coming of age (no adult decay)
   registerSeasonHook('childhood:standing', 960, s => { if (inChildhood(s)) restoreStanding(s); });
-  // childhood hooks: omens of the coming Calamity and the awakening of innate traits
-  registerSeasonHook('childhood:omens', 905, s => {
-    if (!inChildhood(s)) return;
-    const a = ageYears(s); const ch = child(s); const cal = find('calamity', s.calamity.id);
-    if (cal && (a === 7 || a === 12) && !ch.omens.includes(a)) {
-      ch.omens.push(a);
-      log(s, a === 7 ? `A strange dream: ${cal.name.toLowerCase()} and a world gone quiet. Your parents say it was only a dream.` : `Travellers speak of odd signs in far places. The old folk mutter about ${cal.name.toLowerCase()}.`, 'info');
-    }
-    // trait awakening now runs for every age in systems/paths (once a year, trigger-gated, not farmable)
-  });
+  // trait awakening runs for every age in systems/paths (once a year, trigger-gated, not farmable)
   void get;
 }

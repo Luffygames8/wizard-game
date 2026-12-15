@@ -145,12 +145,12 @@ describe('risks & hostiles', () => {
     expect(s.gold).toBeLessThan(100);
     expect(s.relations[n.id].tags).toContain('betrayed');
   });
-  it('enemies act against you; nemeses may pact with the Calamity', () => {
+  it('enemies act against you; nemeses send assassins and never pact with a calamity (there is none)', () => {
     const s = mk(); setRel(s, 'mira', -90, 0); s.npcs.mira.personality = ['vengeful'];
-    const doom = s.calamity.doom; let hp = s.res.health.cur;
-    for (let i = 0; i < 80; i++) { hostiles(s); s.res.health.cur = hp; }
-    expect(s.relations.mira.tags).toContain('calamity_pact');
-    expect(s.calamity.doom).toBeGreaterThan(doom);
+    let hp = s.res.health.cur; let assassins = 0;
+    for (let i = 0; i < 120; i++) { const q = s.queue.length; hostiles(s); assassins += s.queue.length - q; s.res.health.cur = hp; }
+    expect(s.relations.mira.tags).not.toContain('calamity_pact');
+    expect(assassins + s.log.filter(l => /assassins/.test(l.text)).length).toBeGreaterThan(0);
     hp = 0;
   });
   it('rivals challenge duels which you can answer', () => {

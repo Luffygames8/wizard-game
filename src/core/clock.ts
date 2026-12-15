@@ -9,7 +9,7 @@
 import { SEASONS, TIMES } from '../data/schemas';
 import { REG } from './registry';
 import type { RunState } from './state';
-import { accrueStoryPace, syncMode } from './modes';
+import { syncMode } from './modes';
 
 export const SLOTS_PER_SEASON = 4;
 export const START_SEASON = 0; // runs begin in spring
@@ -62,7 +62,7 @@ export function formatDuration(min: number) {
 
 /**
  * Advance the calendar by `minutes`. Every block boundary crossed is counted once; every season boundary crossed
- * runs all season hooks once. Story pace for the doom clock accrues for the current mode as time passes.
+ * runs all season hooks once.
  */
 export function advanceMinutes(s: RunState, minutes: number) {
   if (!(minutes > 0)) return;
@@ -71,7 +71,6 @@ export function advanceMinutes(s: RunState, minutes: number) {
   while (minutes > 0 && s.status !== 'ended') {
     const room = SLOT_MINUTES - s.clock.minute;
     const step = Math.min(room, minutes);
-    accrueStoryPace(s, step);
     s.clock.minute += step; minutes -= step;
     if (s.clock.minute >= SLOT_MINUTES) {
       s.clock.minute = 0; s.clock.slot++;
@@ -88,10 +87,7 @@ export function endSeason(s: RunState) { advanceMinutes(s, SEASON_MINUTES - minu
 export function seasonTick(s: RunState) {
   s.clock.turn++;
   s.hero.ageSeasons++;
-  // variety of distinct activities this season (read by the stagnation hook), then reset per-season caps
-  s.stats._lastVariety = Object.keys(s.caps).filter(k => k.startsWith('act:')).length;
   s.caps = {};
   for (const h of REG.seasonHooks) { if (s.status === 'ended') break; h.fn(s); }
-  s.calamity.pace = 0;
   syncMode(s); // breaks, leave and coming of age change the mode with the calendar
 }

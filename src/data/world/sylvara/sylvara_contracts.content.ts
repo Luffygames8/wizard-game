@@ -1,5 +1,5 @@
 import { content } from '../../schemas';
-import { rep, court, rel, ing, flag, hp, san, honor, infamy, egg, doom } from './fx';
+import { rep, court, rel, ing, flag, hp, san, honor, infamy, egg } from './fx';
 
 /**
  * Sylvara contracts: 12 posted in Lumenhal, 6 in Thornvale. Base pay and XP are automatic; outcomes hold flavour extras.
@@ -119,7 +119,7 @@ export default content('contract', [
       { id: 'safety', label: 'Protection', optional: true, anyOf: [{ potion: 'antidote' }, { spellTag: 'purify' }, { spellTag: 'ward' }] },
     ],
     dc: 17, slots: 2, pay: 45, risk: 2,
-    outcomes: { success: [flag('sy_calamity_lore')], crit: [flag('sy_calamity_lore'), doom(-1)], fail: [{ op: 'res', id: 'corruption', amount: 4 }] },
+    outcomes: { success: [flag('sy_calamity_lore')], crit: [flag('sy_calamity_lore')], fail: [{ op: 'res', id: 'corruption', amount: 4 }] },
   },
   {
     id: 'sy_c_wolf_hunt', title: 'Wolves on the Border', type: 'hunt', locations: ['thornvale'],

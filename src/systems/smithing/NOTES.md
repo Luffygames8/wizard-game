@@ -2,7 +2,7 @@
 
 Files: `index.ts` (ops, run-start, win check), `state.ts` (sys state, gear instances, helpers), `forge.ts` (forge property,
 forging, Unique projects, orders, selling, masterpieces, Legendary reforging), `commissions.ts` (NPC smiths, gifts to famous
-wielders), `ancient.ts` (awakening, sentient loyalty, calamity blades), `gear.ts` (equipment, combat, mods, capabilities,
+wielders), `ancient.ts` (awakening, sentient loyalty), `gear.ts` (equipment, combat, mods, capabilities,
 checks, conditions). `testkit.ts` is a test-only world; `smithing.test.ts` has 30 tests.
 
 ## 1. Public API
@@ -58,13 +58,13 @@ relation tier ≤ rival, 20% chance the result drops two tiers (log "tampered").
 - 565 `smithing:commissions` — deliveries.
 - 570 `smithing:wielders` — your weapons (forgedBy/reforgedBy hero) wielded by famous NPCs: Fame masterwork 1 / unique 2 / ancient 2 / legendary 4 per season (cap 6), Prestige = ⌈fame/2⌉. Famous = flag `famous:<npcId>`, role in `champion, hero, knight, noble, monarch, lord, general, legend, echo_legend`, or skills total ≥ 15.
 - 580 `smithing:sentient` — equipped awake sentient weapon: if hero Morality and Honor are within 30 of the weapon's → +2 loyalty, else −(gap−30)/15. Loyalty ≤ 0: weapon morality ≤ −30 → `corrupting` (corruption +8/season equipped, +3 owned; refuses unequip; ends when loyalty ≥ 30); otherwise it **abandons** you (removed, flag `abandoned:<tpl>`).
-- 870 `smithing:calamity_blades` — equipped awake weapon with `ancient.calamity` matching the run's calamity (or id `*`) applies core `doom` `doomPerSeason` (negative slows).
+- *(removed in v12)* `smithing:calamity_blades`: weapons no longer move any doom clock; their lore and powers stay.
 
 ### Meter hooks
 `morality`, `honor`: moving away from the equipped sentient weapon's value costs ⌈Δ/2⌉ loyalty, moving toward it gains ⌊Δ/4⌋.
 
 ### Post-action — win path `legendary_blade`
-When flag `calamity_averted` or `throne_won` is set while the equipped weapon is `legendary` and `forgedBy === 'hero' || reforgedBy === 'hero'`
+When flag `legend_completed` (a legendary storyline ended; `calamity_averted` before v12) or `throne_won` is set while the equipped weapon is `legendary` and `forgedBy === 'hero' || reforgedBy === 'hero'`
 → `endRun(s,'win','legendary_blade')`. (A Legendary reforged by an NPC from a Unique you forged counts; one an NPC made from scratch does not.)
 
 ### Run start (order 500)
@@ -90,7 +90,7 @@ Equipped awake weapon's ability mods (scaled by f: add×f, mul→1+(mul−1)×f)
 ### Flags written (for other systems)
 `weapon_type`, `weapon_grade` (equipped weapon), `barding_def` (equipped barding defense, for the beasts system), `forge` (level), `abandoned:<tpl>`.
 ### Flags read
-`forge`, `unique_smith`, `great_deed`, `calamity_averted`, `throne_won`, `martial_affinity`, `beast_fire`, `famous:<npcId>`, `shrine…` (any `awaken.cond`).
+`forge`, `unique_smith`, `great_deed`, `legend_completed`, `throne_won`, `martial_affinity`, `beast_fire`, `famous:<npcId>`, `shrine…` (any `awaken.cond`).
 
 ### Progress track
 Key `smithing`, power system `smithing` (resource `heat`), ranks 0..7. XP sources used: `forge`, `order`, `unique`, `event` (default for `smithXp`). Breakthroughs via `smith_masterpiece`.

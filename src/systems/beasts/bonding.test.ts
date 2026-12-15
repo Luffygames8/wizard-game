@@ -17,7 +17,7 @@ const keeper = (seed = 1, race = 'human') => {
   return s;
 };
 const give = (s: RunState, id: string) => { applyEffects(s, [{ op: 'beast', id } as never], newCtx()); return st(s).party[st(s).party.length - 1]; };
-const calm = (s: RunState) => { s.pending = undefined; s.calamity.doom = 0; for (const k of ['health', 'stamina', 'sanity']) if (s.res[k]) s.res[k].cur = s.res[k].max; };
+const calm = (s: RunState) => { s.pending = undefined; for (const k of ['health', 'stamina', 'sanity']) if (s.res[k]) s.res[k].cur = s.res[k].max; };
 /** Fill generic bond XP for a few seasons (events): this alone stops at bond 2. */
 const generic = (s: RunState) => { for (let i = 0; i < 4; i++) { for (const b of st(s).party) addBondXp(s, b, 40, 'event'); calm(s); endSeason(s); } };
 

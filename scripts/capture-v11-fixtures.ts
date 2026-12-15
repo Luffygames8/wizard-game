@@ -1,5 +1,6 @@
 /**
- * Captures real v11 fixture saves from the CURRENT code (before the v12 removal pass), for migration regression tests.
+ * HISTORICAL TOOL: this only runs against the code as it was at commit 17aa66b (SAVE_VERSION 11, before the v12 removal pass), because it
+ * reads `s.calamity`. Check that commit out to regenerate the fixtures. Captures real v11 fixture saves from the CURRENT code (before the v12 removal pass), for migration regression tests.
  * Usage: npx vite-node scripts/capture-v11-fixtures.ts
  * Output: src/core/__tests__/saves/v11_*.json (SaveFile text, written with serialize()).
  * Every fixture is a real life played by the bots or by scripted childhood play; nothing is hand-edited

@@ -1,7 +1,7 @@
 import { content } from '../../schemas';
 import {
   UNDEAD, LIVING, gold, pay, hp, sta, san, cor, fame, honor, infamy, moral, prestige, influence, piety, rep, court, flag, item,
-  time, loot, doom, rel, meet, schoolXp, chain, fight,
+  time, loot, rel, meet, schoolXp, chain, fight,
   SILVER, NECRO, SNEAK, MIGHT, NERVE,
 } from './uw';
 

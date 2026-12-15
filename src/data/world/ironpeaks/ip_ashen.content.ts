@@ -1,9 +1,5 @@
 import { content } from '../../schemas';
-import {
-  gold, hp, stam, san, tox, rep, fame, honor, moral, prestige, piety, flag, time, loot, item,
-  ingr, mat, smithXp, alcXp, schoolXp, bond, injury, doom, fight, encounter, ifDragon,
-  MIGHT, AGI, INT, WIL, LUCK, SMITH, ALC, TAMER, MAGIC, school, CLASS,
-} from './ip_lib';
+import { gold, hp, stam, san, tox, rep, fame, honor, moral, prestige, piety, flag, time, loot, item, ingr, mat, smithXp, alcXp, schoolXp, bond, injury, fight, encounter, ifDragon, MIGHT, AGI, INT, WIL, LUCK, SMITH, ALC, TAMER, MAGIC, school, CLASS } from './ip_lib';
 
 /** The Ashen Slopes (wild, T3, danger 4): 15 events on deck "ashen_slopes". */
 export default content('event', [
@@ -77,7 +73,7 @@ export default content('event', [
     id: 'ip_as_dragon_cult', title: 'Chanting in the Smoke', kind: 'combat', decks: ['ashen_slopes'],
     text: 'Robed figures dance around a bonfire on a basalt shelf, chanting to the mountain. Their masks are carved like dragon skulls. One of them spots you.',
     choices: [
-      { text: 'Attack before they rally', outcomes: [{ text: 'Steel in the smoke.', effects: [fight('dragon_cultist', [fame(3), loot('loot_t3'), ifDragon([doom(-2)])], [hp(-10)], true)] }] },
+      { text: 'Attack before they rally', outcomes: [{ text: 'Steel in the smoke.', effects: [fight('dragon_cultist', [fame(3), loot('loot_t3')], [hp(-10)], true)] }] },
       { text: 'Hide and listen', check: { dc: 15, using: [AGI, { itemTag: 'veil', bonus: 4 }] }, outcomes: {
         success: [{ text: 'They speak of "waking the Sleeper under Hammerdeep" and of a foreman who digs for them.', effects: [flag('ip_cult_plan_known'), flag('ip_brask_suspect')] }],
         fail: [{ text: 'A sentry steps on your hand.', effects: [fight('dragon_cultist', [loot('loot_t2')], [hp(-8)])] }],
@@ -125,7 +121,7 @@ export default content('event', [
         { weight: 2, text: 'Good steel, slightly warped. And a purse.', effects: [loot('loot_t3')] },
         { weight: 1, text: 'As the blade comes free the glass cracks, and something in the knight\'s helm sighs.', effects: [loot('loot_t3'), san(-6)] },
       ] },
-      { text: 'Read his last letter', outcomes: [{ text: '"It sleeps beneath the dwarves. The cult will wake it. Warn the Thane." The rest is ash.', effects: [flag('ip_cult_plan_known'), ifDragon([doom(-1)])] }] },
+      { text: 'Read his last letter', outcomes: [{ text: '"It sleeps beneath the dwarves. The cult will wake it. Warn the Thane." The rest is ash.', effects: [flag('ip_cult_plan_known')] }] },
       { text: 'Bury him with honor', cost: [time(1)], outcomes: [{ text: 'A cairn of black glass. You feel watched over on the way down.', effects: [honor(3), piety(2), moral(2)] }] },
       { text: 'Study the glass for a smith\'s secret', badge: 'Smith', show: { smithRank: { min: 3 } }, outcomes: [{ text: 'The heat that fused him was hotter than any forge. You learn what such fire does to steel.', effects: [smithXp(35)] }] },
     ],
@@ -160,12 +156,12 @@ export default content('event', [
     id: 'ip_as_young_dragon', title: 'The Sleeper Stirs', kind: 'calamity', decks: ['ashen_slopes'], rarity: 'epic',
     text: 'The summit splits with a sound like the world tearing. Out of the crater crawls a young dragon, red as a forge, blinking at the light. It has not noticed you. Yet.',
     choices: [
-      { text: 'Challenge it now, while it is weak', outcomes: [{ text: 'Madness. Glorious madness.', effects: [fight('young_dragon', [fame(20), flag('great_deed'), loot('loot_t5', 2), ifDragon([doom(-8)])], [hp(-20)], true)] }] },
+      { text: 'Challenge it now, while it is weak', outcomes: [{ text: 'Madness. Glorious madness.', effects: [fight('young_dragon', [fame(20), flag('great_deed'), loot('loot_t5', 2)], [hp(-20)], true)] }] },
       { text: 'Watch, and learn where it nests', check: { dc: 18, using: [AGI, WIL, { itemTag: 'veil', bonus: 4 }] }, outcomes: {
-        success: [{ text: 'It flies to a cave on the northern face. Knowledge the Thane would pay dearly for.', effects: [flag('ip_dragon_nest_known'), ifDragon([doom(-3)]), prestige(3)] }],
+        success: [{ text: 'It flies to a cave on the northern face. Knowledge the Thane would pay dearly for.', effects: [flag('ip_dragon_nest_known'), prestige(3)] }],
         fail: [{ text: 'It notices you. Its breath misses you by the width of a prayer.', effects: [hp(-18), injury('burn_scars')] }],
       } },
-      { text: 'Run for Hammerdeep and raise the alarm', cost: [stam(-20)], outcomes: [{ text: 'The gongs sound in every hold. Fewer die than might have.', effects: [fame(4), { op: 'travel', location: 'hammerdeep' }, ifDragon([doom(-2)])] }] },
+      { text: 'Run for Hammerdeep and raise the alarm', cost: [stam(-20)], outcomes: [{ text: 'The gongs sound in every hold. Fewer die than might have.', effects: [fame(4), { op: 'travel', location: 'hammerdeep' }] }] },
       { text: 'Speak to it', badge: 'Dragon', show: { any: [{ school: { id: 'dragon' } }, { race: 'dragonkin' }] }, outcomes: [{ text: 'It answers, in a voice like a landslide. It is hungry, lonely, and very curious about you.', effects: [flag('ip_dragon_spoken'), schoolXp('*', 40), san(-6)] }] },
     ],
   },

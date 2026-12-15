@@ -46,9 +46,9 @@ export function world() {
     { id: 'dawnbrand', name: 'Dawnbrand', desc: 'd', type: 'sword', grade: 'ancient', power: 30, value: 2000, abilities: ['oathbound'],
       ancient: { lore: 'Old.', dormant: true, awaken: { desc: 'Bathe it at the shrine.', cond: { flag: 'shrine_bath' } }, sentient: { morality: 60, honor: 40, agenda: 'protect the weak', loyalty: 60 } } },
     { id: 'gravetongue', name: 'Gravetongue', desc: 'd', type: 'axe', grade: 'ancient', power: 28, value: 1800, abilities: ['bloodthirst'],
-      ancient: { lore: 'Dark.', dormant: false, awaken: { desc: 'Blood.' }, sentient: { morality: -70, agenda: 'feed', loyalty: 10 }, calamity: { id: 'blight', doomPerSeason: 3 } } },
+      ancient: { lore: 'Dark.', dormant: false, awaken: { desc: 'Blood.' }, sentient: { morality: -70, agenda: 'feed', loyalty: 10 } } },
     { id: 'wardstone', name: 'Wardstone Blade', desc: 'd', type: 'sword', grade: 'ancient', power: 25, value: 1500,
-      ancient: { lore: 'Holds back the blight.', dormant: false, awaken: { desc: 'd' }, calamity: { id: 'blight', doomPerSeason: -2 } } },
+      ancient: { lore: 'Holds back the blight.', dormant: false, awaken: { desc: 'd' } } },
   ]);
   registerContent('armor', [
     { id: 'mail', name: 'Mail', desc: 'd', slot: 'body', grade: 'common', defense: 6, value: 50 },

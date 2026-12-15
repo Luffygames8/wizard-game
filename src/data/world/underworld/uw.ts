@@ -32,7 +32,6 @@ export const time = (slots: number): Effect => ({ op: 'time', slots });
 export const age = (seasons: number): Effect => ({ op: 'age', seasons });
 export const loot = (table: string, rolls?: number): Effect => (rolls ? { op: 'loot', table, rolls } : { op: 'loot', table });
 export const injury = (id: string): Effect => ({ op: 'injury', id });
-export const doom = (amount: number): Effect => ({ op: 'doom', amount });
 export const rel = (npc: string, amount: number): Effect => ({ op: 'rel', npc, amount });
 export const meet = (npc: string): Effect => ({ op: 'meetNpc', npc });
 export const encounter = (beast: string): Effect => flag(`encounter:${beast}`, true);

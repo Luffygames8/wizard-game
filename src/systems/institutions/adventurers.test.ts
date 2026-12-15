@@ -13,6 +13,7 @@ import { mainGuild, guildRank, topRank, promotionNeeds } from './guilds';
 import { board, contractView, bestAssignments } from './contracts';
 import { peers, contractCategory, partyMembers } from './adventurers';
 import type { RunState } from '../../core/state';
+import { SAVE_VERSION } from '../../core/save';
 
 boot();
 const AG = 'adventurers_guild';
@@ -22,7 +23,7 @@ const fresh = (seed = 1, cls = 'alchemist') => {
   return s;
 };
 const keepAlive = (s: RunState) => {
-  s.pending = undefined; s.calamity.doom = 0;
+  s.pending = undefined;
   for (const k of ['health', 'stamina', 'sanity']) if (s.res[k]) s.res[k].cur = s.res[k].max;
 };
 const NONCOMBAT = new Set(['gathering', 'investigation', 'regional']);
@@ -135,7 +136,7 @@ describe("Adventurers' Guild", () => {
     (s.meters.guild_rank as Record<string, number>)[AG] = 4; // Gold Badge
     const file = JSON.stringify({ format: 'arcane-life', version: 4, savedAt: 0, summary: {}, run: s });
     const t = deserialize(file);
-    expect(t.version).toBe(11);
+    expect(t.version).toBe(SAVE_VERSION);
     expect(guildRank(t, AG)).toBe(5); // B rank
     void st;
   });

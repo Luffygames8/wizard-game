@@ -30,7 +30,7 @@ export const Season = z.enum(SEASONS);
 export const TIMES = ['dawn', 'day', 'dusk', 'night'] as const;
 export const TimeOfDay = z.enum(TIMES);
 /** Core resources every hero has. Class power resources (mana, vigor, bond, devotion, heat…) are added by PowerSystem. */
-export const CORE_RESOURCES = ['health', 'stamina', 'sanity', 'corruption', 'toxicity', 'stagnation'] as const;
+export const CORE_RESOURCES = ['health', 'stamina', 'sanity', 'corruption', 'toxicity'] as const;
 export const ELEMENTS = ['fire', 'water', 'earth', 'air', 'lightning', 'ice', 'nature', 'light', 'shadow', 'metal', 'sound', 'blood', 'death', 'mind', 'spirit', 'void', 'time', 'arcane', 'none'] as const;
 export const Element = z.enum(ELEMENTS);
 export const WEAPON_TYPES = ['sword', 'greatsword', 'spear', 'axe', 'bow', 'dagger', 'unarmed', 'staff', 'hammer', 'mace', 'wand', 'tome'] as const;
@@ -70,7 +70,6 @@ export interface EffectOps {
   age: { seasons: number };
   injury: { id: string };
   cure: { id: string };
-  doom: { amount: number };                                  // calamity clock
   schedule: { event: string; inSeasons: number; location?: string };
   chain: { id: string; to: string };                         // set chain step ("start", step id, "done", "failed")
   discover: { location: string };                            // unlock a location / dungeon on the map
@@ -154,7 +153,6 @@ export interface CondLeaves {
   age: { min?: number; max?: number };
   ageStage: string | string[]; charLevel: { min?: number; max?: number }; family: string | string[]; familyClass: { min?: number; max?: number };
   year: { min?: number; max?: number };
-  calamity: string | string[]; doom: { min?: number; max?: number; pct?: boolean }; calamityStage: { min?: number; max?: number };
   item: string | { id: string; qty?: number }; itemTag: string;
   stat: { id: string; min?: number; max?: number };          // run statistic (s.stats)
   injury: string;
@@ -414,7 +412,6 @@ export const Weapon = z.object({
   ancient: z.object({
     lore: text, dormant: z.boolean(), awaken: z.object({ desc: text, cond: CondZ.optional() }).strict(),
     sentient: z.object({ morality: z.number(), honor: z.number().optional(), agenda: text, loyalty: z.number() }).strict().optional(),
-    calamity: z.object({ id: z.string(), doomPerSeason: z.number() }).strict().optional(),
   }).strict().optional(),
   art: ArtRef.optional(),
 }).strict();
@@ -528,7 +525,7 @@ export const DungeonRoom = z.object({
 export const Dungeon = z.object({
   id: Id, name: text, desc: text, tier: z.number().int().min(1).max(6), theme: text, floors: z.number().int().min(1),
   modifiers: z.array(z.enum(['darkness', 'poison_air', 'anti_magic', 'beast_nest', 'flooded', 'cursed', 'cold', 'heat'])).default([]),
-  location: z.string(), discovery: z.enum(['always', 'rumor', 'calamity', 'chain', 'hidden']), cond: CondZ.optional(),
+  location: z.string(), discovery: z.enum(['always', 'rumor', 'chain', 'hidden']), cond: CondZ.optional(),
   roomTags: z.array(z.string()).default([]), boss: z.string(), loot: z.string(), firstClearFeat: z.string().optional(),
   /** roadmap §6.14: what kind of place this is, and how it refills */
   category: z.enum(['lair', 'story', 'ancient', 'boss', 'hidden', 'mythical']).default('story'),
@@ -609,16 +606,11 @@ export const Location = z.object({
   danger: z.number().min(0).max(5), hidden: z.boolean().default(false), travelCond: CondZ.optional(),
   art: z.object({ scene: z.string().optional() }).strict().optional(),
 }).strict();
-export const Calamity = z.object({
-  id: Id, name: text, desc: text, doomMax: z.number(), perSeason: z.number(),
-  stages: z.array(z.object({ at: z.number(), name: text, text: text, effects: Effects.default([]), decks: z.array(z.string()).default([]) }).strict()).min(1),
-  counterChain: z.string(), villainPath: text, unlock: z.string().optional(),
-}).strict();
 export const Injury = z.object({ id: Id, name: text, desc: text, mods: z.array(Modifier).default([]), cure: z.string().optional(), permanent: z.boolean().default(true) }).strict();
 export const WinPath = z.object({ id: Id, name: text, desc: text, legacy: z.number(), class: z.string().optional() }).strict();
 export const MetaUnlock = z.object({
   id: Id, name: text, desc: text, cost: z.number(),
-  kind: z.enum(['class', 'race', 'lineage', 'background', 'relic', 'reroll', 'region', 'calamity', 'guild', 'egg', 'weapon', 'recipe', 'codex', 'ascension', 'mode', 'advancedClass']),
+  kind: z.enum(['class', 'race', 'lineage', 'background', 'relic', 'reroll', 'region', 'guild', 'egg', 'weapon', 'recipe', 'codex', 'ascension', 'mode', 'advancedClass']),
   target: z.string().optional(), requires: z.array(z.string()).default([]),
 }).strict();
 
@@ -749,7 +741,7 @@ export const SCHEMAS = {
   beast: Beast, egg: Egg, guild: Guild, contract: Contract, academy: Academy,
   enemy: Enemy, lootTable: LootTable, dungeon: Dungeon, dungeonRoom: DungeonRoom, arenaFighter: ArenaFighter, arenaEvent: ArenaEvent,
   event: Event, eventChain: EventChain, feat: Feat, title: Title, nobleRank: NobleRank, meter: Meter, faction: Faction,
-  deity: Deity, decree: Decree, npc: NPC, location: Location, region: Region, calamity: Calamity, injury: Injury,
+  deity: Deity, decree: Decree, npc: NPC, location: Location, region: Region, injury: Injury,
   winPath: WinPath, metaUnlock: MetaUnlock, achievement: Achievement, discoveryChain: DiscoveryChain,
   merchant: Merchant, businessType: BusinessType, innateTrait: InnateTrait, path: Path, advancedClass: AdvancedClass,
   historicalFigure: HistoricalFigure, ancientSystem: AncientSystem, folktale: Folktale, ancientCombination: AncientCombination,
@@ -762,7 +754,7 @@ export type ContentInput<T extends ContentType> = z.input<(typeof SCHEMAS)[T]>;
 export type ClassDef = ContentOf<'class'>; export type RaceDef = ContentOf<'race'>; export type BackgroundDef = ContentOf<'background'>;
 export type PowerSystemDef = ContentOf<'powerSystem'>; export type SchoolDef = ContentOf<'school'>; export type SpellDef = ContentOf<'spell'>;
 export type MeterDef = ContentOf<'meter'>; export type LocationDef = ContentOf<'location'>; export type RegionDef = ContentOf<'region'>;
-export type CalamityDef = ContentOf<'calamity'>; export type NpcDef = ContentOf<'npc'>; export type FeatDef = ContentOf<'feat'>;
+export type NpcDef = ContentOf<'npc'>; export type FeatDef = ContentOf<'feat'>;
 export type MetaUnlockDef = ContentOf<'metaUnlock'>; export type ItemDef = ContentOf<'item'>; export type InjuryDef = ContentOf<'injury'>;
 export type ChainDef = ContentOf<'eventChain'>; export type WinPathDef = ContentOf<'winPath'>;
 

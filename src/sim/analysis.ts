@@ -53,7 +53,7 @@ function settle(s: RunState) {
 /**
  * Repeat one action 6 times in a row on a clone. The clock is held at the start of a season before each repeat (so
  * no season tick adds regen or upkeep), and per-season XP caps are cleared between repeats when `clearCaps` (this
- * isolates the repetition curve + Stagnation, which is what the "≤ 4 repeats" rule is about).
+ * isolates the repetition curve, which is what the "≤ 4 repeats" rule is about).
  */
 export function repeatAction(base: RunState, id: string, params: unknown, clearCaps: boolean): RepRow | undefined {
   const s = clone(base);

@@ -87,7 +87,7 @@ export function registerAction<P>(def: ActionDef<P>) {
   if (REG.actions.has(def.id)) throw new Error(`action "${def.id}" already registered`);
   REG.actions.set(def.id, def as ActionDef);
 }
-/** order: lower runs first. Core uses: 100 regen, 500 upkeep band (systems), 900 calamity, 950 aging. */
+/** order: lower runs first. Core uses: 100 regen, 500 upkeep band (systems), 950 aging. */
 export function registerSeasonHook(id: string, order: number, fn: (s: RunState) => void) {
   REG.seasonHooks.push({ id, order, fn }); REG.seasonHooks.sort((a, b) => a.order - b.order);
 }

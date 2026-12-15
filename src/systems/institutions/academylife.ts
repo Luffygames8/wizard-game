@@ -83,7 +83,7 @@ function lectureGains(a: ReturnType<typeof get<'academy'>>, scale: number) {
 
 export function installAcademyLife() {
   registerMode({
-    id: 'academy', name: 'Academy', priority: 45, pace: 0.35, active: inTerm,
+    id: 'academy', name: 'Academy', priority: 45, active: inTerm,
     allows: (s, a) => (['academy', 'study', 'childhood', 'self'].includes(a.category) || a.id === 'end_season' || s.flags[`academy_exception:${a.id}`]
       ? true : 'Classes are in session: wait for the break or ask for leave.'),
   });

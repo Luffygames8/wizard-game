@@ -1,8 +1,6 @@
 import { content } from '../../schemas';
-import {
-  gold, pay, hp, sta, san, mana, vigor, time, injury, doom, honor, fame, infamy, morality, rep, clan, piety, flag, enc, item, ingr, weapon,
-  loot, egg, fight, mxp, sxp, schXp, alcXp, bond, cor, MARTIAL, AGILE, TALK, WITS, WILL, LUCK, MAGIC, TAMER, HUNT, SURVIVE,
-} from './fx';
+import { gold, pay, hp, sta, san, mana, vigor, time, injury, honor, fame, infamy, morality, rep, clan, piety, flag, enc, item, ingr, weapon, loot, egg, fight, mxp, sxp, schXp, alcXp, bond, cor, MARTIAL, AGILE, TALK, WITS, WILL, LUCK, MAGIC, TAMER, HUNT, SURVIVE } from './fx';
+import { legendOpen } from '../../legends/kit';
 
 /** The Wolfpine (wild, T2): 15+ events. Beasts, giant bones, blizzards, outlaws, Verdana's wild. */
 export default content('event', [
@@ -181,11 +179,11 @@ export default content('event', [
     ],
   },
   {
-    id: 'nm_wp_cracked_sky', title: 'Where the Sky Cracked', kind: 'calamity', decks: ['wolfpine'], cond: { calamity: 'void_rift' },
+    id: 'nm_wp_cracked_sky', title: 'Where the Sky Cracked', kind: 'calamity', decks: ['wolfpine'], cond: legendOpen('void_rift'),
     text: 'Pines frozen mid-fall hang in the air. Snowflakes go up. Above the clearing, a hairline crack in the sky, edged with nothing.',
     choices: [
       { text: 'Study the crack', cost: [san(-10)], check: { dc: 18, using: [{ attr: 'intellect' }, { school: 'space' }, { school: 'void' }] }, outcomes: {
-        success: [{ text: 'You understand how it is spreading, and how to slow it. You report to anyone who will listen.', effects: [doom(-2), fame(3), flag('nm_void_lore')] }],
+        success: [{ text: 'You understand how it is spreading, and how to slow it. You report to anyone who will listen.', effects: [fame(3), flag('nm_void_lore')] }],
         fail: [{ text: 'The crack looks back at you.', effects: [san(-10), cor(4)] }],
       } },
       { text: 'Mark the place with warning cairns', cost: [time(1)], outcomes: [{ text: 'Hunters will avoid it now.', effects: [rep(3), morality(2)] }] },

@@ -7,6 +7,7 @@ import { actionView } from '../core/actions';
 import { getMeter } from '../core/meters';
 import { resMax } from '../core/mods';
 import { tracks, xpToNext } from '../core/progress';
+import { LEGEND_CHAINS } from '../core/save';
 import type { RunState } from '../core/state';
 import type { Cond } from '../data/schemas';
 
@@ -100,13 +101,12 @@ export function chainStepLocations(chain: string, step: string): string[] | null
   stepCache.set(key, res);
   return res;
 }
-/** Active (started, unfinished) chains, calamity counter chain first. */
-export function activeChains(s: RunState): { id: string; step: string; calamity: boolean }[] {
-  const cc = find('calamity', s.calamity.id)?.counterChain;
+/** Active (started, unfinished) chains, the four legendary chains first. */
+export function activeChains(s: RunState): { id: string; step: string; legend: boolean }[] {
   return Object.entries(s.chains)
     .filter(([, st]) => st !== 'done' && st !== 'failed')
-    .map(([id, step]) => ({ id, step, calamity: id === cc }))
-    .sort((a, b) => Number(b.calamity) - Number(a.calamity));
+    .map(([id, step]) => ({ id, step, legend: LEGEND_CHAINS.includes(id) }))
+    .sort((a, b) => Number(b.legend) - Number(a.legend));
 }
 
 // ---------------------------------------------------------------- state value (for repetition EV)

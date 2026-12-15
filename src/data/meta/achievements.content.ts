@@ -5,6 +5,7 @@
  * stat over every life, so some are earned across many lives.
  */
 import { content } from '../schemas';
+import { anyLegendReached } from '../legends/kit';
 export default content('achievement', [
   // ---------------------------------------------------------------- one life
   { id: 'ach_full_life', name: 'A Full Life', desc: 'Live to the age of 50.', cond: { age: { min: 50 } }, reveals: ['race_clanborn', 'race_goblin'] },
@@ -22,7 +23,7 @@ export default content('achievement', [
   { id: 'ach_ember_eyes', name: 'Ember in the Eyes', desc: 'Awaken an innate mark of tier 4 or higher.', hidden: true, cond: { traitTier: { min: 4, awakened: true } }, reveals: ['race_hellborn'] },
   { id: 'ach_ashen', name: 'Walked Through Ash', desc: 'Complete the Ashen Rite.', hidden: true, cond: { pathDone: 'ashen_rite' }, grants: ['adv_ashen_pilgrim'] },
   { id: 'ach_dawn', name: 'Sworn to the Dawn', desc: 'Complete the Dawnsworn path.', hidden: true, cond: { pathDone: 'dawnsworn' } },
-  { id: 'ach_doom_survivor', name: 'Saw the End Coming', desc: 'Live through the Calamity’s third stage.', hidden: true, cond: { calamityStage: { min: 2 } } },
+  { id: 'ach_doom_survivor', name: 'Saw the End Coming', desc: 'Walk three trials into a legendary threat.', hidden: true, cond: anyLegendReached(3) },
   // ---------------------------------------------------------------- across lives
   { id: 'ach_many_lives', name: 'Many Lives', desc: 'Live three lives.', progress: { stat: 'lives', target: 3 }, reveals: ['race_revenant', 'bg_gravewatch'] },
   { id: 'ach_deaths_door', name: 'Familiar with the Grave', desc: 'Live six lives.', hidden: true, progress: { stat: 'lives', target: 6 }, reveals: ['race_wight', 'race_ghoul', 'bg_risen_sentinel', 'bg_ossuary_scribe'] },

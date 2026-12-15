@@ -1,5 +1,5 @@
 /**
- * Run lifecycle (§2, §3): creation (preset / custom / random), calamity roll, echoes, heirs; loss checks; run end + Legacy.
+ * Run lifecycle (§2, §3): creation (preset / custom / random), echoes, heirs; loss checks; run end + Legacy.
  */
 import { ATTRS, CORE_RESOURCES, type Attr } from '../data/schemas';
 import { all, find, get } from './db';
@@ -20,7 +20,7 @@ export const RANDOM_LEGACY_BONUS = 0.15;
 /** Age (years) at which the adult game begins and a profession is chosen (coming of age). */
 export const START_AGE_YEARS = 16;
 export const COMING_OF_AGE = START_AGE_YEARS;
-export const LIMITED_RES = ['corruption', 'toxicity', 'stagnation'] as const; // start 0, lose/penalize at 100
+export const LIMITED_RES = ['corruption', 'toxicity'] as const; // start 0, lose/penalize at 100
 
 export interface NewRunOpts {
   mode: 'preset' | 'custom' | 'random';
@@ -166,7 +166,7 @@ export function newRun(o: NewRunOpts, meta: MetaState = newMeta()): RunState {
 
   const asc = Math.max(0, Math.min(o.ascension ?? 0, meta.ascension.unlocked));
   const s: RunState = {
-    version: 11, runId: `r${(seed >>> 0).toString(36)}${Date.now().toString(36)}`, seed, rng: holder.rng, mode: o.mode, status: 'active',
+    version: 12, runId: `r${(seed >>> 0).toString(36)}${Date.now().toString(36)}`, seed, rng: holder.rng, mode: o.mode, status: 'active',
     clock: { turn: 0, slot: 0, minute: 0, startYear: o.startYear ?? 1200 + rint(holder, 0, 300) }, gameMode: 'world',
     hero: {
       name: o.name?.trim() || pick(holder, NAMES), class: adult ? cls.id : '', race: race.id, lineage: lineage?.id, background: c.background, family: c.family,
@@ -175,7 +175,7 @@ export function newRun(o: NewRunOpts, meta: MetaState = newMeta()): RunState {
       char: newCharacter(),
     },
     res, gold: 0, debt: { amount: 0, overdue: 0 }, location: home.id, discovered: [home.id], meters: {},
-    calamity: { id: '', doom: 0, stage: 0, started: false, triggerAge: 0, pace: 0 }, ascension: asc, inventory: [], injuries: [], flags: Object.fromEntries([...meta.unlocks.map(u => [`unlock:${u}`, true]), ...(meta.discovered ?? []).filter(d => !d.startsWith('unlock:')).map(d => [`meta:${d}`, true])]), chains: {}, npcs: {}, relations: {},
+    ascension: asc, inventory: [], injuries: [], flags: Object.fromEntries([...meta.unlocks.map(u => [`unlock:${u}`, true]), ...(meta.discovered ?? []).filter(d => !d.startsWith('unlock:')).map(d => [`meta:${d}`, true])]), chains: {}, npcs: {}, relations: {},
     scheduled: [], seen: {}, fatigue: { repeats: 0 }, caps: {}, queue: [], sys: {}, log: [], stats: {}, nextId: 1,
   };
   s.rng = holder.rng;
@@ -192,7 +192,6 @@ export function newRun(o: NewRunOpts, meta: MetaState = newMeta()): RunState {
   applyEffects(s, find('flaw', c.flaw)?.startEffects, ctx);
   if (adult) applyEffects(s, cls.startEffects, ctx);
 
-  rollCalamity(s, meta);
   placeUniques(s);
   spawnEchoes(s, meta);
   if (o.heirOf) applyHeir(s, meta, o.heirOf);
@@ -200,48 +199,6 @@ export function newRun(o: NewRunOpts, meta: MetaState = newMeta()): RunState {
   syncMode(s);
   log(s, adult ? `${s.hero.name}, a ${race.name} ${cls.name}, sets out from ${home.name}.` : `${s.hero.name}, a ${race.name} child, is born in ${home.name}.`, 'info');
   return s;
-}
-
-/** §3.1: every run rolls a calamity with a doom clock. Ascension shortens the clock by 6% per level. */
-export function rollCalamity(s: RunState, meta: MetaState) {
-  const pool = all('calamity').filter(c => isUnlocked(meta, c.unlock));
-  if (!pool.length) return;
-  const cal = pick(s, pool);
-  s.calamity = { id: cal.id, doom: 0, stage: -1, started: false, triggerAge: rollTriggerAge(s), pace: 0 };
-  s.flags.doom_max = Math.round(cal.doomMax * (1 - 0.06 * s.ascension));
-}
-/**
- * Owner decision: the Calamity is rolled at birth but its doom clock starts only when world events trigger it,
- * in an age window of about 15 to 22, peaking in the late academy years (19-20); early triggers are rare.
- */
-export function rollTriggerAge(s: RunState) {
-  // drawn from its own stream (derived from the seed) so the run's main RNG sequence is untouched
-  const h = { rng: seedFromString(`${s.seed}:calamity-trigger`) };
-  if (chance(h, 0.06)) return rint(h, 15, 16);
-  return Math.min(22, 17 + rint(h, 0, 2) + rint(h, 0, 2) + (chance(h, 0.25) ? 1 : 0));
-}
-/** Fire the trigger chain: the doom clock starts running. */
-export function startCalamity(s: RunState, why?: string) {
-  const cal = find('calamity', s.calamity.id);
-  if (!cal || s.calamity.started) return;
-  s.calamity.started = true;
-  s.flags.calamity_trigger_age = Math.floor(s.hero.ageSeasons / 4);
-  log(s, why ?? `Word spreads of strange omens. ${cal.name} has begun, and the world will not wait.`, 'bad');
-  updateCalamityStage(s);
-}
-export function doomMax(s: RunState) { return (s.flags.doom_max as number) || find('calamity', s.calamity.id)?.doomMax || 100; }
-export function updateCalamityStage(s: RunState) {
-  const cal = find('calamity', s.calamity.id);
-  if (!cal) return;
-  const pct = (s.calamity.doom / doomMax(s)) * 100;
-  let stage = -1;
-  cal.stages.forEach((st, i) => { if (pct >= st.at) stage = i; });
-  while (s.calamity.stage < stage) {
-    s.calamity.stage++;
-    const st = cal.stages[s.calamity.stage];
-    log(s, `${cal.name}: ${st.name}. ${st.text}`, 'bad');
-    applyEffects(s, st.effects, newCtx({ source: `calamity:${cal.id}` }));
-  }
 }
 
 /** §3.5: former characters return — winners as legends, the fallen as ghosts, villains as villains. */
@@ -294,7 +251,6 @@ export function computeLegacy(s: RunState, kind: 'win' | 'loss', path?: string):
   parts.chains = (s.stats.chainsDone ?? 0) * 5;
   // feats, titles and other deeds feed the in-run Legacy meter (systems write it); without that meter, use the feat stat
   parts.deeds = find('meter', 'legacy') ? Math.floor(getMeter(s, 'legacy')) : (s.stats.feat_legacy ?? 0);
-  if (s.calamity.id) parts.calamity = Math.max(0, s.calamity.stage) * 3;
   if (kind === 'win') parts.victory = find('winPath', path)?.legacy ?? 50;
   const base = Object.values(parts).reduce((a, b) => a + b, 0);
   let mult = 1 + 0.15 * s.ascension;

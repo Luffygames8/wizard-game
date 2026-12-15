@@ -1,9 +1,5 @@
 import { content } from '../../schemas';
-import {
-  gold, hp, stam, san, rep, holds, fame, honor, infamy, moral, prestige, influence, flag, rel, time, loot, item,
-  smithXp, schoolXp, doom, fight, chain, ifDragon,
-  MIGHT, AGI, INT, WIL, CHA, SMITH, MAGIC, school,
-} from './ip_lib';
+import { gold, hp, stam, san, rep, holds, fame, honor, infamy, moral, prestige, influence, flag, rel, time, loot, item, smithXp, schoolXp, fight, chain, ifDragon, MIGHT, AGI, INT, WIL, CHA, SMITH, MAGIC, school } from './ip_lib';
 
 const AF = 'chain_ironpeaks_ancestor_forge';
 const HS = 'chain_ironpeaks_hollow_seam';
@@ -34,7 +30,7 @@ export default [
         { id: 'confronted', desc: 'Find the dragon cult\'s camp on the Ashen Slopes.' },
         { id: 'camp_burned', desc: 'Bring the evidence to Thane Brunhild in Hammerdeep.' },
       ],
-      reward: [fame(10), holds(8), honor(4), ifDragon([doom(-6)], [doom(-2)])],
+      reward: [fame(10), holds(8), honor(4)],
     },
   ]),
   content('event', [
@@ -90,7 +86,7 @@ export default [
         } },
         { text: 'Read his mind', badge: 'Mind', show: { school: { id: 'mind', rank: 2 } }, outcomes: [{ text: 'Fear, greed, and a camp of robed figures on a basalt shelf.', effects: [schoolXp('mind', 25), chain(HS, 'confronted')] }] },
         { text: 'Beat it out of him', outcomes: [{ text: 'He talks. You will not be proud of how.', effects: [honor(-4), infamy(2), chain(HS, 'confronted'), fight('bandit_captain', [], [hp(-6)])] }] },
-        { text: 'Take his offer of silver to forget', outcomes: [{ text: 'A hundred gold. The tunnel goes on. So does whatever waits at the end of it.', effects: [gold(100), moral(-6), ifDragon([doom(4)], [doom(1)]), chain(HS, 'failed')] }] },
+        { text: 'Take his offer of silver to forget', outcomes: [{ text: 'A hundred gold. The tunnel goes on. So does whatever waits at the end of it.', effects: [gold(100), moral(-6), chain(HS, 'failed')] }] },
       ],
     },
     {

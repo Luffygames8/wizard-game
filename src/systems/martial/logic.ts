@@ -3,7 +3,7 @@ import { addMeter } from '../../core/meters';
 import { applyEffects, newCtx } from '../../core/effects';
 import { attr, resMax } from '../../core/mods';
 import { breakthrough, gainXp, openTrack, track, type GainResult } from '../../core/progress';
-import { capped, novelty } from '../../core/actions';
+import { capped } from '../../core/actions';
 import { chance, d20 } from '../../core/rng';
 import { find } from '../../core/db';
 import { log, type RunState, type CheckTier } from '../../core/state';
@@ -66,7 +66,6 @@ export function learnStyle(s: RunState, id: string, ctx?: Ctx): { ok: boolean; w
   if (why) { note(ctx, `${def.name}: ${why}`); return { ok: false, why }; }
   openTrack(s, styleKey(id), STYLE_SYSTEM, { rank: 1, maxRank: styleCap(level(s)) });
   ms(s).styles.push(id);
-  novelty(s);
   log(s, `You learn the ${def.name} style.`, 'good');
   note(ctx, `Learned ${def.name}`);
   return { ok: true };
