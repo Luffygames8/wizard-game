@@ -16,7 +16,7 @@ Start from the actual change: `git status`, `git diff`, `git log -p` for the com
 4. Exploits and balance: repeatable actions without a `fatigueKey`, gold or XP loops, positive-EV farming, free resources, anything that makes a class or path dominant.
 5. Architecture: bypassing the registry, one system importing another's folder, rules reimplemented in the UI, private state outside `s.sys`, edits to shared foundations that were not necessary.
 6. Tests: a weakened, deleted or skipped test; a behaviour change with no test; a test that cannot fail. A test asserting behaviour the specification removed must be replaced with a test of the new behaviour, not deleted.
-7. Binding owner decisions: one continuous calendar from birth; Calamity clock starts ages 15-22 on story pace; no beast feeding; legacy accomplishment-driven; victory is secured and the life continues; unique items once per save/life; no sprites, portraits or illustrated maps; no romance, marriage or children.
+7. Binding owner decisions: see the 'Binding owner decisions' and 'Direction and authorisation' sections of CLAUDE.md (single source of truth; items marked pending are decided but not yet in the code), plus docs/STORY.md and docs/DIRECTION_PLAN.md. Also check the story guardrails G1-G13 in docs/STORY.md for anything touching the organisation, and that no unauthorised stage has been started.
 8. Mobile UI regressions when UI changed (overflow, tiny targets).
 
 You may run read-only checks: `npx tsc --noEmit`, `npx vitest run [path]`, `npm run build`, targeted simulator runs. Never modify the working tree, git state, `node_modules` or `dist`; remove nothing.

@@ -1,7 +1,7 @@
 # Arcane Life: Story Bible (DRAFT FOR OWNER REVIEW)
 
-**Status:** proposal. Nothing here is implemented. Every name, event and structural choice below is a *proposal* unless it is
-listed as **existing canon**. Strike, rename or rewrite anything. Section 16 lists the questions that need your decision.
+**Status:** revision 2, incorporating the owner's answers. Nothing here is implemented. Names, events and structure are *proposals*
+unless listed as **existing canon**. Section 16 lists what is settled and what is still open.
 
 Arcane Life is a fantasy RPG in which you live a character's life. The organisation below is a major part of the world's
 underlying story. It is **not the point of the game**. It creates opportunities for involvement and never dictates how a
@@ -24,7 +24,10 @@ These are design law for everything in this document. Each is written so that it
 | G7 | No class is required for any solution. Classes give affinity, never exclusivity. | Every major problem lists at least three approach categories, and each has a generic attribute fallback. |
 | G8 | Defeating the organisation is a **story milestone**, not a legacy victory path, and never ends the life. | It is stored apart from `victory`. See `docs/DIRECTION_PLAN.md`. |
 | G9 | Embed, don't multiply. Prefer deepening existing places to adding new ones. | Section 6 sets a hard budget for organisation-specific places. |
-| G10 | The organisation does not cause everything. | Section 13 keeps the existing legendary threats independent. |
+| G10 | The organisation does not cause everything. | Section 13 keeps the four legendary threats independent. |
+| G11 | Legitimate institutions stay legitimate. The Fourth Crown influences **particular officials and decisions**, it does not own an institution. | Content rule: no institution is flagged "org-controlled". Org effects attach to named people or decisions. |
+| G12 | An academic, craft or social life never requires the story. | The sim runs an academic-career bot for 40 years and asserts it never meets a forced org event. |
+| G13 | The organisation's **long-term ambitions** are separate from the **part that advances by itself**. Ambitions move only through the player. | Section 7 lists both; a test asserts no ambition flag is set by drift. |
 
 ---
 
@@ -49,83 +52,95 @@ These facts are already in the repository. The organisation is written to fit th
 
 ## 3. The organisation: the Fourth Crown
 
-### Name and meaning *(proposed; alternatives in section 16)*
-**The Fourth Crown.** It refers to the Wars of the Three Crowns. Its founders held that those wars were the proof that no one
-crown could be trusted, and that a **fourth** one, held by no king, would end them for good.
+### Name and meaning *(approved)*
+**The Fourth Crown.** It answers the Wars of the Three Crowns. Its founders held that those wars proved no single crown can be trusted,
+and that a **fourth**, held by no king, would end them for good.
 
-### Visual identity (designed to work at 16×16 pixels)
-- **Sigil: the Empty Circle.** A plain ring with nothing in it. It stands for the crown no one wears. It is easy to hide:
-  a watermark, a chalk mark, a wax seal, an inked ring on an exam paper.
+### Visual identity (designed to work at 16×16 pixels) *(approved)*
+- **Sigil: the Empty Circle.** A plain ring with nothing in it: the crown no one wears.
 - **Palette: ash grey, bone white, one thread of pale gold.**
-- **Dress: the gold thread.** Members' travelling cloaks are grey. Ranks are shown by a single thread of gold at the hem
-  or collar, and no other badge is ever worn. An observant player learns to see it.
+- **Dress: the gold thread.** Grey travelling cloaks. Rank is a single gold thread at hem or collar, and nothing else is ever worn.
 - **Voice:** courteous, formal, never threatening. Members say "with respect" and "it is arranged". Their kindness is real.
 
-### History *(proposed canon)*
-After the Three Crowns' last war, seven survivors met in a ruined hall. They were a general, a scribe, a priestess, a smith,
-a merchant, a scholar and a spy. They swore that **no war would ever be fought again**. For nine generations the circle
-kept that vow. It began as a peace-keeping league that arbitrated border disputes. It slowly became something else: a
-patient institution that decided peace could only be *guaranteed* by controlling who holds power, wealth and knowledge.
-It now holds the *Examination Board* of the Concordium Arcanum, quiet seats in several guilds, and a great deal of sealed paper.
+**An important distinction:** the Empty Circle is *older than the organisation*. It was the seal of the **Lyceum Age** scholars
+(nine hundred years ago): knowledge without a king. Lyceum-descended academies still carry it as a heritage mark on crests and
+old exam stationery, and it means nothing sinister there. What marks a member is the **gold thread**, not the circle. A player cannot
+assume every circle is the Fourth Crown, and the world's honest institutions are not tainted by it.
+
+### Connection to the world's history and politics *(proposed canon, to confirm)*
+- **The Three Crowns.** The Sun Crown of Aldermere (the royal house, with Solenne's Church of the Dawn behind it), the Iron Crown of the
+  Deep Holds (Ironpeaks), and the Leaf Crown of the Sylvan Court (Lumenhal). The Northmarch clans never took a crown, and the Tidelands'
+  ports bought their way out of every war. The Hollow Deep kept out of it. Those facts already match the factions in the world.
+- **The Lyceum Age and the Lattice.** The Lyceum Age was a golden age of scholars and peace that ended in disaster (the Drowned Lyceum is
+  its ruin). Aetherfall's wards, the **Lattice**, are its surviving ward-craft. The Fourth Crown reveres the Lyceum and **remembers only
+  why it was great, not why it fell**.
+- **The founding.** After the last war of the Three Crowns, seven survivors met and found a Lyceum text arguing for a council of examined
+  scholars to arbitrate between kings. They swore no war would be fought again. They called their plan the **Concord**.
+- **Politics today.** The organisation works through the rivalries already in the world: the Chancellor against the Duchess at court,
+  the clans against the crown, the Deep Holds' grudges, the Consortium's profits.
 
 ### Ideology: "Order is mercy"
 - Freedom produces feuds, famine, monsters and wars. Someone always pays for it, usually someone who never had a say.
-- Talent is wasted when it is not found and not placed. A world that examines every child and places every gift ends poverty
-  and waste.
-- Power is a danger unless it is **licensed**: magic, arms, trade and teaching should be held only by those proven fit and
-  accountable to a central charter.
-- The goal is the **Concord**: one governed world under a *Charter* that the old Crowns sign voluntarily, or are brought
-  to sign. The Fourth Crown does not want a throne. It wants to be the hand behind every throne.
+- Talent is wasted when it is not found and placed. A world that finds every gift ends poverty and waste. *(This is why they care about
+  exams and recruitment, but the exams themselves are not theirs. See section 11.)*
+- Power is a danger unless it is **licensed**: magic, arms, trade and teaching held only by those proven fit and accountable to a Charter.
+- The goal is the **Concord**: one world governed under a *Charter* the old Crowns sign voluntarily, or are brought to sign. The Fourth Crown
+  does not want a throne. It wants to be the hand behind every throne.
 
-The ideology is **partly right**. This is deliberate. A player should be able to feel the pull of it, and members should
-be people, not monsters. The harm comes from the means: surveillance, placement without consent, quiet coercion, and a
+The ideology is **partly right**, deliberately. The harm is in the means: surveillance, placement without consent, quiet coercion, and a
 willingness to remove people who will not be placed.
 
-### Long-term objective
-1. Place its people in the institutions that train and place talent (academies, guilds, courts).
-2. Gain legitimacy through patronage, rather than conquest.
-3. Persuade or pressure the old Crowns to sign the **Charter of Concord**.
-4. Master the **Lattice**, the ward-network that keeps Aetherfall aloft and was built in the Lyceum Age. It would give the
-   Concord the means to *enforce* oaths: wards that listen and bind. This is the project that turns benevolent order into
-   tyranny, and it is the thing the player may ultimately stop, turn or take.
+### Long-term ambitions *(none of these advances with time; see section 7)*
+1. Place its people in the bodies that train and place talent: academies, guilds, courts.
+2. Gain legitimacy through patronage rather than conquest.
+3. Bring the old Crowns to sign the **Charter of Concord**.
+4. Master the **Lattice**: wards that listen and bind, which would let the Concord *enforce* oaths. This turns benevolent order into tyranny.
 
----
-
-## 4. Leadership *(all proposed)*
+## 4. Leadership *(approved in outline; names other than Isaura Venn are placeholders)*
 
 ### The Regent: Isaura Venn
-- **Appearance:** about seventy, small, upright, always in grey with a single gold thread. Reading glasses on a chain.
-  Remembers everyone's name.
-- **Background:** a prodigy at the Royal Arcanum who became a royal adviser. She lost her family in the border fighting after
-  the last Crown dispute. She concluded that the failure was *structural*, not moral.
-- **Personality:** gentle, precise, patient, truly kind to individuals. She apologises before she does harm. She cannot bear
-  being shown that her method has a cost, so she does not look.
+- **Appearance:** about seventy, small, upright, always in grey with a single gold thread. Reading glasses on a chain. Remembers everyone's name.
+- **Background:** a prodigy at the Royal Arcanum who became a royal adviser. She lost her family in the border fighting after the last Crown
+  dispute and concluded that the failure was *structural*, not moral.
+- **Personality:** gentle, precise, patient, truly kind to individuals. She apologises before she does harm. She cannot bear being shown that
+  her method has a cost, so she does not look.
 - **Motivation:** nobody should ever bury a child over a border.
 - **Flaw:** certainty. She has stopped asking whether the people being "placed" want to be.
-- **Why she is not a cliché:** she can be persuaded, but only by a person who has earned her respect, and only with *evidence
-  about people*, not arguments about principle.
+- **Can be persuaded** only by someone who has earned her respect, and only with *evidence about people*, not arguments about principle.
 
 ### The Four Seats
-Each Seat is an authority that can be met, studied, opposed, bargained with or replaced. Each has a rival inside the
-organisation.
+Each Seat is a person with their own motive, a private doubt, a relationship that matters to them and an ambition. They are not interchangeable.
 
-| Seat | Holder | Domain | Where they sit | Ambition and flaw | Rival |
-|---|---|---|---|---|---|
-| **The Chair** | Oswin Tarrant | Examination, education, recruitment, research | Aetherfall (Concordium Arcanum Examination Board) | Believes sincerely in meritocracy. Cannot see that "fit" is whatever he already values. Protective of the children he places. | The Ledger, over funding |
-| **The Ledger** | Marguerite Dessane | Debt, commerce, patronage, supply | Saltmere (Tide Consortium counting-houses) | Pragmatist who has stopped believing in the Regent's ideals. Quietly building her own fortune and a successor faction. | The Chair |
-| **The Lantern** | known only as "Caul" | Intelligence, blackmail, the Shadowhand's back channels | Roams. Anchored in Aldermere's court | Collects secrets because secrets cannot be argued with. Has begun to keep some of them from the Regent. | The Blade |
-| **The Blade** | Warden-General Rhosyn Dray | Enforcement, the Garrison Companies, officers of the Imperial Sword Order | Aetherfall and Anvilspire | Impatient. Thinks the Regent's legitimacy-first plan will take too long. Honest, brave, and sincerely sickened by what a delay costs. | The Lantern |
+**The Chair: Oswin Tarrant** *(Aetherfall: a professorship at the Concordium and one voice among many on its Examination Board)*
+- *Wants:* a world where no child's gift goes unfound. *Believes sincerely in merit.*
+- *Doubt:* he has begun to notice that "fit" means whatever he already values.
+- *Relationship:* Venn's former pupil and her favourite. He loves her as a teacher and does not know what the Lantern keeps on the children he has placed.
+- *Ambition:* to be named heir. *Rival:* the Ledger, over funding.
 
-*Internal fault lines (usable by any approach):* the Ledger and the Chair fight over money. The Blade wants to hasten the
-Charter by force and the Regent forbids it. The Lantern holds secrets about all three. The Regent's chosen heir is unnamed
-and every Seat believes it is them.
+**The Ledger: Marguerite Dessane** *(Saltmere: counting-houses of the Tide Consortium)*
+- *Wants:* stability that pays. She funds the Concord and has stopped believing in it.
+- *Doubt:* none she admits. She is quietly building her own fortune and a successor faction.
+- *Relationship:* Venn's oldest friend, and the holder of her family's papers, which she has never used.
+- *Ambition:* to outlast the Regent. *Rival:* the Chair.
 
-### Candidate links to existing NPCs *(needs your review of their current events)*
-- **Lord Chancellor Orrin Vale** could be a *collaborator*, not a member: he cooperates with the Fourth Crown because it
-  keeps the realm solvent, and he keeps a list of what it owes him. He can be turned in more than one direction.
-- **Magister Ottilie Quill** (Aldermere scholar) could be a Correspondent who does not know whom she informs for.
+**The Lantern: "Caul"** *(Aldermere's court; roams)*
+- *Wants:* secrets, because secrets cannot be argued with.
+- *Doubt:* has begun to keep some secrets from the Regent, which has never happened before.
+- *Relationship:* Venn once saved Caul from the gallows. The loyalty is personal, not ideological.
+- *Ambition:* to be indispensable. *Rival:* the Blade.
 
----
+**The Blade: Warden-General Rhosyn Dray** *(Aetherfall and Anvilspire; the Garrison Companies and the Imperial Sword Order's officers)*
+- *Wants:* the Charter now, before another war. Honest, brave, sincerely sickened by what delay costs.
+- *Doubt:* she knows the Regent forbids force because it would lose legitimacy, and suspects the Regent is simply afraid.
+- *Relationship:* served in the border war that took Venn's family. They share grief and guilt.
+- *Ambition:* to be allowed. *Rival:* the Lantern.
+
+**Fault lines (usable by any approach):** the Ledger and the Chair fight over money. The Blade wants force and the Regent forbids it. The Lantern holds
+secrets about all three. The Regent's heir is unnamed and every Seat believes it is them.
+
+### Candidate links to existing NPCs *(still needs your review of their current events)*
+- **Lord Chancellor Orrin Vale** could be a *collaborator*, not a member: he cooperates because the Fourth Crown keeps the realm solvent, and he keeps a list of what it owes him.
+- **Magister Ottilie Quill** (Aldermere scholar) could be a Correspondent who does not know whom she informs.
 
 ## 5. Hierarchy: seven ranks
 
@@ -147,13 +162,27 @@ contract-smithing orders at Anvilspire. **Members** have individual stories (sec
 
 ---
 
+### Members with their own lives *(sample, placeholders)*
+| Member | Rank | What they want |
+|---|---|---|
+| **Ansel Roake** | Warden, Heartlands | A Seat. A careful administrator who counts allies, not enemies. |
+| **Hild Varga** | Warden, Ironpeaks | Ex-Garrison. Loyal to the Blade, and uneasy about the Lantern's methods. |
+| **Torvald Eke** | Warden, Northmarch | Half-sympathises with the clans. Quietly negotiating for them to keep their moots. |
+| **Sennet Ilvarra** | Warden, Sylvara | An idealist who sincerely believes the Concord would protect the forest. |
+| **Pieter Marsh** | Warden, Tidelands | The Ledger's creature, skimming a little for himself. |
+| **Calla Reeve** | Wright (a sub-dean at the Royal Arcanum) | A genuine scholar, flattered by patronage, who has not asked where it comes from. |
+| **Dov** | Hand (a courier) | Wants out. The easiest way into the organisation, and out of it. |
+| **Prof. Iven Marlow** | Sponsored | Has no idea who pays his stipend. |
+
+Each has a personality, a motive and at least one relationship to a Seat or to someone in the world. Writing them is staged (section 15).
+
 ## 6. Regional presence and place budget
 
 The Fourth Crown lives **inside existing places**.
 
 | Region | Embedded in | Warden *(proposed)* | Presence |
 |---|---|---|---|
-| Heartlands | Aetherfall (Concordium Arcanum Examination Board, Royal Mage Association, Imperial Sword Order); Aldermere (court, Royal Arcanum, Adventurers' Guild); Millbrook (debt market) | Ansel Roake | Heart of the organisation. Its true seat is under Aetherfall. |
+| Heartlands | Aetherfall (**individual officials** at the Concordium Arcanum, the Royal Mage Association, the Imperial Sword Order's officer corps); Aldermere (court, the Royal Arcanum's staff, Adventurers' Guild assignments); Millbrook (debt market) | Ansel Roake | Heart of the organisation. Its true seat is under Aetherfall. It does **not** own the Examination Board (section 11). |
 | Ironpeaks | Anvilspire (Grand Forge Collegium admissions, contract smithing); Hammerdeep (Deep Holds politics); Cinderpass (caravan supply) | Hild Varga | Arms and supply. Strongest ties to the Blade. |
 | Northmarch | Skaldhold (clan moots, Skald Dojo, Blademasters' Hall); Frostford (tolls) | Torvald Eke | Weakest. The clans resist licensing. Home of a Warden who half-sympathises with them. |
 | Sylvara | Lumenhal (Sylvan Court, Starlight Conservatory); Thornvale (alchemy supply) | Sennet Ilvarra | Subtle, courtly. Beasts and herbs are "registered". |
@@ -170,37 +199,40 @@ The Fourth Crown lives **inside existing places**.
 
 ---
 
-## 7. Independent development: bounded and reversible
+## 7. Independent development: ambitions versus what advances by itself
 
-The organisation has its own life even when the player ignores it. This section keeps that from becoming a hidden clock.
+The organisation has its own life, but this section keeps that from becoming a hidden clock. Two things must not be confused.
 
-### Regional influence
-- Each surface region has an **influence level, 0 to 3.** It is stored as a plain number. There is a hard cap.
-- Influence moves in both directions. It rises through scheduled organisation activity at a low, seeded rate and *stops at
-  level 2 on its own*. Only story events can set a region to 3. Player actions can lower it, and some can lock it in place.
-- There is **no global stage number driving doom**. "The organisation's strength" is the sum of its regions and Seats, and
-  each part can be changed independently.
+### Long-term ambitions (advance **only** through the player)
+The Charter of Concord, mastery of the Lattice, the fall or rise of a Seat, the Crowns' decisions, the Convocation. None of these changes
+because time passes. Each changes only through a **chapter outcome** that the player causes or takes part in.
 
-### What influence may do *(allowed)*
-- More NPCs with the gold thread appear in a town's institutions.
-- New rumours, quests and patronage offers appear, including generous ones.
-- Some NPCs change affiliation or attitude. A guildmaster may become a Wright.
-- Local political events change: a licensing rule, a new Examination Board member, a debt purchase, a contested election.
-- Small cosmetic changes: seals, notices, an extra Garrison patrol.
+### What can advance by itself (bounded, local, reversible)
+- **Regional influence**: a small number (0 to 2) per region. It rises and falls slowly through a seeded yearly drift, and **stops at 2 on its own**.
+  Level 3 is reachable only through story events. Player action can lower it.
+- **Footholds in particular institutions or merchants**, up to 3 stages each.
+- **NPC affiliations and relationships** change: an official takes a patron, a guildmaster becomes a Wright, a rivalry shifts.
+- **Rumours, quests, patronage offers and regional events** change. Some are generous.
+- **Local politics**: a licensing rule, a new appointment, a contested election, a debt purchased.
 
-### What influence may never do *(forbidden)*
+### What influence may do (allowed): contextual, localised, reversible
+Effects attach to **named people, merchants, institutions, assignments or events**, never to a whole region.
+- A specific merchant who is a Correspondent may price differently, or refuse to deal with a known opponent.
+- A specific official may favour or obstruct one application.
+- A specific guild assignment may be easier to find, or may be a trap.
+- A faction relationship may shift. A rumour may appear. A regional event may change.
+- Initial balancing guideline: **no single influence effect changes a price by more than 10%**. This is a starting guideline for tuning, not a permanent universal rule.
+
+### What influence may never do (forbidden)
+- Apply a penalty to every check, merchant, institution or activity in a region.
 - Close a service, remove a shop, or block an academy, guild, temple or inn.
-- Make anything cost more than **10%** extra, and only for a person who is openly opposing it.
-- Reduce the player's skill gains, health, income or XP.
-- Remove, lock or time-limit any non-organisation content.
+- Reduce skill gains, health, income or XP in general.
+- Remove, lock or time-limit non-organisation content.
 - Kill or permanently remove an important NPC without a player-driven event.
-- Cause any event that is only reachable early and gone later.
+- Make any event reachable only early and gone later.
 
 ### What changes the world permanently
-Only a **chapter outcome** can. Examples: a Seat falls, the Charter is signed or broken, the Lattice is taken or destroyed.
-These are all player-initiated.
-
----
+Only a **chapter outcome**. Examples: a Seat falls, the Charter is signed or broken, the Lattice is taken or destroyed. All are player-initiated.
 
 ## 8. The player's story: chapters, not a timeline
 
@@ -241,7 +273,7 @@ The first marks should be small enough to ignore. The pattern should be found by
 ### Entry points by activity *(natural advantages, not restrictions)*
 | Activity | What you notice | Natural for |
 |---|---|---|
-| **Education** | The Empty Circle watermark on an entrance exam; a classmate "placed" somewhere unexpected; an examiner's odd question | everyone who sits an exam |
+| **Education** | A gold-thread sponsor's seal on a scholarship letter; a classmate "placed" somewhere unexpected; one examiner's odd question. *(The Empty Circle on old exam stationery is a harmless Lyceum heritage mark, so the player must learn to tell the circle from the thread.)* | everyone who attends an academy |
 | **Magic research** | Sealed stacks in the Concordium and the Royal Arcanum; a research grant with no named patron; the Lattice | wizards, scholars |
 | **Guild assignments** | Contracts that all come back to the same intermediary; Garrison Companies sharing the same stamp | swordsmen, adventurers |
 | **Supply and trade** | A ledger where every route leads to the same clearing house; strange demand for one reagent | alchemists, blacksmiths, merchants |
@@ -255,7 +287,7 @@ The first marks should be small enough to ignore. The pattern should be found by
 chance (the "everyone can try, some do better" rule the existing events already follow).
 
 ### Early seeds *(ordinary life, day one)*
-The age-10 examination, a scholarship letter, a stipend, an inn's debt that is quietly paid, a tutor who "has been sponsored", a
+The age-10 examination (honest, and run by honest people), a sponsor's letter, a stipend, an inn's debt that is quietly paid, a tutor who "has been sponsored", a
 guild notice with a ring in the corner, a rival who is suspiciously well-prepared. None carries a quest marker.
 
 ---
@@ -285,17 +317,16 @@ Affinities (every build can do everything with a worse chance):
 
 ---
 
-## 11. Education is the organisation's best door *(and the game's)*
+## 11. Education is legitimate and independent
 
-The new education design (see `docs/DIRECTION_PLAN.md`) has every child examined at 10. The Fourth Crown's real power is
-the **Examination Board**. This is not a bolt-on. It means:
-- The player's first meeting with the organisation is an exam.
-- Entry to prestigious institutions is by merit, so a later-blooming player can still enter, and may meet the Chair's
-  attention at any age.
-- Professors, administrators and owners of academies are natural targets for patronage and for opposition.
-- A player who founds or runs an academy becomes a participant, a competitor or an ally of the Board.
-
----
+The worldwide examination and the academies' recruitment are **real institutions in their own right**. They are not an extension of the Fourth Crown.
+- **The Fourth Crown influences certain people and decisions**: an examiner, a secretary, a sub-dean, a patron who funds a chair. It does not control any Board.
+- **A player can pursue an academic career from age 10 to old age without meeting the story.** Exams, recruitment, higher education, research
+  and teaching all work without it (guardrail G12).
+- **Where the story touches education, it is through specific people.** A player who is curious may notice a gold-thread sponsor, a placed classmate,
+  or an odd question. A player who is not will not.
+- **Academic careers give natural advantages** against the organisation (research, access to archives, relationships with faculty), but never an
+  obligation. A professor, a researcher or an academy owner is a participant only if they choose to be.
 
 ## 12. The villain route *(architecture now, story later)*
 
@@ -311,21 +342,22 @@ of content. Full villain-route chapters are later (section 15).
 
 ---
 
-## 13. What happens to the four existing Calamity storylines
+## 13. The four legendary threats
 
-These are **separate legendary threats**, not parts of the organisation. Each already has a dungeon and a chain. They become
-independent regional stories with no doom clock.
+These are **independent legendary storylines**, not parts of the organisation. **All four are available in every life.** None has a countdown.
+Each already has a dungeon and a six-step chain that crosses the map.
 
-| Storyline | Disposition | Notes |
+| Storyline | Home | How a player comes to it |
 |---|---|---|
-| **The Hollow King** (Ossian Vire; Underworld) | **Independent legendary encounter** | Belongs to Bonegate, Duskhallow and the Pale Court. Has the best distinct identity. |
-| **The Ember Tyrant** (Vharoskar; Ashen Slopes) | **Independent regional conflict / dungeon storyline** | The war council can reflect Aldermere politics, where the Fourth Crown may have a hand. The Tyrant is not theirs. |
-| **The Hush** (drowned spirit; Mangrove Mire) | **Independent ancient mystery** | The quarantine can be exploited by the Ledger. The cause is not theirs. |
-| **The Void Rift** (Deepwood) | **Independent ancient mystery** | The Chair may *study* it. Optional touchpoint only. |
+| **The Hollow King** (Ossian Vire) | Bonegate, Duskhallow, the Hollow Deep | Underworld discoveries, grave-wardens, necromantic or historical research |
+| **The Ember Tyrant** (Vharoskar) | Ashen Slopes, Hammerdeep, Cinderpass | Ironpeaks exploration, war-council politics in Aldermere, smith and dragon-lore routes |
+| **The Hush** (the drowned spirit) | Tidelands: Coralreach, Saltmere, Mangrove Mire | Healers, sailors, alchemists, quarantine and port politics |
+| **The Void Rift** (starfall) | Deepwood, Lumenhal, Thornvale, Skaldhold | Star-readers, elves, scholars, rangers and wardens |
 
-At most **two** touchpoints connect the organisation to these. A full inventory is in `docs/DIRECTION_PLAN.md`.
-
----
+- **Availability** depends on discoveries, exploration, qualifications, abilities, relationships and choices. Not on time, and not on a roll at birth.
+- **Completing a chain is a legendary accomplishment** (a feat), not a victory and not a win path.
+- **At most two optional touchpoints** link the organisation to these (for example the Ledger profiting from the Hush's quarantine, or the Chair studying the rift). Neither threat is caused by it.
+- Existing saves with an unfinished chain **keep it**; finishing it counts as the matching legendary accomplishment (see `docs/DIRECTION_PLAN.md`).
 
 ## 14. After: a life that continues
 
@@ -353,15 +385,20 @@ apprentice, pass on a legacy. The organisation's story is one thing a life may c
 
 ---
 
-## 16. Questions for you
+## 16. Settled and open
 
-1. **Name and identity.** Is *the Fourth Crown* / the Empty Circle / the gold thread right? Alternatives: *The Concord* (plain,
-   institutional), *The Unwritten Ledger* (commerce-flavoured).
-2. **Ideology.** Are you comfortable with a partly sympathetic villain whose harm is control, not cruelty?
-3. **The Three Crowns.** Should I define them (proposed: Aldermere's Sun Crown, the Deep Holds' Iron Crown, the Sylvan Court's
-   Leaf Crown), or leave them vague?
-4. **Names.** Isaura Venn, Oswin Tarrant, Marguerite Dessane, Caul, Rhosyn Dray and the Wardens are placeholders. Keep any?
-5. **Existing NPCs.** May Orrin Vale be a collaborator and Ottilie Quill a Correspondent? (I would first check their events.)
-6. **Resolutions.** Do the five resolutions cover what you want?
-7. **Forbidden-effects list (section 7).** Is "10% maximum price effect" the right limit, or should influence have *no* economic effect?
-8. **Who comes first** for fully written members: a Warden, a Seat, or an ordinary Hand?
+**Settled by the owner**
+- The name *the Fourth Crown*, the Empty Circle, the single gold thread, Isaura Venn, the rival Seats and the established hierarchy.
+- A partly sympathetic villain whose harm is control.
+- The Examination Board is legitimate and independent. The organisation influences particular officials only.
+- Influence has bounded, contextual, localised and reversible mechanical effects. Ten percent is a starting guideline.
+- All four legendary threats remain available in every life.
+- The villain route is architected for, not written first.
+
+**Still open**
+1. **The Three Crowns** as defined in section 3 (Sun, Iron, Leaf). Confirm or revise.
+2. **Names** other than Isaura Venn: the Seats, Wardens and sample members.
+3. **Existing NPCs**: may Orrin Vale be a collaborator and Ottilie Quill a Correspondent? (I would first read their current events.)
+4. **The five resolutions** of Chapter 5 (break it, expose it, persuade the Regent, turn it, replace the Regent).
+5. **Who is written first**: a Warden, a Seat, or an ordinary Hand.
+6. **The Lyceum link**: is it right that the Empty Circle is the Lyceum scholars' old seal?

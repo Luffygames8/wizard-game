@@ -1,8 +1,10 @@
 # Arcane Life: project guide for Claude Code
 
-A mobile-first, text-driven fantasy life-sim roguelite. Vite + React 18 + TypeScript, zod-validated content, seeded RNG,
-registry-based engine, vitest, and a balance simulator. Design docs: `docs/GDD.md`, `docs/SPEC.md`, `docs/ACCEPTANCE.md`,
-per-phase reports `docs/PHASE*_REPORT.md`.
+A mobile-first fantasy life RPG, text-driven today, heading for a top-down pixel-art presentation of the same deep systems. Vite +
+React 18 + TypeScript, zod-validated content, seeded RNG, registry-based engine, vitest, and a balance simulator. Design docs:
+`docs/GDD.md`, `docs/SPEC.md`, `docs/ACCEPTANCE.md`, per-phase reports `docs/PHASE*_REPORT.md`. **Approved direction:** `docs/STORY.md`
+(the Fourth Crown and the story) and `docs/DIRECTION_PLAN.md` (architecture, sequence, decisions). Where an older doc disagrees with those
+two, those two win.
 
 ## Commands (read `package.json` before assuming others)
 - `npm run typecheck` · `npm test` (or `npx vitest run <path>`) · `npm run build` (typecheck + production build)
@@ -17,9 +19,26 @@ per-phase reports `docs/PHASE*_REPORT.md`.
 - Any change to saved state needs a `SAVE_VERSION` bump, a migration in `src/core/save.ts`, the version type in
   `src/core/state.ts` and `src/core/run.ts`, and tests that load an older save. Meta state migrates separately (`src/core/meta.ts`).
 - Replace, never silently delete, a test whose behaviour the design removed; list each replacement in the phase report.
-- Binding owner decisions: every life begins at birth on one continuous calendar; the Calamity clock starts between ages
-  15 and 22 on story pace; no beast feeding; legacy is accomplishment-driven; victory is secured and the life continues;
-  unique items exist once per save/life; no sprites, portraits or illustrated maps; no romance, marriage or children.
+- Binding owner decisions. Items marked *(pending)* are decided but **not yet in the code**; do not assume they hold until their pass lands.
+  One continuous calendar. Lives start at age 10 with a believable generated background, never a bundle of earned achievements *(pending)*.
+  There is no Calamity doom clock and no stagnation, and nothing in the world may create a game over or a countdown *(pending: the v12
+  removal pass)*. No beast feeding. Legacy is accomplishment-driven. Victory is secured and the life continues. Defeating the Fourth Crown
+  is a story milestone, never a legacy win path, and never ends a life *(pending)*. The four legendary threats are independent storylines
+  available in every life *(pending)*. Unique items exist once per save/life. No tuition of any kind: education is open by talent,
+  examination, qualification and recruitment *(pending)*. A calling is optional and never forced by age *(pending)*. Sprites are the
+  standard in the explorable world and portraits are for important recurring characters only; no art assets are produced until the owner
+  authorises art work. No romance, marriage or children.
+
+## Direction and authorisation
+- **The game:** a deep fantasy life RPG with the spatial simplicity and exploration philosophy of older Pokémon games. Quality and depth over
+  quantity of features and locations. Settlement and building budgets in `docs/DIRECTION_PLAN.md` are guidelines, and there is no map-count target.
+- **Story guardrails (G1-G13 in `docs/STORY.md`):** the organisation never creates a game over, never forces the player into the story, never
+  removes content for being late, never makes ordinary life unplayable, and its long-term ambitions advance only through the player. Legitimate
+  institutions (examinations, academies, guilds) stay legitimate; influence attaches to named people, merchants or decisions, never to a region.
+- **Do only what the owner has authorised.** Authorised now: the isolated v12 removal pass and its tests. **Not authorised:** the Fourth Crown
+  implementation, the education redesign, the start-age change, renderer migration, map production, full-world expansion. The owner reviews each
+  stage before the next begins. The removal pass is committed and tested on its own.
+- Foundational work comes before the vertical slice, and the slice before expansion. Distinguish them in plans and reports.
 
 ## Model routing policy (permanent)
 
@@ -73,7 +92,7 @@ commands to run to verify; and the report format.
 Run agents at the same time only when the tasks are genuinely independent, their editable file sets are disjoint and are
 named in the briefs, the results integrate without conflict, and parallelism saves real time. At most about three at once;
 never all five because they exist. Shared foundations (`src/core/**`, `src/data/schemas.ts`, `src/core/save.ts`, `package.json`,
-build config, `CLAUDE.md`, `.claude/**`) are edited only by the main session, one change at a time. If two tasks would touch
+build config, `CLAUDE.md`, `.claude/**`, `docs/STORY.md`, `docs/DIRECTION_PLAN.md`) are edited only by the main session, one change at a time. If two tasks would touch
 the same file, run them one after the other, or give one of them `isolation: "worktree"`. Read-only agents (architect,
 auditor) may run alongside a writer. Path boundaries are instructions, not technical locks, so verify them in review.
 
