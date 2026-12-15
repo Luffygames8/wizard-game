@@ -106,3 +106,4 @@ I checked the page in a viewer emulation (it loads cleanly, saves reported as pe
 
 **Regression tests (6, `spatial.test.ts`):** consecutive conversations cost no time and leave movement free; the talk panel never offers long actions; day to night with nobody about leaves walking, waiting and interaction working and the village returns by morning; a whole planning block never strands input; a panel whose NPC has gone does not block input; resting at the inn lands on a usable morning. Totals: 47 files / 705 tests, smoke 43/43.
 
+**Open issue (owner, mobile review):** the inn's `rest` costs a whole 22.5-day planning block, inherited from the abstract calendar; it is not appropriate for ordinary accommodation. Recorded for the future calendar and action-duration redesign (see `docs/UI_DIRECTION.md` section 10); not changed here.
