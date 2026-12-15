@@ -458,15 +458,11 @@ It should validate, where practical, that these systems can interact coherently 
 The organisation appears only as a single, easily-missed mark. The tier-5 institutions (Concordium Arcanum, Grand Forge Collegium) come after the
 slice because they need the divisions model. The world is not expanded until the slice is enjoyable and architecturally sound.
 
-## 13. Renderer question (not authorized; the owner will review the technical approach first)
+## 13. Renderer question (evaluated; implementation not authorized)
 
-The engine is UI-independent, so a map can be a second front end driving the same actions. React stays the right layer for dialogue, menus,
-the character sheet and the battle HUD. The moving map needs a canvas. Plain Canvas 2D (no dependency) or Phaser or Pixi behind a thin
-adapter. I lean to Phaser (Tiled map loading, pixel scaling, animation, touch input) but recommend the spike (step 2) to decide. `RunState` stays the
-single source of truth; the renderer holds presentation state only. Combat is currently a pure auto-battle, and the spatial RPG needs an
-interactive wrapper around it. The providers and content are unaffected.
-
----
+The full evaluation is in **`docs/SPATIAL_APPROACH.md`**: the state, time and save model, the renderer comparison against the owner's requirements, the map-authoring workflow and the technical-prototype scope.
+**Recommendation: Canvas 2D behind a thin `WorldRenderer` interface** (a headless spatial layer owns every rule; position is the only new saved state, in `s.sys.spatial`). This **reverses the earlier lean toward Phaser**, for the
+reasons set out there, and is backed by a measurement: plain Canvas 2D held 60 fps at 4x and 6x CPU throttle on a 20x15-tile scene with 30 sprites (headless, software-rendered, so real devices still need checking). PixiJS is the first fallback.
 
 ## 14. Risks and scope concerns
 
