@@ -76,13 +76,14 @@ export function staticDecks(id: string): Set<string> {
   if (r) { keys.add(r.id); keys.add(`realm:${r.realm}`); }
   return keys;
 }
+/** True when the condition REQUIRES this chain step (it is a top-level or `all` conjunct). A mention inside `any` or `not` (a hint that unlocks "from here on") does not count. */
 function condMentionsChain(c: unknown, chain: string, step: string): boolean {
-  if (!c || typeof c !== 'object') return false;
-  if (Array.isArray(c)) return c.some(x => condMentionsChain(x, chain, step));
+  if (!c || typeof c !== 'object' || Array.isArray(c)) return false;
   const o = c as Record<string, unknown>;
   const ch = o.chain as { id?: string; step?: string } | undefined;
   if (ch && ch.id === chain && ch.step === step) return true;
-  return Object.values(o).some(v => condMentionsChain(v, chain, step));
+  const all = o.all;
+  return Array.isArray(all) && all.some(x => condMentionsChain(x, chain, step));
 }
 const stepCache = new Map<string, string[] | null>();
 /** Locations whose decks can draw the event for this chain step. null = drawable anywhere (no location deck). */

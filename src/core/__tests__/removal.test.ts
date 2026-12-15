@@ -58,7 +58,7 @@ describe('the four legends are independent storylines available to every life', 
     for (const l of Object.values(LEGENDS)) {
       l.steps.forEach((step, i) => {
         if (i === 0) return; // step 1 queues its own briefing event
-        const has = events.some(e => JSON.stringify(e.cond ?? {}).includes(`"id":"${l.chain}","step":"${step}"`));
+        const has = events.some(e => e.kind === 'chain' && JSON.stringify(e.cond ?? {}).includes(`"chain":{"id":"${l.chain}","step":"${step}"}`) && !/"any"/.test(JSON.stringify(e.cond)));
         expect(has, `${l.chain}:${step}`).toBe(true);
       });
     }
@@ -108,7 +108,8 @@ describe('save migration v11 -> v12 on the real v11 fixtures', () => {
         if (i === 0) return; // step 1 is the briefing queued when the chain starts
         const f = JSON.parse(raw('victory_prompt_open')); f.run.chains = { [l.chain]: step };
         const s = deserialize(JSON.stringify(f));
-        const ev = all('event').filter(e => JSON.stringify(e.cond ?? {}).includes(`"id":"${l.chain}","step":"${step}"`));
+        // the step's own event: a chain event whose condition REQUIRES this step (hint events only mention steps inside an `any`)
+        const ev = all('event').filter(e => e.kind === 'chain' && (e.cond as { chain?: { id: string; step: string } } | undefined)?.chain?.id === l.chain && (e.cond as { chain: { step: string } }).chain.step === step);
         expect(ev.length, `${l.chain}:${step} has an event`).toBeGreaterThan(0);
         expect(ev.some(e => evalCond(s, e.cond, newCtx())), `${l.chain}:${step} is eligible`).toBe(true);
       });
