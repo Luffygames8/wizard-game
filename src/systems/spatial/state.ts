@@ -1,10 +1,19 @@
 /** The hero's tile: the only thing this system saves. It lives in `s.sys.spatial`, created lazily (no save bump: see CLAUDE.md). */
 import type { RunState } from '../../core';
-import { entryMapFor, mapDef, nearestWalkable, arrivalAt, spawnOf } from './maps';
+import { arrivalAt, compileMap, entryMapFor, inBounds, isSolid, mapDef, nearestWalkable, spawnOf } from './maps';
 import type { CompiledMap, Placement, SpatialState } from './types';
 
 export const SYS = 'spatial';
 export const spatial = (s: RunState): SpatialState | undefined => s.sys[SYS] as SpatialState | undefined;
+
+const FACINGS = ['n', 's', 'e', 'w'];
+/** Is this block usable? A hand-edited or damaged save must never crash the view or strand the hero. */
+function sane(st: unknown): st is SpatialState {
+  const b = st as Partial<SpatialState> | null;
+  return !!b && typeof b === 'object' && typeof b.map === 'string' && typeof b.loc === 'string'
+    && Number.isInteger(b.x) && Number.isInteger(b.y) && FACINGS.includes(b.facing as string);
+}
+const fresh = (s: RunState): SpatialState => { const st: SpatialState = { v: 1, map: '', x: 0, y: 0, facing: 's', loc: '' }; s.sys[SYS] = st; return st; };
 
 function place(st: SpatialState, m: CompiledMap, p: Placement) {
   const w = nearestWalkable(m, p);
@@ -17,9 +26,16 @@ function place(st: SpatialState, m: CompiledMap, p: Placement) {
  * lands the hero at the matching arrival point. A no-op until the spatial state exists, so the simulator never creates it.
  */
 export function reconcile(s: RunState) {
-  const st = spatial(s); if (!st) return;
+  let st = spatial(s); if (st === undefined) return;
+  if (!sane(st)) st = fresh(s);                                   // damaged block: start again from the arrival point
   const here = mapDef(st.map);
-  if (st.loc === s.location && here && here.location === s.location) return;
+  if (st.loc === s.location && here && here.location === s.location) {
+    // the block is consistent; make sure the tile still is (a reshaped map must not leave an old position in a wall or off the map)
+    const m = compileMap(here);
+    if (!inBounds(m, st.x, st.y)) { const p = spawnOf(m); st.x = p.x; st.y = p.y; }
+    else if (isSolid(m, st.x, st.y)) { const p = nearestWalkable(m, { x: st.x, y: st.y }); st.x = p.x; st.y = p.y; }
+    return;
+  }
   const prev = st.loc; st.loc = s.location;
   const entry = entryMapFor(s.location);
   if (!entry) return; // this place has no map yet: the menu is the fallback and worldView() reports no view
@@ -29,8 +45,7 @@ export function reconcile(s: RunState) {
 
 /** Create the spatial state from `s.location` if it is missing (older saves, a first visit), then reconcile. */
 export function ensureSpatial(s: RunState): SpatialState {
-  let st = spatial(s);
-  if (!st) { st = { v: 1, map: '', x: 0, y: 0, facing: 's', loc: '' }; s.sys[SYS] = st; }
+  if (!sane(spatial(s))) fresh(s);
   reconcile(s);
-  return st;
+  return spatial(s)!;
 }

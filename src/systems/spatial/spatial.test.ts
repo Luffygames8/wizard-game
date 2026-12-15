@@ -8,7 +8,7 @@ import { advanceMinutes, totalMinutes } from '../../core/clock';
 import { choiceViews, choose, closeEvent } from '../../core/events';
 import { metaFor } from '../../sim/sim';
 import type { RunState } from '../../core/state';
-import { ensureSpatial, spatial, worldView, step, interact, planTap, npcPlace, validateSpatial, mapById } from './index';
+import { ensureSpatial, spatial, reconcile, worldView, step, interact, planTap, npcPlace, validateSpatial, mapById } from './index';
 import type { Facing } from './types';
 
 const bootIssues = boot();
@@ -268,5 +268,36 @@ describe('renderer separation', () => {
       const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
       for (const bad of ['document.', 'window.', 'canvas', 'Canvas', "from 'react'", "'../../ui", 'requestAnimationFrame', 'localStorage']) expect(code.includes(bad), `${file} mentions ${bad}`).toBe(false);
     }
+  });
+});
+
+describe('damaged or stale spatial blocks are repaired, never trusted (audit)', () => {
+  const walkable = (s: RunState) => { const st = spatial(s)!; const m = mapById(st.map)!; return st.x >= 0 && st.y >= 0 && st.x < m.width && st.y < m.height && m.solid[st.y * m.width + st.x] === 0; };
+  it('a position off the map or inside a wall is moved to a walkable tile, and the hero can move again', () => {
+    for (const [x, y] of [[99, 99], [-3, 4], [4, 3], [2, 2]]) {      // off the map, off the map, a roof, a tree
+      const s = hero(); at(s, x, y);
+      reconcile(s);
+      expect(walkable(s), `${x},${y}`).toBe(true);
+      expect(['moved', 'blocked', 'warped', 'gate']).toContain(step(s, 'e').kind);
+    }
+  });
+  it('a damaged block (bad facing, missing fields, wrong types, a map that no longer exists) is rebuilt and the view does not throw', () => {
+    const bad: unknown[] = [
+      { v: 1, map: 'millbrook', x: 15, y: 10, facing: 'x', loc: 'millbrook' }, { v: 1, map: 'millbrook', loc: 'millbrook' },
+      { v: 1, map: 'millbrook', x: '15', y: 10, facing: 's', loc: 'millbrook' }, { v: 1, map: 'gone', x: 1, y: 1, facing: 's', loc: 'millbrook' }, 5, null,
+    ];
+    for (const b of bad) {
+      const s = hero(); s.sys.spatial = b as never;
+      const t = deserialize(serialize(s));
+      expect(() => { worldView(t); interact(t); step(t, 'e'); planTap(t, 20, 12); }, JSON.stringify(b)).not.toThrow();
+      const v = worldView(t)!; expect(v.map.id).toBe('millbrook'); expect(['n', 's', 'e', 'w']).toContain(v.player.facing);
+    }
+  });
+  it('the wait action is not offered in a place with no map, even when a spatial block exists, and its length is bounded', () => {
+    const s = hero(); doAction(s, 'travel', { to: 'aldermere' });
+    expect(spatial(s)).toBeTruthy(); expect(s.location).toBe('aldermere');
+    expect(actionMenu(s).map(e => e.id)).not.toContain('spatial_wait');
+    const m = hero(12); expect(actionView(m, 'spatial_wait', { hours: 1e6 }).ok).toBe(false); expect(actionView(m, 'spatial_wait', { hours: 0 }).ok).toBe(false);
+    expect(actionView(m, 'spatial_wait', { until: 30 }).ok).toBe(false); expect(actionView(m, 'spatial_wait', { hours: 24 }).ok).toBe(true);
   });
 });

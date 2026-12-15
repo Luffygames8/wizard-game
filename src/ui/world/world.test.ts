@@ -165,3 +165,17 @@ describe('move driver', () => {
     const r = rig({ plan: () => null }); expect(r.drv.tap(0, 0)).toBe(false);
   });
 });
+
+// The UI may READ the run and call the engine; it must never write authoritative state itself.
+const UI_SRC = import.meta.glob('./*.{ts,tsx}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+describe('the world UI never writes authoritative state', () => {
+  it('has no assignments to RunState, the spatial block or the clock, and imports no writers', () => {
+    for (const [file, src] of Object.entries(UI_SRC)) {
+      if (file.includes('.test.')) continue;
+      const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+      for (const re of [/\.sys(\.\w+|\[[^\]]+\])+\s*=[^=]/, /\.location\s*=[^=]/, /\.clock(\.\w+)*\s*=[^=]/, /\bst\.(x|y|map|facing)\s*=[^=]/, /systems\/spatial\/state/, /\.pending\s*=[^=]/]) {
+        expect(re.test(code), `${file} matches ${re}`).toBe(false);
+      }
+    }
+  });
+});

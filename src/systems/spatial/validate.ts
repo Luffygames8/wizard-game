@@ -74,6 +74,7 @@ export function validateSpatial(): string[] {
     const npc = find('npc', p.id);
     if (!npc) { out.push(`presence ${p.id}: unknown npc`); continue; }
     for (const r of p.routine) {
+      if (r.hours[0] === r.hours[1]) out.push(`presence ${p.id}: routine hours ${r.hours[0]}-${r.hours[1]} are empty`);
       const m = byId.get(r.map); const a = m?.byId.get(r.anchor);
       if (!m || !a) { out.push(`presence ${p.id}: routine uses missing ${r.map}/${r.anchor}`); continue; }
       if (a.type !== 'anchor') out.push(`presence ${p.id}: ${r.map}/${r.anchor} is not an anchor`);

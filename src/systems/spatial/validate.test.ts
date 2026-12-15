@@ -21,7 +21,7 @@ registerContent('map', [
   { id: 'bad_b', name: 'B', kind: 'interior', location: 'bad_town', tileset: 'bad_ts', rows: ['####', '#..#', '####'], marks: { Z: { type: 'sign', id: 's', text: 't' } } },
   { id: 'bad_c', name: 'C', kind: 'interior', location: 'bad_town', tileset: 'bad_ts', rows: ['####', '#.#', '####'] },
 ]);
-registerContent('presence', [{ id: 'hl_miller_odo', routine: [{ hours: [0, 24], map: 'bad_a', anchor: 'nope' }], barks: [] }]);
+registerContent('presence', [{ id: 'hl_miller_odo', routine: [{ hours: [0, 24], map: 'bad_a', anchor: 'nope' }], barks: [] }, { id: 'hl_reeve_hollis', routine: [{ hours: [9, 9], map: 'bad_a', anchor: 'nope' }], barks: [] }]);
 
 describe('spatial validators catch real mistakes', () => {
   const issues = validateSpatial();
@@ -33,6 +33,7 @@ describe('spatial validators catch real mistakes', () => {
   it('ragged rows', () => has(/map bad_c: row 1 has 3 characters, expected 4/));
   it('a mark letter that is never placed', () => has(/map bad_b: mark letter "Z" is never placed/));
   it('presence pointing at a missing anchor', () => has(/presence hl_miller_odo: routine uses missing bad_a\/nope/));
+  it('a routine with empty hours', () => has(/presence hl_reeve_hollis: routine hours 9-9 are empty/));
   it('a second entry map for a location is caught', () => {
     registerContent('map', [{ id: 'bad_d', name: 'D', kind: 'settlement', location: 'bad_town', entry: true, tileset: 'bad_ts', rows: ['###', '#P#', '###'], marks: { P: { type: 'spawn', id: 'spawn' } } }]);
     expect(validateSpatial().some(i => /location bad_town: needs exactly one entry map \(has 2\)/.test(i))).toBe(true);

@@ -111,6 +111,7 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
       const tg = e.target as HTMLElement | null;
       if (tg && /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)) return;
       const k = KEYS[e.key]; if (!k || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (blocked()) { if (e.type === 'keyup') { const j = pressed.indexOf(k as Facing); if (j >= 0) pressed.splice(j, 1); d.hold(null); } return; } // leave the keys alone while a panel or event is open
       if (k === 'a') { if (tg?.tagName === 'BUTTON') return; e.preventDefault(); if (e.type === 'keydown' && !e.repeat) d.press(); return; }
       e.preventDefault();
       if (e.type === 'keydown') { if (e.repeat) return; const i = pressed.indexOf(k); if (i >= 0) pressed.splice(i, 1); pressed.push(k); }
@@ -118,6 +119,8 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
       d.hold(pressed.length ? pressed[pressed.length - 1] : null);
     };
     window.addEventListener('keydown', onKey); window.addEventListener('keyup', onKey);
+    const onBlur = () => { pressed.length = 0; d.hold(null); };     // a key released while the window had no focus would otherwise keep the hero walking
+    window.addEventListener('blur', onBlur);
 
     // autosave when the page is hidden (not on every step)
     const save = () => { try { autosave(L.current.p.s); } catch { /* ignore */ } };
@@ -143,17 +146,18 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
 
     return () => {
       unhook(); d.destroy(); ro.disconnect(); r.destroy(); rend.current = null; drv.current = null;
-      window.removeEventListener('resize', measure); window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKey);
+      window.removeEventListener('resize', measure); window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKey); window.removeEventListener('blur', onBlur);
       document.removeEventListener('visibilitychange', onVis); window.removeEventListener('pagehide', save);
     };
   }, []);
 
   // ------------------------------------------------------------ panels
   const closePanel = () => { setPanel(null); tick(); };
-  const i = panel?.kind === 'interact' ? interact(s) : null;
+  const safeInteract = (c: RunState) => { try { return interact(c); } catch { return { kind: 'none' } as ReturnType<typeof interact>; } };
+  const i = panel?.kind === 'interact' ? safeInteract(s) : null;
   const hint = (() => {
     if (view.locked) return 'Finish what is happening first.';
-    const h = interact(s);
+    const h = safeInteract(s);
     switch (h.kind) {
       case 'talk': return `A: talk to ${h.npc.name}`;
       case 'facility': return `A: ${h.facility.label ?? h.facility.name}`;

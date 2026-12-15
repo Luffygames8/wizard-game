@@ -104,7 +104,8 @@ export function nearestWalkable(m: CompiledMap, p: Pos): Pos {
       const n = { x: c.x + d.dx, y: c.y + d.dy };
       if (!inBounds(m, n.x, n.y) || seen.has(key(m.width, n.x, n.y))) continue;
       seen.add(key(m.width, n.x, n.y));
-      if (!isSolid(m, n.x, n.y)) return n;
+      const mk = markAt(m, n.x, n.y);
+      if (!isSolid(m, n.x, n.y) && mk?.def.type !== 'door' && mk?.def.type !== 'exit') return n;
       q.push(n);
     }
   }

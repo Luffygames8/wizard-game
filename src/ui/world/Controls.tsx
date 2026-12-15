@@ -5,13 +5,13 @@ import type { Facing } from '../../systems/spatial';
 const ARROW: Record<Facing, string> = { n: '▲', s: '▼', e: '▶', w: '◀' };
 const LABEL: Record<Facing, string> = { n: 'Move up', s: 'Move down', e: 'Move right', w: 'Move left' };
 
-function PadButton({ dir, onHold }: { dir: Facing; onHold: (d: Facing | null) => void }) {
+function PadButton({ dir, onHold }: { dir: Facing; onHold: (d: Facing | null, released?: Facing) => void }) {
   const ref = useRef<HTMLButtonElement>(null);
   const cb = useRef(onHold); cb.current = onHold;
   useEffect(() => {
     const el = ref.current!;
     const down = (e: PointerEvent) => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch { /* ignore */ } el.classList.add('down'); cb.current(dir); };
-    const up = (e: Event) => { e.preventDefault(); el.classList.remove('down'); cb.current(null); };
+    const up = (e: Event) => { e.preventDefault(); el.classList.remove('down'); cb.current(null, dir); };
     const stop = (e: Event) => e.preventDefault();
     el.addEventListener('pointerdown', down, { passive: false });
     el.addEventListener('pointerup', up, { passive: false });
@@ -28,8 +28,16 @@ function PadButton({ dir, onHold }: { dir: Facing; onHold: (d: Facing | null) =>
   return <button ref={ref} className={`pad-btn pad-${dir}`} aria-label={LABEL[dir]} onClick={e => { if (e.detail === 0) { cb.current(dir); setTimeout(() => cb.current(null), 30); } }}>{ARROW[dir]}</button>;
 }
 
-export default function Controls({ onHold, onA, onWait }: { onHold: (d: Facing | null) => void; onA: () => void; onWait: () => void }) {
+export default function Controls({ onHold: emit, onA, onWait }: { onHold: (d: Facing | null) => void; onA: () => void; onWait: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
+  // several fingers may be down at once: releasing one button must not stop a movement another is still holding
+  const held = useRef<Facing[]>([]);
+  const onHold = (d: Facing | null, released?: Facing) => {
+    if (d) held.current = [...held.current.filter(x => x !== d), d];
+    else if (released) held.current = held.current.filter(x => x !== released);
+    else held.current = [];
+    emit(held.current.length ? held.current[held.current.length - 1] : null);
+  };
   useEffect(() => {
     const el = ref.current!; const stop = (e: Event) => e.preventDefault();
     el.addEventListener('touchmove', stop, { passive: false }); el.addEventListener('contextmenu', stop);
