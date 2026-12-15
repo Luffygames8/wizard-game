@@ -21,10 +21,12 @@ two, those two win.
 - Replace, never silently delete, a test whose behaviour the design removed; list each replacement in the phase report.
 - Binding owner decisions. Items marked *(pending)* are decided but **not yet in the code**; do not assume they hold until their pass lands.
   One continuous calendar. Lives start at age 10 with a believable generated background, never a bundle of earned achievements *(pending)*.
-  There is no Calamity doom clock and no stagnation, and nothing in the world may create a game over or a countdown *(pending: the v12
-  removal pass)*. No beast feeding. Legacy is accomplishment-driven. Victory is secured and the life continues. Defeating the Fourth Crown
-  is a story milestone, never a legacy win path, and never ends a life *(pending)*. The four legendary threats are independent storylines
-  available in every life *(pending)*. Unique items exist once per save/life. No tuition of any kind: education is open by talent,
+  There is no Calamity doom clock and no stagnation, and nothing in the world may create a game over or a countdown (done: save v12). No beast feeding.
+  Legacy is accomplishment-driven. Victory is secured and the life continues *(being retired: major accomplishments are non-exclusive lifetime
+  records, not single win conditions; the redesign is in `docs/DIRECTION_PLAN.md` section 16 and has not started, so the code still has win paths)*.
+  Defeating the Fourth Crown is an accomplishment, never a legacy win path, and never ends a life *(pending)*. The four legendary threats are
+  independent storylines available in every life (done). A successor inherits the world's consequences and records, never the predecessor's
+  personal credit, memories or experience (confirmed). Unique items exist once per save/life. No tuition of any kind: education is open by talent,
   examination, qualification and recruitment *(pending)*. A calling is optional and never forced by age *(pending)*. Sprites are the
   standard in the explorable world and portraits are for important recurring characters only; no art assets are produced until the owner
   authorises art work. No romance, marriage or children.
@@ -35,9 +37,10 @@ two, those two win.
 - **Story guardrails (G1-G13 in `docs/STORY.md`):** the organisation never creates a game over, never forces the player into the story, never
   removes content for being late, never makes ordinary life unplayable, and its long-term ambitions advance only through the player. Legitimate
   institutions (examinations, academies, guilds) stay legitimate; influence attaches to named people, merchants or decisions, never to a region.
-- **Do only what the owner has authorised.** Authorised now: the isolated v12 removal pass and its tests. **Not authorised:** the Fourth Crown
-  implementation, the education redesign, the start-age change, renderer migration, map production, full-world expansion. The owner reviews each
-  stage before the next begins. The removal pass is committed and tested on its own.
+- **Do only what the owner has authorised.** The v12 removal pass is done and accepted. Authorised now: the spatial architecture *evaluation* and
+  read-only analysis (`docs/SPATIAL_APPROACH.md`). **Not authorised:** installing a renderer, any spatial implementation, character-creation
+  redesign, the education redesign, the Fourth Crown, the start-age change, map production, full-world expansion. The owner reviews each stage
+  before the next begins.
 - Foundational work comes before the vertical slice, and the slice before expansion. Distinguish them in plans and reports.
 
 ## Model routing policy (permanent)

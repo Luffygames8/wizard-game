@@ -91,7 +91,7 @@ What the numbers say:
 - **Bug found and fixed along the way:** a simulator helper treated the new "reached this far" hint conditions as step requirements, so bots walked to the wrong towns and finished nothing. That was a tooling error, not a content error; the fix and a stricter reachability test are in.
 
 ## Known follow-ups (not done in this pass)
-- **Owner questions raised by the audit and the simulator:** (1) each legend's villain bargain still ends in win path `dark_lord`, and the blacksmith's legendary-forging win still fires on a completed legend; should legends lead to wins at all? (2) legend deeds are personal and the finished legend persists in the world for a successor; confirm.
+- **Owner decisions (recorded):** legends and bargains are not to be victories; the blacksmith's legendary forging is kept and reclassified; accomplishments are non-exclusive; legend deeds are personal and the finished legend persists in the world for a successor. The change list for the future redesign is in `docs/DIRECTION_PLAN.md` section 16. Until then the code still treats `dark_lord` and `legendary_forging` as win paths.
 - **Legend pacing:** with four legends sharing every event pool, steps fire about a third less often. If that feels slow in play, weight legend step events up or the hint events down.
 - **Older rounding leak:** `capped()` caps fractional XP and `gainXp` rounds afterwards, so a season cap can be exceeded by up to 2. Stagnation used to hide it. Left for the progression redesign.
 - **Prose:** legend and regional events still mention "the Calamity" in places (about 40 lines inside the four legend files); a text pass belongs with the legend rewrite.

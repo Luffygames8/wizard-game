@@ -10,11 +10,11 @@ from the code, but **I have not independently re-verified every line reference**
 ---
 
 ### Authorization (from the owner)
-**Authorized now:** capturing and testing v11 fixture saves; verifying the architectural findings that matter for removal; updating `CLAUDE.md`
-and agent instructions; the **isolated v12 removal pass** (Calamity, doom clock, stagnation, clock-dependent ascension), with its migration plan
-and content-preservation requirements verified first and a `code-auditor` review of the core and save changes.
-**Not authorized:** the Fourth Crown implementation, the education redesign, the starting-age change, renderer migration, large-scale map
-production, full-world expansion. The owner will review the revised plans, the removal-pass results and the spatial technical approach first.
+**Accepted:** the isolated v12 removal pass (see `docs/REMOVAL_PASS_REPORT.md`), including its migration, legend preservation, audit and tests.
+**Authorized now:** the spatial architecture evaluation and relevant read-only code analysis (`docs/SPATIAL_APPROACH.md`), consulting `game-architect` and `world-ui-developer`.
+**Not authorized:** installing a renderer, any spatial implementation, redesigning character creation, the expanded education system, the Fourth Crown, and
+large-scale map production. The owner will review the technical approach, renderer recommendation, map-authoring workflow, architectural changes and
+prototype scope before any implementation.
 
 ## 1. Decisions incorporated (ledger)
 
@@ -39,9 +39,16 @@ production, full-world expansion. The owner will review the revised plans, the r
 | D17 | The vertical slice must be a **playable RPG**, not map movement. It validates how the systems interact | §12 |
 | D18 | `keen` is the foundation. Sprites, portraits and illustrated maps are allowed at design level | §13 |
 
+| D19 | **Lifetime accomplishments replace single victory conditions.** A character can accomplish many extraordinary things (several legends, legendary forging, prestigious ranks, Grand Champion, discoveries, institutions, defeating the Fourth Crown, training exceptional apprentices). They are **not mutually exclusive**. Eventually they form a personal lifetime **chronicle** feeding reputation, history, legacy and unlocks | §16 |
+| D20 | Legendary forging is **kept but reclassified** (not a victory). Villainous bargains and alternative paths are kept, but **accepting one is not winning**; it yields abilities, opportunities, relationships, reputation and consequences. Historical victories in existing saves are preserved. **No rewrite of victory or legacy yet** | §16 |
+| D21 | **Succession (confirmed):** the world inherits the consequences of accomplishments; resolved legends stay resolved; records name who did the deed; equipment, research, documents and knowledge pass by inheritance and mentorship; the successor does **not** receive the predecessor's personal credit, memories, experience or reputation. An independent new life still has all four legends | §16 |
+| D22 | Professions such as alchemy and blacksmithing need **meaningful independent accomplishments**, not reliance on a legend. Simulated characters should eventually choose by personality, ambition, capability, relationships and circumstance, **not by optimising victory conditions** | §16 |
+| D23 | The extra exploration a legend now needs is a **documented tuning issue only**; in the spatial RPG, legendary discoveries become physical (clues, NPCs, history, hidden places). The cap-rounding leak stays in the progression-redesign backlog | §16 |
+| D24 | **Next milestone: the spatial technical foundation** (evaluation, then a small technical prototype), distinct from the larger vertical slice. Game state stays authoritative; no renderer-owned gameplay state | `docs/SPATIAL_APPROACH.md` |
+
 ### `CLAUDE.md` and agent instructions: updated (this revision)
 The binding decisions about birth, the Calamity clock and "no sprites, portraits or illustrated maps" are replaced with the approved direction.
-The `world-ui-developer` agent's art rule is revised. See the commit that carries this revision.
+The `world-ui-developer` agent's art rule is revised.
 
 ## 2. What the foundation gives us (and what it does not)
 
@@ -410,8 +417,8 @@ child at 7, a youth at 12, a life with a calamity chain in progress). These are 
 | Step | Work | Status |
 |---|---|---|
 | **0** | Capture v11 fixtures from the current code, with load tests | **Authorized, done first** |
-| **1** | **Removal pass and save v12**, independently committed and tested; `code-auditor` review of core and migration | **Authorized** |
-| **2** | Renderer spike (Canvas vs Phaser) | Not authorized; the owner will review the technical approach first |
+| **1** | **Removal pass and save v12**, independently committed and tested; `code-auditor` review of core and migration | **Done and accepted** |
+| **2** | **Spatial technical evaluation** (renderer, state model, time, map authoring, prototype scope): `docs/SPATIAL_APPROACH.md`. Then, once the owner approves, a **small technical prototype** (a compact settlement; see that document), which is distinct from the vertical slice | **Evaluation authorized; implementation not** |
 | **3** | Life core: start at 10, generated background, optional calling | Not authorized |
 | **4** | Training ceiling, then academy divisions, merit admission, no tuition, faculty posts (v13) | Not authorized |
 | **5** | Organisation skeleton (one Seat, one region, one clue thread, one problem with three approaches) | Not authorized |
@@ -491,3 +498,41 @@ foundation with distinct roles, no map-count target, and the playable-slice defi
 - **Story** (`STORY.md` §16): the Three Crowns, names, Orrin Vale and Ottilie Quill, the five resolutions, who is written first, the Lyceum link.
 - **Portrait scope and art direction:** which characters, and what style, before any art work.
 - **Renderer and spatial approach:** after the removal pass, the owner reviews the technical proposal.
+
+## 16. Victory, accomplishments and legacy: what must change later (backlog for the progression redesign)
+
+**Not started.** The owner has asked that this be identified and folded into the future progression redesign, without a rewrite now.
+
+### What exists today (verified)
+- **Nine places declare a win:** `founder_lineage` (lineage), `legendary_forging` (smithing), `primordial_bond` (beasts, and a primordial event), `sword_saint` (martial),
+  `grand_champion` (arena), `throne` (nobility), `philosophers_stone` and `elixir_of_life` (alchemy), `bone_throne` (two Underworld chain events), and the villain
+  bargain `dark_lord` (all four legend finales, through `darkLord()` in `src/data/legends/kit.ts`). Plus the old `stop_calamity` path (kept only for in-flight saves) and `archmage` (class path).
+- **One victory per life.** `endRun(s, 'win', path)` stores a single `s.victory`, opens the end-or-continue prompt (`victoryChoice`, mode `victory`, actions
+  `victory_end` / `victory_continue`), and later wins are ignored ("deeds, not new endings"). `finishRun` closes the life once.
+- **Consumers of the win:** `computeLegacy` (`parts.victory` = the win path's legacy value), `recordRun` in `meta.ts` (ascension unlocks after a win; echoes: a winner returns
+  as a "legend", a loss as a "ghost", a villain as a "villain"), the End and Title screens, the sim (`win` weight 100000 in `policy.ts`, win-rate metrics), and the required
+  `Class.winPath` field that gives every class one signature win.
+
+### What has to change (for the redesign)
+1. **Replace "win" with accomplishments.** An accomplishment is a record `{ id, who (character), when, age, where, text, tier }` stored with the life and, for the world, in a
+   history that survives succession. The existing win-path ids become accomplishment ids, so history and old saves map across.
+2. **Remove mutual exclusion.** No accomplishment ends, secures or blocks another. Drop the single `s.victory`, the one-win rule and the forced end-or-continue prompt (retirement
+   becomes an ordinary choice, not a gate).
+3. **Reclassify the specific cases.** Legendary forging becomes an accomplishment that does not need a legend to be completed. A villain bargain becomes a consequential choice
+   (abilities, relationships, reputation, corruption, standing) and is **never** a win. Defeating the Fourth Crown is an accomplishment, not a win path.
+4. **Legacy, echoes and unlocks read the chronicle** instead of a single path: contributions to reputation, history and legacy progression, and unlocks such as backgrounds, races,
+   origins, mentors, talents, knowledge, abilities, equipment and starting opportunities (separate from optional difficulty).
+5. **Ascension** (still enemy and Legacy multipliers) is redesigned separately from legacy unlocks; successful lives must not automatically make later lives harder.
+6. **Class `winPath`** stops being a required single goal. Each profession gets several independent accomplishments of its own (alchemy and blacksmithing first), so a class is
+   never recognised only by finishing a legend.
+7. **Historical victories are preserved** exactly: old `result.path`, `victory` and Chronicle entries keep resolving, and are read as accomplishments by the new chronicle.
+8. **Simulation:** bots stop maximising `win` (the 100000 weight) and choose from personality, ambition, capability, relationships and circumstance. Win-rate metrics become
+   accomplishment-coverage metrics.
+9. **Succession:** the chronicle records which character did each deed. A successor sees the consequences and the records, not the credit (D21).
+
+### Balance findings to carry into that redesign (from the removal pass)
+- **Villain bargains are now frequent:** each of the four legends offers one and the bots take it (wins by `dark_lord` and corruption deaths rose). Make bargains consequences, not wins.
+- **Victory frequency fell for some professions:** the alchemist (8 to 4 of 12) and blacksmith (12 to 4 of 12) relied on `stop_calamity`. They need independent accomplishments.
+- **Legends take about twice as many explores** because every event pool now holds all four legends' hints. Documented, deliberately not tuned: the spatial RPG will replace abstract
+  exploration frequencies with physical exploration, clues, NPCs, history and hidden locations.
+- **Rounding leak:** `capped()` caps fractional XP and `gainXp` rounds afterwards, so a season cap can be exceeded by up to 2. Kept in the progression-redesign backlog.

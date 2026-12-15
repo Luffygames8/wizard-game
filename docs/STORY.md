@@ -262,7 +262,7 @@ Each is open to any build that has earned it. The player's *earlier choices* dec
 5. **Replace the Regent** (the villain route). Possible only for a player who has joined and risen. See section 12.
 
 **After any resolution, the life continues.** The world has changed in a lasting way and the player can keep living. Resolutions
-do not close the game and are not legacy win paths.
+do not close the game and are not legacy win paths. Each is a **lifetime accomplishment** recorded in the character's chronicle with their name on it; it does not exclude, or get excluded by, any other accomplishment (a Grand Champion can also defeat the Fourth Crown). A successor inherits the changed world, not the credit.
 
 ---
 
@@ -358,6 +358,7 @@ Each already has a dungeon and a six-step chain that crosses the map.
 - **Completing a chain is a legendary accomplishment** (a feat), not a victory and not a win path.
 - **At most two optional touchpoints** link the organisation to these (for example the Ledger profiting from the Hush's quarantine, or the Chair studying the rift). Neither threat is caused by it.
 - Existing saves with an unfinished chain **keep it**; finishing it counts as the matching legendary accomplishment (see `docs/DIRECTION_PLAN.md`).
+- **Villain bargains** at a legend's end are kept as choices with real consequences (abilities, relationships, reputation, corruption). They are **not victories**; the redesign in `DIRECTION_PLAN.md` section 16 will remove their link to a win path.
 
 ## 14. After: a life that continues
 
