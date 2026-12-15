@@ -1,6 +1,6 @@
 # UI direction: from "menu simulator with a map" to a traditional fantasy RPG
 
-Status: **proposal for owner review. Nothing in this document is implemented.** It lives on `claude/spatial-prototype` (never merged to stable
+Status: **approved by the owner with changes** (sequence now: 1 shell and controls, 2 Start menu, 3 contextual interfaces, 4 Bag, 5 Character and equipment, 6 activity log, 7 polish; one navigation model for all places; Start menu stays compact with a Records section; equipment previews must be proven non-mutating and equal to the confirmed result). **Step 1 is implemented and awaiting phone review**; later steps are not started. It lives on `claude/spatial-prototype` (never merged to stable
 until the owner says so). Source: the owner's mobile review of the prototype. Scope guard: no new gameplay systems, no world expansion, no
 final art, no clock rewrite, no merge, no vertical slice.
 
@@ -107,3 +107,11 @@ Steps 1-3, 5, 7 are UI-heavy, self-contained and file-disjoint: `world-ui-develo
 1. Approve the **`s.sys.activity` + `notable()`** approach for the log (no save bump)? It needs a ~50-file classification pass.
 2. Should non-spatial places (unmapped locations, dungeon delves) keep the current `Play` shell for now, or should everything go through the new shell with the Start menu's Actions page as the fallback? (Recommended: the latter, so there is one navigation model.)
 3. Order: is the sequence above right, or should Bag/Character come before the log work?
+
+
+## 12. Step 1 as built (full-screen shell and overlay controls)
+- `Play.tsx` is the shell for every place. A mapped place is a full-screen world and nothing else (no header, gold, clock, tabs, log, hint text, Wait button). An unmapped place or a dungeon delve shows the existing Actions page full screen ("transitional"); both reach the same **interim** flat Start menu (Resume, Character, Actions, World map, Wait here, Log, Settings, Save, Give up). Step 2 replaces that menu with the real page stack. Opening or browsing it never advances time or moves the hero (tested in the smoke script).
+- **Viewport:** `fitViewport` fills the window: the largest integer scale that still shows at least 11 tiles across the shorter side, camera sized to the window (extra screen shows more world, nothing is stretched). `?view=WxH` still forces a fixed camera for experiments. Tunable in `world/config.ts` (`minTilesShort`).
+- **Overlay controls** (`world/Controls.tsx`): D-pad bottom-left, A and B bottom-right, Start top-right, no panel behind them. Preferences live in `ui/settings.ts` (device-local, versioned, sanitised, never in RunState): opacity (adjustable in Settings, persists; floor 15 % so it can never vanish) plus size, left-handed side, per-control visibility and tap-to-move already in the type and applied by CSS variables, with no settings page for them yet. Keyboard: arrows/WASD move, Enter/Space A, Esc/Backspace/X B, Esc (nothing open) or M Start.
+- **Transient text only:** a place-name banner on arrival (fades in about 2.6 s) and a small prompt ("A: talk to Odo") while something is actionable. Routine toasts for waiting, talking and the season turn are removed; the proper activity log is Step 6.
+- **Still old-looking on purpose (later steps):** talk/facility/gate panels and event cards (Step 3), the Character sheet (Step 5), Actions/Map/Log pages and the Start menu itself (Step 2).

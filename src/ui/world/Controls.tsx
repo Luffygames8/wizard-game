@@ -1,5 +1,6 @@
-/** On-screen controls: a D-pad (hold to repeat), an A button and a Wait button. Native non-passive listeners so the page never scrolls or zooms. */
-import { useEffect, useRef } from 'react';
+/** Overlay controls: a D-pad (hold to repeat), A, B and Start, drawn over the world. Native non-passive listeners so the page never scrolls or zooms. */
+import type { ControlSettings } from '../settings';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import type { Facing } from '../../systems/spatial';
 
 const ARROW: Record<Facing, string> = { n: '▲', s: '▼', e: '▶', w: '◀' };
@@ -28,7 +29,7 @@ function PadButton({ dir, onHold }: { dir: Facing; onHold: (d: Facing | null, re
   return <button ref={ref} className={`pad-btn pad-${dir}`} aria-label={LABEL[dir]} onClick={e => { if (e.detail === 0) { cb.current(dir); setTimeout(() => cb.current(null), 30); } }}>{ARROW[dir]}</button>;
 }
 
-export default function Controls({ onHold: emit, onA, onWait }: { onHold: (d: Facing | null) => void; onA: () => void; onWait: () => void }) {
+export default function Controls({ settings, onHold: emit, onA, onB, onStart }: { settings: ControlSettings; onHold: (d: Facing | null) => void; onA: () => void; onB: () => void; onStart: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   // several fingers may be down at once: releasing one button must not stop a movement another is still holding
   const held = useRef<Facing[]>([]);
@@ -43,14 +44,20 @@ export default function Controls({ onHold: emit, onA, onWait }: { onHold: (d: Fa
     el.addEventListener('touchmove', stop, { passive: false }); el.addEventListener('contextmenu', stop);
     return () => { el.removeEventListener('touchmove', stop); el.removeEventListener('contextmenu', stop); };
   }, []);
+  const v = settings.visible;
+  // the preferences are CSS variables: opacity and size change without touching layout code
+  const style = { '--ctl-alpha': String(settings.opacity), '--ctl-scale': String(settings.scale) } as CSSProperties;
   return (
-    <div className="world-controls" ref={ref}>
-      <div className="dpad" role="group" aria-label="Movement">
-        <PadButton dir="n" onHold={onHold} /><PadButton dir="w" onHold={onHold} /><PadButton dir="e" onHold={onHold} /><PadButton dir="s" onHold={onHold} />
-      </div>
+    <div className={`world-controls side-${settings.actionSide}`} ref={ref} style={style}>
+      {v.start && <button className="ctl ctl-start" aria-label="Start menu" onClick={onStart}>Start</button>}
+      {v.dpad && (
+        <div className="ctl dpad" role="group" aria-label="Movement">
+          <PadButton dir="n" onHold={onHold} /><PadButton dir="w" onHold={onHold} /><PadButton dir="e" onHold={onHold} /><PadButton dir="s" onHold={onHold} />
+        </div>
+      )}
       <div className="act-btns">
-        <button className="act-btn act-a" aria-label="Interact (A)" onClick={onA}>A</button>
-        <button className="act-btn act-wait" aria-label="Wait" onClick={onWait}>Wait</button>
+        {v.b && <button className="ctl act-btn act-b" aria-label="Cancel (B)" onClick={onB}>B</button>}
+        {v.a && <button className="ctl act-btn act-a" aria-label="Interact (A)" onClick={onA}>A</button>}
       </div>
     </div>
   );

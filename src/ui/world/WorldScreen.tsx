@@ -13,8 +13,9 @@ import { configFromSearch } from './config';
 import Controls from './Controls';
 import { MoveDriver } from './driver';
 import { livePanel, safeInteractAt, type Panel } from './panelState';
-import { InteractPanel, NoMapPanel, TravelPanel, WaitPanel } from './Panels';
+import { InteractPanel, NoMapPanel, TravelPanel } from './Panels';
 import { installTestHooks } from './testHooks';
+import type { UiSettings } from '../settings';
 
 export interface WorldProps {
   s: RunState;
@@ -22,9 +23,12 @@ export interface WorldProps {
   /** Play's own handler: opens its Picker for entries with options, else performs the action */
   onAction: (a: ActionMenuEntry) => void;
   act: (f: () => void) => void;
-  /** a picker, sheet or menu owned by Play is open */
+  /** a picker, sheet, menu or page owned by Play is open */
   paused: boolean;
   onShowActions: () => void;
+  /** the Start button (or Escape with nothing else open) */
+  onStart: () => void;
+  settings: UiSettings;
 }
 
 const safeView = (s: RunState): WorldView | null => { try { return worldView(s); } catch (e) { console.error(e); return null; } };
@@ -38,6 +42,9 @@ export default function WorldScreen(p: WorldProps) {
 const KEYS: Record<string, Facing | 'a'> = {
   ArrowUp: 'n', ArrowDown: 's', ArrowLeft: 'w', ArrowRight: 'e', w: 'n', s: 's', a: 'w', d: 'e', W: 'n', S: 's', A: 'w', D: 'e', ' ': 'a', Enter: 'a',
 };
+/** B (cancel/back) and Start on the keyboard. Escape is B while something is open and Start otherwise. */
+const KEY_B = new Set(['Escape', 'Backspace', 'x', 'X']);
+const KEY_START = new Set(['m', 'M', 'Tab']);
 
 function WorldStage(p: WorldProps & { view: WorldView }) {
   const { s } = p;
@@ -53,6 +60,14 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
   // latest props for the long-lived callbacks below (refreshed every render; never a source of truth for the game)
   const L = useRef({ p, panel, toast });
   L.current = { p, panel, toast };
+  // a place-name banner shows briefly on arrival and goes away; it is never permanent
+  const placeLabel = view.map.name !== view.placeName ? `${view.placeName}: ${view.map.name}` : view.placeName;
+  const [banner, setBanner] = useState<{ text: string; n: number } | null>(null);
+  useEffect(() => {
+    setBanner(b => ({ text: placeLabel, n: (b?.n ?? 0) + 1 }));
+    const t = setTimeout(() => setBanner(null), 2600);
+    return () => clearTimeout(t);
+  }, [view.map.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const setPanel = (x: Panel) => { L.current.panel = x; setPanelState(x); };
 
   // keep the renderer's view in step with RunState after any re-render (an action may have moved time or NPCs)
@@ -63,6 +78,7 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
     const r = new CanvasRenderer(cfg); r.mount(stageRef.current!); rend.current = r;
     r.setView(safeView(L.current.p.s));
 
+    const s0 = () => L.current.p.s;
     const blocked = () => { const c = L.current; return c.p.paused || !!livePanel(c.panel, c.p.s) || !!c.p.s.pending || !!safeView(c.p.s)?.locked; };
     const doStep = (dir: Facing): StepResult => {
       const c = L.current.p; const res = step(c.s, dir);
@@ -73,7 +89,7 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
     };
     const doInteract = (): string => {
       const c = L.current.p; const i = interact(c.s);
-      if (i.kind === 'none') { L.current.toast('Nothing to interact with here.', 'info'); return 'none'; }
+      if (i.kind === 'none') return 'none';           // nothing there: no message
       setPanel(i.kind === 'gate' ? { kind: 'gate', to: i.to } : { kind: 'interact' });
       return i.kind;
     };
@@ -86,8 +102,7 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
     // layout: an integer scale for whatever space the layout gives us
     const measure = () => {
       const el = rootRef.current; if (!el) return;
-      const rc = r.getConfig();
-      r.setAvailable(el.clientWidth, Math.max(120, el.clientHeight - rc.reservedBelowCss));
+      r.setAvailable(el.clientWidth, el.clientHeight);
     };
     const ro = new ResizeObserver(measure); ro.observe(rootRef.current!); measure();
     window.addEventListener('resize', measure);
@@ -98,8 +113,8 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
       e.preventDefault();
       const t = r.pickTile(e.clientX, e.clientY); if (!t) return;
       if (blocked()) return;
-      r.ping(t.x, t.y);
-      if (!d.tap(t.x, t.y)) L.current.toast('You cannot get there.', 'info');
+      if (!L.current.p.settings.controls.tapToMove) return;
+      if (d.tap(t.x, t.y)) r.ping(t.x, t.y);
     };
     const stop = (e: Event) => e.preventDefault();
     cv.addEventListener('pointerdown', onDown, { passive: false });
@@ -110,7 +125,15 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
     const onKey = (e: KeyboardEvent) => {
       const tg = e.target as HTMLElement | null;
       if (tg && /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)) return;
-      const k = KEYS[e.key]; if (!k || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.type === 'keydown' && !e.repeat && (KEY_B.has(e.key) || KEY_START.has(e.key))) {
+        if (L.current.p.paused) return;                                 // a Play-owned page handles its own keys
+        if (KEY_START.has(e.key)) { if (!(tg?.tagName === 'BUTTON' && e.key === 'Tab')) { e.preventDefault(); d.cancel(); L.current.p.onStart(); } return; }
+        e.preventDefault(); d.cancel();
+        if (L.current.panel) setPanel(null); else if (e.key === 'Escape') L.current.p.onStart();
+        return;
+      }
+      const k = KEYS[e.key]; if (!k) return;
       if (blocked()) { if (e.type === 'keyup') { const j = pressed.indexOf(k as Facing); if (j >= 0) pressed.splice(j, 1); d.hold(null); } return; } // leave the keys alone while a panel or event is open
       if (k === 'a') { if (tg?.tagName === 'BUTTON') return; e.preventDefault(); if (e.type === 'keydown' && !e.repeat) d.press(); return; }
       e.preventDefault();
@@ -132,11 +155,11 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
         const c = L.current.p.s; const v = safeView(c); const st = r.stats();
         return JSON.parse(JSON.stringify({
           location: c.location, clock: c.clock, gold: c.gold, pending: !!c.pending, panel: L.current.panel?.kind ?? null,
-          spatial: c.sys.spatial ?? null, canvas: { scale: st.scale, cssW: st.cssW, cssH: st.cssH },
+          spatial: c.sys.spatial ?? null, canvas: { scale: st.scale, cssW: st.cssW, cssH: st.cssH, logicalW: st.logicalW, logicalH: st.logicalH },
           view: v && { map: v.map.id, mapName: v.map.name, width: v.map.width, height: v.map.height, player: v.player, npcs: v.npcs, hour: v.hour, clock: v.clock, locked: v.locked, placeName: v.placeName },
         }));
       },
-      step: dir => doStep(dir).kind,
+      step: dir => (blocked() && !s0().pending ? 'paused' : doStep(dir).kind),
       tapTile: async (x, y) => { const ok = d.tap(x, y); await d.idle(); return ok; },
       interact: () => doInteract(),
       fps: () => r.stats().fps,
@@ -157,32 +180,30 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
   const closePanel = () => { setPanel(null); tick(); };
   const safeInteract = safeInteractAt;
   const i = panel?.kind === 'interact' ? safeInteract(s) : null;
-  const hint = (() => {
-    if (view.locked) return 'Finish what is happening first.';
+  // the only standing text: a small prompt, and only while there is something to act on
+  const prompt = (() => {
+    if (view.locked || panel || p.paused) return null;
     const h = safeInteract(s);
     switch (h.kind) {
       case 'talk': return `A: talk to ${h.npc.name}`;
       case 'facility': return `A: ${h.facility.label ?? h.facility.name}`;
       case 'sign': return 'A: read the sign';
-      case 'gate': return `A: travel to ${find('location', h.to)?.name ?? h.to}`;
-      default: return 'Tap to walk. A interacts.';
+      case 'gate': return `A: go to ${find('location', h.to)?.name ?? h.to}`;
+      default: return null;
     }
   })();
-  const mapName = view.map.name !== view.placeName ? `${view.placeName}: ${view.map.name}` : view.placeName;
 
   return (
     <div className="world-screen" ref={rootRef}>
       <div className="world-stage" ref={stageRef} />
-      <div className="world-hud" aria-live="polite">
-        <b className="world-place">{mapName}</b>
-        <span className="world-clock" aria-label={`time ${view.clock}`}>{view.clock}</span>
-        <span className="world-hint">{hint}</span>
-      </div>
-      <ul className="world-log">{s.log.slice(0, 3).map((l, n) => <li key={n}>{l.text}</li>)}</ul>
+      {banner && <div key={banner.n} className="world-banner" aria-live="polite">{banner.text}</div>}
+      {prompt && <div className="world-prompt">{prompt}</div>}
       <Controls
+        settings={p.settings.controls}
         onHold={dir => { if (drv.current) drv.current.hold(dir); }}
         onA={() => drv.current?.press()}
-        onWait={() => { if (!p.paused && !panel && !s.pending && !view.locked) setPanel({ kind: 'wait' }); }}
+        onB={() => { drv.current?.cancel(); if (L.current.panel) setPanel(null); }}
+        onStart={() => { drv.current?.cancel(); setPanel(null); p.onStart(); }}
       />
 
       {i && i.kind !== 'none' && i.kind !== 'gate' && (
@@ -193,7 +214,6 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
       {panel?.kind === 'gate' && (
         <TravelPanel s={s} to={panel.to} onCancel={closePanel} onConfirm={() => { const to = panel.to; setPanel(null); p.perform('travel', { to }); }} />
       )}
-      {panel?.kind === 'wait' && <WaitPanel s={s} onClose={closePanel} onPick={params => { setPanel(null); p.perform('spatial_wait', params); }} />}
     </div>
   );
 }

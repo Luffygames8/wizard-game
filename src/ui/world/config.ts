@@ -14,12 +14,14 @@ export interface WorldConfig {
   fadeMs: number;
   /** removes fades and the camera glide */
   reducedMotion: boolean;
-  /** CSS pixels the surrounding layout keeps for the HUD and the controls below the canvas */
-  reservedBelowCss: number;
+  /** 'window': the camera fills the whole window (default). 'fixed': a viewTilesW x viewTilesH camera, as ?view=WxH asks for */
+  fit: 'window' | 'fixed';
+  /** window mode: tiles that must be visible across the shorter side of the screen */
+  minTilesShort: number;
 }
 
 export const DEFAULT_CONFIG: WorldConfig = {
-  viewTilesW: 20, viewTilesH: 15, tilePx: 16, stepMs: 140, cameraRate: 14, idleMs: 125, fadeMs: 320, reducedMotion: false, reservedBelowCss: 250,
+  viewTilesW: 20, viewTilesH: 15, tilePx: 16, stepMs: 140, cameraRate: 14, idleMs: 125, fadeMs: 320, reducedMotion: false, fit: 'window', minTilesShort: 11,
 };
 
 /** `?view=16x20` overrides the camera size (for trying other sizes and aspect ratios without a rebuild). */
@@ -27,7 +29,7 @@ export function configFromSearch(search: string, base: WorldConfig = DEFAULT_CON
   const m = /[?&]view=(\d{1,2})x(\d{1,2})(?:&|$)/.exec(search);
   if (!m) return { ...base };
   const w = Math.min(40, Math.max(6, Number(m[1]))), h = Math.min(40, Math.max(6, Number(m[2])));
-  return { ...base, viewTilesW: w, viewTilesH: h };
+  return { ...base, viewTilesW: w, viewTilesH: h, fit: 'fixed' };
 }
 
 export const logicalSize = (c: Pick<WorldConfig, 'viewTilesW' | 'viewTilesH' | 'tilePx'>) => ({ w: c.viewTilesW * c.tilePx, h: c.viewTilesH * c.tilePx });

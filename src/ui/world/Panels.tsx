@@ -78,11 +78,10 @@ export function TravelPanel({ s, to, onConfirm, onCancel }: { s: RunState; to: s
   );
 }
 
-export function WaitPanel({ s, onPick, onClose }: { s: RunState; onPick: (params: unknown) => void; onClose: () => void }) {
+export function WaitPanel({ s, onPick, onClose, inline }: { s: RunState; onPick: (params: unknown) => void; onClose: () => void; inline?: boolean }) {
   let opts: ReturnType<typeof listActionOptions> = [];
   try { opts = listActionOptions(s, 'spatial_wait'); } catch { opts = []; }
-  return (
-    <Sheet title="Wait" onClose={onClose}>
+  const body = (
       <div className="stack-s">
         <p className="world-p muted">Let time pass. People keep their own hours.</p>
         {opts.map((o, i) => (
@@ -93,8 +92,8 @@ export function WaitPanel({ s, onPick, onClose }: { s: RunState; onPick: (params
         ))}
         {!opts.length && <p className="world-p muted">You cannot wait right now.</p>}
       </div>
-    </Sheet>
   );
+  return inline ? body : <Sheet title="Wait" onClose={onClose}>{body}</Sheet>;
 }
 
 export function NoMapPanel({ place, onActions }: { place: string; onActions: () => void }) {

@@ -17,6 +17,21 @@ export function computeScale({ availW, availH, dpr, logicalW, logicalH }: ScaleI
   return { k, cssW: (logicalW * k) / d, cssH: (logicalH * k) / d, backW: Math.round(logicalW * k), backH: Math.round(logicalH * k) };
 }
 
+export interface FitInput { availW: number; availH: number; dpr: number; tilePx: number; minTilesShort: number; maxScale?: number }
+export interface FitResult extends ScaleResult { logicalW: number; logicalH: number }
+/**
+ * Full-window viewport. The integer scale k is the largest that still shows at least `minTilesShort` tiles across the SHORTER
+ * side of the window; the camera then covers the whole window (logical size = window / k), so extra screen shows more world
+ * rather than a bigger or stretched picture. Edges that do not divide by k are under k device pixels.
+ */
+export function fitViewport({ availW, availH, dpr, tilePx, minTilesShort, maxScale = 12 }: FitInput): FitResult {
+  const d = dpr > 0 ? dpr : 1;
+  const devW = Math.max(1, availW * d), devH = Math.max(1, availH * d);
+  const k = Math.min(maxScale, Math.max(1, Math.floor(Math.min(devW, devH) / (tilePx * minTilesShort))));
+  const logicalW = Math.max(tilePx * 4, Math.floor(devW / k)), logicalH = Math.max(tilePx * 4, Math.floor(devH / k));
+  return { k, logicalW, logicalH, backW: logicalW * k, backH: logicalH * k, cssW: (logicalW * k) / d, cssH: (logicalH * k) / d };
+}
+
 /** Camera top-left on one axis (logical pixels): follows `centre`, stays inside the map, and centres a map smaller than the view. */
 export function cameraAxis(centre: number, view: number, map: number): number {
   if (map <= view) return -Math.floor((view - map) / 2);

@@ -1,6 +1,6 @@
 /** Pure helpers of the explorable view: scale, camera, pointer mapping, tint, path following and the input driver. */
 import { describe, it, expect, vi } from 'vitest';
-import { cameraAxis, cameraFor, computeScale, pointerToTile } from './viewport';
+import { cameraAxis, cameraFor, computeScale, fitViewport, pointerToTile } from './viewport';
 import { dayTint, tintFor } from './tint';
 import { abortFollow, afterStep, nextAction, startFollow } from './follower';
 import { MoveDriver, type DriverDeps } from './driver';
@@ -177,5 +177,33 @@ describe('the world UI never writes authoritative state', () => {
         expect(re.test(code), `${file} matches ${re}`).toBe(false);
       }
     }
+  });
+});
+
+describe('full-window viewport', () => {
+  const base = { tilePx: 16, minTilesShort: 11 };
+  it('iPhone portrait: whole window, integer scale, at least 11 tiles across the short side, no stretching', () => {
+    const r = fitViewport({ ...base, availW: 390, availH: 844, dpr: 3 });
+    expect(Number.isInteger(r.k)).toBe(true); expect(r.k).toBe(6);
+    expect(r.logicalW / 16).toBeGreaterThanOrEqual(11);
+    expect(r.backW).toBe(r.logicalW * r.k); expect(r.cssW * 3).toBeCloseTo(r.backW, 6);
+    expect(r.cssW).toBeLessThanOrEqual(390); expect(r.cssW).toBeGreaterThan(390 - r.k / 3 - 1);   // fills it to within one scaled pixel
+    expect(r.cssH).toBeLessThanOrEqual(844); expect(r.cssH).toBeGreaterThan(844 - r.k / 3 - 1);
+  });
+  it('shows more world, not bigger tiles, on a bigger or wider screen of the same scale class', () => {
+    const phone = fitViewport({ ...base, availW: 390, availH: 844, dpr: 3 });
+    const land = fitViewport({ ...base, availW: 844, availH: 390, dpr: 3 });
+    expect(land.k).toBe(phone.k); expect(land.logicalW).toBeGreaterThan(phone.logicalW); expect(land.logicalH).toBeLessThan(phone.logicalH);
+  });
+  it('fractional dpr (Android) still gives an integer device-pixel scale', () => {
+    const r = fitViewport({ ...base, availW: 360, availH: 740, dpr: 2.625 });
+    expect(Number.isInteger(r.k)).toBe(true); expect(r.backW).toBe(r.logicalW * r.k); expect(r.logicalW / 16).toBeGreaterThanOrEqual(11);
+  });
+  it('desktop and tiny windows stay valid', () => {
+    expect(fitViewport({ ...base, availW: 1440, availH: 900, dpr: 1 }).k).toBe(5);
+    const t = fitViewport({ ...base, availW: 120, availH: 120, dpr: 1 }); expect(t.k).toBe(1); expect(t.logicalW).toBeGreaterThanOrEqual(64);
+  });
+  it('config: window fit by default; ?view= asks for a fixed camera', () => {
+    expect(DEFAULT_CONFIG.fit).toBe('window'); expect(configFromSearch('?view=16x24').fit).toBe('fixed');
   });
 });

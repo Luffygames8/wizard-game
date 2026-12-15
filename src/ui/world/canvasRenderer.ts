@@ -8,7 +8,7 @@ import type { RenderStats, WorldRenderer } from './renderer';
 import { drawActor, paletteFor, PLAYER_PAL } from './sprites';
 import { drawMark, drawWater, renderMapLayer, type Ctx } from './tiles';
 import { tintCss, tintFor } from './tint';
-import { cameraFor, computeScale, pointerToTile, type ScaleResult } from './viewport';
+import { cameraFor, computeScale, fitViewport, pointerToTile, type ScaleResult } from './viewport';
 
 type Layer = { canvas: HTMLCanvasElement | OffscreenCanvas; water: [number, number][] };
 const layers = new WeakMap<object, Layer>(); // per compiled map, shared by every renderer instance
@@ -26,6 +26,8 @@ export class CanvasRenderer implements WorldRenderer {
   private avail = { w: 320, h: 240 };
   private sc: ScaleResult = computeScale({ availW: 320, availH: 240, dpr: 1, logicalW: 320, logicalH: 240 });
   private dpr = 1;
+  /** logical (source-pixel) size of the camera: the whole window in 'window' mode */
+  private lw = 320; private lh = 240;
   // presentation state
   private vis = { x: 0, y: 0 };                 // visual player position in tiles
   private walk: { fx: number; fy: number; tx: number; ty: number; t0: number } | null = null;
@@ -66,8 +68,13 @@ export class CanvasRenderer implements WorldRenderer {
   private layout() {
     if (!this.canvas) return;
     this.dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
-    const l = logicalSize(this.cfg);
-    this.sc = computeScale({ availW: this.avail.w, availH: this.avail.h, dpr: this.dpr, logicalW: l.w, logicalH: l.h });
+    if (this.cfg.fit === 'window') {
+      const f = fitViewport({ availW: this.avail.w, availH: this.avail.h, dpr: this.dpr, tilePx: this.cfg.tilePx, minTilesShort: this.cfg.minTilesShort });
+      this.sc = f; this.lw = f.logicalW; this.lh = f.logicalH;
+    } else {
+      const l = logicalSize(this.cfg); this.lw = l.w; this.lh = l.h;
+      this.sc = computeScale({ availW: this.avail.w, availH: this.avail.h, dpr: this.dpr, logicalW: l.w, logicalH: l.h });
+    }
     const c = this.canvas;
     if (c.width !== this.sc.backW) c.width = this.sc.backW;
     if (c.height !== this.sc.backH) c.height = this.sc.backH;
@@ -92,8 +99,7 @@ export class CanvasRenderer implements WorldRenderer {
 
   pickTile(clientX: number, clientY: number) {
     if (!this.canvas) return null;
-    const l = logicalSize(this.cfg);
-    return pointerToTile({ clientX, clientY, rect: this.canvas.getBoundingClientRect(), logicalW: l.w, logicalH: l.h, tilePx: this.cfg.tilePx, cam: this.cam });
+    return pointerToTile({ clientX, clientY, rect: this.canvas.getBoundingClientRect(), logicalW: this.lw, logicalH: this.lh, tilePx: this.cfg.tilePx, cam: this.cam });
   }
 
   fade() { if (!this.cfg.reducedMotion) { this.fadeAt = now(); this.wake(); } }
@@ -101,7 +107,7 @@ export class CanvasRenderer implements WorldRenderer {
 
   stats(): RenderStats {
     const t = now(); const fps = this.stamps.filter(s => t - s < 1000).length;
-    return { fps, drawMs: this.drawMs.slice(), intervals: this.intervals.slice(), scale: this.sc.k, cssW: this.sc.cssW, cssH: this.sc.cssH };
+    return { fps, drawMs: this.drawMs.slice(), intervals: this.intervals.slice(), scale: this.sc.k, cssW: this.sc.cssW, cssH: this.sc.cssH, logicalW: this.lw, logicalH: this.lh };
   }
 
   // ------------------------------------------------------------------ loop
@@ -142,13 +148,13 @@ export class CanvasRenderer implements WorldRenderer {
 
   private camTarget() {
     const v = this.view; if (!v) return { x: 0, y: 0 };
-    const l = logicalSize(this.cfg); const T = this.cfg.tilePx;
+    const l = { w: this.lw, h: this.lh }; const T = this.cfg.tilePx;
     return cameraFor({ centreX: this.vis.x * T + T / 2, centreY: this.vis.y * T + T / 2, viewW: l.w, viewH: l.h, mapW: v.map.width * T, mapH: v.map.height * T });
   }
 
   private draw(t: number, dt: number) {
     const ctx = this.ctx, v = this.view; if (!ctx || !this.canvas) return;
-    const T = this.cfg.tilePx; const l = logicalSize(this.cfg); const k = this.sc.k;
+    const T = this.cfg.tilePx; const l = { w: this.lw, h: this.lh }; const k = this.sc.k;
     ctx.setTransform(k, 0, 0, k, 0, 0); ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = '#0c0a14'; ctx.fillRect(0, 0, l.w, l.h);
     if (!v) return;

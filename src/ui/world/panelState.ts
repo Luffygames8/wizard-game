@@ -2,7 +2,7 @@
 import type { RunState } from '../../core';
 import { interact } from '../../systems/spatial';
 
-export type Panel = { kind: 'interact' } | { kind: 'gate'; to: string } | { kind: 'wait' } | null;
+export type Panel = { kind: 'interact' } | { kind: 'gate'; to: string } | null;
 export type Inter = ReturnType<typeof interact>;
 
 export const safeInteractAt = (c: RunState): Inter => { try { return interact(c); } catch { return { kind: 'none' } as Inter; } };

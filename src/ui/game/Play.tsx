@@ -1,4 +1,8 @@
-/** Main play screen: status header, bars, tabbed actions with option pickers, map, log, event modal. */
+/**
+ * The play shell. A mapped place is a full-screen world with overlay controls and nothing else on screen; every other place (and a
+ * dungeon delve) shows the transitional Actions page full screen. Both reach the same interim Start menu, so there is one navigation
+ * model. The Start menu here is a flat list on purpose: Step 2 replaces it with the real page stack.
+ */
 import { useEffect, useReducer, useState, type ReactNode } from 'react';
 import {
   actionMenu, doAction, choose, closeEvent, afterChange, find, all, get, getMeter, resMax, seasonName, year, formatTime, ageYears, log,
@@ -7,6 +11,8 @@ import {
 import { chooseRoom, closeRoom, dismissReport, delveView } from '../../systems/dungeons';
 import { hasMap } from '../../systems/spatial';
 import WorldScreen from '../world/WorldScreen';
+import { WaitPanel } from '../world/Panels';
+import { loadSettings, saveSettings, OPACITY_MIN, OPACITY_MAX, type UiSettings } from '../settings';
 import { autosave, ACTION_TABS, CATEGORY_NAMES, slotText, nice } from './engine';
 import EventModal from './EventModal';
 import Sheet, { Bar } from './Sheet';
@@ -20,19 +26,13 @@ const RES_COLORS: Record<string, string> = {
 const LIMITED = ['corruption', 'toxicity'];
 const HEADLINE_METERS = ['fame', 'honor', 'morality', 'infamy', 'prestige', 'influence'];
 
-type Tab = 'world' | 'act' | 'map' | 'log';
-
-/** A mapped place opens on the Explore tab (the menu tabs stay one tap away); a dungeon delve never does. */
-function firstTab(s: RunState): Tab {
-  if (!hasMap(s.location)) return 'act';
-  try { if (s.sys.dungeons && delveView(s)) return 'act'; } catch { /* fall through */ }
-  return 'world';
-}
+type Page = null | 'menu' | 'actions' | 'map' | 'log' | 'settings' | 'wait';
 
 export default function Play({ run: s, onEnd, onQuit }: { run: RunState; onEnd: (s: RunState) => void; onQuit: () => void }) {
   const [, force] = useReducer((x: number) => x + 1, 0);
   const { toast } = useToast();
-  const [tab, setTab] = useState<Tab>(() => firstTab(s));
+  const [page, setPage] = useState<Page>(null);
+  const [settings, setSettings] = useState<UiSettings>(() => loadSettings());
   const [actTab, setActTab] = useState('main');
   const [picker, setPicker] = useState<ActionMenuEntry | null>(null);
   const [sheet, setSheet] = useState(false);
@@ -43,7 +43,7 @@ export default function Play({ run: s, onEnd, onQuit }: { run: RunState; onEnd: 
     const turn = s.clock.turn;
     try { f(); } catch (e) { console.error(e); toast(`Error: ${(e as Error).message}`, 'bad'); }
     try { autosave(s); } catch { /* ignore */ }
-    if (s.clock.turn !== turn && s.status === 'active') toast(`${cap(seasonName(s))} of year ${year(s)} begins.`, 'info');
+    void turn;
     force();
     if (s.status === 'ended') setTimeout(() => onEnd(s), 50);
   };
@@ -52,7 +52,8 @@ export default function Play({ run: s, onEnd, onQuit }: { run: RunState; onEnd: 
     if (!r.ok) { toast(r.msg ?? 'You cannot do that now.', 'bad'); return; }
     const text = [r.msg, ...(r.ctx?.notes ?? [])].filter(Boolean).join(' · ');
     if (r.msg) log(s, r.msg, 'info');
-    if (text && !s.pending) toast(text, 'good');
+    // routine spatial results (walking, waiting, a chat with nothing new) are not worth a pop-up; the real activity log comes in a later step
+    if (text && !s.pending && !id.startsWith('spatial_')) toast(text, 'good');
     setPicker(null);
   });
   const onAction = (a: ActionMenuEntry) => {
@@ -67,82 +68,110 @@ export default function Play({ run: s, onEnd, onQuit }: { run: RunState; onEnd: 
   const region = loc ? find('region', loc.region) : undefined;
   const delve = s.sys.dungeons ? safe(() => delveView(s)) : undefined;
   const mapped = hasMap(s.location);
-  const worldTab = tab === 'world' && !delve;
-  // arriving in a mapped place (travel by any route) shows it; leaving one keeps the tab so the no-map panel can explain
-  useEffect(() => { if (mapped && !delve) setTab('world'); }, [s.location]); // eslint-disable-line react-hooks/exhaustive-deps
+  const inWorld = mapped && !delve;
+  // arriving somewhere new (travel by any route) returns to the game itself
+  useEffect(() => { setPage(null); }, [s.location]);
+  // Escape steps back out of the interim menu: subpage -> menu -> game
+  useEffect(() => {
+    if (!page) return;
+    const k = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' && e.key !== 'Backspace') return;
+      const tg = e.target as HTMLElement | null; if (tg && /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)) return;
+      if (picker || sheet || s.pending) return;
+      e.preventDefault(); setPage(p => (p === 'menu' || p === 'wait' ? null : 'menu'));
+    };
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
+  }, [page, picker, sheet, s.pending]);
+  const setOpacity = (v: number) => { const next = { ...settings, controls: { ...settings.controls, opacity: v } }; setSettings(next); saveSettings(next); };
+  const pausedWorld = !!page || !!picker || sheet || menu;
+
+  const header = (
+    <div className="menu-head">
+      <b>{s.hero.name}</b>
+      <span className="small muted">{find('race', s.hero.race)?.name} {find('class', s.hero.class)?.name}, age {ageYears(s)}</span>
+      <span className="small">{formatTime(s)} · {s.gold} gold{s.debt.amount > 0 ? ` · debt ${s.debt.amount}${s.debt.overdue ? ' (overdue)' : ''}` : ''}</span>
+      <span className="small muted">{loc?.name ?? s.location}</span>
+    </div>
+  );
+  const actionsPage = (
+    <>
+      {!inWorld && delve && <DelveCard delve={delve} />}
+      <ActionsPanel list={menuList} actTab={actTab} setActTab={setActTab} onAction={a => { onAction(a); }} />
+    </>
+  );
 
   return (
-    <div className="app play">
-      <header className="status">
-        <div className="row gap">
-          <button className="hero-btn grow" onClick={() => setSheet(true)} aria-label="Open character sheet">
-            <b className="status-name">{s.hero.name}</b>
-            <span className="small muted">{find('race', s.hero.race)?.name} {find('class', s.hero.class)?.name}, age {ageYears(s)}</span>
-          </button>
-          <span className="chip gold-chip" title="Gold">{s.gold} gold</span>
-          <button className="btn small" onClick={() => setMenu(true)}>Menu</button>
-        </div>
-        <div className="row gap small between">
-          <span className="cap">{formatTime(s)}{s.gameMode && s.gameMode !== 'world' ? ` · ${s.gameMode}` : ''}</span>
-          <span className="slots" aria-label={`time used ${s.clock.slot} of ${SLOTS_PER_SEASON}`}>
-            {Array.from({ length: SLOTS_PER_SEASON }, (_, i) => <i key={i} className={i < s.clock.slot ? 'used' : ''} />)}
-          </span>
-          <span className="loc-name">{loc?.name ?? s.location}</span>
-        </div>
-        {s.debt.amount > 0 && <div className="small bad">Debt {s.debt.amount} gold{s.debt.overdue ? `, overdue ${s.debt.overdue} season(s)` : ''}</div>}
-      </header>
-
-      <main className={`main stack-s${worldTab ? ' world-main' : ''}`}>
-        {!worldTab && <section className="bars">
-          {Object.entries(s.res).filter(([id, r]) => !LIMITED.includes(id) || r.cur > 0).map(([id, r]) => {
-            const max = LIMITED.includes(id) ? r.max : resMax(s, id);
-            const ps = all('powerSystem').find(p => p.resource.id === id);
-            return <div key={id} className="bar-row"><span className="bar-name cap">{ps?.resource.name ?? nice(id)}</span><Bar cur={r.cur} max={max} color={RES_COLORS[id] ?? ps?.resource.color ?? '#8a6cff'} /></div>;
-          })}
-        </section>}
-        {!worldTab && <section className="meters row wrap gap">
-          {HEADLINE_METERS.filter(m => find('meter', m)).map(m => {
-            const v = Math.round(getMeter(s, m));
-            return <span key={m} className="tag meter-tag">{find('meter', m)!.name} {v}</span>;
-          })}
-        </section>}
-
-        {delve && (
-          // the dedicated dungeon screen (roadmap §6.14): the world map and log give way to the delve itself
-          <section className={`card delve-screen theme-${delve.dungeon.theme} cat-${delve.dungeon.category}`}>
-            <div className="row between"><b>{delve.dungeon.name}</b><span className="small cap">{delve.dungeon.category} · tier {delve.dungeon.tier}</span></div>
-            <p className="small muted">{delve.dungeon.desc}</p>
-            <div className="row between small"><span>Floor {delve.floor} of {delve.floors}</span><span>Room {Math.min(delve.room, delve.roomsOnFloor)} of {delve.roomsOnFloor}</span></div>
-            <div className="delve-map">{delve.map.map((k, i) => <span key={i} className={`room-dot ${i < delve.room ? 'seen' : ''}`} title={k}>{k === '?' ? '?' : k.slice(0, 2)}</span>)}</div>
-            {delve.dungeon.modifiers.length > 0 && <div className="small">Conditions: <span className="cap">{delve.dungeon.modifiers.join(', ').replace(/_/g, ' ')}</span></div>}
-            <div className="small">Supplies: torches {delve.supplies.torches}, food {delve.supplies.food}, potions {delve.supplies.potions}{delve.light ? ' · you carry light' : ''}</div>
-            <div className="small">Carrying {delve.carried.gold} gold{delve.carried.items.length ? `, ${delve.carried.items.join('; ')}` : ''}</div>
-            {delve.party.length > 0 && <div className="small">With you: {delve.party.map(p => p.name).join(', ')}</div>}
-            <div className="small muted">{delve.dungeon.reset === 'once' ? 'What you take from here will not come back.' : delve.dungeon.reset === 'seasonal' ? 'This place refills each year.' : 'This place refills, and changes, every time.'}{delve.clears ? ` Cleared ${delve.clears} time(s).` : ''}</div>
-          </section>
+    <div className={`app play${inWorld ? ' is-world' : ''}`}>
+      {inWorld
+        ? <WorldScreen s={s} perform={perform} onAction={onAction} act={act} paused={pausedWorld} settings={settings} onStart={() => setPage('menu')} onShowActions={() => setPage('actions')} />
+        : (
+          <div className="fullpage transitional">
+            <div className="fullpage-bar"><b className="grow">{delve ? delve.dungeon.name : loc?.name ?? s.location}</b><button className="btn small" onClick={() => setPage('menu')}>Start</button></div>
+            <div className="fullpage-body stack-s">
+              <section className="bars">
+                {Object.entries(s.res).filter(([id, r]) => !LIMITED.includes(id) || r.cur > 0).map(([id, r]) => {
+                  const max = LIMITED.includes(id) ? r.max : resMax(s, id);
+                  const ps = all('powerSystem').find(p => p.resource.id === id);
+                  return <div key={id} className="bar-row"><span className="bar-name cap">{ps?.resource.name ?? nice(id)}</span><Bar cur={r.cur} max={max} color={RES_COLORS[id] ?? ps?.resource.color ?? '#8a6cff'} /></div>;
+                })}
+              </section>
+              <section className="meters row wrap gap">
+                {HEADLINE_METERS.filter(m => find('meter', m)).map(m => <span key={m} className="tag meter-tag">{find('meter', m)!.name} {Math.round(getMeter(s, m))}</span>)}
+              </section>
+              {actionsPage}
+            </div>
+          </div>
         )}
 
-        {!delve && <nav className="tabs" role="tablist">
-          {mapped && <button className={tab === 'world' ? 'on' : ''} onClick={() => setTab('world')}>Explore</button>}
-          <button className={tab === 'act' ? 'on' : ''} onClick={() => setTab('act')}>Actions</button>
-          <button className={tab === 'map' ? 'on' : ''} onClick={() => setTab('map')}>Map</button>
-          <button className={tab === 'log' ? 'on' : ''} onClick={() => setTab('log')}>Log</button>
-        </nav>}
-
-        {worldTab && <WorldScreen s={s} perform={perform} onAction={onAction} act={act} paused={!!picker || sheet || menu} onShowActions={() => setTab('act')} />}
-        {(tab === 'act' || delve) && <ActionsPanel list={menuList} actTab={actTab} setActTab={setActTab} onAction={onAction} />}
-        {tab === 'map' && !delve && <MapPanel s={s} menu={menuList} onTravel={(id, p) => perform(id, p)} region={region?.name} />}
-        {tab === 'log' && !delve && <LogPanel s={s} />}
-      </main>
+      {page && (
+        <div className="fullpage" role="dialog" aria-modal="true" aria-label="Menu">
+          <div className="fullpage-bar">
+            {page !== 'menu' && <button className="btn small" onClick={() => setPage(page === 'wait' ? null : 'menu')}>Back</button>}
+            <b className="grow">{PAGE_TITLES[page]}</b>
+            <button className="btn small" onClick={() => setPage(null)}>{page === 'menu' ? 'Resume' : 'Close'}</button>
+          </div>
+          <div className="fullpage-body stack-s">
+            {page === 'menu' && (
+              <>
+                {header}
+                <div className="menu-list">
+                  <button className="menu-item" onClick={() => setPage(null)}>Resume</button>
+                  <button className="menu-item" onClick={() => { setPage(null); setSheet(true); }}>Character</button>
+                  <button className="menu-item" onClick={() => setPage('actions')}>Actions</button>
+                  <button className="menu-item" onClick={() => setPage('map')}>World map</button>
+                  {inWorld && <button className="menu-item" onClick={() => setPage('wait')}>Wait here</button>}
+                  <button className="menu-item" onClick={() => setPage('log')}>Log</button>
+                  <button className="menu-item" onClick={() => setPage('settings')}>Settings</button>
+                  <button className="menu-item" onClick={() => { autosave(s); onQuit(); }}>Save and return to title</button>
+                  <button className="menu-item danger" onClick={() => setMenu(true)}>Give up this life…</button>
+                </div>
+                <p className="small muted">Your life is saved automatically after every action. Opening this menu never moves time.</p>
+              </>
+            )}
+            {page === 'actions' && (inWorld ? actionsPage : <p className="muted">The actions for this place are on the page behind this menu.</p>)}
+            {page === 'map' && !delve && <MapPanel s={s} menu={menuList} onTravel={(id, p) => perform(id, p)} region={region?.name} />}
+            {page === 'log' && <LogPanel s={s} />}
+            {page === 'settings' && (
+              <section className="stack-s">
+                <label className="field">Control opacity: {Math.round(settings.controls.opacity * 100)}%
+                  <input type="range" min={Math.round(OPACITY_MIN * 100)} max={Math.round(OPACITY_MAX * 100)} step={5} value={Math.round(settings.controls.opacity * 100)}
+                    aria-label="Control opacity" onChange={e => setOpacity(Number(e.target.value) / 100)} />
+                </label>
+                <p className="small muted">How see-through the on-screen buttons are. Saved on this device.</p>
+              </section>
+            )}
+            {page === 'wait' && <WaitPanel s={s} inline onClose={() => setPage('menu')} onPick={params => { setPage(null); perform('spatial_wait', params); }} />}
+          </div>
+        </div>
+      )}
 
       {picker && <Picker entry={picker} onPick={o => perform(picker.id, o.params)} onBare={() => perform(picker.id)} onClose={() => setPicker(null)} />}
       {sheet && <CharSheet s={s} onClose={() => setSheet(false)} />}
       {menu && (
-        <Sheet title="Menu" onClose={() => setMenu(false)}>
+        <Sheet title="Give up this life?" onClose={() => setMenu(false)}>
           <div className="stack-s">
-            <p className="small muted">Your life is saved automatically after every action.</p>
-            <button className="btn" onClick={() => { autosave(s); onQuit(); }}>Save and return to title</button>
-            <button className="btn danger" onClick={() => { if (confirm('End this life now? It counts as a death.')) act(() => { s.res.health && (s.res.health.cur = 0); afterChange(s); }); setMenu(false); }}>Give up this life</button>
+            <p className="small muted">It counts as a death.</p>
+            <button className="btn danger" onClick={() => { setMenu(false); setPage(null); act(() => { s.res.health && (s.res.health.cur = 0); afterChange(s); }); }}>End this life now</button>
           </div>
         </Sheet>
       )}
@@ -164,6 +193,25 @@ export default function Play({ run: s, onEnd, onQuit }: { run: RunState; onEnd: 
         onRoomClose={() => act(() => closeRoom(s))}
         onReport={() => act(() => dismissReport(s))} />
     </div>
+  );
+}
+
+const PAGE_TITLES: Record<Exclude<Page, null>, string> = { menu: 'Menu', actions: 'Actions', map: 'World map', log: 'Log', settings: 'Settings', wait: 'Wait here' };
+
+function DelveCard({ delve }: { delve: NonNullable<ReturnType<typeof delveView>> }) {
+  return (
+    // the dedicated dungeon screen (roadmap §6.14): the world map and log give way to the delve itself
+    <section className={`card delve-screen theme-${delve.dungeon.theme} cat-${delve.dungeon.category}`}>
+      <div className="row between"><b>{delve.dungeon.name}</b><span className="small cap">{delve.dungeon.category} · tier {delve.dungeon.tier}</span></div>
+      <p className="small muted">{delve.dungeon.desc}</p>
+      <div className="row between small"><span>Floor {delve.floor} of {delve.floors}</span><span>Room {Math.min(delve.room, delve.roomsOnFloor)} of {delve.roomsOnFloor}</span></div>
+      <div className="delve-map">{delve.map.map((k, i) => <span key={i} className={`room-dot ${i < delve.room ? 'seen' : ''}`} title={k}>{k === '?' ? '?' : k.slice(0, 2)}</span>)}</div>
+      {delve.dungeon.modifiers.length > 0 && <div className="small">Conditions: <span className="cap">{delve.dungeon.modifiers.join(', ').replace(/_/g, ' ')}</span></div>}
+      <div className="small">Supplies: torches {delve.supplies.torches}, food {delve.supplies.food}, potions {delve.supplies.potions}{delve.light ? ' · you carry light' : ''}</div>
+      <div className="small">Carrying {delve.carried.gold} gold{delve.carried.items.length ? `, ${delve.carried.items.join('; ')}` : ''}</div>
+      {delve.party.length > 0 && <div className="small">With you: {delve.party.map(p => p.name).join(', ')}</div>}
+      <div className="small muted">{delve.dungeon.reset === 'once' ? 'What you take from here will not come back.' : delve.dungeon.reset === 'seasonal' ? 'This place refills each year.' : 'This place refills, and changes, every time.'}{delve.clears ? ` Cleared ${delve.clears} time(s).` : ''}</div>
+    </section>
   );
 }
 

@@ -352,7 +352,7 @@ describe('regression: iPhone report - two NPC conversations, then darkness and n
     expect(livePanel({ kind: 'interact' }, s)).toEqual({ kind: 'interact' });
     doAction(s, 'spatial_wait', { until: 23 });                            // the NPC walks indoors; the panel's subject is gone
     expect(livePanel({ kind: 'interact' }, s)).toBeNull();
-    expect(livePanel({ kind: 'wait' }, s)).toEqual({ kind: 'wait' });     // other panels are unaffected
+    expect(livePanel({ kind: 'gate', to: 'x' }, s)).toEqual({ kind: 'gate', to: 'x' });   // other panels are unaffected
   });
   it('rest at the inn bed lands on a usable morning', () => {
     const s = hero(21); at(s, 4, 3, 'n', 'millbrook_inn');

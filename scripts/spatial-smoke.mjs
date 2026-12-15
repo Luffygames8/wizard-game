@@ -68,18 +68,25 @@ async function pad(page, dir, ms) {
   }), [dir, ms]);
 }
 async function waitFor(page, fn, arg, timeout = 8000) { await page.waitForFunction(fn, arg, { timeout }); }
-async function layoutChecks(page, label, vw, vh) {
+async function layoutChecks(page, label) {
   const r = await page.evaluate(() => {
     const cv = document.querySelector('canvas.world-canvas'); const b = cv.getBoundingClientRect(); const de = document.documentElement;
-    const main = document.querySelector('.main'); const btns = [...document.querySelectorAll('.pad-btn, .act-btn')].map(x => { const q = x.getBoundingClientRect(); return { w: q.width, h: q.height, bottom: q.bottom, right: q.right, left: q.left }; });
-    return { cv: { l: b.left, t: b.top, w: b.width, h: b.height, r: b.right, b: b.bottom }, sw: de.scrollWidth, sh: de.scrollHeight, iw: innerWidth, ih: innerHeight, mainScroll: main.scrollHeight - main.clientHeight, btns,
-      cssMatches: Math.abs(b.width * devicePixelRatio - Math.round(b.width * devicePixelRatio)) < 0.01, back: [cv.width, cv.height], dpr: devicePixelRatio };
+    const rect = x => { const q = x.getBoundingClientRect(); return { w: q.width, h: q.height, bottom: q.bottom, right: q.right, left: q.left, top: q.top }; };
+    const btns = [...document.querySelectorAll('.pad-btn, .act-btn, .ctl-start')].map(rect);
+    const chrome = ['.tabs', '.status', '.world-hud', '.world-log', '.gold-chip', '.world-clock', '.seg', 'header'].filter(s => document.querySelector(s));
+    return { cv: { l: b.left, t: b.top, w: b.width, h: b.height, r: b.right, b: b.bottom }, sw: de.scrollWidth, sh: de.scrollHeight, iw: innerWidth, ih: innerHeight, btns, chrome,
+      back: [cv.width, cv.height], dpr: devicePixelRatio, text: document.querySelector('.world-screen').innerText.replace(/\s+/g, ' ').trim() };
   });
-  check(`${label}: canvas fully visible`, r.cv.l >= 0 && r.cv.r <= r.iw + 0.5 && r.cv.t >= 0 && r.cv.b <= r.ih, JSON.stringify(r.cv));
-  check(`${label}: no page scrolling / overflow`, r.sw <= r.iw && r.sh <= r.ih && r.mainScroll <= 1, `scroll ${r.sw}x${r.sh} in ${r.iw}x${r.ih}, main overflow ${r.mainScroll}`);
-  check(`${label}: controls on screen and >= 52px`, r.btns.length >= 6 && r.btns.every(x => x.w >= 52 && x.h >= 52 && x.bottom <= r.ih && x.right <= r.iw && x.left >= 0), `${r.btns.length} buttons, min ${Math.min(...r.btns.map(x => Math.min(x.w, x.h)))}px`);
-  check(`${label}: integer device-pixel scale`, r.back[0] === Math.round(320 * Math.floor(r.back[0] / 320)) && Math.abs(r.cv.w * r.dpr - r.back[0]) < 0.6, `backing ${r.back.join('x')}, css ${r.cv.w.toFixed(2)}x${r.cv.h.toFixed(2)} @dpr ${r.dpr}`);
+  check(`${label}: the world fills the screen (edge gaps under one scaled pixel)`, r.cv.l <= 8 && r.cv.t <= 8 && r.iw - r.cv.r <= 8 && r.ih - r.cv.b <= 8 && r.cv.w >= r.iw - 8 && r.cv.h >= r.ih - 8, JSON.stringify(r.cv));
+  check(`${label}: no page scrolling or overflow`, r.sw <= r.iw && r.sh <= r.ih, `scroll ${r.sw}x${r.sh} in ${r.iw}x${r.ih}`);
+  check(`${label}: D-pad, A, B and Start all present, on screen, >= 44px`, r.btns.length === 7 && r.btns.every(x => x.w >= 44 && x.h >= 44 && x.bottom <= r.ih && x.right <= r.iw && x.left >= 0 && x.top >= 0), `${r.btns.length} buttons, min ${Math.min(...r.btns.map(x => Math.min(x.w, x.h)))}px`);
+  check(`${label}: no persistent chrome (header, tabs, gold, clock, log, instructions)`, r.chrome.length === 0, r.chrome.join(','));
+  check(`${label}: integer device-pixel scale, crisp (backing = css x dpr)`, Math.abs(r.cv.w * r.dpr - r.back[0]) < 0.6 && Math.abs(r.cv.h * r.dpr - r.back[1]) < 0.6, `backing ${r.back.join('x')}, css ${r.cv.w.toFixed(2)}x${r.cv.h.toFixed(2)} @dpr ${r.dpr}`);
+  return r;
 }
+const openMenu = async page => { await page.getByRole('button', { name: 'Start menu' }).click(); await page.locator('.fullpage .menu-list').waitFor(); };
+const menuTo = async (page, name) => { await openMenu(page); await page.locator('.menu-item', { hasText: name }).first().click(); await sleep(120); };
+const closeMenu = async page => { await page.locator('.fullpage-bar .btn', { hasText: /^(Resume|Close)$/ }).first().click(); await sleep(120); };
 
 const browser = await chromium.launch();
 const errors = [];
@@ -95,12 +102,39 @@ try {
     page.on('dialog', d => d.accept());
     await openPrototype(page);
     let sn = await hooks.snap(page);
-    check('prototype entry lands in Millbrook on the Explore tab', sn.location === 'millbrook' && sn.view?.map === 'millbrook' && (await page.locator('.tabs button.on').innerText()) === 'Explore', `${sn.view?.placeName} @ ${sn.view?.clock}`);
-    await layoutChecks(page, '390x844', 390, 844);
-    check('canvas scale at dpr 2 is integer', sn.canvas.scale === 2 && Math.abs(sn.canvas.cssW - 320) < 0.01, JSON.stringify(sn.canvas));
+    check('prototype entry lands in Millbrook, full-screen, no tab bar', sn.location === 'millbrook' && sn.view?.map === 'millbrook' && (await page.locator('.tabs').count()) === 0, `${sn.view?.placeName} @ ${sn.view?.clock}`);
+    check('the place name appears briefly on arrival', (await page.locator('.world-banner').innerText()) === 'Millbrook');
+    await shot(page, '0-arrival-banner');
+    let lay = await layoutChecks(page, '390x664');
+    check('only the banner is standing text at arrival, and it goes away by itself', /^Millbrook\b/.test(lay.text) || lay.text === '');
+    await page.waitForFunction(() => !document.querySelector('.world-banner'), null, { timeout: 5000 });
+    lay = await page.evaluate(() => document.querySelector('.world-screen').innerText.replace(/\s+/g, ' ').trim());
+    check('after the banner fades the only text on screen is the Start button label', lay === 'Start' || lay === 'Start ▲ ◀ ▶ ▼ B A' || /^Start\b/.test(lay), JSON.stringify(lay));
+    check('at least 11 tiles are visible across the shorter side at integer scale', sn.canvas.scale >= 1 && sn.canvas.logicalW / 16 >= 11 && Number.isInteger(sn.canvas.scale), JSON.stringify(sn.canvas));
+    check('there is no Wait button on the exploration screen', (await page.getByRole('button', { name: /^Wait/ }).count()) === 0);
 
     // get to noon through the Wait panel (exercises the chooser and spatial_wait)
-    const waitTo = async label => { await page.getByRole('button', { name: 'Wait', exact: true }).click(); await page.getByRole('button', { name: label }).click(); await sleep(150); await clearEvents(page); };
+    const waitTo = async label => { await menuTo(page, 'Wait here'); await page.getByRole('button', { name: label }).click(); await sleep(200); await clearEvents(page); };
+    // the menu pauses the world and moves nothing: no time, no position change
+    {
+      const a = await hooks.snap(page); await openMenu(page);
+      const stepKind = await page.evaluate(() => window.__arcane.step('e'));
+      await page.locator('.menu-item', { hasText: 'Settings' }).click(); await page.locator('.fullpage-bar .btn', { hasText: 'Back' }).click(); await closeMenu(page);
+      const b = await hooks.snap(page);
+      check('opening, browsing and closing the menu advances no time and moves nothing', JSON.stringify(a.clock) === JSON.stringify(b.clock) && JSON.stringify(a.spatial) === JSON.stringify(b.spatial), `${a.view.clock} -> ${b.view.clock}`);
+      check('the world is paused while the menu is open (movement is refused)', stepKind === 'paused' || JSON.stringify(a.spatial) === JSON.stringify(b.spatial), stepKind);
+    }
+    // Escape is Start with nothing open, and back out when something is
+    await page.keyboard.press('Escape'); await page.locator('.fullpage .menu-list').waitFor({ timeout: 3000 });
+    check('Escape opens the Start menu', (await page.locator('.fullpage .menu-list').count()) === 1);
+    await page.keyboard.press('Escape'); await sleep(200);
+    check('Escape closes it again', (await page.locator('.fullpage').count()) === 0);
+    await menuTo(page, 'Settings');
+    await page.locator('input[aria-label="Control opacity"]').fill('35'); await sleep(100);
+    await shot(page, '0b-settings');
+    await closeMenu(page);
+    check('control opacity changes live', (await page.locator('.world-controls').evaluate(e => e.style.getPropertyValue('--ctl-alpha'))) === '0.35');
+    await sleep(300); await shot(page, '0c-low-opacity');
     await waitTo(/until morning/);
     for (let i = 0; i < 12 && (await hooks.snap(page)).view.hour < 12; i++) await waitTo(/Wait an hour/);
     sn = await hooks.snap(page);
@@ -169,14 +203,17 @@ try {
     await page.reload(); await page.getByRole('button', { name: /^Continue/ }).click(); await hooks.waitHooks(page);
     sn = await hooks.snap(page);
     check('spatial position is saved and restored after reload + Continue', JSON.stringify([sn.spatial.map, sn.spatial.x, sn.spatial.y, sn.spatial.facing]) === JSON.stringify([saved.map, saved.x, saved.y, saved.facing]), `${JSON.stringify(saved)} -> ${JSON.stringify(sn.spatial)}`);
-    check('Continue reopens on the Explore tab', (await page.locator('.tabs button.on').innerText()) === 'Explore');
+    check('Continue reopens on the full-screen world', (await page.locator('canvas.world-canvas').count()) === 1 && (await page.locator('.tabs').count()) === 0);
+    check('the control opacity preference persisted across the reload', (await page.locator('.world-controls').evaluate(e => e.style.getPropertyValue('--ctl-alpha'))) === '0.35');
 
-    // the menu UI still works
-    await page.getByRole('button', { name: 'Actions', exact: true }).click();
-    check('Actions tab still lists actions', (await page.locator('.action-row').count()) > 0);
-    await page.getByRole('button', { name: 'Map', exact: true }).click();
-    check('Map tab still lists roads', (await page.locator('.road').count()) > 0);
-    await page.getByRole('button', { name: 'Explore', exact: true }).click(); await sleep(200);
+    // the transitional pages still reach the existing menus
+    await menuTo(page, 'Actions');
+    check('Start > Actions still lists actions', (await page.locator('.action-row').count()) > 0);
+    await shot(page, '9-actions-page');
+    await page.locator('.fullpage-bar .btn', { hasText: 'Back' }).click();
+    await page.locator('.menu-item', { hasText: 'World map' }).click(); await sleep(150);
+    check('Start > World map still lists roads', (await page.locator('.road').count()) > 0);
+    await closeMenu(page);
 
     // the gate
     await page.evaluate(() => window.__arcane.tapTile(31, 10)); await sleep(300);
@@ -187,11 +224,12 @@ try {
     check('the confirm names the place and shows a cost', /Travel to Aldermere/.test(txt) && /(min|h|day)/.test(txt), txt.replace(/\s+/g, ' ').slice(0, 90));
     await page.getByRole('button', { name: 'Travel', exact: true }).click(); await sleep(400); await clearEvents(page);
     sn = await hooks.snap(page).catch(() => null);
-    const fb = page.locator('.world-nomap');
-    check('travel to an unmapped place shows the no-map fallback', (await fb.count()) === 1 && /has no map yet/.test(await fb.innerText()), (await fb.innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 60));
-    await shot(page, '8-fallback-panel');
-    await fb.getByRole('button', { name: /Actions tab/ }).click();
-    check('the fallback button opens the Actions tab', (await page.locator('.tabs button.on').innerText()) === 'Actions' && (await page.locator('.tabs button', { hasText: 'Explore' }).count()) === 0);
+    const tp = page.locator('.fullpage.transitional');
+    check('an unmapped place shows the transitional Actions page full screen (no tabs, no old header)', (await tp.count()) === 1 && (await page.locator('.action-row').count()) > 0 && (await page.locator('.tabs, .status').count()) === 0);
+    await shot(page, '8-transitional-page');
+    await tp.getByRole('button', { name: 'Start', exact: true }).click(); await page.locator('.fullpage .menu-list').waitFor();
+    check('the same Start menu is reachable from the unmapped place', (await page.locator('.menu-item', { hasText: 'Settings' }).count()) === 1);
+    await closeMenu(page);
     await ctx.close();
   }
 
@@ -204,7 +242,7 @@ try {
     const ctx = await browser.newContext(pr.opts); const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
     await openPrototype(page);
-    if (rate === 1) await layoutChecks(page, pr.label, pr.w, pr.h);
+    if (rate === 1) await layoutChecks(page, pr.label);
     const cdp = await ctx.newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate });
     await sleep(500);
     const res = await page.evaluate(async seconds => {

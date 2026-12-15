@@ -9,7 +9,7 @@ export interface RenderStats {
   drawMs: number[];
   /** intervals between recent drawn frames in ms (newest last) */
   intervals: number[];
-  scale: number; cssW: number; cssH: number;
+  scale: number; cssW: number; cssH: number; logicalW: number; logicalH: number;
 }
 
 export interface WorldRenderer {
