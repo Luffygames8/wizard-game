@@ -16,41 +16,6 @@ import { ConfirmBox, Gold, PageFrame, Panel, PixIcon, RpgButton, SectionHead } f
 const ATTR_NAMES: Record<string, string> = { might: 'Might', agility: 'Agility', intellect: 'Intellect', willpower: 'Willpower', charisma: 'Charisma', luck: 'Luck' };
 const RES_COLORS: Record<string, string> = { health: '#c0394f', stamina: '#d49a2a', sanity: '#4f95d6', mana: '#7a5cd6', vigor: '#d06a30', focus: '#34a98a' };
 
-export function MapPage({ s, menu, mapped, onTravel, onBack }: { s: RunState; menu: ActionMenuEntry[]; mapped: boolean; onTravel: (id: string, params: unknown) => void; onBack: () => void }) {
-  const loc = find('location', s.location);
-  const region = loc ? find('region', loc.region)?.name : undefined;
-  const travel = menu.find(a => a.id === 'travel');
-  const byRegion = new Map<string, string[]>();
-  for (const id of s.discovered) { const l = find('location', id); if (!l) continue; const r = find('region', l.region)?.name ?? l.region; byRegion.set(r, [...(byRegion.get(r) ?? []), id]); }
-  return (
-    <PageFrame title="Map" icon="map" onBack={onBack}>
-      <Panel title="You are here" icon="map">
-        <h2>{loc?.name ?? s.location}</h2>
-        <p className="small muted">{region}{loc ? ` · ${loc.kind}` : ''}</p>
-        {loc?.desc && <p>{loc.desc}</p>}
-      </Panel>
-      <Panel title="Roads from here">
-        {mapped && <p className="small muted">Travel by walking to the road out of the settlement. The costs below are what the journey will take.</p>}
-        {(travel?.options ?? []).map(o => {
-          const to = (o.params as { to: string }).to; const known = find('location', to)?.name ?? o.label;
-          return mapped ? (
-            <div key={to} className="rpg-kv"><span>{known}</span><b>{slotText(o.slots)}</b></div>
-          ) : (
-            <button key={to} className="rpg-btn" disabled={!o.ok} onClick={() => onTravel('travel', o.params)}>
-              <span className="rpg-kv"><span>{o.label}</span><b>{slotText(o.slots)}</b></span>{!o.ok && <small className="bad">{o.why}</small>}
-            </button>
-          );
-        })}
-        {!travel?.options?.length && <p className="small muted">No known roads lead on from here.</p>}
-      </Panel>
-      <Panel title="Known places">
-        {[...byRegion.entries()].map(([r, ids]) => <div key={r}><SectionHead>{r}</SectionHead><p>{ids.map(id => find('location', id)?.name ?? id).join(', ')}</p></div>)}
-        {!byRegion.size && <p className="small muted">Nothing charted yet.</p>}
-      </Panel>
-    </PageFrame>
-  );
-}
-
 type Ask = null | 'title' | 'giveup';
 export function SavePage({ s, onBack, onLoad, onTitle, onGiveUp }: { s: RunState; onBack: () => void; onLoad: (run: RunState, slot: Slot) => void; onTitle: () => void; onGiveUp: () => void }) {
   const [ask, setAsk] = useState<Ask>(null);

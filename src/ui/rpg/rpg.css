@@ -379,3 +379,20 @@
 .rpg-finished { margin-top: 8px; } .rpg-finished summary { cursor: pointer; font: 700 15px var(--font-display); min-height: 36px; display: flex; align-items: center; }
 .rpg-seg[role=tablist] { margin-bottom: 4px; }
 .rpg-finished summary::before { content: "▸ "; } .rpg-finished[open] summary::before { content: "▾ "; }
+
+/* Map */
+.rpg-localmap { width: 100%; height: auto; image-rendering: pixelated; border: 2px solid var(--gold1); border-radius: 3px; background: #222; display: block; }
+.rpg-legend { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.rpg-dot { display: inline-block; width: 10px; height: 10px; border: 1px solid #5a3a1a; margin-right: 4px; vertical-align: -1px; }
+.rpg-dot.you { background: #c0392b; } .rpg-dot.fac { background: #e7c46a; } .rpg-dot.door { background: #fff3b0; }
+.rpg-schematic { width: 100%; height: auto; display: block; background: #f1e3b6; border: 2px solid #c9a95c88; border-radius: 3px; }
+.rpg-sch-cap { font: 700 9px var(--font-display); fill: #7a6a40; }
+.rpg-sch-edge { stroke: #8a7a55; stroke-width: 1.5; opacity: .55; } .rpg-sch-edge.on { stroke: #7a3d22; stroke-width: 2.5; opacity: 1; }
+.rpg-sch-node { cursor: pointer; outline: none; }
+.rpg-sch-node rect { stroke: #5a3a1a; stroke-width: 1.5; }
+.rpg-sch-node.here rect { stroke: #c0392b; stroke-width: 3; }
+.rpg-sch-node.sel rect { stroke: #1f4a2a; stroke-width: 3.5; }
+.rpg-sch-node:focus-visible rect { stroke: #000; stroke-width: 4; stroke-dasharray: 4 2; }
+.rpg-sch-label { font: 700 10px var(--font-display); fill: #2a1a0a; pointer-events: none; } .rpg-sch-you { font-size: 11px; fill: #c0392b; pointer-events: none; }
+.rpg-sch-detail { margin-top: 10px; border-top: 2px solid #c9a95c88; padding-top: 6px; }
+.rpg-sum { cursor: pointer; font: 700 15px var(--font-display); min-height: 36px; display: flex; align-items: center; }

@@ -504,6 +504,32 @@ try {
       await backPage(page); await pressB(page);
     }
 
+    // Map: local map, schematic route diagram, selecting never moves
+    {
+      const before = JSON.stringify(await hooks.snap(page));
+      await menuTo(page, 'Map');
+      check('the Map shows a local map of the settlement and a route diagram of the wider world', (await page.locator('canvas.rpg-localmap').count()) === 1 && (await page.getByTestId('schematic').count()) === 1);
+      check('the diagram says it is schematic, not geography', /not a picture of the land/.test(await page.getByTestId('schematic-note').innerText()));
+      check('the hero is marked as here in the diagram', (await page.locator('.rpg-sch-node.here').count()) === 1);
+      await shot(page, '0s-map-top');
+      const others = page.locator('.rpg-sch-node:not(.here)');
+      const n = await others.count();
+      check('the diagram lists the other known places', n >= 1, String(n));
+      if (n) {
+        const name = await others.first().getAttribute('aria-label');
+        await others.first().click();
+        check('selecting a place shows its details', (await page.getByTestId('map-detail').innerText()).length > 10 && (await page.locator('.rpg-sch-node.sel').count()) === 1 && !(await others.first().evaluate(e => e.classList.contains('here'))), name);
+        const sel1 = await page.locator('.rpg-sch-node.sel').getAttribute('data-node');
+        await page.keyboard.press('ArrowRight');
+        check('the pad (right) moves the selection to the next place', (await page.locator('.rpg-sch-node.sel').getAttribute('data-node')) !== sel1);
+      }
+      await page.getByTestId('schematic').scrollIntoViewIfNeeded(); await shot(page, '0s-map-diagram');
+      await backPage(page); await pressB(page);
+      await clearEvents(page);
+      const after = JSON.stringify(await hooks.snap(page));
+      check('browsing the Map did not move the hero or change the game', before === after);
+    }
+
     // Title: saved lives, a corrupt slot, loading from the title screen
     {
       await page.evaluate(() => window.dispatchEvent(new Event('pagehide'))); await sleep(100);
