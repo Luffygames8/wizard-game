@@ -65,7 +65,7 @@ type Probe = (s: RunState) => Partial<Snap>;
 const PROBES = new Map<string, Probe>();
 /** Register a read-only probe. It must be pure and must not create state (read `s.sys.x` only if present). */
 export function registerActivityProbe(id: string, fn: Probe) { PROBES.set(id, fn); }
-export function _resetActivity() { PROBES.clear(); DESCRIBERS.clear(); registerCoreProbes(); }
+export function _resetActivity() { PROBES.clear(); DESCRIBERS.clear(); NAMERS.clear(); registerCoreProbes(); registerCoreNamers(); }
 
 const nice = (x: string) => x.replace(/[_:]/g, ' ');
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
@@ -73,30 +73,43 @@ function snapshot(s: RunState): Snap {
   const out: Snap = { counts: {}, nums: {}, sets: {}, names: {} };
   for (const fn of PROBES.values()) {
     let p: Partial<Snap>; try { p = fn(s); } catch { continue; }          // a broken probe is silent, never a crash
-    Object.assign(out.counts, p.counts); Object.assign(out.nums, p.nums); Object.assign(out.sets, p.sets); Object.assign(out.names, p.names);
+    Object.assign(out.counts, p.counts); Object.assign(out.nums, p.nums);
+    Object.assign(out.names, p.names);                                                    // (only for things that can disappear before commit: gear, beasts)
+    for (const [k, v] of Object.entries(p.sets ?? {})) out.sets[k] = Array.isArray(v) ? v.slice() : [];       // a COPY: the game mutates these arrays in place, and the 'before' must not follow
   }
   return out;
 }
 function registerCoreProbes() {
   PROBES.set('core', s => {
     const counts: Record<string, number> = { gold: s.gold }; const nums: Record<string, number> = { debt: s.debt.amount };
-    const sets: Record<string, string[]> = {}; const names: Record<string, string> = {};
-    for (const st of s.inventory) if (st.qty > 0) { counts[`item:${st.id}`] = st.qty; names[`item:${st.id}`] = find('item', st.id)?.name ?? nice(st.id); }
+    const sets: Record<string, string[]> = {};
+    for (const st of s.inventory) if (st.qty > 0) counts[`item:${st.id}`] = st.qty;
     for (const [a, v] of Object.entries(s.hero.attrs)) nums[`attr:${a}`] = v;           // base attributes: equipment and previews never move these
     for (const [id, r] of Object.entries(s.res)) nums[`max:${id}`] = r.max;               // base maxima, likewise
-    sets.injuries = [...s.injuries]; for (const i of s.injuries) names[`injuries:${i}`] = find('injury', i)?.name ?? nice(i);
-    sets.discovered = [...s.discovered]; for (const l of s.discovered) names[`discovered:${l}`] = find('location', l)?.name ?? nice(l);
-    for (const [id, r] of Object.entries(s.relations)) { const n = s.npcs[id]; if (n) { nums[`tier:${id}`] = tierIndex(relTierOf(r.value)); names[`tier:${id}`] = n.name; } }
+    sets.injuries = [...s.injuries];
+    sets.discovered = s.discovered;                                                       // (read-only below: diff never mutates)
+    for (const [id, r] of Object.entries(s.relations)) if (s.npcs[id]) nums[`tier:${id}`] = tierIndex(relTierOf(r.value));
     const c = s.hero.char;
-    sets.talents = [...c.talentKnown]; sets.traits = c.traits.filter(t => !t.hidden).map(t => t.id); for (const t of sets.traits) names[`traits:${t}`] = find('innateTrait', t)?.name ?? nice(t);
-    sets.education = c.education.map((e, i) => `${i}:${e.kind}:${e.place}`); for (const e of c.education) names[`education:${c.education.indexOf(e)}:${e.kind}:${e.place}`] = `${cap(nice(e.kind))} at ${find('location', e.place)?.name ?? nice(e.place)}`;
-    const prog = s.sys.progress as Record<string, { system: string; rank: number; xp: number }> | undefined;
-    if (prog) for (const [key, t] of Object.entries(prog)) {
-      nums[`rank:${key}`] = t.rank; nums[`xp:${key}`] = t.xp;
-      const ps = find('powerSystem', t.system); names[`track:${key}`] = trackName(key, ps?.name ?? t.system); names[`rankname:${key}`] = ps?.ranks[t.rank] ?? `rank ${t.rank}`;
-    }
-    return { counts, nums, sets, names };
+    sets.talents = c.talentKnown; sets.traits = c.traits.filter(t => !t.hidden).map(t => t.id);
+    sets.education = c.education.map((e, i) => `${i}:${e.kind}:${e.place}`);
+    const prog = s.sys.progress as Record<string, { rank: number; xp: number }> | undefined;
+    if (prog) for (const [key, t] of Object.entries(prog)) { nums[`rank:${key}`] = t.rank; nums[`xp:${key}`] = t.xp; }
+    return { counts, nums, sets };
   });
+}
+/** Names are resolved only for what changed (at commit), never while snapshotting: a snapshot runs on every action. */
+type Namer = (s: RunState, id: string) => string | undefined;
+const NAMERS = new Map<string, Namer>();
+export function registerActivityNamer(prefix: string, fn: Namer) { NAMERS.set(prefix, fn); }
+function registerCoreNamers() {
+  NAMERS.set('item', (_s, id) => find('item', id)?.name ?? nice(id));
+  NAMERS.set('injuries', (_s, id) => find('injury', id)?.name ?? nice(id));
+  NAMERS.set('discovered', (_s, id) => find('location', id)?.name ?? nice(id));
+  NAMERS.set('traits', (_s, id) => find('innateTrait', id)?.name ?? nice(id));
+  NAMERS.set('education', (s, id) => { const e = s.hero.char.education[Number(id.split(':')[0])]; return e ? `${cap(nice(e.kind))} at ${find('location', e.place)?.name ?? nice(e.place)}` : nice(id); });
+  NAMERS.set('tier', (s, id) => s.npcs[id]?.name);
+  NAMERS.set('track', (s, key) => { const t = (s.sys.progress as Record<string, { system: string }> | undefined)?.[key]; return trackName(key, find('powerSystem', t?.system ?? '')?.name ?? nice(t?.system ?? key)); });
+  NAMERS.set('rankname', (s, key) => { const t = (s.sys.progress as Record<string, { system: string; rank: number }> | undefined)?.[key]; return t ? find('powerSystem', t.system)?.ranks[t.rank] ?? `rank ${t.rank}` : undefined; });
 }
 const trackName = (key: string, sysName: string) => key.startsWith('school:') ? `${cap(nice(key.slice(7)))} magic` : key.startsWith('style:') ? `${cap(nice(key.slice(6)))} style` : key.startsWith('faith:') ? `Faith: ${cap(nice(key.slice(6)))}` : sysName;
 
@@ -126,21 +139,24 @@ export interface FrameSource { kind: 'action' | 'event' | 'room' | 'season'; id:
 interface Draft { k: ActivityKind; x: string; i: 0 | 1 | 2; tone?: ActivityEntry['tone']; m?: string; d?: Record<string, number>; r?: string; p?: Record<string, string | number>; attach?: boolean }
 interface Frame { src: FrameSource; snap: Snap; acc: Delta; drafts: Draft[]; live: boolean }
 const FRAMES = new WeakMap<RunState, Frame[]>();
+/** Decisions that cannot produce an outcome: no frame, no snapshots (walking-style spatial steps and sleeping). */
+const SILENT_ACTIONS = /^(spatial_|sleep$)/;
 let capture = true;
 /** For the parity test only: switch recording off to prove it never changes gameplay. */
 export function setActivityCapture(on: boolean) { capture = on; }
 
 /** Run `fn` as one committed decision. The entries are written when it returns, unless `commitIf` says it failed or it throws. */
 export function withActivity<T>(s: RunState, src: FrameSource, fn: () => T, opts: { commitIf?: (r: T) => boolean } = {}): T {
-  if (!capture) return fn();
+  if (!capture || (src.kind === 'action' && SILENT_ACTIONS.test(src.id))) return fn();
   const stack = FRAMES.get(s) ?? []; FRAMES.set(s, stack);
+  const marker = s.sys.activity;                                                        // a state swap (magic Rewind) replaces this: its reversed diff is not news
   const parent = stack[stack.length - 1];
   if (parent && src.kind === 'season') { addInto(parent.acc, diff(parent.snap, snapshot(s))); }   // the action's own changes so far, before ageing and upkeep
   const frame: Frame = { src, snap: snapshot(s), acc: emptyDelta(), drafts: [], live: true };
   stack.push(frame);
   let r: T; let ok = false;
   try { r = fn(); ok = opts.commitIf ? opts.commitIf(r) : true; } finally { stack.pop(); frame.live = false; }
-  if (ok) {
+  if (ok && s.sys.activity === marker) {
     try { commit(s, frame); } catch { /* the log must never break the game */ }
   }
   if (parent && src.kind === 'season') parent.snap = snapshot(s);                                   // the parent resumes after the season's changes
@@ -161,6 +177,7 @@ const TRAIN_CATS = new Set(['study', 'magic', 'martial', 'alchemy', 'gear', 'tra
 const EVENT_KIND_MAP: Record<string, ActivityKind> = { combat: 'battle', arena: 'battle', merchant: 'trade', loot: 'item', artifact: 'item', material: 'item', ingredient: 'item', relationship: 'relation', social: 'relation', npc: 'relation',
   chain: 'quest', prologue: 'quest', class: 'quest', guild: 'quest', mystery: 'discovery', rumor: 'discovery', calamity: 'world', intrigue: 'world', crime: 'world', curse: 'condition', trap: 'condition', blessing: 'story', beast: 'discovery', egg: 'discovery', recruitment: 'relation' };
 const ALWAYS_EVENT_KINDS = new Set(['chain', 'prologue', 'class', 'mystery', 'calamity']);   // intrigue and the rest are recorded when they gain or lose something, or are one-time
+const CRAFT_RE = /^(alchemy_brew|alchemy_experiment|alchemy_transmute|smith_forge|smith_work|smith_masterpiece|smith_reforge_legendary|smith_start_unique|smith_awaken|smith_study_pattern)/;
 const ITEM_PREFIXES = ['item:', 'potion:', 'ingredient:', 'material:', 'gear:'];
 const itemName = (d: Delta, key: string) => d.names[key] ?? nice(key.slice(key.indexOf(':') + 1));
 function items(d: Delta, sign: 1 | -1): { name: string; qty: number }[] {
@@ -194,19 +211,29 @@ function milestones(d: Delta, src: FrameSource): Draft[] {
 function tierIndexNow(d: Delta, id: string, v: number) { const cur = Number(d.names[`tieridx:${id}`]); return Number.isFinite(cur) ? cur : v > 0 ? 6 : 3; }
 
 /** Quantities (gold, items, practice) composed into one consolidated entry, in words fitted to what the frame was. */
+/** "gained 14 gold, Holy Symbol; lost 2 Rations": what changed hands, in words, for attaching to a battle or an event. */
+function gainPhrase(d: Delta): string {
+  const gold = d.counts.gold ?? 0; const got = items(d, 1), lost = items(d, -1);
+  const gained = [gold > 0 ? `${gold} gold` : '', got.length ? list(got) : ''].filter(Boolean).join(', ');
+  const spent = [gold < 0 ? `${-gold} gold` : '', lost.length ? list(lost) : ''].filter(Boolean).join(', ');
+  return [gained && `gained ${gained}`, spent && `lost ${spent}`].filter(Boolean).join('; ');
+}
+/** Quantities (gold, items, practice) composed into one consolidated entry, in words fitted to what the frame was. */
 function quantities(d: Delta, src: FrameSource): Draft | undefined {
   const gold = d.counts.gold ?? 0; const got = items(d, 1), lost = items(d, -1);
   const xp = Object.entries(d.nums).filter(([k, v]) => k.startsWith('xp:') && v > 0);
-  const isTrade = src.kind === 'action' && (TRADE_CATS.has(src.category ?? '') || /^(merchant_|sell_|buy_|bookshop|sell$)/.test(src.id));
-  const gainsText = [gold > 0 ? `${gold} gold` : '', got.length ? list(got) : ''].filter(Boolean).join(', ');
-  const lossText = [gold < 0 ? `${-gold} gold` : '', lost.length ? list(lost) : ''].filter(Boolean).join(', ');
   if (src.kind === 'action') {
+    // goods and gold moving opposite ways is a deal, whichever system it belongs to (a smith's sale, an alchemist's purchase)
+    const exchange = (gold < 0 && got.length > 0) || (gold > 0 && lost.length > 0);
+    const isTrade = exchange || TRADE_CATS.has(src.category ?? '') || /^(merchant_|sell_|buy_|bookshop)/.test(src.id);
     if (isTrade && (got.length || lost.length)) {
-      const bought = gold <= 0 && got.length; const verb = bought ? 'Bought' : lost.length && gold >= 0 ? 'Sold' : 'Traded';
+      const bought = gold <= 0 && got.length > 0; const verb = bought ? 'Bought' : lost.length && gold >= 0 ? 'Sold' : 'Traded';
       const what = bought ? got : lost.length ? lost : got;
-      return { k: 'trade', i: 1, tone: 'gold', x: `${verb} ${list(what)} ${bought ? 'for' : 'for'} ${Math.abs(gold)} gold.`, m: `trade:${verb}:${what.map(w => w.name).sort().join('+')}`, d: { gold: Math.abs(gold), ...Object.fromEntries(what.map(w => [w.name, w.qty])) }, r: 'trade', p: { verb: verb.toLowerCase() } };
+      return { k: 'trade', i: 1, tone: 'gold', x: `${verb} ${list(what)} for ${Math.abs(gold)} gold.`, m: `trade:${verb}:${what.map(w => w.name).sort().join('+')}`, d: { gold: Math.abs(gold), ...Object.fromEntries(what.map(w => [w.name, w.qty])) }, r: 'trade', p: { verb: verb.toLowerCase() } };
     }
-    if (isTrade && gold !== 0) return undefined;
+    if (CRAFT_RE.test(src.id) && got.length) {
+      return { k: 'craft', i: 1, tone: 'good', x: `Crafted ${list(got)}.`, m: `craft:${src.id}:${got.map(g => g.name).sort().join('+')}`, d: Object.fromEntries(got.map(w => [w.name, w.qty])), r: 'craft' };
+    }
     if (xp.length && TRAIN_CATS.has(src.category ?? '')) {
       const [k, v] = xp[0]; const t = k.slice(3); const name = d.names[`track:${t}`] ?? nice(t);
       return { k: 'training', i: 1, tone: 'good', x: `Trained ${name}: +${Math.round(v)} progress.`, m: `train:${src.id}:${t}`, d: { xp: v }, r: 'train', p: { what: name } };
@@ -214,24 +241,33 @@ function quantities(d: Delta, src: FrameSource): Draft | undefined {
     if (lost.length && !got.length && /^(use_item|alchemy_drink)/.test(src.id)) return { k: 'item', i: 1, tone: 'info', x: `Used ${list(lost)}.`, m: `use:${lost.map(l => l.name).join('+')}`, d: Object.fromEntries(lost.map(w => [w.name, w.qty])), r: 'use' };
     if (got.length || lost.length) {
       const verb = got.length && !lost.length ? 'Acquired' : lost.length && !got.length ? 'Lost' : 'Exchanged';
-      return { k: 'item', i: 1, tone: lost.length && !got.length ? 'bad' : 'good', x: `${verb} ${list(got.length ? got : lost)}${gainsText && gold ? `, ${gold > 0 ? '+' : ''}${gold} gold` : ''}.`, m: `item:${verb}:${(got.length ? got : lost).map(w => w.name).join('+')}` };
+      return { k: 'item', i: 1, tone: lost.length && !got.length ? 'bad' : 'good', x: `${verb} ${list(got.length ? got : lost)}.`, m: `item:${verb}:${(got.length ? got : lost).map(w => w.name).join('+')}`, d: Object.fromEntries((got.length ? got : lost).map(w => [w.name, w.qty])), r: verb === 'Acquired' ? 'acquire' : undefined };
     }
-    return undefined;                                  // gold alone, outside trade, is not worth a line (a fee, a fare)
+    if (gold > 0) return { k: 'trade', i: 1, tone: 'gold', x: `Earned ${gold} gold.`, m: `earn:${src.id}`, d: { gold }, r: 'earn' };   // wages, bounties, a payment
+    return undefined;                                  // gold paid out alone (a fee, a fare) is not worth a line
   }
   if (src.kind === 'event' || src.kind === 'room') {
     if (!got.length && !lost.length && !gold) return undefined;
-    const parts = [gainsText && `gained ${gainsText}`, lossText && `lost ${lossText}`].filter(Boolean).join('; ');
-    return { k: 'item', i: 1, tone: gainsText ? 'good' : 'bad', x: `${cap(parts)}.` };
+    const g = gainPhrase(d);
+    return { k: 'item', i: 1, tone: gold < 0 && !got.length ? 'bad' : 'good', x: `${cap(g)}.` };
   }
   return undefined;
 }
 
+function resolveName(s: RunState, d: Delta, key: string) {
+  const i = key.indexOf(':'); if (i < 0 || d.names[key]) return;
+  const prefix = key.slice(0, i), id = key.slice(i + 1);
+  let n: string | undefined; try { n = NAMERS.get(prefix)?.(s, id); } catch { n = undefined; }
+  if (n) d.names[key] = n;
+}
 function commit(s: RunState, f: Frame) {
   const after = snapshot(s); const d = emptyDelta(); addInto(d, f.acc); addInto(d, diff(f.snap, after));
-  if (f.src.kind === 'season') { d.counts = {}; }                                // upkeep, income and the like are never entries; milestones and explicit notes still are
+  if (f.src.kind === 'season') { d.counts = {}; for (const k of Object.keys(d.nums)) if (k.startsWith('tier:')) delete d.nums[k]; }   // upkeep, income and background relationship drift are never entries; real milestones and explicit notes still are
   for (const k of Object.keys(d.nums)) if (f.src.kind === 'season' && k.startsWith('xp:')) delete d.nums[k];
-  // tier names: carry the current tier index so milestone text can say where the relationship now stands
-  for (const k of Object.keys(after.nums)) if (k.startsWith('tier:')) d.names[`tieridx:${k.slice(5)}`] = String(after.nums[k]);
+  // names, resolved now and only for what changed; the current tier index tells milestone text where a relationship now stands
+  for (const k of Object.keys(d.counts)) resolveName(s, d, k);
+  for (const k of Object.keys(d.nums)) { resolveName(s, d, k); if (k.startsWith('rank:')) { resolveName(s, d, `track:${k.slice(5)}`); resolveName(s, d, `rankname:${k.slice(5)}`); } if (k.startsWith('tier:')) d.names[`tieridx:${k.slice(5)}`] = String(after.nums[k]); }
+  for (const [set, ids] of [...Object.entries(d.added), ...Object.entries(d.removed)]) for (const id of ids) resolveName(s, d, `${set}:${id}`);
   const drafts: Draft[] = [];
   const m = milestones(d, f.src);
   const q = f.src.kind === 'season' ? undefined : quantities(d, f.src);
@@ -239,16 +275,16 @@ function commit(s: RunState, f: Frame) {
   if (explicit.length) {
     const first = explicit.find(x => x.attach);
     for (const x of explicit) {
-      if (x === first && q) { drafts.push({ ...x, x: `${x.x.replace(/\.$/, '')}: ${q.x.replace(/^(Acquired|Lost|Exchanged|Gained|Bought|Sold)\s+/i, m => m.toLowerCase())}`, d: undefined }); }
+      if (x === first && gainPhrase(d)) { drafts.push({ ...x, x: `${x.x.replace(/\.$/, '')}: ${gainPhrase(d)}.`, d: undefined }); }
       else drafts.push(x);
     }
-    if (q && !first) drafts.push(q);
+    if (q && !first && !gainPhrase(d)) drafts.push(q);
   } else if (f.src.kind === 'event' || f.src.kind === 'room') {
     const kind = f.src.kind === 'room' ? 'battle' : EVENT_KIND_MAP[f.src.eventKind ?? ''] ?? 'story';
     const always = ALWAYS_EVENT_KINDS.has(f.src.eventKind ?? '');
     const worth = q || always || f.src.once;
     const head = f.src.title ?? 'Something happened';
-    const gains = q ? q.x.replace(/\.$/, '').replace(/^./, c => c.toLowerCase()) : '';
+    const gains = q ? gainPhrase(d) : '';
     // an unremarkable outcome is not worth a line; a narrative one reads as "Title: what came of it", with its gains
     if (worth) drafts.push({ k: kind, i: always ? 2 : 1, tone: q?.tone, x: always && f.src.text ? `${head}: ${trim(f.src.text)}${gains ? ` (${gains})` : ''}` : gains ? `${head}: ${gains}.` : `${head}.` });
   } else if (q) drafts.push(q);
@@ -261,11 +297,14 @@ const trim = (x: string) => (x.length > 140 ? `${x.slice(0, 137).replace(/\s+\S*
 const RENDER: Record<string, (d: Record<string, number>, n: number, p?: Record<string, string | number>) => string> = {
   trade: (d, n, p) => { const { gold, ...it } = d; const w = Object.entries(it).map(([k, v]) => (v > 1 ? `${k} ×${v}` : k)).join(', '); return `${cap(String(p?.verb ?? 'traded'))} ${w} for ${gold} gold.`; },
   train: (d, n, p) => `Trained ${p?.what}${n > 1 ? ` ×${n}` : ''}: +${Math.round(d.xp)} progress.`,
+  earn: d => `Earned ${d.gold} gold.`,
+  acquire: d => `Acquired ${Object.entries(d).map(([k, v]) => (v > 1 ? `${k} ×${v}` : k)).join(', ')}.`,
+  craft: (d) => `Crafted ${Object.entries(d).map(([k, v]) => (v > 1 ? `${k} ×${v}` : k)).join(', ')}.`,
   use: (d) => `Used ${Object.entries(d).map(([k, v]) => (v > 1 ? `${k} ×${v}` : k)).join(', ')}.`,
 };
 function mergeWindowOk(a: ActivityEntry, now: number, kind: ActivityKind) {
-  const win = kind === 'training' ? SEASON_MINUTES : DAY;
-  return now - (a.t2 ?? a.t) <= win;
+  const last = a.t2 ?? a.t;
+  return kind === 'training' ? Math.floor(now / SEASON_MINUTES) === Math.floor(last / SEASON_MINUTES) : Math.floor(now / DAY) === Math.floor(last / DAY);   // same season / same day
 }
 function write(s: RunState, drafts: Draft[]) {
   const st = ensureActivity(s); const now = totalMinutes(s);
@@ -273,7 +312,7 @@ function write(s: RunState, drafts: Draft[]) {
     const hit = dr.m ? st.e.slice(0, 5).find(e => e.m === dr.m && mergeWindowOk(e, now, e.k)) : st.e.slice(0, 3).find(e => e.k === dr.k && e.x === dr.x && mergeWindowOk(e, now, e.k));
     if (hit) {
       hit.n = (hit.n ?? 1) + 1; hit.t2 = now;
-      if (hit.d && dr.d) { for (const [k, v] of Object.entries(dr.d)) hit.d[k] = (hit.d[k] ?? 0) + v; if (hit.r && RENDER[hit.r]) hit.x = RENDER[hit.r](hit.d, hit.n, hit.p); }
+      if (hit.d && typeof hit.d === 'object' && dr.d) { for (const [k, v] of Object.entries(dr.d)) hit.d[k] = (hit.d[k] ?? 0) + v; if (typeof hit.r === 'string' && Object.prototype.hasOwnProperty.call(RENDER, hit.r)) hit.x = RENDER[hit.r](hit.d, hit.n, hit.p); }
       else if (!hit.d) { /* identical text: just counted */ }
       continue;
     }
@@ -304,6 +343,6 @@ export function activityView(s: RunState, q: { kinds?: ActivityKind[]; limit?: n
 }
 export const activitySeq = (s: RunState) => { const raw = s.sys.activity as ActivityState | undefined; return raw && Number.isFinite(raw.seq) ? raw.seq : 0; };
 /** Entries written after sequence number `seq` (for one consolidated notification). Merges into older entries are not "new". */
-export function activitySince(s: RunState, seq: number): ActivityEntry[] { const raw = s.sys.activity as ActivityState | undefined; return raw && Array.isArray(raw.e) ? raw.e.filter(e => e.s > seq) : []; }
+export function activitySince(s: RunState, seq: number): ActivityEntry[] { const raw = s.sys.activity as ActivityState | undefined; return raw && Array.isArray(raw.e) ? raw.e.filter(e => !!e && typeof e === 'object' && e.s > seq) : []; }
 
-registerCoreProbes();
+registerCoreProbes(); registerCoreNamers();

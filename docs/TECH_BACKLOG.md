@@ -28,6 +28,12 @@ Items the owner has decided or flagged, collected so they are not lost. Nothing 
 15. Millbrook reconstruction from the concept: after assets, as its own authorised step.
 
 ## Interface
-16. Step 6, the categorised Activity Log (`s.sys.activity`, `notable()`, architect then auditor), starts once the owner has passed Step 5 on a phone. It records battles, purchases and sales, items acquired or used, training results, attribute and proficiency gains, new abilities, educational accomplishments, crafting and research results, discoveries, quest developments, significant relationships and narrative events; never walking, menu navigation, generic time passage or internal calculations; consolidates related outcomes; limits notifications; stays separate from the future Chronicle.
+16. (DONE, see `docs/ACTIVITY_LOG.md`) Step 6, the categorised Activity Log (`s.sys.activity`, `notable()`, architect then auditor), starts once the owner has passed Step 5 on a phone. It records battles, purchases and sales, items acquired or used, training results, attribute and proficiency gains, new abilities, educational accomplishments, crafting and research results, discoveries, quest developments, significant relationships and narrative events; never walking, menu navigation, generic time passage or internal calculations; consolidates related outcomes; limits notifications; stays separate from the future Chronicle.
 17. Development test kit: gated to development builds, the prototype artifact or `?kit=1`; must never ship in a release build.
 18. Real art replacing the placeholder icons, sprites, portraits and UI frames.
+
+## Activity Log follow-ups (after Step 6)
+19. Per-system wording: custom describers or `notable()` calls for smithing commissions, research, contracts, academy courses and guild promotions; more probes (companion bonds, business milestones).
+20. Decide whether discipline progress is shown as numbers ("+34 progress") given that level and XP stay off-screen.
+21. Consider keeping a few older importance-2 entries beyond the 300 cap (250 recent plus 100 older milestones) if long lives lose interesting history; the Chronicle is the permanent home.
+22. Optional: lower per-action probe cost (cache relation tiers per frame) if the simulator overhead matters.

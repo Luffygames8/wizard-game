@@ -372,14 +372,14 @@ export function runCombat(s: RunState, eff: CombatEffect, ctx: Ctx): LastFight {
     if (e.named && find('meter', 'fame')) applyEffects(s, [{ op: 'meter', id: 'fame', amount: B.FAME_NAMED_BASE + B.FAME_NAMED_PER_LEVEL * e.level }], ctx);
     applyEffects(s, eff.onWin, ctx);
     ctx.notes.push(`Defeated ${e.name}`);
-    notable(s, 'battle', `Defeated ${e.name}.`, { tone: 'good', attach: true });
+    notable(s, 'battle', `Defeated ${e.name}.`, { tone: 'good', imp: 1, attach: true });
   } else if (outcome === 'lost') {
     applyEffects(s, eff.onLose, ctx);
     // a non-deadly defeat never kills: content often adds "hurt" on top of the defeat, which already left you at 10%
     if (!deadly && hRes && hRes.cur <= 0) hRes.cur = 1;
     ctx.notes.push(`Lost to ${e.name}`);
     notable(s, 'battle', `Lost to ${e.name}.`, { tone: 'bad', attach: true });
-  } else { ctx.notes.push(`Escaped from ${e.name}`); notable(s, 'battle', `Escaped from ${e.name}.`, { tone: 'info', attach: true }); }
+  } else { ctx.notes.push(`Escaped from ${e.name}`); notable(s, 'battle', `Escaped from ${e.name}.`, { tone: 'info', imp: 1, attach: true }); }
   if (died) {
     if (hRes) hRes.cur = 0;
     endRun(s, 'loss', 'death', `${s.hero.name} was slain by ${e.name}${eff.context === 'assassination' ? ' in an assassin\'s ambush' : ''}.`);

@@ -16,6 +16,7 @@ import { ACTIVITY_KINDS, MAX_ENTRIES, activitySeq, activitySince, activityView, 
 import { metaFor, runOne, ensureBoot } from '../../sim/sim';
 import { getBot } from '../../sim/bots';
 import { merchantsAt, stockLeft } from '../../systems/trade';
+import { st as smithState } from '../../systems/smithing/state';
 import { candidatesFor, previewEquip, HERO_SLOTS } from '../../systems/smithing';
 import type { RunState } from '../state';
 
@@ -60,9 +61,10 @@ describe('what is NOT recorded', () => {
     advanceMinutes(s, 3 * DAY); expect(entries(s)).toEqual([]);
     expect(s.sys.activity).toBeUndefined();                                        // not even an empty block
   });
-  it('a quiet season (ageing, upkeep) is not an entry', () => {
-    const s = hero(); const g = s.gold; advanceMinutes(s, 95 * DAY); void g;
-    expect(entries(s).filter(e => e.k === 'trade')).toEqual([]);
+  it('quiet seasons (ageing, upkeep, background relationships drifting) are not entries and raise no notice', () => {
+    const s = hero(); const seq = activitySeq(s);
+    for (let i = 0; i < 8; i++) advanceMinutes(s, 91 * DAY);
+    expect(entries(s)).toEqual([]); expect(activitySince(s, seq)).toEqual([]);
   });
   it('the snapshot probes only read: opening and closing a frame changes nothing in the state', () => {
     const s = hero(); applyEffects(s, [{ op: 'weapon', id: 'rowan_wand' }] as never);
@@ -112,7 +114,7 @@ describe('what IS recorded', () => {
     const s = hero(); s.location = 'millbrook'; advanceMinutes(s, 8 * 60); applyEffects(s, [{ op: 'item', id: 'rations', qty: 2 }] as never);
     const m = merchantsAt(s)[0]; const ref = 'core:rations';
     const r = doAction(s, 'sell_to_merchant', { merchant: m.id, ref });
-    if (r.ok) expect(entries(s).some(e => e.k === 'trade' && /^Sold /.test(e.x))).toBe(true);
+    expect(r.ok).toBe(true); expect(entries(s).some(e => e.k === 'trade' && /^Sold /.test(e.x))).toBe(true);
   });
   it('a reward from an event is recorded with what it gave (named by the event, or by the battle in it), and chatter is not', () => {
     const s = hero(); const gain = all('event').find(e => e.kind === 'loot' && e.choices[0] && !e.choices[0].enable && !e.choices[0].show && !e.choices[0].cost)!;
@@ -133,6 +135,58 @@ describe('what IS recorded', () => {
   });
 });
 
+describe('crafting, using and gaining', () => {
+  it('brewing is a crafting entry that names what was made, and brewing again merges into it', () => {
+    const s = hero();
+    for (let i = 0; i < 2; i++) withActivity(s, { kind: 'action', id: 'alchemy_brew', category: 'alchemy' }, () => { applyEffects(s, [{ op: 'potion', id: 'healing_draught', qty: 1 }] as never); });
+    const v = entries(s); expect(v).toHaveLength(1); expect(v[0].k).toBe('craft'); expect(v[0].x).toMatch(/^Crafted Healing Draught ×2\.$/); expect(v[0].n).toBe(2);
+  });
+  it('using an item is one line, repeated uses merge, and gaining items outside trade is a plain acquisition', () => {
+    const s = hero(); applyEffects(s, [{ op: 'item', id: 'rations', qty: 3 }] as never);
+    withActivity(s, { kind: 'action', id: 'use_item', category: 'self' }, () => { applyEffects(s, [{ op: 'item', id: 'rations', qty: -1 }] as never); });
+    withActivity(s, { kind: 'action', id: 'use_item', category: 'self' }, () => { applyEffects(s, [{ op: 'item', id: 'rations', qty: -1 }] as never); });
+    expect(entries(s).map(e => e.x)).toEqual(['Used Trail Rations ×2.']);
+    withActivity(s, { kind: 'action', id: 'explore', category: 'world' }, () => { applyEffects(s, [{ op: 'item', id: 'torch', qty: 2 }] as never); });
+    expect(entries(s)[0].x).toBe('Acquired Torch ×2.');
+  });
+  it('gold alone outside trade (a fee, a fare) is not recorded', () => {
+    const s = hero(); withActivity(s, { kind: 'action', id: 'travel', category: 'world' }, () => { s.gold -= 3; });
+    expect(entries(s)).toEqual([]);
+  });
+});
+
+describe('sales and goods in any system, and other robustness', () => {
+  it('selling a forged piece is a sale that names it, whichever system sold it (not a loss named by its id)', () => {
+    const s = hero(); applyEffects(s, [{ op: 'weapon', id: 'rowan_wand' }] as never); const g = smithState(s).gear[0];
+    withActivity(s, { kind: 'action', id: 'smith_sell', category: 'smithing' }, () => { smithState(s).gear.splice(0, 1); s.gold += 40; });
+    const v = entries(s); expect(v[0].x).toBe(`Sold ${g.name} for 40 gold.`); expect(v[0].k).toBe('trade');
+  });
+  it('selling potions through the alchemy market is a sale too, even when it also trains', () => {
+    const s = hero(); applyEffects(s, [{ op: 'potion', id: 'healing_draught', qty: 3 }] as never);
+    withActivity(s, { kind: 'action', id: 'alchemy_sell', category: 'alchemy' }, () => { applyEffects(s, [{ op: 'potion', id: 'healing_draught', qty: -3 }] as never); s.gold += 40; });
+    expect(entries(s)[0].x).toBe('Sold Healing Draught ×3 for 40 gold.');
+  });
+  it('wages and bounties (gold in, nothing out) are recorded; a fee (gold out alone) is not', () => {
+    const s = hero(); withActivity(s, { kind: 'action', id: 'contract_turn_in', category: 'contract' }, () => { s.gold += 25; });
+    expect(entries(s)[0].x).toBe('Earned 25 gold.');
+  });
+  it('a state swap inside a decision (magic Rewind) records no reversed entry', () => {
+    const s = hero(); notable(s, 'story', 'Before.');
+    withActivity(s, { kind: 'action', id: 'magic_cast', category: 'magic' }, () => { s.hero.attrs.might += 1; s.sys.activity = structuredClone(s.sys.activity); s.hero.attrs.might -= 1; s.hero.attrs.agility += 0; });
+    expect(entries(s).map(e => e.x)).toEqual(['Before.']);
+  });
+  it('a damaged block never crashes the readers used by the screen', () => {
+    const s = hero(); s.sys.activity = { v: 1, seq: 3, e: [null, { s: 9, t: 1, x: 'ok', k: 'story', i: 1 }] };
+    expect(() => activitySince(s, 0)).not.toThrow(); expect(() => activityView(s)).not.toThrow();
+    const h = hero(); notable(h, 'trade', 'x', { key: 'k' }); (h.sys.activity as ActivityState).e[0].r = 'constructor'; (h.sys.activity as ActivityState).e[0].d = { gold: 1 };
+    expect(() => notable(h, 'trade', 'x', { key: 'k' })).not.toThrow(); expect(typeof activityView(h)[0].x).toBe('string');
+  });
+  it('a deal and a gift are told apart: purchases are Bought, finds are Acquired', () => {
+    const s = hero(); withActivity(s, { kind: 'action', id: 'alchemy_buy', category: 'alchemy' }, () => { applyEffects(s, [{ op: 'ingredient', id: 'silverleaf', qty: 2 }] as never); s.gold -= 6; });
+    expect(entries(s)[0].x).toBe('Bought Silverleaf ×2 for 6 gold.');
+  });
+});
+
 describe('retention and growth', () => {
   it('the block is capped and the sequence keeps counting past evictions', () => {
     const s = hero(); for (let i = 0; i < MAX_ENTRIES + 80; i++) notable(s, 'story', `Entry ${i}`);
@@ -150,8 +204,10 @@ describe('the simulator', () => {
     ensureBoot(); const bot = getBot('sensible_wizard');
     let st: RunState | undefined;
     const on = runOne({ bot, seeds: [2], meta: 'all', maxSteps: 3000, inspect: s => { st = s; } }, 2);
-    setActivityCapture(false); let off; try { off = runOne({ bot, seeds: [2], meta: 'all', maxSteps: 3000 }, 2); } finally { setActivityCapture(true); }
+    let stOff: RunState | undefined; setActivityCapture(false); let off; try { off = runOne({ bot, seeds: [2], meta: 'all', maxSteps: 3000, inspect: s => { stOff = s; } }, 2); } finally { setActivityCapture(true); }
     expect(JSON.stringify(on)).toBe(JSON.stringify(off));
+    const strip = (x: RunState) => JSON.stringify({ ...x, runId: undefined, sys: { ...x.sys, activity: undefined } });
+    expect(strip(st!)).toBe(strip(stOff!));                    // the whole final game state is identical apart from the log itself
     const log = (st!.sys.activity as ActivityState | undefined)?.e ?? [];
     expect(log.length).toBeGreaterThan(5); expect(log.length).toBeLessThanOrEqual(MAX_ENTRIES);
     expect(JSON.stringify(st!.sys.activity).length).toBeLessThan(60_000);

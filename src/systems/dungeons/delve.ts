@@ -9,7 +9,7 @@ import {
   oddsView, relTierOf, relation, requirementOptions, rint, rollCheck, startEvent, tierIndex, weighted, fork, pick,
   type CapabilityOption, type CheckTier, type Ctx, type RunState,
 } from '../../core';
-import { notable } from '../../core/activity';
+import { notable, withActivity } from '../../core/activity';
 import { generateFloors, roomDef } from './gen';
 import { bank, describe, lootOp } from './loot';
 import {
@@ -332,7 +332,11 @@ function fallbackFight(s: RunState, d: Delve, ctx: Ctx): 'win' | 'lose' {
 }
 
 /** Choose a room option (see RoomChoiceView.key). Returns the result shown to the player. */
+/** One room choice is one decision: the Activity Log reads what it changed (rewards, injuries, ranks), with the fight's own line attached. */
 export function chooseRoom(s: RunState, key: number | string): RoomResult {
+  return withActivity(s, { kind: 'room', id: 'delve' }, () => chooseRoomInner(s, key));
+}
+function chooseRoomInner(s: RunState, key: number | string): RoomResult {
   const d = delveOf(s); const p = d?.pending;
   if (!d || !p || p.result) throw new Error('no room awaiting a choice');
   const view = roomView(s)!;
