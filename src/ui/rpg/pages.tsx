@@ -3,11 +3,13 @@
  * (portrait/summary and a pointer to the old sheet) until the dossier and bag steps replace them.
  */
 import { useState } from 'react';
-import { find, attr, formatTime, ageYears, resMax, listSlots, type RunState, type ActionMenuEntry } from '../../core';
+import { find, attr, formatTime, ageYears, resMax, type Slot, type RunState, type ActionMenuEntry } from '../../core';
 import { ATTRS } from '../../data/schemas';
 import { Bar } from '../game/Sheet';
 import { journalContent } from '../game/CharSheet';
-import { slotText, store, nice } from '../game/engine';
+import { slotText, nice, getActiveSlot } from '../game/engine';
+import { SLOT_NAMES } from '../game/saves';
+import { SavesPanel } from './SavesPanel';
 import { DEFAULT_SETTINGS, OPACITY_MAX, OPACITY_MIN, SCALE_MAX, SCALE_MIN, controlLock, sanitizeSettings, type TextSize, type UiSettings } from '../settings';
 import Controls from '../world/Controls';
 import { ConfirmBox, Gold, PageFrame, Panel, PixIcon, RpgButton, SectionHead } from './components';
@@ -58,23 +60,19 @@ export function JournalPage({ s, onBack }: { s: RunState; onBack: () => void }) 
   );
 }
 
-type Ask = null | 'save' | 'title' | 'giveup';
-export function SavePage({ s, onBack, onSave, onTitle, onGiveUp }: { s: RunState; onBack: () => void; onSave: () => void; onTitle: () => void; onGiveUp: () => void }) {
+type Ask = null | 'title' | 'giveup';
+export function SavePage({ s, onBack, onLoad, onTitle, onGiveUp }: { s: RunState; onBack: () => void; onLoad: (run: RunState, slot: Slot) => void; onTitle: () => void; onGiveUp: () => void }) {
   const [ask, setAsk] = useState<Ask>(null);
-  const slot = listSlots(store).find(x => x.slot === 'auto');
-  const when = slot?.savedAt ? new Date(slot.savedAt).toLocaleString() : undefined;
   return (
     <PageFrame title="Save" icon="save" onBack={onBack}>
       <Panel title="Your life">
         <div className="rpg-kv"><span>{s.hero.name}</span><b>Age {ageYears(s)}</b></div>
         <div className="rpg-kv"><span>{formatTime(s)}</span><b>{find('location', s.location)?.name ?? s.location}</b></div>
-        <p className="small muted">The game also saves by itself after everything you do. Last saved: {when ?? 'not yet on this device'}.</p>
       </Panel>
-      <RpgButton kind="primary" onClick={() => setAsk('save')}>Save game</RpgButton>
+      <SavesPanel s={s} onLoad={onLoad} />
       <RpgButton onClick={() => setAsk('title')}>Save and return to title</RpgButton>
       <RpgButton kind="danger" onClick={() => setAsk('giveup')}>Give up this life…</RpgButton>
-      {ask === 'save' && <ConfirmBox title="Save game" text={<>Replace your saved life{when ? ` (saved ${when})` : ''} with this moment?</>} yes="Save" onYes={() => { setAsk(null); onSave(); }} onNo={() => setAsk(null)} />}
-      {ask === 'title' && <ConfirmBox title="Return to title" text="Save this moment, replacing your saved life, and go back to the title screen?" yes="Save and leave" onYes={() => { setAsk(null); onTitle(); }} onNo={() => setAsk(null)} />}
+      {ask === 'title' && <ConfirmBox title="Return to title" text={`Save this moment into ${SLOT_NAMES[getActiveSlot()]} and go back to the title screen?`} yes="Save and leave" onYes={() => { setAsk(null); onTitle(); }} onNo={() => setAsk(null)} />}
       {ask === 'giveup' && <ConfirmBox title="Give up this life?" text="It counts as a death. This cannot be undone." yes="End this life" danger onYes={() => { setAsk(null); onGiveUp(); }} onNo={() => setAsk(null)} />}
     </PageFrame>
   );

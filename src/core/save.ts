@@ -22,6 +22,8 @@ export const SAVE_VERSION = 12;
 export const SLOTS = ['auto', '1', '2', '3'] as const;
 export type Slot = (typeof SLOTS)[number];
 const key = (slot: Slot) => `arcane-life:run:v2:${slot}`;
+/** The storage key of a slot (the interface reads raw slot text for export). */
+export const slotKey = key;
 
 export interface SaveFile { format: 'arcane-life'; version: number; savedAt: number; summary: SaveSummary; run: RunState }
 export interface SaveSummary { name: string; class: string; race: string; turn: number; ageYears: number; status: RunState['status'] }

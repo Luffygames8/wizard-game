@@ -1,9 +1,10 @@
 /** UI-side glue: boot once, storage, meta, saves and small formatting helpers. No React here. */
 import {
-  browserStorage, loadMeta, saveMeta, saveRun, loadRun, deleteRun, listSlots, recordRun, find,
-  type RunState, type MetaState, type Effect,
+  browserStorage, loadMeta, saveMeta, saveRun, deleteRun, recordRun, find,
+  type RunState, type Slot, type MetaState, type Effect,
 } from '../../core';
 import { boot } from '../../core/boot';
+import { continueSlot, loadSlot, describeSlots } from './saves';
 import { formatDuration, SLOT_MINUTES } from '../../core/clock';
 
 export const bootIssues = boot();
@@ -16,23 +17,38 @@ export const getMeta = () => meta;
 export function persistMeta() { try { saveMeta(store, meta); } catch { /* storage full: keep playing */ } }
 export function reloadMeta() { meta = loadMeta(store); return meta; }
 
-export function hasContinue(): boolean {
-  const auto = listSlots(store).find(x => x.slot === 'auto');
-  return !!auto?.summary && auto.summary.status !== 'ended';
-}
-export function continueSummary() { return listSlots(store).find(x => x.slot === 'auto')?.summary; }
-export function loadAuto(): RunState | null { return loadRun(store, 'auto'); }
+/**
+ * The slot the life being played saves into. A new life uses the autosave; loading a slot makes it the one that is kept up to date, so playing a
+ * loaded life never overwrites a different life stored elsewhere. Held in memory only: Continue picks the most recently written slot after a reload.
+ */
+let activeSlot: Slot = 'auto';
+export const getActiveSlot = () => activeSlot;
+export const setActiveSlot = (slot: Slot) => { activeSlot = slot; };
+
+export function hasContinue(): boolean { return !!continueSlot(store); }
+export function continueSummary() { const c = continueSlot(store); return c && { name: c.name!, race: c.race!, className: c.className!, ageYears: c.ageYears!, slot: c.slot }; }
+/** Loads the slot Continue points at and makes it the active slot. */
+export function loadAuto(): RunState | null { const c = continueSlot(store); if (!c) return null; const s = loadSlot(store, c.slot); activeSlot = c.slot; return s; }
+/** Loads a chosen slot and makes it the active slot. Throws a readable error and changes nothing if it cannot be loaded. */
+export function loadChosen(slot: Slot): RunState { const s = loadSlot(store, slot); activeSlot = slot; return s; }
+/** True when starting a new life would replace a life that only the autosave holds. */
+export function autoHoldsLife(): boolean { return describeSlots(store).find(x => x.slot === 'auto')?.state === 'ok'; }
 export function autosave(s: RunState) {
   try {
-    if (s.status === 'ended') deleteRun(store, 'auto');
-    else saveRun(store, 'auto', s);
+    // A finished life clears the autosave; a manual slot is a checkpoint and is kept.
+    if (s.status === 'ended') { if (activeSlot === 'auto') deleteRun(store, 'auto'); }
+    else saveRun(store, activeSlot, s);
   } catch { /* quota or private mode: ignore */ }
+}
+/** Writes the current moment to a manual slot as a checkpoint; the active slot does not change. Returns an error text, or null on success. */
+export function saveToSlot(s: RunState, slot: Slot): string | null {
+  try { saveRun(store, slot, s); return null; } catch (e) { return `Could not save: ${(e as Error).message || 'storage is full or blocked'}.`; }
 }
 /** Credit a finished life to meta once; returns legacy awarded (0 if already recorded). */
 export function finishLife(s: RunState): number {
   const n = recordRun(meta, s);
   persistMeta();
-  try { deleteRun(store, 'auto'); } catch { /* ignore */ }
+  try { if (activeSlot === 'auto') deleteRun(store, 'auto'); } catch { /* ignore */ }
   return n;
 }
 

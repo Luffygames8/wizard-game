@@ -304,11 +304,73 @@ try {
       await backPage(page); await pressB(page);
       check('Restore default controls brings the D-pad, B and right-handed layout back', await page.evaluate(() => { const w = document.querySelector('.world-controls'); return !!w.querySelector('.pad-btn') && !!w.querySelector('.act-b') && !w.classList.contains('side-left'); }));
     }
-    // Save asks before overwriting
-    await menuTo(page, 'Save'); await page.getByRole('button', { name: /^Save game$/ }).click();
-    check('Save asks for confirmation before overwriting', (await page.locator('.rpg-confirm').count()) === 1);
-    await shot(page, '0s-save-confirm');
-    await page.getByRole('button', { name: 'Cancel', exact: true }).click(); await backPage(page); await pressB(page);
+    // Save and Load: slots, confirmations, isolation, export and import
+    {
+      const lsGet = (slot) => page.evaluate(s => localStorage.getItem(`arcane-life:run:v2:${s}`), slot);
+      const card = (slot) => page.locator(`.rpg-slotcard[data-slot="${slot}"]`);
+      await menuTo(page, 'Save');
+      check('Save page lists the four slots', (await page.locator('.rpg-slotcard').count()) === 4);
+      check('Save page says autosave writes to the Autosave slot, and marks it Playing now', /into\s*Autosave/.test(await page.getByTestId('autosave-note').innerText()) && /Playing now/i.test(await card('auto').innerText()), (await page.getByTestId('autosave-note').innerText()) + ' | ' + (await card('auto').innerText()));
+      check('autosave slot shows name, age, place and in-game date from the save', /age \d+/.test(await card('auto').innerText()) && /·/.test(await card('auto').innerText()));
+      await card('1').getByRole('button', { name: 'Save to Slot 1' }).click();
+      check('saving to an empty slot writes it', /Saved to Slot 1/.test(await page.locator('.rpg-panel [role=status]').first().innerText()) && !!(await lsGet('1')));
+      await card('1').getByRole('button', { name: 'Save to Slot 1' }).click();
+      check('saving over a used slot asks first', (await page.locator('.rpg-confirm').count()) === 1);
+      await shot(page, '0s-save-confirm');
+      await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+      const slot1Before = await lsGet('1');
+      check('cancelling the overwrite leaves the slot as it was', (await lsGet('1')) === slot1Before);
+      // isolation: save a checkpoint to slot 2, walk away, load it back, keep playing; the autosave must not be touched
+      await card('2').getByRole('button', { name: 'Save to Slot 2' }).click();
+      const mark = await hooks.snap(page); const autoBefore = await lsGet('auto');
+      await backPage(page); await pressB(page);
+      await pad(page, 'e', 420); await sleep(300);
+      const moved = (await hooks.snap(page)).spatial;
+      await page.evaluate(() => window.dispatchEvent(new Event('pagehide'))); await sleep(150);
+      const autoMoved = await lsGet('auto');
+      check('autosave follows the life being played', autoMoved !== autoBefore);
+      await menuTo(page, 'Save');
+      await card('2').getByRole('button', { name: 'Load Slot 2' }).click();
+      check('loading asks for confirmation', (await page.locator('.rpg-confirm').count()) === 1);
+      await page.getByRole('button', { name: 'Load', exact: true }).click(); await hooks.waitHooks(page);
+      const back = (await hooks.snap(page)).spatial;
+      check('loading a slot restores that moment', back.x === mark.spatial.x && back.y === mark.spatial.y && moved.x !== back.x, `${JSON.stringify(mark.spatial)} -> ${JSON.stringify(back)}`);
+      await pad(page, 'e', 350); await sleep(300);
+      await page.evaluate(() => window.dispatchEvent(new Event('pagehide'))); await sleep(150);
+      check('after loading, autosave does not overwrite the other slot', (await lsGet('auto')) === autoMoved);
+      check('the loaded slot is the one kept up to date', (await lsGet('2')) !== null && (await lsGet('2')).length > 100);
+      await menuTo(page, 'Save');
+      check('Save page now says Slot 2 is playing now and the note names it', /Playing now/i.test(await card('2').innerText()) && /into\s*Slot 2/.test(await page.getByTestId('autosave-note').innerText()), (await page.getByTestId('autosave-note').innerText()) + ' | ' + (await card('2').innerText()));
+      await card('2').getByRole('button', { name: 'Delete Slot 2' }).click();
+      check('the slot of the life being played cannot be deleted', (await page.locator('.rpg-confirm').count()) === 0 && /cannot be deleted/.test(await page.locator('[role=status]').first().innerText()));
+      // export
+      await card('1').getByRole('button', { name: 'Export Slot 1' }).click();
+      const exported = await page.getByLabel('Exported save text').inputValue();
+      check('export shows the saved text', exported.includes('"format":"arcane-life"'));
+      // import: bad input first
+      await page.getByRole('button', { name: 'Import a saved life…' }).click();
+      const area = page.getByLabel('Saved text to import');
+      await area.fill('{"format":"arcane-life","version":12,"run":'); await page.getByRole('button', { name: 'Check text' }).click(); await sleep(200);
+      check('a damaged import is refused with a reason and changes nothing', /Nothing was changed/.test(await page.locator('[role=alert]').innerText()) && (await lsGet('3')) === null);
+      await area.fill('hello'); await page.getByRole('button', { name: 'Check text' }).click();
+      check('plain text is refused', (await page.locator('[role=alert]').count()) === 1 && (await page.locator('.rpg-importok').count()) === 0);
+      await area.fill(exported); await page.getByRole('button', { name: 'Check text' }).click();
+      check('a good import previews the life before writing', (await page.locator('.rpg-importok').count()) === 1 && (await lsGet('3')) === null);
+      await shot(page, '0s-import-preview');
+      await page.getByRole('radio', { name: /Slot 3/ }).click(); await page.getByRole('button', { name: 'Import', exact: true }).click();
+      check('importing into an empty slot stores the life', !!(await lsGet('3')));
+      await page.getByRole('button', { name: 'Import a saved life…' }).click();
+      await page.getByLabel('Saved text to import').fill(exported); await page.getByRole('button', { name: 'Check text' }).click();
+      await page.getByRole('radio', { name: /Slot 3/ }).click(); await page.getByRole('button', { name: 'Import', exact: true }).click();
+      check('importing over a used slot asks first', (await page.locator('.rpg-confirm').count()) === 1);
+      await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+      await card('3').getByRole('button', { name: 'Delete Slot 3' }).click();
+      check('delete asks first', (await page.locator('.rpg-confirm').count()) === 1);
+      await page.getByRole('button', { name: 'Delete', exact: true }).last().click();
+      check('deleting removes only that slot', (await lsGet('3')) === null && !!(await lsGet('1')) && !!(await lsGet('auto')));
+      await shot(page, '0s-save-page');
+      await backPage(page); await pressB(page);
+    }
 
     // D-pad walking
     const before = sn.spatial;
@@ -421,6 +483,24 @@ try {
     check('spatial position is saved and restored after reload + Continue', JSON.stringify([sn.spatial.map, sn.spatial.x, sn.spatial.y, sn.spatial.facing]) === JSON.stringify([saved.map, saved.x, saved.y, saved.facing]), `${JSON.stringify(saved)} -> ${JSON.stringify(sn.spatial)}`);
     check('Continue reopens on the full-screen world', (await page.locator('canvas.world-canvas').count()) === 1 && (await page.locator('.tabs').count()) === 0);
     check('the control opacity preference persisted across the reload', (await page.locator('.world-controls').evaluate(e => e.style.getPropertyValue('--ctl-alpha'))) === '0.35');
+
+    // Title: saved lives, a corrupt slot, loading from the title screen
+    {
+      await page.evaluate(() => window.dispatchEvent(new Event('pagehide'))); await sleep(100);
+      await page.evaluate(() => { localStorage.setItem('arcane-life:run:v2:1', '{"format":"arcane-life","version":12,"run":{"hero":'); });
+      await page.reload();
+      check('the title offers Saved lives and Continue', (await page.getByRole('button', { name: 'Saved lives' }).count()) === 1 && (await page.getByRole('button', { name: /^Continue/ }).count()) === 1);
+      await page.getByRole('button', { name: 'Saved lives' }).click(); await page.locator('.rpg-page').waitFor();
+      const c1 = page.locator('.rpg-slotcard[data-slot="1"]');
+      check('a corrupt slot is shown as unreadable with Export and Delete, never Load', /cannot be read/.test(await c1.innerText()) && (await c1.getByRole('button', { name: 'Load Slot 1' }).count()) === 0 && (await c1.getByRole('button', { name: 'Delete Slot 1' }).count()) === 1);
+      check('the title list has no Save here buttons (nothing is being played)', (await page.getByRole('button', { name: /^Save to Slot/ }).count()) === 0);
+      await shot(page, '0s-title-saves');
+      await c1.getByRole('button', { name: 'Delete Slot 1' }).click(); await page.getByRole('button', { name: 'Delete', exact: true }).last().click();
+      check('the corrupt slot can be deleted', (await page.locator('.rpg-slotcard[data-slot="1"]').innerText()).includes('Empty'));
+      await page.locator('.rpg-slotcard[data-slot="auto"]').getByRole('button', { name: 'Load Autosave' }).click();
+      await page.getByRole('button', { name: 'Load', exact: true }).click(); await hooks.waitHooks(page);
+      check('loading from the title opens the world', (await page.locator('canvas.world-canvas').count()) === 1);
+    }
 
     // the gate
     await page.evaluate(() => window.__arcane.tapTile(31, 10)); await sleep(300);

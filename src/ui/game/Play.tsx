@@ -34,7 +34,7 @@ const HEADLINE_METERS = ['fame', 'honor', 'morality', 'infamy', 'prestige', 'inf
 
 type Page = null | StartPage;
 
-export default function Play({ run: s, onEnd, onQuit }: { run: RunState; onEnd: (s: RunState) => void; onQuit: () => void }) {
+export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunState; onEnd: (s: RunState) => void; onQuit: () => void; onLoadRun: (run: RunState) => void }) {
   const [, force] = useReducer((x: number) => x + 1, 0);
   const { toast } = useToast();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -118,7 +118,7 @@ export default function Play({ run: s, onEnd, onQuit }: { run: RunState; onEnd: 
       {page === 'journal' && <JournalPage s={s} onBack={backToMenu} />}
       {page === 'records' && <RecordsPage s={s} onBack={backToMenu} />}
       {page === 'save' && <SavePage s={s} onBack={backToMenu}
-        onSave={() => { autosave(s); toast('Game saved.', 'good'); }}
+        onLoad={run => onLoadRun(run)}
         onTitle={() => { autosave(s); onQuit(); }}
         onGiveUp={() => { closeAll(); act(() => { s.res.health && (s.res.health.cur = 0); afterChange(s); }); }} />}
       {page === 'settings' && <SettingsPage settings={settings} onChange={changeSettings} onBack={backToMenu} />}
