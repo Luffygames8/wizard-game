@@ -6,7 +6,6 @@ import { useState } from 'react';
 import { find, attr, formatTime, ageYears, resMax, type Slot, type RunState, type ActionMenuEntry } from '../../core';
 import { ATTRS } from '../../data/schemas';
 import { Bar } from '../game/Sheet';
-import { journalContent } from '../game/CharSheet';
 import { slotText, nice, getActiveSlot } from '../game/engine';
 import { SLOT_NAMES } from '../game/saves';
 import { SavesPanel } from './SavesPanel';
@@ -48,14 +47,6 @@ export function MapPage({ s, menu, mapped, onTravel, onBack }: { s: RunState; me
         {[...byRegion.entries()].map(([r, ids]) => <div key={r}><SectionHead>{r}</SectionHead><p>{ids.map(id => find('location', id)?.name ?? id).join(', ')}</p></div>)}
         {!byRegion.size && <p className="small muted">Nothing charted yet.</p>}
       </Panel>
-    </PageFrame>
-  );
-}
-
-export function JournalPage({ s, onBack }: { s: RunState; onBack: () => void }) {
-  return (
-    <PageFrame title="Journal" icon="journal" onBack={onBack}>
-      <Panel>{journalContent(s) ?? <p className="muted">Nothing is written here yet.</p>}</Panel>
     </PageFrame>
   );
 }

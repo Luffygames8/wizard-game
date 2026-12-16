@@ -67,13 +67,15 @@ export function useListInput(opts: { count: number; index: number; setIndex: (i:
 }
 
 /** A full-screen page: green title bar with its own Back, parchment body. B goes back; up/down scroll. No permanent navigation bar. */
-export function PageFrame({ title, icon, onBack, right, children, ownInput, fill }: { title: string; icon?: string; onBack: () => void; right?: ReactNode; children: ReactNode; /** the page handles the pad itself (a Bag-style screen): no default Back/scroll handler */ ownInput?: boolean; /** the body does not scroll; the page lays itself out to the screen */ fill?: boolean }) {
+export function PageFrame({ title, icon, onBack, right, children, ownInput, fill, onSide }: { title: string; icon?: string; onBack: () => void; right?: ReactNode; children: ReactNode; /** the page handles the pad itself (a Bag-style screen): no default Back/scroll handler */ ownInput?: boolean; /** the body does not scroll; the page lays itself out to the screen */ fill?: boolean; /** left/right on the pad (a page with tabs) */ onSide?: (dir: 'e' | 'w') => void }) {
   const body = useRef<HTMLDivElement>(null);
   const back = useRef(onBack); back.current = onBack;
+  const side = useRef(onSide); side.current = onSide;
   useEffect(() => ownInput ? undefined : pushInputHandler(k => {
     if (k === 'b' || k === 'start') back.current();
     else if (k === 'n') body.current?.scrollBy({ top: -80 });
     else if (k === 's') body.current?.scrollBy({ top: 80 });
+    else if ((k === 'e' || k === 'w') && side.current) side.current(k);
   }), []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="rpg rpg-page" role="dialog" aria-modal="true" aria-label={title}>

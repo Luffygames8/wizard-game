@@ -484,6 +484,26 @@ try {
     check('Continue reopens on the full-screen world', (await page.locator('canvas.world-canvas').count()) === 1 && (await page.locator('.tabs').count()) === 0);
     check('the control opacity preference persisted across the reload', (await page.locator('.world-controls').evaluate(e => e.style.getPropertyValue('--ctl-alpha'))) === '0.35');
 
+    // Journal: Pursuits and Knowledge, read-only
+    {
+      await menuTo(page, 'Journal');
+      check('Journal has Pursuits and Knowledge tabs, opening on Pursuits', (await page.getByRole('tab').count()) === 2 && (await page.getByRole('tab', { name: 'Pursuits' }).getAttribute('aria-selected')) === 'true');
+      check('with nothing under way the Pursuits tab says so and invents nothing', (await page.getByTestId('no-pursuits').count()) === 1 && (await page.locator('.rpg-pursuit').count()) === 0);
+      await backPage(page); await pressB(page);
+      await page.evaluate(() => window.__arcane.apply([{ op: 'chain', id: 'chain_heartlands_iron_door', to: 'start' }, { op: 'chain', id: 'chain_heartlands_crowns_knife', to: 'done' }]));
+      await clearEvents(page);
+      const snapBefore = JSON.stringify((await hooks.snap(page)).spatial);
+      await menuTo(page, 'Journal');
+      const txt = await page.locator('.rpg-page').innerText();
+      check('a started story shows its current objective, a finished one is under Finished', /The Iron Door/.test(txt) && /Find the iron door under the split oak/.test(txt) && /Finished \(1\)/.test(txt) && !/keyhole shaped like a sun/.test(txt));
+      await shot(page, '0s-journal-pursuits');
+      await page.keyboard.press('ArrowRight');
+      check('the pad (right) switches to Knowledge', (await page.getByRole('tab', { name: 'Knowledge' }).getAttribute('aria-selected')) === 'true' && /Alchemy recipes/.test(await page.locator('.rpg-page').innerText()));
+      await page.getByRole('tab', { name: 'Pursuits' }).click();
+      check('browsing the Journal did not change the game', JSON.stringify((await hooks.snap(page)).spatial) === snapBefore);
+      await backPage(page); await pressB(page);
+    }
+
     // Title: saved lives, a corrupt slot, loading from the title screen
     {
       await page.evaluate(() => window.dispatchEvent(new Event('pagehide'))); await sleep(100);
