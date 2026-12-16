@@ -1,7 +1,7 @@
 /**
- * The play shell. A mapped place is a full-screen world with overlay controls and nothing else on screen; every other place (and a
- * dungeon delve) shows the transitional Actions page full screen. Both reach the same interim Start menu, so there is one navigation
- * model. The Start menu here is a flat list on purpose: Step 2 replaces it with the real page stack.
+ * The play shell. A mapped place is a full-screen world with overlay controls and nothing else on screen. Start opens the compact menu
+ * (Character, Bag, Map, Journal, Records, Save, Settings); each entry is a themed page with its own Back. The general Actions page is only the
+ * temporary compatibility screen for places that have no map yet (and dungeon delves); it is not reachable from a mapped place.
  */
 import { useEffect, useReducer, useState, type ReactNode } from 'react';
 import {
@@ -11,12 +11,14 @@ import {
 import { chooseRoom, closeRoom, dismissReport, delveView } from '../../systems/dungeons';
 import { hasMap } from '../../systems/spatial';
 import WorldScreen from '../world/WorldScreen';
-import { WaitPanel } from '../world/Panels';
-import { loadSettings, saveSettings, OPACITY_MIN, OPACITY_MAX, type UiSettings } from '../settings';
+import { loadSettings, saveSettings, type UiSettings } from '../settings';
 import { autosave, ACTION_TABS, CATEGORY_NAMES, slotText, nice } from './engine';
 import EventModal from './EventModal';
 import Sheet, { Bar } from './Sheet';
-import CharSheet from './CharSheet';
+import CharSheet, { type T as SheetTab } from './CharSheet';
+import StartMenu, { type StartPage } from '../rpg/StartMenu';
+import { BagPage, CharacterPage, JournalPage, MapPage, RecordsPage, SavePage, SettingsPage } from '../rpg/pages';
+import { installKeyRouting } from '../rpg/input';
 import { useToast } from './App';
 
 const RES_COLORS: Record<string, string> = {
@@ -26,17 +28,18 @@ const RES_COLORS: Record<string, string> = {
 const LIMITED = ['corruption', 'toxicity'];
 const HEADLINE_METERS = ['fame', 'honor', 'morality', 'infamy', 'prestige', 'influence'];
 
-type Page = null | 'menu' | 'actions' | 'map' | 'log' | 'settings' | 'wait';
+type Page = null | StartPage;
 
 export default function Play({ run: s, onEnd, onQuit }: { run: RunState; onEnd: (s: RunState) => void; onQuit: () => void }) {
   const [, force] = useReducer((x: number) => x + 1, 0);
   const { toast } = useToast();
+  const [menuOpen, setMenuOpen] = useState(false);
   const [page, setPage] = useState<Page>(null);
+  const [sheetTab, setSheetTab] = useState<SheetTab>('Self');
   const [settings, setSettings] = useState<UiSettings>(() => loadSettings());
   const [actTab, setActTab] = useState('main');
   const [picker, setPicker] = useState<ActionMenuEntry | null>(null);
   const [sheet, setSheet] = useState(false);
-  const [menu, setMenu] = useState(false);
 
   /** Run an engine call safely, then save and re-render. */
   const act = (f: () => void) => {
@@ -70,44 +73,23 @@ export default function Play({ run: s, onEnd, onQuit }: { run: RunState; onEnd: 
   const mapped = hasMap(s.location);
   const inWorld = mapped && !delve;
   // arriving somewhere new (travel by any route) returns to the game itself
-  useEffect(() => { setPage(null); }, [s.location]);
-  // Escape steps back out of the interim menu: subpage -> menu -> game
-  useEffect(() => {
-    if (!page) return;
-    const k = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' && e.key !== 'Backspace') return;
-      const tg = e.target as HTMLElement | null; if (tg && /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)) return;
-      if (picker || sheet || s.pending) return;
-      e.preventDefault(); setPage(p => (p === 'menu' || p === 'wait' ? null : 'menu'));
-    };
-    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
-  }, [page, picker, sheet, s.pending]);
+  useEffect(() => { setPage(null); setMenuOpen(false); }, [s.location]);
+  useEffect(() => installKeyRouting(), []);
   const setOpacity = (v: number) => { const next = { ...settings, controls: { ...settings.controls, opacity: v } }; setSettings(next); saveSettings(next); };
-  const pausedWorld = !!page || !!picker || sheet || menu;
-
-  const header = (
-    <div className="menu-head">
-      <b>{s.hero.name}</b>
-      <span className="small muted">{find('race', s.hero.race)?.name} {find('class', s.hero.class)?.name}, age {ageYears(s)}</span>
-      <span className="small">{formatTime(s)} · {s.gold} gold{s.debt.amount > 0 ? ` · debt ${s.debt.amount}${s.debt.overdue ? ' (overdue)' : ''}` : ''}</span>
-      <span className="small muted">{loc?.name ?? s.location}</span>
-    </div>
-  );
-  const actionsPage = (
-    <>
-      {!inWorld && delve && <DelveCard delve={delve} />}
-      <ActionsPanel list={menuList} actTab={actTab} setActTab={setActTab} onAction={a => { onAction(a); }} />
-    </>
-  );
+  const openSheet = (tab: SheetTab) => { setSheetTab(tab); setSheet(true); };
+  const pausedWorld = menuOpen || !!page || !!picker || sheet;
+  const closeAll = () => { setMenuOpen(false); setPage(null); };
+  const backToMenu = () => { setPage(null); setMenuOpen(true); };
 
   return (
     <div className={`app play${inWorld ? ' is-world' : ''}`}>
       {inWorld
-        ? <WorldScreen s={s} perform={perform} onAction={onAction} act={act} paused={pausedWorld} settings={settings} onStart={() => setPage('menu')} onShowActions={() => setPage('actions')} />
+        ? <WorldScreen s={s} perform={perform} onAction={onAction} act={act} paused={pausedWorld} settings={settings} onStart={() => setMenuOpen(true)} onShowActions={() => setMenuOpen(true)} />
         : (
           <div className="fullpage transitional">
-            <div className="fullpage-bar"><b className="grow">{delve ? delve.dungeon.name : loc?.name ?? s.location}</b><button className="btn small" onClick={() => setPage('menu')}>Start</button></div>
+            <div className="fullpage-bar"><b className="grow">{delve ? delve.dungeon.name : loc?.name ?? s.location}</b><button className="btn small" onClick={() => setMenuOpen(true)}>Start</button></div>
             <div className="fullpage-body stack-s">
+              {delve && <DelveCard delve={delve} />}
               <section className="bars">
                 {Object.entries(s.res).filter(([id, r]) => !LIMITED.includes(id) || r.cur > 0).map(([id, r]) => {
                   const max = LIMITED.includes(id) ? r.max : resMax(s, id);
@@ -118,63 +100,25 @@ export default function Play({ run: s, onEnd, onQuit }: { run: RunState; onEnd: 
               <section className="meters row wrap gap">
                 {HEADLINE_METERS.filter(m => find('meter', m)).map(m => <span key={m} className="tag meter-tag">{find('meter', m)!.name} {Math.round(getMeter(s, m))}</span>)}
               </section>
-              {actionsPage}
+              <ActionsPanel list={menuList} actTab={actTab} setActTab={setActTab} onAction={onAction} />
             </div>
           </div>
         )}
 
-      {page && (
-        <div className="fullpage" role="dialog" aria-modal="true" aria-label="Menu">
-          <div className="fullpage-bar">
-            {page !== 'menu' && <button className="btn small" onClick={() => setPage(page === 'wait' ? null : 'menu')}>Back</button>}
-            <b className="grow">{PAGE_TITLES[page]}</b>
-            <button className="btn small" onClick={() => setPage(null)}>{page === 'menu' ? 'Resume' : 'Close'}</button>
-          </div>
-          <div className="fullpage-body stack-s">
-            {page === 'menu' && (
-              <>
-                {header}
-                <div className="menu-list">
-                  <button className="menu-item" onClick={() => setPage(null)}>Resume</button>
-                  <button className="menu-item" onClick={() => { setPage(null); setSheet(true); }}>Character</button>
-                  <button className="menu-item" onClick={() => setPage('actions')}>Actions</button>
-                  <button className="menu-item" onClick={() => setPage('map')}>World map</button>
-                  {inWorld && <button className="menu-item" onClick={() => setPage('wait')}>Wait here</button>}
-                  <button className="menu-item" onClick={() => setPage('log')}>Log</button>
-                  <button className="menu-item" onClick={() => setPage('settings')}>Settings</button>
-                  <button className="menu-item" onClick={() => { autosave(s); onQuit(); }}>Save and return to title</button>
-                  <button className="menu-item danger" onClick={() => setMenu(true)}>Give up this life…</button>
-                </div>
-                <p className="small muted">Your life is saved automatically after every action. Opening this menu never moves time.</p>
-              </>
-            )}
-            {page === 'actions' && (inWorld ? actionsPage : <p className="muted">The actions for this place are on the page behind this menu.</p>)}
-            {page === 'map' && !delve && <MapPanel s={s} menu={menuList} onTravel={(id, p) => perform(id, p)} region={region?.name} />}
-            {page === 'log' && <LogPanel s={s} />}
-            {page === 'settings' && (
-              <section className="stack-s">
-                <label className="field">Control opacity: {Math.round(settings.controls.opacity * 100)}%
-                  <input type="range" min={Math.round(OPACITY_MIN * 100)} max={Math.round(OPACITY_MAX * 100)} step={5} value={Math.round(settings.controls.opacity * 100)}
-                    aria-label="Control opacity" onChange={e => setOpacity(Number(e.target.value) / 100)} />
-                </label>
-                <p className="small muted">How see-through the on-screen buttons are. Saved on this device.</p>
-              </section>
-            )}
-            {page === 'wait' && <WaitPanel s={s} inline onClose={() => setPage('menu')} onPick={params => { setPage(null); perform('spatial_wait', params); }} />}
-          </div>
-        </div>
-      )}
+      {menuOpen && !page && <StartMenu onClose={closeAll} onPage={p => { setMenuOpen(false); setPage(p); }} />}
+      {page === 'character' && <CharacterPage s={s} onBack={backToMenu} onSheet={() => openSheet('Self')} />}
+      {page === 'bag' && <BagPage s={s} onBack={backToMenu} onSheet={openSheet} />}
+      {page === 'map' && <MapPage s={s} menu={menuList} mapped={inWorld} onTravel={(id, p) => perform(id, p)} onBack={backToMenu} />}
+      {page === 'journal' && <JournalPage s={s} onBack={backToMenu} />}
+      {page === 'records' && <RecordsPage s={s} onBack={backToMenu} />}
+      {page === 'save' && <SavePage s={s} onBack={backToMenu}
+        onSave={() => { autosave(s); toast('Game saved.', 'good'); }}
+        onTitle={() => { autosave(s); onQuit(); }}
+        onGiveUp={() => { closeAll(); act(() => { s.res.health && (s.res.health.cur = 0); afterChange(s); }); }} />}
+      {page === 'settings' && <SettingsPage settings={settings} onOpacity={setOpacity} onBack={backToMenu} />}
 
       {picker && <Picker entry={picker} onPick={o => perform(picker.id, o.params)} onBare={() => perform(picker.id)} onClose={() => setPicker(null)} />}
-      {sheet && <CharSheet s={s} onClose={() => setSheet(false)} />}
-      {menu && (
-        <Sheet title="Give up this life?" onClose={() => setMenu(false)}>
-          <div className="stack-s">
-            <p className="small muted">It counts as a death.</p>
-            <button className="btn danger" onClick={() => { setMenu(false); setPage(null); act(() => { s.res.health && (s.res.health.cur = 0); afterChange(s); }); }}>End this life now</button>
-          </div>
-        </Sheet>
-      )}
+      {sheet && <CharSheet s={s} initial={sheetTab} onClose={() => setSheet(false)} />}
       {s.victoryChoice && !s.pending && s.victory && (
         <div className="modal-back">
           <div className="modal pad stack" role="dialog" aria-modal="true">
@@ -195,8 +139,6 @@ export default function Play({ run: s, onEnd, onQuit }: { run: RunState; onEnd: 
     </div>
   );
 }
-
-const PAGE_TITLES: Record<Exclude<Page, null>, string> = { menu: 'Menu', actions: 'Actions', map: 'World map', log: 'Log', settings: 'Settings', wait: 'Wait here' };
 
 function DelveCard({ delve }: { delve: NonNullable<ReturnType<typeof delveView>> }) {
   return (

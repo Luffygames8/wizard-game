@@ -27,15 +27,17 @@ import Sheet, { Bar } from './Sheet';
 import { nameOf, nice } from './engine';
 
 const TABS = ['Self', 'Skills', 'Magic', 'Martial', 'Alchemy', 'Gear', 'Items', 'Journals', 'Marks', 'Business', 'Beasts', 'People', 'Orders', 'Standing'] as const;
-type T = (typeof TABS)[number];
+export type T = (typeof TABS)[number];
+/** The journal tab's content (what the hero knows: recipes, patterns, lost spells, tales, ancient knowledge, books). Reused by the Journal page. */
+export const journalContent = (s: RunState) => safe(() => body(s, 'Journals'));
 const peek = <X,>(s: RunState, key: string) => s.sys[key] as X | undefined;
 const ATTR_NAMES: Record<string, string> = { might: 'Might', agility: 'Agility', intellect: 'Intellect', willpower: 'Willpower', charisma: 'Charisma', luck: 'Luck' };
 
 function safe<X>(f: () => X): X | undefined { try { return f(); } catch (e) { console.error(e); return undefined; } }
 const Empty = ({ text }: { text: string }) => <p className="muted small">{text}</p>;
 
-export default function CharSheet({ s, onClose }: { s: RunState; onClose: () => void }) {
-  const [tab, setTab] = useState<T>('Self');
+export default function CharSheet({ s, onClose, initial = 'Self' }: { s: RunState; onClose: () => void; initial?: T }) {
+  const [tab, setTab] = useState<T>(initial);
   return (
     <Sheet title={s.hero.name} onClose={onClose}>
       <div className="seg scroll-x">{TABS.map(t => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}</div>

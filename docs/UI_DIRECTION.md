@@ -4,6 +4,8 @@ Status: **approved by the owner with changes** (sequence now: 1 shell and contro
 until the owner says so). Source: the owner's mobile review of the prototype. Scope guard: no new gameplay systems, no world expansion, no
 final art, no clock rewrite, no merge, no vertical slice.
 
+> **Superseded in part by section 13** (the owner's concept images and second brief): the general Actions menu is removed from the finished game, the Start menu has seven fixed entries, the Character screen is a dossier with equipment slots, and the sequence below is revised there. Where sections 1-12 disagree with section 13, section 13 wins.
+
 ## 0. Principles (from the owner's brief)
 1. The world fills the screen. Everything else is summoned, then dismissed.
 2. Controls float over the world and are configurable.
@@ -115,3 +117,49 @@ Steps 1-3, 5, 7 are UI-heavy, self-contained and file-disjoint: `world-ui-develo
 - **Overlay controls** (`world/Controls.tsx`): D-pad bottom-left, A and B bottom-right, Start top-right, no panel behind them. Preferences live in `ui/settings.ts` (device-local, versioned, sanitised, never in RunState): opacity (adjustable in Settings, persists; floor 15 % so it can never vanish) plus size, left-handed side, per-control visibility and tap-to-move already in the type and applied by CSS variables, with no settings page for them yet. Keyboard: arrows/WASD move, Enter/Space A, Esc/Backspace/X B, Esc (nothing open) or M Start.
 - **Transient text only:** a place-name banner on arrival (fades in about 2.6 s) and a small prompt ("A: talk to Odo") while something is actionable. Routine toasts for waiting, talking and the season turn are removed; the proper activity log is Step 6.
 - **Still old-looking on purpose (later steps):** talk/facility/gate panels and event cards (Step 3), the Character sheet (Step 5), Actions/Map/Log pages and the Start menu itself (Step 2).
+
+
+## 13. Direction after the concept images (approved visual language, revised scope)
+Reference images (owner): Start menu over the world, Bag (pockets + list + detail), Character dossier, equipment selection with a live stat preview. They are references, not pixel specs; they are adapted to Arcane Life's real systems and a portrait phone.
+
+### 13.1 Visual language (built in Step 2: `src/ui/rpg/`)
+Dark forest-green headers (dithered), warm parchment panels, stepped antique-gold double borders made from CSS only (no image files), serif type, 44 px+ touch targets, a red triangle selection cursor, placeholder pixel icons drawn from 12x12 bitmaps (`pixicons.ts`; real art replaces the bitmaps later without touching any screen). Components: `Panel`, `SectionHead`, `MenuList` + `useListInput`, `RpgButton`, `Gold`, `PageFrame` (full-screen page with its own Back, no permanent nav bar), `ConfirmBox`, `PixIcon`. Inside `.rpg` the colour tokens are re-pointed at the parchment palette so legacy content inherits the theme. Input: one pad router (`input.ts`): the on-screen D-pad/A/B/Start and the keyboard drive whichever menu or page is open (up/down cursor or scroll, A choose, B back), and the hero otherwise.
+
+### 13.2 The general Actions menu is removed from the finished RPG
+Activities start from the world, never from a list: study at libraries/teachers/books; training at facilities and mentors; crafting at forges, workshops, laboratories; buying and selling at merchants; resting at beds and inns; assignments from NPCs, guilds, institutions. The engine actions stay authoritative; only how they are reached changes. `facility` content already maps a place to the actions it offers, so each new interaction is a content entry plus a presentation, not a rewrite. Until every place is mapped, the old Actions page survives **only** as a temporary compatibility screen for unmapped places and dungeon delves (kept as is, not redesigned). **It is not reachable from a mapped place** (done in Step 2).
+
+**Consequence to decide (open question 1):** with Wait and Actions gone, walking costs no time and the only things that move the clock in Millbrook are the inn's rest (a whole 22.5-day block, known issue) and facility actions. NPC schedules, day and night can therefore no longer be exercised on foot. Recommendation: Step 3 adds contextual, in-world ways to let time pass that fit the setting (sitting on a bench, sleeping at a bed, a notice board to wait for an event), each a facility mapped to the existing `spatial_wait`/`rest` actions, with the real fix awaiting the calendar and action-duration redesign.
+
+### 13.3 Component disposition
+| Keep | Adapt | Replace | Remove |
+|---|---|---|---|
+| `world/*` renderer, camera, driver, follower, tint; `settings.ts`; `Bar`; engine glue (`engine.ts`); `EventModal` logic; `Picker` logic; spatial system | `EventModal` and `Picker` (retheme, dialogue-box layout, Step 3); `InteractPanel`/`TravelPanel` (Step 3); `CharSheet` tab bodies (mined for the dossier, Step 5) | Start menu and its pages (done); `CharSheet` modal (Step 5); Bag lists (Step 4); `LogPanel` (Records, Step 6); `MapPanel` (done: Map page) | the in-world Actions page, Wait, the interim flat menu (done); the transitional Actions page once every place is mapped |
+
+### 13.4 Start menu and pages (Step 2, built)
+Compact panel over the world with Character, Bag, Map, Journal, Records, Save, Settings. B or Start closes it. Each entry is a full-screen themed page with its own Back; Back returns to the menu. Nothing in it is a gameplay action. Opening, browsing and closing advance no time and move nothing (smoke-tested for every page). **Map**: where you are, the roads out with real costs, known places; in a mapped settlement there are no travel buttons (walking to the road is the travel, so this is not fast travel, which is unauthorised); in an unmapped place it offers the roads for compatibility. **Journal**: what the hero knows (reuses the existing journal content). **Records**: placeholder showing the engine log until Step 6, plus a Chronicle stub. **Save**: summary, last-saved time, confirmation before replacing, save-and-leave, give up with confirmation. **Settings**: control opacity, room for more. **Character and Bag are thin placeholders** (portrait/summary and a pointer to the old sheet) until Steps 5 and 4.
+
+### 13.5 Character dossier (Step 5)
+Portrait (placeholder art, layout fixed), name plate, age/race/calling, the character sprite with the real equipment slots around it (from the smithing equipment architecture: only the slots the engine has, not the concept image's), resources (real ones), attributes in columns Base / Equipment / Other / Effective, talents with levels, affinities, qualifications and ranks, affiliations, conditions. No generic level or XP bar unless the engine has one (it has a character level and XP in `core/character`; whether to show it is a decision for Step 5, not assumed). Overflow goes to scrolling and compact internal sections, not new top-level pages. Portrait and sprite are separate slots so appearance, race and equipment can drive them later; neither needs a generator now.
+
+### 13.6 Equipment selection and the live preview (Step 5)
+Tap a slot: it highlights, and a selection panel opens inside the Character screen listing compatible items from the bag (icon, name, rarity, key bonuses, passive effects or granted abilities, equipped marker, requirement or the reason it cannot be equipped), scrollable, with Equip / Unequip / Cancel. **Mobile layout:** the attribute panel stays visible above and the list takes the lower part (about 45 percent), with the slot row collapsed to the selected slot, so the projected change (for example `29 -> 33 (+4)`, green up, red down, neutral unchanged) is readable next to the list; the preview is the net difference against the currently equipped item, and also shows maximum resources, combat statistics, resistances, granted abilities, passive effects and set bonuses where the engine exposes them (otherwise it says so rather than guessing). No permanent comparison section.
+
+**Preview architecture and proof.** The preview runs the real equip action on a structured clone of `RunState` and diffs the derived statistics; the clone is thrown away. Required tests: (1) the live state is byte-identical (JSON) before and after previewing any candidate, including random state, clock, log, flags, uniques, achievements and `s.sys.activity` once it exists; (2) previewing consumes no random numbers and writes no activity record (the clone's RNG is the clone's own); (3) for every equippable item in a set of fixtures, confirming the real equip yields exactly the effective attributes and resources the preview showed; (4) a preview of an invalid item reports the engine's own refusal reason. If any engine path has a side effect outside `RunState` (module-level caches, the unique registry), the architect must confirm the clone cannot leak into it before Step 5 starts; this is the "demonstrably safe" condition.
+
+### 13.7 Bag (Step 4)
+Pockets: All, Equipment, Consumables, Materials, Tomes and books, Key items, Miscellaneous, mapped from `ItemView.category/uses` (unknown categories fall to Miscellaneous, nothing hidden). Rows with icon, name, quantity, rarity; stackables merge, unique and individually-propertied items do not; no capacity limit. The detail pane shows description, effects, value, requirements, and only the actions the engine supports for that item (via `uses` and the existing eligibility checks); the concept's Give and Move are not offered unless an engine action exists. Same inventory and equipment source as the Character screen.
+
+### 13.8 Revised sequence
+1. **Done:** full-screen shell and overlay controls.
+2. **Done (this milestone):** design system, input router, compact Start menu, Map/Journal/Records/Save/Settings pages, Actions and Wait removed from mapped places.
+3. Contextual interfaces: dialogue box, merchant, bed/inn, plus the in-world time-passing answer to open question 1.
+4. Bag.
+5. Character dossier and equipment selection with the verified preview (architect consult first for the clone-safety proof).
+6. Records and the activity log (`s.sys.activity`, architect then auditor).
+7. Remaining pages and polish.
+Each step ends with a phone build and the owner's review before the next.
+
+### 13.9 Open questions
+1. How should time pass in the explorable world once Wait is gone (see 13.2)? Recommended answer above.
+2. Fonts: the serif stack is system fonts (no download). A bundled pixel/fantasy font would match the concepts better; it is a dependency and counts as art-adjacent, so it needs your go-ahead.
+3. Placeholder icons are procedural. Authorise art work when you want them replaced.

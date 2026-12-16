@@ -84,9 +84,13 @@ async function layoutChecks(page, label) {
   check(`${label}: integer device-pixel scale, crisp (backing = css x dpr)`, Math.abs(r.cv.w * r.dpr - r.back[0]) < 0.6 && Math.abs(r.cv.h * r.dpr - r.back[1]) < 0.6, `backing ${r.back.join('x')}, css ${r.cv.w.toFixed(2)}x${r.cv.h.toFixed(2)} @dpr ${r.dpr}`);
   return r;
 }
-const openMenu = async page => { await page.getByRole('button', { name: 'Start menu' }).click(); await page.locator('.fullpage .menu-list').waitFor(); };
-const menuTo = async (page, name) => { await openMenu(page); await page.locator('.menu-item', { hasText: name }).first().click(); await sleep(120); };
-const closeMenu = async page => { await page.locator('.fullpage-bar .btn', { hasText: /^(Resume|Close)$/ }).first().click(); await sleep(120); };
+const openMenu = async page => { await page.getByRole('button', { name: 'Start menu' }).click(); await page.locator('.rpg-start').waitFor(); };
+const menuTo = async (page, name) => { await openMenu(page); await page.locator('.rpg-item', { hasText: name }).first().click(); await page.locator('.rpg-page').waitFor(); await sleep(100); };
+const backPage = async page => { await page.locator('.rpg-back').click(); await page.locator('.rpg-start').waitFor(); };
+/** B closes whatever is open, one level at a time: the on-screen B for the menu over the world, Escape on a full-screen page (which covers the pad and has its own Back) */
+const pressB = async page => { if (await page.locator('.rpg-page').count()) await page.keyboard.press('Escape'); else await page.getByRole('button', { name: 'Cancel (B)' }).click({ force: true }); await sleep(150); };
+const closeMenu = async page => { if (await page.locator('.rpg-page').count()) await backPage(page); await pressB(page); };
+const passTime = async (page, params) => { await page.evaluate(p => window.__arcane.perform('spatial_wait', p), params); await sleep(150); await clearEvents(page); };
 
 const browser = await chromium.launch();
 const errors = [];
@@ -114,32 +118,46 @@ try {
     check('there is no Wait button on the exploration screen', (await page.getByRole('button', { name: /^Wait/ }).count()) === 0);
 
     // get to noon through the Wait panel (exercises the chooser and spatial_wait)
-    const waitTo = async label => { await menuTo(page, 'Wait here'); await page.getByRole('button', { name: label }).click(); await sleep(200); await clearEvents(page); };
-    // the menu pauses the world and moves nothing: no time, no position change
+    const waitTo = async label => passTime(page, /morning/.test(label) ? { until: 6 } : { hours: 1 });
+    // the Start menu: compact, seven entries, no gameplay actions; pads drive it; it pauses the world and moves nothing
     {
-      const a = await hooks.snap(page); await openMenu(page);
+      const a = await hooks.snap(page); await openMenu(page); await sleep(200); await shot(page, '0a-start-menu');
+      const labels = await page.locator('.rpg-item').allInnerTexts();
+      check('the Start menu lists exactly Character, Bag, Map, Journal, Records, Save, Settings', JSON.stringify(labels.map(x => x.trim())) === JSON.stringify(['Character', 'Bag', 'Map', 'Journal', 'Records', 'Save', 'Settings']), labels.join('|'));
+      check('no Actions, Wait, Study, Train or Craft entry anywhere in the menu', !/action|wait|study|train|craft|research/i.test(labels.join(' ')));
       const stepKind = await page.evaluate(() => window.__arcane.step('e'));
-      await page.locator('.menu-item', { hasText: 'Settings' }).click(); await page.locator('.fullpage-bar .btn', { hasText: 'Back' }).click(); await closeMenu(page);
+      check('the world is paused while the menu is open (movement is refused)', stepKind === 'paused', stepKind);
+      // pad: down twice moves the cursor to Map, A opens it, B goes back to the menu, B again returns to the world
+      await page.locator('.pad-s').click(); await page.locator('.pad-s').click();
+      check('D-pad moves the menu cursor', (await page.locator('.rpg-item.on').innerText()).trim() === 'Map');
+      await page.getByRole('button', { name: 'Interact (A)' }).click({ force: true }); await page.locator('.rpg-page').waitFor();
+      check('A opens the highlighted page (Map)', (await page.locator('.rpg-pagebar h1').innerText()).trim() === 'Map');
+      await shot(page, '0b-map-page');
+      const mapTxt = await page.locator('.rpg-pagebody').innerText();
+      check('the Map page shows where you are and the roads out, without fast-travel buttons in a mapped place', /Millbrook/.test(mapTxt) && /Aldermere/.test(mapTxt) && (await page.locator('.rpg-pagebody .rpg-btn').count()) === 0);
+      await pressB(page); check('B backs out of a page to the menu', (await page.locator('.rpg-start').count()) === 1 && (await page.locator('.rpg-page').count()) === 0);
+      await pressB(page); check('B closes the menu back to the world', (await page.locator('.rpg-start').count()) === 0 && (await page.locator('.rpg-page').count()) === 0);
+      for (const name of ['Character', 'Bag', 'Journal', 'Records', 'Save', 'Settings']) { await menuTo(page, name); await sleep(120); await shot(page, `0p-${name.toLowerCase()}`); await backPage(page); await pressB(page); }
       const b = await hooks.snap(page);
-      check('opening, browsing and closing the menu advances no time and moves nothing', JSON.stringify(a.clock) === JSON.stringify(b.clock) && JSON.stringify(a.spatial) === JSON.stringify(b.spatial), `${a.view.clock} -> ${b.view.clock}`);
-      check('the world is paused while the menu is open (movement is refused)', stepKind === 'paused' || JSON.stringify(a.spatial) === JSON.stringify(b.spatial), stepKind);
+      check('opening, browsing and closing the menu and every page advances no time and moves nothing', JSON.stringify(a.clock) === JSON.stringify(b.clock) && JSON.stringify(a.spatial) === JSON.stringify(b.spatial), `${a.view.clock} -> ${b.view.clock}`);
     }
     // Escape is Start with nothing open, and back out when something is
-    await page.keyboard.press('Escape'); await page.locator('.fullpage .menu-list').waitFor({ timeout: 3000 });
-    check('Escape opens the Start menu', (await page.locator('.fullpage .menu-list').count()) === 1);
-    await page.keyboard.press('Escape'); await sleep(200);
-    check('Escape closes it again', (await page.locator('.fullpage').count()) === 0);
+    await page.keyboard.press('Escape'); await page.locator('.rpg-start').waitFor({ timeout: 3000 });
+    check('Escape opens the Start menu', (await page.locator('.rpg-start').count()) === 1);
+    await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); await page.locator('.rpg-page').waitFor({ timeout: 3000 });
+    check('keyboard: arrow + Enter opens a page; Escape steps back out', (await page.locator('.rpg-pagebar h1').innerText()).trim() === 'Bag');
+    await page.keyboard.press('Escape'); await page.locator('.rpg-start').waitFor({ timeout: 3000 }); await page.keyboard.press('Escape'); await sleep(200);
+    check('Escape closes it again', (await page.locator('.rpg-start, .rpg-page').count()) === 0);
     await menuTo(page, 'Settings');
     await page.locator('input[aria-label="Control opacity"]').fill('35'); await sleep(100);
-    await shot(page, '0b-settings');
-    await closeMenu(page);
+    await backPage(page); await pressB(page);
     check('control opacity changes live', (await page.locator('.world-controls').evaluate(e => e.style.getPropertyValue('--ctl-alpha'))) === '0.35');
-    await sleep(300); await shot(page, '0c-low-opacity');
-    await waitTo(/until morning/);
-    for (let i = 0; i < 12 && (await hooks.snap(page)).view.hour < 12; i++) await waitTo(/Wait an hour/);
-    sn = await hooks.snap(page);
-    check('time passed through the engine to about noon', sn.view.hour >= 12 && sn.view.hour < 14, `clock ${sn.view.clock}`);
-    await sleep(500); await shot(page, '1-millbrook-noon');
+    await sleep(300);
+    // Save asks before overwriting
+    await menuTo(page, 'Save'); await page.getByRole('button', { name: /^Save game$/ }).click();
+    check('Save asks for confirmation before overwriting', (await page.locator('.rpg-confirm').count()) === 1);
+    await shot(page, '0s-save-confirm');
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click(); await backPage(page); await pressB(page);
 
     // D-pad walking
     const before = sn.spatial;
@@ -206,15 +224,6 @@ try {
     check('Continue reopens on the full-screen world', (await page.locator('canvas.world-canvas').count()) === 1 && (await page.locator('.tabs').count()) === 0);
     check('the control opacity preference persisted across the reload', (await page.locator('.world-controls').evaluate(e => e.style.getPropertyValue('--ctl-alpha'))) === '0.35');
 
-    // the transitional pages still reach the existing menus
-    await menuTo(page, 'Actions');
-    check('Start > Actions still lists actions', (await page.locator('.action-row').count()) > 0);
-    await shot(page, '9-actions-page');
-    await page.locator('.fullpage-bar .btn', { hasText: 'Back' }).click();
-    await page.locator('.menu-item', { hasText: 'World map' }).click(); await sleep(150);
-    check('Start > World map still lists roads', (await page.locator('.road').count()) > 0);
-    await closeMenu(page);
-
     // the gate
     await page.evaluate(() => window.__arcane.tapTile(31, 10)); await sleep(300);
     sn = await hooks.snap(page);
@@ -227,9 +236,13 @@ try {
     const tp = page.locator('.fullpage.transitional');
     check('an unmapped place shows the transitional Actions page full screen (no tabs, no old header)', (await tp.count()) === 1 && (await page.locator('.action-row').count()) > 0 && (await page.locator('.tabs, .status').count()) === 0);
     await shot(page, '8-transitional-page');
-    await tp.getByRole('button', { name: 'Start', exact: true }).click(); await page.locator('.fullpage .menu-list').waitFor();
-    check('the same Start menu is reachable from the unmapped place', (await page.locator('.menu-item', { hasText: 'Settings' }).count()) === 1);
-    await closeMenu(page);
+    await tp.getByRole('button', { name: 'Start', exact: true }).click(); await page.locator('.rpg-start').waitFor();
+    check('the same Start menu is reachable from the unmapped place', (await page.locator('.rpg-item', { hasText: 'Settings' }).count()) === 1);
+    await page.locator('.rpg-item', { hasText: 'Map' }).click(); await page.locator('.rpg-page').waitFor();
+    check('in an unmapped place the Map page offers the roads to travel', (await page.locator('.rpg-pagebody .rpg-btn').count()) > 0);
+    await shot(page, '8b-map-unmapped');
+    await page.locator('.rpg-back').click();
+    await page.keyboard.press('Escape'); await sleep(150);
     await ctx.close();
   }
 

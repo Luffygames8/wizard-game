@@ -4,6 +4,8 @@ export interface ArcaneTestApi {
   step(dir: 'n' | 's' | 'e' | 'w'): string;
   tapTile(x: number, y: number): Promise<boolean>;
   interact(): string;
+  /** run an engine action through the shell (for actions the UI no longer lists, e.g. spatial_wait) */
+  perform(id: string, params?: unknown): void;
   fps(): number;
   renderStats(): unknown;
   ready: Promise<void>;

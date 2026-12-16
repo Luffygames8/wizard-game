@@ -16,6 +16,7 @@ import { livePanel, safeInteractAt, type Panel } from './panelState';
 import { InteractPanel, NoMapPanel, TravelPanel } from './Panels';
 import { installTestHooks } from './testHooks';
 import type { UiSettings } from '../settings';
+import { hasInputHandler, routeInput } from '../rpg/input';
 
 export interface WorldProps {
   s: RunState;
@@ -126,6 +127,7 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
       const tg = e.target as HTMLElement | null;
       if (tg && /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.defaultPrevented || hasInputHandler()) return;                // already handled elsewhere, or a menu/page owns the pad (the shared key router handles it)
       if (e.type === 'keydown' && !e.repeat && (KEY_B.has(e.key) || KEY_START.has(e.key))) {
         if (L.current.p.paused) return;                                 // a Play-owned page handles its own keys
         if (KEY_START.has(e.key)) { if (!(tg?.tagName === 'BUTTON' && e.key === 'Tab')) { e.preventDefault(); d.cancel(); L.current.p.onStart(); } return; }
@@ -162,6 +164,7 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
       step: dir => (blocked() && !s0().pending ? 'paused' : doStep(dir).kind),
       tapTile: async (x, y) => { const ok = d.tap(x, y); await d.idle(); return ok; },
       interact: () => doInteract(),
+      perform: (id, params) => L.current.p.perform(id, params),
       fps: () => r.stats().fps,
       renderStats: () => r.stats(),
       ready: r.ready,
@@ -200,10 +203,11 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
       {prompt && <div className="world-prompt">{prompt}</div>}
       <Controls
         settings={p.settings.controls}
-        onHold={dir => { if (drv.current) drv.current.hold(dir); }}
-        onA={() => drv.current?.press()}
-        onB={() => { drv.current?.cancel(); if (L.current.panel) setPanel(null); }}
-        onStart={() => { drv.current?.cancel(); setPanel(null); p.onStart(); }}
+        // while a menu or page is open the same on-screen pad drives it (cursor, A, B, Start) instead of the hero
+        onHold={dir => { if (dir && routeInput(dir)) return; if (!hasInputHandler() && drv.current) drv.current.hold(dir); else if (!dir) drv.current?.hold(null); }}
+        onA={() => { if (routeInput('a')) return; drv.current?.press(); }}
+        onB={() => { if (routeInput('b')) return; drv.current?.cancel(); if (L.current.panel) setPanel(null); }}
+        onStart={() => { if (routeInput('start')) return; drv.current?.cancel(); setPanel(null); p.onStart(); }}
       />
 
       {i && i.kind !== 'none' && i.kind !== 'gate' && (
