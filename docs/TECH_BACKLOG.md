@@ -24,7 +24,7 @@ Items the owner has decided or flagged, collected so they are not lost. Nothing 
 
 ## Rendering and art (see `docs/ART_DIRECTION.md`, `docs/ART_STANDARDS.md`)
 13. Large-map rendering and chunk caching: only when a map needs it.
-14. Asset pipeline (manifest, atlas packer, autotile, scenery mark type, 9-slice UI): after the owner's asset sheets and an integration authorisation. Image-processing dependency needs approval.
+14. Asset pipeline (manifest, atlas packer, autotile, scenery mark type, 9-slice UI): after the owner's asset sheets and an explicit authorisation of the integration test. The image-processing library (Sharp or equivalent) is approved as a development-time dependency only. Palette: shared core plus extensions, no rigid colour cap (`docs/ART_DIRECTION.md` sections 6-8). First a small representative integration test (grass, path transitions, cobblestone, river and banks, a tree, a timber-framed building, a character sprite, an icon, a UI frame), then the library.
 15. Millbrook reconstruction from the concept: after assets, as its own authorised step.
 
 ## Interface

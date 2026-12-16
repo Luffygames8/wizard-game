@@ -56,3 +56,31 @@ Analysis of the two reference files (863x1822 and 1448x1086, 3-4 MB PNG each): t
 | Does gameplay change? | No. Collision, schedules, saves, `RunState` and the simulator are untouched; art only changes `tilePx` and the drawers. |
 | Performance? | Fine at the logical resolution (0.1-0.3 ms per frame today, about 1 ms expected at 32 px). The only scaling risk is whole-map pre-rendering for large maps (backlog). |
 | What is needed from the owner? | The processed or raw asset sheets; confirmation of the master palette approach; approval of an image-processing dependency; authorisation to integrate. |
+
+## 6. Owner decisions on the pipeline (approved in principle; integration is NOT yet authorised)
+- **Dependency:** Sharp (or an equivalent) is approved as a **development-time** asset-processing dependency only (`devDependencies`, used by `scripts/art/`, never imported from `src/`), so the mobile game gains no runtime dependency. The workflow must be reusable for future collections (a command that takes a source sheet and a manifest and produces processed PNGs, atlases and frame tables, idempotently). Original source images are kept separately and are never edited.
+- **Palette:** no rigid 48 to 64 colour cap. A **shared core palette** with consistent colour families (terrain, vegetation, architecture, environmental objects), **extended** for character sprites, clothing and equipment, magical effects, item icons, regional environments and character portraits. The UI uses a more restrictive forest-green, parchment, antique-gold and brown palette. Quality and consistency come first; artwork is not quantised so hard that shading, texture or detail is lost.
+- **Provenance classes** recorded per asset: `generated` (original generated artwork), `processed` (a generated source cropped, re-gridded, cleaned or recoloured by the pipeline), `redrawn` (manually redrawn or corrected), `third-party` (with its licence). **No assets are extracted from existing commercial games.** Licensing considerations needing review before release are listed in section 8.
+- **First integration test (when authorised):** a small representative collection to judge the artwork inside the real game, not on a sheet: grass; dirt path and transitions; cobblestone; river water and banks; one tree; one timber-framed building; one character sprite; one inventory icon; one decorative UI frame. It validates pixel alignment, transparency, scaling, seamless transitions, layering, character proportions, atlas handling, UI artwork and performance, before any large library is produced or integrated. Some assets will need manual correction or redrawing rather than automated processing alone.
+- **Standing rule:** the objective is the visual quality of the approved references through reusable, maintainable production assets, not a lower-quality approximation because it is easier to automate.
+
+## 7. Palette reduction study (preliminary, on crops of the approved references)
+`docs/reference/palette_study.png`: six crops (inn facade, watermill and stream, cobblestones and well, foliage, a character, the parchment UI) as the original followed by median-cut reductions to 16, 32, 64, 128 and 256 colours with no dithering. Mean perceptual error (CIELAB distance, lower is better; about 2 is barely noticeable, above 6 is clear):
+
+| crop | 16 | 32 | 64 | 128 | 256 |
+|---|---|---|---|---|---|
+| inn facade | 16.7 | 11.4 | 8.2 | 6.7 | 5.2 |
+| watermill and water | 19.6 | 12.7 | 8.5 | 6.6 | 5.2 |
+| cobblestone and well | 10.8 | 8.6 | 6.3 | 5.0 | 3.8 |
+| foliage | 17.1 | 10.9 | 8.2 | 6.9 | 5.7 |
+| character | 8.9 | 6.8 | 5.1 | 4.2 | 3.2 |
+| UI (parchment) | 7.8 | 6.7 | 5.8 | 4.5 | 3.5 |
+
+Reading it against the images: **16 colours visibly destroys water, foliage and portraits; 32 flattens shading and loses highlights; 64 is acceptable for a single building or tree but starts to lose texture across a whole scene; 128 is nearly indistinguishable; 256 is effectively the original.** The reference crops are generated and noisy, so a properly re-gridded native asset has far fewer distinct colours than the numbers imply; this study therefore says what a *shared* palette must cover, not what each asset needs. Working conclusions to confirm in the integration test: a shared environmental core of roughly 96 to 160 colours organised in families (not one global cap), character sprites about 32 to 48 colours each drawn from the core plus role-specific ramps, item icons and portraits with their own extended ramps, UI about 40 to 64. Evaluate by building the palette from the representative collection (clustering in a perceptual space per family, keeping explicit shadow/mid/highlight ramps) and comparing in-game against the references, not by a target count. Method limits: a median-cut per crop on non-native pixels is a rough proxy.
+
+## 8. Licensing considerations to review before release
+- **Generated artwork:** the rights, permitted commercial use and any terms of the generating tool or service are the owner's to confirm; the manifest records the tool and date of each generation so the answer can be audited. If any asset is redrawn from a generated source, record it as `redrawn` with its source.
+- **Likeness to existing games:** the styling is deliberately generic; screen the final set for resemblance to specific commercial games and remove anything too close. No commercial-game assets are extracted or imported.
+- **Fonts:** Pixelify Sans and Atkinson Hyperlegible are OFL (see `THIRD_PARTY_NOTICES.md`).
+- **Dependencies:** the image-processing library's licence goes into the notices file when added.
+- **Reference images in `docs/reference/`** are kept as internal aesthetic references and must not ship in the build.
