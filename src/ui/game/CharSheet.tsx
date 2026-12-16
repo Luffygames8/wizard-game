@@ -30,6 +30,8 @@ const TABS = ['Self', 'Skills', 'Magic', 'Martial', 'Alchemy', 'Gear', 'Items', 
 export type T = (typeof TABS)[number];
 /** The journal tab's content (what the hero knows: recipes, patterns, lost spells, tales, ancient knowledge, books). Reused by the Journal page. */
 export const journalContent = (s: RunState) => safe(() => body(s, 'Journals'));
+/** Any tab's body, for pages that reuse the existing detailed views (the Character screen's More section). */
+export const sheetTabBody = (s: RunState, tab: T) => safe(() => body(s, tab));
 const peek = <X,>(s: RunState, key: string) => s.sys[key] as X | undefined;
 const ATTR_NAMES: Record<string, string> = { might: 'Might', agility: 'Agility', intellect: 'Intellect', willpower: 'Willpower', charisma: 'Charisma', luck: 'Luck' };
 

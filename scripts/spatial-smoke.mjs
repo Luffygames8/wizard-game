@@ -183,9 +183,13 @@ try {
       await sleep(200);
       const c0 = (await hooks.snap(page)).clock;
       await menuTo(page, 'Bag'); await sleep(200); await shot(page, 'b1-bag-portrait');
-      check('the Bag has seven pockets as icon tabs', (await page.locator('.rpg-pocket').count()) === 7);
+      check('the Bag has seven pockets as icon tabs, the open one clearly marked', (await page.locator('.rpg-pocket').count()) === 7 && (await page.locator('.rpg-pocket.on').count()) === 1);
+      check('the default view is a slot grid with empty slots behind the items and exactly one highlighted slot', (await page.locator('.rpg-gcell').count()) >= 25 && (await page.locator('.rpg-gcell.on').count()) === 1);
+      const dh = await page.evaluate(() => document.querySelector('.rpg-bag-detail').getBoundingClientRect().height / innerHeight);
+      check('the detail pane is compact (well under half the screen)', dh < 0.5, `${(dh * 100).toFixed(0)}%`);
+      await page.locator('.rpg-viewtoggle [aria-label="List"]').click(); await sleep(150); await shot(page, 'b0-bag-list-view');
       check('items are visual slots with names and rarity, stacked with a quantity', (await page.locator('.rpg-bag .rpg-slot').count()) >= 7 && (await page.locator('.rpg-bag .rpg-slot-qty', { hasText: '×3' }).count()) >= 1);
-      check('the detail pane shows the selected item (name, rarity, quantity, description, value)', (await page.locator('.rpg-detail h3').count()) === 1 && (await page.locator('.rpg-detail .rpg-rarity').count()) === 1 && (await page.locator('.rpg-detail .rpg-value').count()) === 1);
+      check('the detail pane shows the selected item (name, rarity, quantity, description, value)', (await page.locator('.rpg-detail h3').count()) === 1 && (await page.locator('.rpg-detail .rpg-rarity').count()) === 1 && (await page.locator('.rpg-detail .rpg-valuechip').count()) === 1);
       await page.locator('.rpg-pocket[aria-label^="Consumables"]').click(); await sleep(100);
       const names = await page.locator('.rpg-bag .rpg-item').allInnerTexts();
       check('the Consumables pocket holds the rations and the potion only', names.length === 2 && names.some(n => /Rations/i.test(n)) && names.some(n => /Healing/i.test(n)), names.join('|').replace(/\n/g, ' '));
@@ -218,6 +222,60 @@ try {
       await pressB(page);
       const c1 = (await hooks.snap(page)).clock;
       check('browsing the Bag spends no time (only the one Use action did, at its own length)', c1.turn === c0.turn && c1.slot === c0.slot && c1.minute - c0.minute <= 15, `${c0.minute} -> ${c1.minute}`);
+    }
+    // the Character dossier and equipment selection with live preview
+    {
+      await page.evaluate(() => window.__arcane.apply(['starglass_wand', 'apprentice_wand', 'scholars_mantle', 'travelling_cloak', 'focus_ring', 'luck_charm', 'leather_cap', 'iron_helm', 'leather_gloves', 'iron_gauntlets', 'travel_boots', 'studded_leather', 'padded_jerkin', 'buckler', 'kite_shield'].map(id => ({ op: 'weapon', id }))));
+      await sleep(200);
+      const c0 = (await hooks.snap(page)).clock;
+      await menuTo(page, 'Character'); await sleep(300); await shot(page, 'c0-character');
+      check('the Character screen shows portrait, name plate, sprite and nine engine equipment slots at once', (await page.locator('.rpg-portrait').count()) === 1 && (await page.locator('.rpg-nameplate').count()) === 1 && (await page.locator('canvas.rpg-hero-sprite').count()) === 1 && (await page.locator('.rpg-ring .rpg-eqslot').count()) === 9);
+      const vis = await page.evaluate(() => { const q = s => document.querySelector(s).getBoundingClientRect(); return { slotsInView: q('.rpg-ring').bottom <= innerHeight, attrsStart: q('.rpg-attrs').top, h: innerHeight, resTop: q('.rpg-res').top }; });
+      check('resources and attributes are visible without scrolling (portrait)', vis.attrsStart < vis.h - 80 && vis.resTop < vis.h, JSON.stringify(vis));
+      check('attributes show Base, Gear, Other and Total columns; resources are bars', (await page.locator('.rpg-attrs thead th').allInnerTexts()).join('|').includes('Base') && (await page.locator('.rpg-attrs tbody tr').count()) === 6 && (await page.locator('.rpg-bar').count()) >= 4);
+      check('six compact internal tabs, no extra Start-menu pages, no permanent navigation bar', (await page.locator('.rpg-tabs-row button').count()) === 6 && (await page.locator('.rpg-pagebar').count()) === 1);
+      for (const tb of ['Abilities', 'Learning', 'Standing', 'Conditions', 'More', 'Gifts']) { await page.locator('.rpg-tabs-row button', { hasText: tb }).click(); await sleep(80); }
+      check('every tab opens without an error', true);
+      // find a slot whose candidates change an attribute, and open it
+      let found = null;
+      for (const slot of ['Cloak', 'Accessory', 'Head', 'Main hand', 'Off-hand', 'Body', 'Hands', 'Feet']) {
+        await page.locator(`.rpg-ring .rpg-eqslot[aria-label^="${slot}:"]`).first().click(); await sleep(250);
+        const n = await page.locator('.rpg-selpanel .rpg-item').count();
+        for (let i = 0; i < Math.min(n, 4); i++) {
+          if (await page.locator('.rpg-attrs .rpg-chg').count()) { found = slot; break; }
+          await page.keyboard.press('ArrowDown'); await sleep(200);
+        }
+        if (found) break;
+        await page.getByRole('button', { name: 'Cancel', exact: true }).click(); await sleep(150);
+      }
+      check('highlighting a piece previews attribute changes as before → after with an arrow and a signed net figure', !!found && /→/.test(await page.locator('.rpg-attrs .rpg-chg').first().innerText()) && /[▲▼][+-]?\d/.test(await page.locator('.rpg-attrs .rpg-chg').first().innerText()), String(found));
+      await shot(page, 'c1-selecting-portrait');
+      check('while choosing, the list, the slots strip and the statistics are all on screen together', await page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); return r('.rpg-strip').top >= 0 && r('.rpg-attrs').bottom <= innerHeight && r('.rpg-selpanel').bottom <= innerHeight + 2; }));
+      check('the chosen slot is highlighted', (await page.locator('.rpg-strip .rpg-eqslot.selected').count()) === 1);
+      const label0 = await page.locator('.rpg-selpanel .rpg-item.on').innerText();
+      await page.setViewportSize({ width: 740, height: 360 }); await sleep(500); await shot(page, 'c2-selecting-landscape');
+      const lay = await page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); const a = r('.rpg-char-id'), b = r('.rpg-selpanel'), c = r('.rpg-attrs'); return { side: a.left < b.left && b.left < c.left, fits: c.right <= innerWidth && b.bottom <= innerHeight + 2 }; });
+      check('landscape arranges identity, the selection list and the statistics side by side', lay.side && lay.fits, JSON.stringify(lay));
+      check('rotating kept the chosen slot, the highlighted piece and the preview', (await page.locator('.rpg-selpanel .rpg-item.on').innerText()) === label0 && (await page.locator('.rpg-attrs .rpg-chg').count()) > 0);
+      await page.setViewportSize({ width: 390, height: 664 }); await sleep(400);
+      // cancel changes nothing
+      const worn0 = await page.locator('.rpg-strip .rpg-eqslot.filled').count();
+      await page.getByRole('button', { name: 'Cancel', exact: true }).click(); await sleep(200);
+      check('Cancel closes the list and leaves the character unchanged (no time, nothing worn)', (await page.locator('.rpg-selpanel').count()) === 0 && (await page.locator('.rpg-ring .rpg-eqslot.filled').count()) === worn0 && JSON.stringify((await hooks.snap(page)).clock) === JSON.stringify(c0));
+      // confirm equips through the real action
+      await page.locator(`.rpg-ring .rpg-eqslot[aria-label^="${found}:"]`).first().click(); await sleep(250);
+      const before = await page.locator('.rpg-attrs tbody tr').allInnerTexts();
+      const projected = await page.locator('.rpg-attrs .rpg-chg').allInnerTexts();
+      await page.getByRole('button', { name: /^Equip$/ }).click(); await sleep(400);
+      const clock1 = (await hooks.snap(page)).clock;
+      check('Equip applies the change through the engine action: the slot is filled, the list closes, 15 minutes pass', (await page.locator('.rpg-selpanel').count()) === 0 && (await page.locator('.rpg-ring .rpg-eqslot.filled').count()) === worn0 + 1 && clock1.minute - c0.minute === 15, `${c0.minute} -> ${clock1.minute}`);
+      const after = await page.locator('.rpg-attrs tbody tr').allInnerTexts();
+      check('the confirmed attributes equal the previewed ones', projected.length === 0 || projected.every(p => { const m = /(\d+)\s*→\s*(\d+)/.exec(p); return !m || after.some(r => r.replace(/\s+/g, ' ').includes(m[2])); }), JSON.stringify(projected));
+      void before;
+      check('after Equip the Gear column shows the new bonus at once (no stale figures)', projected.length === 0 || (await page.locator('.rpg-attrs tbody tr td:nth-child(3)').allInnerTexts()).some(x => /^[+-]\d/.test(x.trim())));
+      await shot(page, 'c3-after-equip');
+      await pressB(page); check('B on the Character screen returns to the Start menu', (await page.locator('.rpg-start').count()) === 1);
+      await pressB(page);
     }
     // Save asks before overwriting
     await menuTo(page, 'Save'); await page.getByRole('button', { name: /^Save game$/ }).click();

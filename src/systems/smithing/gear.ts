@@ -49,6 +49,30 @@ export function canEquip(s: RunState, g: GearInst, offhand = false): true | stri
   return true;
 }
 
+/**
+ * The equip and unequip changes themselves. The authoritative actions call these, and so does the equipment PREVIEW (on a copy of the state),
+ * which is what guarantees the preview shows exactly what the confirmed action will do.
+ */
+export function applyEquip(s: RunState, g: GearInst, offhand: boolean): { ok: boolean; msg: string } {
+  const cur = gearById(s, st(s).equipped.weapon);
+  const slot = slotFor(s, g, offhand);
+  if (slot === 'weapon' && cur?.corrupting && cur !== g) return { ok: false, msg: `${cur.name} will not let go of your hand.` };
+  const E = st(s).equipped;
+  for (const k of Object.keys(E) as EquipSlot[]) if (E[k] === g.uid) delete E[k];
+  E[slot] = g.uid;
+  // two hands: a two-handed weapon empties the off-hand
+  if (slot === 'weapon' && isTwoHanded(g)) delete E.shield;
+  syncEquipFlags(s);
+  return { ok: true, msg: `Equipped ${g.name}${slot === 'shield' && g.kind === 'weapon' ? ' in your off-hand' : ''}.` };
+}
+export function applyUnequip(s: RunState, slot: EquipSlot): { ok: boolean; msg: string } {
+  const g = gearById(s, st(s).equipped[slot]);
+  if (g?.corrupting) return { ok: false, msg: `${g.name} will not let go of your hand.` };
+  delete st(s).equipped[slot];
+  syncEquipFlags(s);
+  return { ok: true, msg: 'Unequipped.' };
+}
+
 export function installGear() {
   registerAction<{ uid: string; offhand?: boolean }>({
     id: 'smith_equip', name: 'Equip', category: 'gear', slots: 0,
@@ -58,30 +82,12 @@ export function installGear() {
       const g = gearById(s, p.uid); if (!g) return 'You do not have that';
       return canEquip(s, g, !!p.offhand);
     },
-    run: (s, p) => {
-      const g = gearById(s, p.uid)!;
-      const cur = gearById(s, st(s).equipped.weapon);
-      const slot = slotFor(s, g, !!p.offhand);
-      if (slot === 'weapon' && cur?.corrupting && cur !== g) return { ok: false, msg: `${cur.name} will not let go of your hand.` };
-      const E = st(s).equipped;
-      for (const k of Object.keys(E) as EquipSlot[]) if (E[k] === g.uid) delete E[k];
-      E[slot] = g.uid;
-      // two hands: a two-handed weapon empties the off-hand
-      if (slot === 'weapon' && isTwoHanded(g)) delete E.shield;
-      syncEquipFlags(s);
-      return { ok: true, msg: `Equipped ${g.name}${slot === 'shield' && g.kind === 'weapon' ? ' in your off-hand' : ''}.` };
-    },
+    run: (s, p) => applyEquip(s, gearById(s, p.uid)!, !!p.offhand),
   });
   registerAction<{ slot: EquipSlot }>({
     id: 'smith_unequip', name: 'Unequip', category: 'gear', slots: 0,
     available: (s, p) => (!Object.keys(st(s).equipped).length ? 'hidden' : p?.slot && st(s).equipped[p.slot] ? true : 'Nothing there'),
-    run: (s, p) => {
-      const g = gearById(s, st(s).equipped[p.slot]);
-      if (g?.corrupting) return { ok: false, msg: `${g.name} will not let go of your hand.` };
-      delete st(s).equipped[p.slot];
-      syncEquipFlags(s);
-      return { ok: true, msg: 'Unequipped.' };
-    },
+    run: (s, p) => applyUnequip(s, p.slot),
   });
 
   // ------------------------------------------------------------------ combat (§3 via core/combat)

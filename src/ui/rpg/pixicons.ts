@@ -70,6 +70,24 @@ export const ICONS: Record<string, IconDef> = {
   wand: { palette: { h: '#8a5a30', d: '#5a3a1e', g: GOLD, p: '#b58aff', w: '#f0e0ff' }, rows: [
     '.........pp.', '........pwwp', '........pwwp', '.........pp.', '.......gg...', '......hd....',
     '.....hd.....', '....hd......', '...hd.......', '..hd........', '.hd.........', 'dd..........' ] },
+  shield: { palette: { b: '#6f86b8', d: '#3f5288', l: '#a9bce6', g: GOLD }, rows: [
+    '.dddddddddd.', 'dbbbbbbbbbbd', 'dbllbbbbbbbd', 'dblbbggbbbbd', 'dbbbbggbbbbd', 'dbbbggggbbbd',
+    'dbbbbggbbbbd', '.dbbbggbbbd.', '..dbbggbbd..', '...dbbbbd...', '....dbbd....', '.....dd.....' ] },
+  hat: { palette: { h: '#3b4fa8', d: '#26357a', b: GOLD }, rows: [
+    '.....hh.....', '....hhhh....', '....hhhh....', '...hhhhhh...', '...hhhhhh...', '..hhbbbbhh..',
+    '..hhhhhhhh..', '.dhhhhhhhhd.', 'dddddddddddd', '............', '............', '............' ] },
+  glove: { palette: { l: '#a8703a', d: '#6a4220', h: '#d09a5a' }, rows: [
+    '..ll.ll.ll..', '..ll.ll.ll..', '.lllllllll..', '.lllllllll.l', '.llhhlllllll', '.lllllllll.l',
+    '..lllllllll.', '..lllllll...', '...ddddd....', '...ddddd....', '...ddddd....', '............' ] },
+  boot: { palette: { b: '#7a4a28', d: '#4a2a14', h: '#a8703a' }, rows: [
+    '...bbbb.....', '...bbbb.....', '...bhhb.....', '...bbbb.....', '...bbbb.....', '...bbbbbb...',
+    '...bbbbbbbb.', '..bbbbbbbbbb', '.dbbbbbbbbbd', '.dddddddddd.', '............', '............' ] },
+  cloak: { palette: { c: '#8a2a3a', d: '#5a1a28', g: GOLD, h: '#b0485a' }, rows: [
+    '...gg..gg...', '..gddggdd...', '.ccccccccc..', 'cchccccchcc.', 'ccccccccccc.', 'ccccccccccc.',
+    'cchcccccchcc', 'cccccccccccc', 'ccccccccccdc', 'ccccccccccdd', 'cdcccccccdd.', 'dd.ccccdd...' ] },
+  ring: { palette: { g: GOLD, d: DGOLD, b: '#5fb6e8', l: '#d8f4ff' }, rows: [
+    '....bbbb....', '...bllbbb...', '...bbbbbb...', '....dddd....', '...gg..gg...', '..gg....gg..',
+    '..g......dg.', '..g......dg.', '..gg....ddg.', '...gg..ddg..', '....gdddg...', '............' ] },
   coin: { palette: { g: GOLD, d: DGOLD, h: '#fff3b0' }, rows: [
     '....gggg....', '..gggggggg..', '.gghhgggggd.', '.ghhgggggdd.', 'gghgggggggdd', 'gggggddgggdd',
     'gggggddgggdd', 'gggggggggddd', '.gggggggddd.', '.ggggggdddd.', '..dddddddd..', '....dddd....' ] },

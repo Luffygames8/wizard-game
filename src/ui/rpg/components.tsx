@@ -108,16 +108,20 @@ export function ConfirmBox({ title, text, yes, no = 'Cancel', danger, onYes, onN
  * A list of choices driven by touch, the pad and the keyboard: up/down move the cursor, A chooses, B cancels. Disabled rows are shown with their
  * reason and ignore A. `onSide` (left/right) lets a panel switch tabs.
  */
-export function ChoiceRows({ items, onPick, onCancel, onSide, iconPx = 24, start = 0 }: {
+export function ChoiceRows({ items, onPick, onCancel, onSide, iconPx = 24, start = 0, controlled }: {
   items: MenuEntry[]; onPick: (e: MenuEntry) => void; onCancel?: () => void; onSide?: (dir: 'e' | 'w') => void; iconPx?: number; start?: number;
+  /** the parent owns the highlighted row (it previews it): tapping only highlights, A confirms */
+  controlled?: { index: number; setIndex: (i: number) => void; onChoose: () => void };
 }) {
   const first = items.findIndex(x => !x.disabled);
   const [i, setI] = useState(Math.max(0, Math.min(start, items.length - 1)) || Math.max(0, first));
-  const idx = Math.min(i, Math.max(0, items.length - 1));
+  const cur = controlled ? controlled.index : i;
+  const set = controlled ? controlled.setIndex : setI;
+  const idx = Math.min(cur, Math.max(0, items.length - 1));
   const pick = (e?: MenuEntry) => { if (e && !e.disabled) onPick(e); };
-  useListInput({ count: items.length, index: idx, setIndex: setI, onChoose: () => pick(items[idx]), onCancel: onCancel ?? (() => undefined), onSide });
+  useListInput({ count: items.length, index: idx, setIndex: set, onChoose: controlled ? controlled.onChoose : () => pick(items[idx]), onCancel: onCancel ?? (() => undefined), onSide });
   if (!items.length) return <p className="small muted">Nothing here right now.</p>;
-  return <MenuList items={items} index={idx} onIndex={setI} onChoose={pick} iconPx={iconPx} />;
+  return <MenuList items={items} index={idx} onIndex={set} onChoose={controlled ? () => undefined : pick} iconPx={iconPx} />;
 }
 
 /** A framed panel that rises from the bottom over the world, with a name plate. The world stays visible above it; touches outside do nothing. */

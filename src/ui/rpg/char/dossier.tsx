@@ -1,0 +1,126 @@
+/** The Character screen's compact internal tabs. Everything shown is read from the engine's own state; nothing is invented or hidden-and-revealed here (undiscovered talents and hidden traits stay hidden). */
+import { useState } from 'react';
+import { all, character, find, getMeter, TALENT_LEVELS, type RunState } from '../../../core';
+import { progressView } from '../../../systems/creation';
+import { knownSchools, usableSpells, rankLabel, schoolName } from '../../../systems/magic';
+import { knownTechniques, level as martialLevel, realmName } from '../../../systems/martial';
+import { guildView, academyView } from '../../../systems/institutions';
+import type { InstState } from '../../../systems/institutions/state';
+import { standingView } from '../../../systems/standing';
+import { believedOf, type PathsState } from '../../../systems/paths';
+import { nameOf, nice } from '../../game/engine';
+import { sheetTabBody, type T as SheetTab } from '../../game/CharSheet';
+import { SectionHead } from '../components';
+
+export const TABS = ['Gifts', 'Abilities', 'Learning', 'Standing', 'Conditions', 'More'] as const;
+export type DossierTab = (typeof TABS)[number];
+const peek = <X,>(s: RunState, key: string) => s.sys[key] as X | undefined;
+const Row = ({ k, v, sub }: { k: string; v?: string | number; sub?: string }) => <div className="rpg-kv rpg-dossier-row"><span>{k}{sub && <small>{sub}</small>}</span>{v !== undefined && <b>{v}</b>}</div>;
+const Empty = ({ text }: { text: string }) => <p className="rpg-sub">{text}</p>;
+const disciplineName = (id: string) => id.startsWith('school:') ? `${schoolName(id.slice(7))} magic` : id.startsWith('style:') ? `${nameOf('martialStyle', id.slice(6))} style` : find('powerSystem', id)?.name ?? nice(id);
+const strengthWord = (v: number) => (v >= 80 ? 'Exceptional' : v >= 60 ? 'Strong' : v >= 40 ? 'Steady' : v >= 20 ? 'Faint' : 'Slight');
+const modText = (m: { target: string; add?: number; mul?: number }) => `${m.target.replace(/:/g, ' ')} ${m.add !== undefined ? (m.add >= 0 ? `+${m.add}` : m.add) : ''}${m.mul !== undefined ? `×${m.mul}` : ''}`.trim();
+
+function Gifts({ s }: { s: RunState }) {
+  const c = character(s); const h = s.hero;
+  const known = c.talentKnown.filter(d => c.talent[d] !== undefined);
+  const aff = Object.entries(c.affinities).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+  const traits = c.traits.filter(t => !t.hidden);
+  const origin: [string, string | undefined, string][] = [['Upbringing', h.background, 'background'], ['Family', h.family, 'family'], ['Gift', h.gift, 'gift'], ['Flaw', h.flaw, 'flaw']];
+  return <>
+    <SectionHead>Talents</SectionHead>
+    {known.length ? known.map(d => <Row key={d} k={disciplineName(d)} v={TALENT_LEVELS[c.talent[d]] ?? c.talent[d]} />) : <Empty text="You have not yet found where your talents lie." />}
+    <SectionHead>Affinities</SectionHead>
+    {aff.length ? aff.map(([id, v]) => <Row key={id} k={nice(id).replace(/^./, x => x.toUpperCase())} v={`${strengthWord(v)} (${Math.round(v)})`} />) : <Empty text="No affinity has shown itself." />}
+    <SectionHead>Marks and gifts</SectionHead>
+    {traits.length ? traits.map(t => { const d = find('innateTrait', t.id); return <div key={t.id} className="rpg-dossier-card"><b>{d?.name ?? t.id}</b><small>tier {d?.tier ?? t.tier} · {t.awakened ? 'awake' : 'asleep'}{believedOf(t) !== 'none' ? ` · believed ${believedOf(t)}` : ''}</small><p>{t.awakened ? d?.awakenText : d?.desc}</p></div>; }) : <Empty text="Nothing marks you out, as far as you know." />}
+    {origin.filter(([, id]) => id).map(([k, id, type]) => <Row key={k} k={k} v={nameOf(type, id)} />)}
+    <Row k="Born in" v={nameOf('location', h.birthplace)} />
+  </>;
+}
+
+function Abilities({ s }: { s: RunState }) {
+  const rows = progressView(s); const schools = knownSchools(s); const spells = s.sys.magic ? usableSpells(s) : []; const m = peek<{ styles: string[] }>(s, 'martial');
+  const techs = m ? knownTechniques(s) : [];
+  return <>
+    <SectionHead>Disciplines</SectionHead>
+    {rows.length ? rows.map(r => <Row key={r.key} k={disciplineName(r.key)} v={r.rankName} sub={r.ready ? 'breakthrough ready' : r.role} />) : <Empty text="No training yet." />}
+    {martialLevel(s) > 0 && <Row k="Martial level" v={martialLevel(s)} sub={realmName(s)} />}
+    <SectionHead>Magic</SectionHead>
+    {schools.length ? schools.map(k => <Row key={k.id} k={schoolName(k.id)} v={rankLabel(k.rank)} sub={`tier ${k.tier}`} />) : <Empty text="You know no magic." />}
+    {spells.map(sp => <div key={sp.id} className="rpg-dossier-card"><b>{sp.name}</b><small>{schoolName(sp.school)} · {sp.cost} mana</small></div>)}
+    <SectionHead>Techniques</SectionHead>
+    {techs.length ? techs.map(t => <div key={t.id} className="rpg-dossier-card"><b>{t.name}</b><p>{t.desc}</p></div>) : <Empty text="No techniques learned." />}
+  </>;
+}
+
+function Learning({ s }: { s: RunState }) {
+  const c = character(s); const inst = peek<InstState>(s, 'institutions'); const en = inst?.academy; const av = en ? academyView(s, en.id) : undefined;
+  const read = s.inventory.filter(i => s.flags[`studied:${i.id}`]);
+  return <>
+    <SectionHead>Enrolment</SectionHead>
+    {av && en ? <Row k={av.name} v={`${en.credits}/${av.creditsToGraduate} credits`} sub={`${en.status}${en.year ? ` · year ${en.year}` : ''}`} /> : <Empty text="Not enrolled anywhere." />}
+    <SectionHead>Qualifications</SectionHead>
+    {inst?.graduated?.length ? inst.graduated.map(id => <Row key={id} k={nameOf('academy', id)} v="Graduated" />) : <Empty text="No qualifications yet." />}
+    <SectionHead>Schooling</SectionHead>
+    {c.education.length ? c.education.map((e, i) => <Row key={i} k={nice(e.kind)} v={e.result ?? (e.toTurn === undefined ? 'ongoing' : 'done')} sub={nameOf('location', e.place)} />) : <Empty text="No formal schooling recorded." />}
+    <SectionHead>Books read</SectionHead>
+    {read.length ? read.map(i => <Row key={i.id} k={nameOf('item', i.id)} />) : <Empty text="None yet." />}
+  </>;
+}
+
+function Standing({ s }: { s: RunState }) {
+  const v = standingView(s); const g = guildView(s); const pz = peek<PathsState>(s, 'paths');
+  const metrics = all('meter').filter(m => m.scope === 'global');
+  return <>
+    <SectionHead>Affiliations</SectionHead>
+    {g ? <Row k={g.name} v={g.rankName} sub={`rank ${g.rank}${g.membership.leader ? ' · guild master' : ''}`} /> : <Empty text="No guild." />}
+    <Row k="Station" v={v.noble.name} />{v.law.fugitive && <Row k="Law" v="Fugitive" />}
+    <SectionHead>Titles and feats</SectionHead>
+    {v.titles.length ? v.titles.map(t => <Row key={t.id} k={t.name} />) : <Empty text="No titles yet." />}
+    {v.feats.map(f => <Row key={f.id} k={f.name} v={f.tier} />)}
+    <SectionHead>Reputation</SectionHead>
+    {metrics.map(m => <Row key={m.id} k={m.name} v={m.ladder ? m.ladder[Math.round(getMeter(s, m.id))] ?? Math.round(getMeter(s, m.id)) : Math.round(getMeter(s, m.id))} />)}
+    <SectionHead>Paths</SectionHead>
+    {pz && Object.keys(pz.paths).length ? Object.entries(pz.paths).map(([id, p]) => { const x = find('path', id)!; return <Row key={id} k={x.name} v={p.done ? x.transformation.name : `next: ${x.trials[p.stage].name}`} />; }) : <Empty text="You walk no path." />}
+    {pz?.classes.map(id => <Row key={id} k={find('advancedClass', id)?.name ?? id} v="Advanced class" />)}
+  </>;
+}
+
+function Conditions({ s }: { s: RunState }) {
+  const h = s.hero; const race = find('race', h.race);
+  const sources: { name: string; mods: { target: string; add?: number; mul?: number }[] }[] = [
+    { name: race?.name ?? h.race, mods: race?.mods ?? [] },
+    ...(h.background ? [{ name: nameOf('background', h.background), mods: find('background', h.background)?.mods ?? [] }] : []),
+    ...(h.gift ? [{ name: `Gift: ${nameOf('gift', h.gift)}`, mods: find('gift', h.gift)?.mods ?? [] }] : []),
+    ...(h.flaw ? [{ name: `Flaw: ${nameOf('flaw', h.flaw)}`, mods: find('flaw', h.flaw)?.mods ?? [] }] : []),
+  ].filter(x => x.mods.length);
+  const tox = s.res.toxicity?.cur ?? 0, cor = s.res.corruption?.cur ?? 0;
+  return <>
+    <SectionHead>Conditions</SectionHead>
+    {s.injuries.length ? s.injuries.map((id, i) => <div key={i} className="rpg-dossier-card"><b className="bad">{nameOf('injury', id)}</b><p>{find('injury', id)?.desc}</p></div>) : <Empty text="No injuries." />}
+    {tox > 0 && <Row k="Toxicity" v={`${Math.round(tox)}/100`} />}{cor > 0 && <Row k="Corruption" v={`${Math.round(cor)}/100`} />}
+    <SectionHead>Lasting modifiers</SectionHead>
+    {sources.length ? sources.map(x => <div key={x.name} className="rpg-dossier-card"><b>{x.name}</b><small>{x.mods.map(modText).join(', ')}</small></div>) : <Empty text="None beyond your equipment." />}
+  </>;
+}
+
+const MORE: { id: SheetTab; label: string }[] = [{ id: 'Beasts', label: 'Beasts' }, { id: 'People', label: 'People' }, { id: 'Business', label: 'Business' }, { id: 'Alchemy', label: 'Alchemy' }, { id: 'Martial', label: 'Martial' }, { id: 'Orders', label: 'Orders' }];
+function More({ s }: { s: RunState }) {
+  const [sub, setSub] = useState<SheetTab>('Beasts');
+  return <>
+    <div className="rpg-subtabs" role="tablist">{MORE.map(m => <button key={m.id} role="tab" className={sub === m.id ? 'on' : ''} onClick={() => setSub(m.id)}>{m.label}</button>)}</div>
+    <div className="rpg-more">{sheetTabBody(s, sub) ?? <Empty text="Nothing to show." />}</div>
+  </>;
+}
+
+export function TabBody({ s, tab }: { s: RunState; tab: DossierTab }) {
+  switch (tab) {
+    case 'Gifts': return <Gifts s={s} />;
+    case 'Abilities': return <Abilities s={s} />;
+    case 'Learning': return <Learning s={s} />;
+    case 'Standing': return <Standing s={s} />;
+    case 'Conditions': return <Conditions s={s} />;
+    case 'More': return <More s={s} />;
+  }
+}

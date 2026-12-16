@@ -18,7 +18,8 @@ import Sheet, { Bar } from './Sheet';
 import CharSheet, { type T as SheetTab } from './CharSheet';
 import StartMenu, { type StartPage } from '../rpg/StartMenu';
 import BagPage from '../rpg/BagPage';
-import { CharacterPage, JournalPage, MapPage, RecordsPage, SavePage, SettingsPage } from '../rpg/pages';
+import CharacterPage from '../rpg/char/CharacterPage';
+import { JournalPage, MapPage, RecordsPage, SavePage, SettingsPage } from '../rpg/pages';
 import { installKeyRouting } from '../rpg/input';
 import { BottomPanel, ChoiceRows, type MenuEntry } from '../rpg/components';
 import { useToast } from './App';
@@ -108,8 +109,8 @@ export default function Play({ run: s, onEnd, onQuit }: { run: RunState; onEnd: 
         )}
 
       {menuOpen && !page && <StartMenu onClose={closeAll} onPage={p => { setMenuOpen(false); setPage(p); }} />}
-      {page === 'character' && <CharacterPage s={s} onBack={backToMenu} onSheet={() => openSheet('Self')} />}
-      {page === 'bag' && <BagPage s={s} onBack={backToMenu} perform={perform} />}
+      {page === 'character' && <CharacterPage s={s} onBack={backToMenu} perform={perform} />}
+      {page === 'bag' && <BagPage s={s} onBack={backToMenu} perform={perform} view={settings.bagView} onView={v => { const next = { ...settings, bagView: v }; setSettings(next); saveSettings(next); }} />}
       {page === 'map' && <MapPage s={s} menu={menuList} mapped={inWorld} onTravel={(id, p) => perform(id, p)} onBack={backToMenu} />}
       {page === 'journal' && <JournalPage s={s} onBack={backToMenu} />}
       {page === 'records' && <RecordsPage s={s} onBack={backToMenu} />}

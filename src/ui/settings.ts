@@ -13,11 +13,11 @@ export interface ControlSettings {
   tapToMove: boolean;
   visible: { dpad: boolean; a: boolean; b: boolean; start: boolean };
 }
-export interface UiSettings { v: 1; controls: ControlSettings }
+export interface UiSettings { v: 1; controls: ControlSettings; /** how the Bag shows items: a slot grid or a list */ bagView: 'grid' | 'list' }
 
 export const OPACITY_MIN = 0.15, OPACITY_MAX = 1, SCALE_MIN = 0.7, SCALE_MAX = 1.5;
 export const DEFAULT_SETTINGS: UiSettings = {
-  v: 1,
+  v: 1, bagView: 'grid',
   controls: { opacity: 0.6, scale: 1, actionSide: 'right', tapToMove: true, visible: { dpad: true, a: true, b: true, start: true } },
 };
 export const SETTINGS_KEY = 'arcane.ui.v1';
@@ -32,6 +32,7 @@ export function sanitizeSettings(raw: unknown): UiSettings {
   const vis = (c.visible && typeof c.visible === 'object' ? c.visible : {}) as Record<string, unknown>;
   return {
     v: 1,
+    bagView: (raw && typeof raw === 'object' && (raw as { bagView?: unknown }).bagView === 'list') ? 'list' : 'grid',
     controls: {
       opacity: num(c.opacity, OPACITY_MIN, OPACITY_MAX, D.opacity),
       scale: num(c.scale, SCALE_MIN, SCALE_MAX, D.scale),

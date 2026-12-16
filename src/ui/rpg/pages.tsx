@@ -14,35 +14,6 @@ import { ConfirmBox, Gold, PageFrame, Panel, PixIcon, RpgButton, SectionHead } f
 const ATTR_NAMES: Record<string, string> = { might: 'Might', agility: 'Agility', intellect: 'Intellect', willpower: 'Willpower', charisma: 'Charisma', luck: 'Luck' };
 const RES_COLORS: Record<string, string> = { health: '#c0394f', stamina: '#d49a2a', sanity: '#4f95d6', mana: '#7a5cd6', vigor: '#d06a30', focus: '#34a98a' };
 
-export function CharacterPage({ s, onBack, onSheet }: { s: RunState; onBack: () => void; onSheet: () => void }) {
-  const race = find('race', s.hero.race)?.name, cls = find('class', s.hero.class)?.name;
-  return (
-    <PageFrame title="Character" icon="character" onBack={onBack}>
-      <Panel>
-        <div className="rpg-row" style={{ justifyContent: 'flex-start', flexWrap: 'nowrap' }}>
-          <div className="rpg-portrait" aria-label="Portrait (placeholder)"><PixIcon name="character" size={96} /></div>
-          <div className="stack-s grow">
-            <h2>{s.hero.name}</h2>
-            <div className="rpg-kv"><span>Race</span><b>{race}</b></div>
-            <div className="rpg-kv"><span>Calling</span><b>{cls}</b></div>
-            <div className="rpg-kv"><span>Age</span><b>{ageYears(s)}</b></div>
-          </div>
-        </div>
-      </Panel>
-      <Panel title="Resources">
-        {Object.entries(s.res).filter(([id, r]) => !['corruption', 'toxicity'].includes(id) || r.cur > 0).map(([id]) => (
-          <div key={id} className="bar-row"><span className="bar-name cap">{nice(id)}</span><Bar cur={s.res[id].cur} max={resMax(s, id)} color={RES_COLORS[id] ?? '#7a5cd6'} /></div>
-        ))}
-      </Panel>
-      <Panel title="Attributes">
-        {ATTRS.map(a => <div key={a} className="rpg-kv"><span>{ATTR_NAMES[a] ?? nice(a)}</span><b>{attr(s, a)}</b></div>)}
-      </Panel>
-      <p className="small muted">The full dossier (equipment slots, talents, affinities, qualifications, conditions) replaces this page in a later step. Until then:</p>
-      <RpgButton onClick={onSheet}>Open the old character sheet</RpgButton>
-    </PageFrame>
-  );
-}
-
 export function MapPage({ s, menu, mapped, onTravel, onBack }: { s: RunState; menu: ActionMenuEntry[]; mapped: boolean; onTravel: (id: string, params: unknown) => void; onBack: () => void }) {
   const loc = find('location', s.location);
   const region = loc ? find('region', loc.region)?.name : undefined;

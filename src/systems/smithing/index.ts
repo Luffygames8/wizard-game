@@ -64,3 +64,6 @@ export function install() {
     }
   });
 }
+
+export * from './preview';
+export { applyEquip, applyUnequip, canEquip } from './gear';

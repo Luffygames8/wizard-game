@@ -38,6 +38,11 @@ export function iconForItem(s: RunState, v: ItemView): string {
     const tpl = g ? find('weapon', g.tpl) : undefined;
     if (tpl && (tpl.type === 'wand' || tpl.type === 'staff')) return 'wand';
   }
+  if (v.holder === 'smithing' && v.category === 'armor') {
+    const g = (s.sys.smithing as { gear?: { uid: string; slot?: string }[] } | undefined)?.gear?.find(x => x.uid === v.id);
+    const bySlot: Record<string, string> = { shield: 'shield', head: 'hat', hands: 'glove', feet: 'boot', cloak: 'cloak', accessory: 'ring', body: 'armor' };
+    if (g?.slot && bySlot[g.slot]) return bySlot[g.slot];
+  }
   return iconOf(v);
 }
 
