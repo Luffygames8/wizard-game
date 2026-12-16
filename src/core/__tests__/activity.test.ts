@@ -110,6 +110,17 @@ describe('what IS recorded', () => {
     advanceMinutes(s, 2 * DAY); doAction(s, 'merchant_buy', { merchant: m.id, line: lines[0] });
     expect(entries(s).filter(e => e.k === 'trade')).toHaveLength(3);
   });
+  it('similar deals separated by anything else, or by a day, are separate historical entries', () => {
+    const s = hero(); s.location = 'millbrook'; s.gold = 500; advanceMinutes(s, 8 * 60);
+    const m = merchantsAt(s).find(x => x.stock.some((_, i) => stockLeft(s, x)[i] >= 4))!; const line = m.stock.findIndex((_, i) => stockLeft(s, m)[i] >= 4);
+    doAction(s, 'merchant_buy', { merchant: m.id, line });
+    notable(s, 'battle', 'Defeated a Wolf.');                                         // something unrelated happens
+    doAction(s, 'merchant_buy', { merchant: m.id, line });
+    doAction(s, 'merchant_buy', { merchant: m.id, line });                            // these two follow each other directly: one entry
+    const v = entries(s).filter(e => e.k === 'trade'); expect(v).toHaveLength(2); expect(v.map(e => e.n ?? 1)).toEqual([2, 1]);
+    advanceMinutes(s, 30 * 60); doAction(s, 'merchant_buy', { merchant: m.id, line });
+    expect(entries(s).filter(e => e.k === 'trade')).toHaveLength(3);
+  });
   it('a selling action is described as a sale', () => {
     const s = hero(); s.location = 'millbrook'; advanceMinutes(s, 8 * 60); applyEffects(s, [{ op: 'item', id: 'rations', qty: 2 }] as never);
     const m = merchantsAt(s)[0]; const ref = 'core:rations';

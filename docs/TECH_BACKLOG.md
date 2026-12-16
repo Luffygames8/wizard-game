@@ -37,3 +37,9 @@ Items the owner has decided or flagged, collected so they are not lost. Nothing 
 20. Decide whether discipline progress is shown as numbers ("+34 progress") given that level and XP stay off-screen.
 21. Consider keeping a few older importance-2 entries beyond the 300 cap (250 recent plus 100 older milestones) if long lives lose interesting history; the Chronicle is the permanent home.
 22. Optional: lower per-action probe cost (cache relation tiers per frame) if the simulator overhead matters.
+
+## Owner decisions after Step 6
+23. Chronicle: permanent storage outside any retention cap; the legacy system separates accomplishments of previous characters from those personally earned by the current one. Part of the accomplishment and legacy redesign; not started.
+24. Monitor simulator time as systems grow (persistent NPC simulation, worldwide examination rankings, academic institutions, independent organisations). Baseline: Activity Log recording costs about 13 percent of simulator time; keep the "identical final state with recording off" test green.
+25. Activity Log coverage and wording gaps (per-system describers, probes, event wording) are accepted for now: address them as each system is redesigned (items 19-22).
+26. Step 7 proposal awaits approval: `docs/STEP7_ASSESSMENT.md`.

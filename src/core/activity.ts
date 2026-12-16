@@ -288,8 +288,7 @@ function commit(s: RunState, f: Frame) {
     // an unremarkable outcome is not worth a line; a narrative one reads as "Title: what came of it", with its gains
     if (worth) drafts.push({ k: kind, i: always ? 2 : 1, tone: q?.tone, x: always && f.src.text ? `${head}: ${trim(f.src.text)}${gains ? ` (${gains})` : ''}` : gains ? `${head}: ${gains}.` : `${head}.` });
   } else if (q) drafts.push(q);
-  drafts.push(...m);
-  if (drafts.length) write(s, drafts);
+  if (drafts.length || m.length) write(s, [...m, ...drafts]);   // milestones first: the consolidated line stays newest and can merge with the next identical one
 }
 const trim = (x: string) => (x.length > 140 ? `${x.slice(0, 137).replace(/\s+\S*$/, '')}…` : x);
 
@@ -309,7 +308,9 @@ function mergeWindowOk(a: ActivityEntry, now: number, kind: ActivityKind) {
 function write(s: RunState, drafts: Draft[]) {
   const st = ensureActivity(s); const now = totalMinutes(s);
   for (const dr of drafts) {
-    const hit = dr.m ? st.e.slice(0, 5).find(e => e.m === dr.m && mergeWindowOk(e, now, e.k)) : st.e.slice(0, 3).find(e => e.k === dr.k && e.x === dr.x && mergeWindowOk(e, now, e.k));
+    // merge only into the NEWEST entry: anything recorded in between (a battle, a lesson, another deal) is a boundary, so a later purchase is its own entry
+    const top = st.e[0];
+    const hit = top && (dr.m ? top.m === dr.m : top.k === dr.k && top.x === dr.x) && mergeWindowOk(top, now, top.k) ? top : undefined;
     if (hit) {
       hit.n = (hit.n ?? 1) + 1; hit.t2 = now;
       if (hit.d && typeof hit.d === 'object' && dr.d) { for (const [k, v] of Object.entries(dr.d)) hit.d[k] = (hit.d[k] ?? 0) + v; if (typeof hit.r === 'string' && Object.prototype.hasOwnProperty.call(RENDER, hit.r)) hit.x = RENDER[hit.r](hit.d, hit.n, hit.p); }
