@@ -181,7 +181,7 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
 
   // ------------------------------------------------------------ panels
   // a panel whose subject has gone (an NPC walked off at a schedule change, the hero was moved) must not keep the controls shut
-  useEffect(() => { if (panel?.kind === 'interact' && safeInteract(s).kind === 'none') setPanel(null); });
+  useEffect(() => { if (panel && (s.pending || (panel.kind === 'interact' && safeInteract(s).kind === 'none'))) setPanel(null); });     // an event that starts (even from a purchase) takes over the screen
   const closePanel = () => { setPanel(null); tick(); };
   const safeInteract = safeInteractAt;
   const i = panel?.kind === 'interact' ? safeInteract(s) : null;

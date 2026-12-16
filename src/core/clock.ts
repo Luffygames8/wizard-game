@@ -54,6 +54,7 @@ export const TRAVEL_DAYS_PER_STEP = 6;
 export const travelMinutes = (distance: number, speed = 1) => Math.max(HOUR, Math.round((Math.max(0, distance) * TRAVEL_DAYS_PER_STEP * DAY) / speed));
 /** Human duration: "45 min", "3 h", "4 days", "2 seasons". */
 export function formatDuration(min: number) {
+  min = Math.round(min);
   if (min < HOUR) return `${Math.round(min)} min`;
   if (min < DAY) { const h = Math.floor(min / HOUR), r = Math.round(min - h * HOUR); return r ? `${h} h ${r} min` : `${h} h`; }
   if (min < SEASON_MINUTES) return `${Math.round(min / DAY)} day${Math.round(min / DAY) === 1 ? '' : 's'}`;

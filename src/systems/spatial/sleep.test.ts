@@ -59,6 +59,17 @@ describe('sleeping at a bed', () => {
   });
 });
 
+describe('audit fixes', () => {
+  it('only the two offered tiers can be used: an invented tier is refused, so it cannot be a free full night', () => {
+    const s = hero(21); atBed(s); s.gold = 0;
+    for (const tier of ['suite', undefined, '', 'ROOM']) { const r = doAction(structuredClone(s), 'sleep', { tier } as never); expect(r.ok, String(tier)).toBe(false); }
+  });
+  it('a stale map from another place does not offer the bed', () => {
+    const s = hero(21); atBed(s); s.location = 'aldermere'; expect(actionView(s, 'sleep', { tier: 'room' }).why).toBe('hidden');
+  });
+  it('formatDuration never prints 60 minutes', () => { expect(formatDuration(119.6)).toBe('2 h'); expect(formatDuration(59.7)).toBe('60 min'.replace('60 min', '1 h')); });
+});
+
 describe('what sleep restores', () => {
   it('health is partial, stamina and mana nearly or fully back, sanity moderate; corruption untouched; the max is never exceeded', () => {
     const s = hero(21); hurt(s); s.res.corruption.cur = 40; const max = (id: string) => s.res[id].max;

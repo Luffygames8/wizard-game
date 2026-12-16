@@ -123,3 +123,5 @@
 .rpg-notes { margin: 0; padding-left: 18px; font-size: 14px; color: var(--muted); }
 .rpg-dialogue .rpg-head h2 { font-size: 18px; }
 @media (orientation: landscape) and (max-height: 520px) { .rpg-sheet { max-height: 86dvh; width: min(100%, 520px); } .rpg-sheet-body { padding: 6px; } .rpg-item { min-height: 40px; } }
+
+.rpg-sheet-back.modal { pointer-events: auto; }

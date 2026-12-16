@@ -64,7 +64,7 @@ function Dialogue({ s, onChoose, onClose }: { s: RunState; onChoose: (index: num
       return { id: String(c.index), index: c.index, label: c.text, meta: odds, hint: [cost && `Cost: ${cost}`, c.hint].filter(Boolean).join(' · ') || undefined, disabled: !c.enabled, why: c.why };
     });
   return (
-    <BottomPanel title={npc ? npc.name : ev.title} tag={npc ? npc.role : ev.kind}>
+    <BottomPanel modal title={npc ? npc.name : ev.title} tag={npc ? npc.role : ev.kind}>
       {npc && <p className="rpg-sub">{ev.title}{rel !== undefined ? ` · bond ${rel >= 0 ? '+' : ''}${rel}` : ''}</p>}
       <p className="rpg-dialogue-text">{ev.text}</p>
       {r && (

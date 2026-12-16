@@ -42,7 +42,7 @@ two, those two win.
 - **Story guardrails (G1-G13 in `docs/STORY.md`):** the organisation never creates a game over, never forces the player into the story, never
   removes content for being late, never makes ordinary life unplayable, and its long-term ambitions advance only through the player. Legitimate
   institutions (examinations, academies, guilds) stay legitimate; influence attaches to named people, merchants or decisions, never to a region.
-- **Do only what the owner has authorised.** The v12 removal pass is done and accepted. **Authorised now:** the *spatial technical prototype* on its own
+- **Do only what the owner has authorised.** Also authorised since: UI Steps 1-3 (docs/UI_DIRECTION.md) and **calendar Phase A** (sleep action, clock `Duration` helpers, bench waiting; docs/CALENDAR_EVALUATION.md, docs/SLEEP_AND_RECOVERY.md). Calendar Phases B-D are a separate, not yet authorised project. The v12 removal pass is done and accepted. **Authorised now:** the *spatial technical prototype* on its own
   feature branch (`docs/SPATIAL_APPROACH.md`, section 8; scope below), and nothing else. The prototype is **not merged** into the stable working branch until
   the owner has reviewed and tested it on a real phone. **Not authorised:** a renderer library (Canvas 2D is approved, PixiJS only if a need is demonstrated),
   the full vertical slice, full-world maps, final art, a calendar redesign, the age-10 character-creation redesign, the education expansion, interactive

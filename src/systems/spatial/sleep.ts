@@ -25,7 +25,7 @@ export const SLEEP = {
 export function sleepFacilityAhead(s: RunState) {
   const st = s.sys.spatial as { map?: string; x?: number; y?: number; facing?: keyof typeof DIRS } | undefined;
   if (!st || !hasMap(s.location) || !st.facing || st.x === undefined || st.y === undefined) return undefined;
-  const m = st.map ? mapById(st.map) : undefined; if (!m) return undefined;
+  const m = st.map ? mapById(st.map) : undefined; if (!m || m.location !== s.location) return undefined;
   const d = DIRS[st.facing]; const mk = markAt(m, st.x + d.dx, st.y + d.dy);
   if (mk?.def.type !== 'facility') return undefined;
   const f = find('facility', mk.def.facility);
@@ -59,7 +59,7 @@ export function installSleep() {
       const f = sleepFacilityAhead(s);
       if (!f) return 'hidden';                                          // only with a bed in front of the hero: menu-only play and the bots never see it
       if (!canSleepNow(s)) return 'You are not tired enough to sleep until morning. A bench is a place to wait.';
-      if (!p?.tier) return 'Choose where to sleep';
+      if (p?.tier !== 'room' && p?.tier !== 'floor') return 'Choose where to sleep';
       if (p.tier === 'room' && (f.fee ?? 0) > s.gold) return `A room costs ${f.fee} gold`;
       return true;
     },

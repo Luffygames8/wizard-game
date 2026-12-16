@@ -121,9 +121,9 @@ export function ChoiceRows({ items, onPick, onCancel, onSide, iconPx = 24, start
 }
 
 /** A framed panel that rises from the bottom over the world, with a name plate. The world stays visible above it; touches outside do nothing. */
-export function BottomPanel({ title, tag, onClose, children, right }: { title: string; tag?: string; onClose?: () => void; children: ReactNode; right?: ReactNode }) {
+export function BottomPanel({ title, tag, onClose, children, right, modal }: { title: string; tag?: string; onClose?: () => void; children: ReactNode; right?: ReactNode; /** swallow touches outside it (an event that must be answered) */ modal?: boolean }) {
   return (
-    <div className="rpg rpg-sheet-back" role="dialog" aria-modal="true" aria-label={title}>
+    <div className={`rpg rpg-sheet-back${modal ? ' modal' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
       <section className="rpg-panel rpg-sheet">
         <header className="rpg-head">
           <h2 className="grow">{title}</h2>{tag && <span className="rpg-tag">{tag}</span>}{right}
