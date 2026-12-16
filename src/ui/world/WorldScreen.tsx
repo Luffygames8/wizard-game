@@ -4,7 +4,7 @@
  * created once; React never re-renders per frame.
  */
 import { useEffect, useReducer, useRef, useState } from 'react';
-import { find, type ActionMenuEntry, type RunState } from '../../core';
+import { applyEffects, find, type ActionMenuEntry, type RunState } from '../../core';
 import { face, interact, planTap, step, worldView, type Facing, type StepResult, type WorldView } from '../../systems/spatial';
 import { autosave } from '../game/engine';
 import { useToast } from '../game/App';
@@ -167,6 +167,7 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
       tapTile: async (x, y) => { const ok = d.tap(x, y); await d.idle(); return ok; },
       interact: () => doInteract(),
       perform: (id, params) => L.current.p.perform(id, params),
+      apply: effects => L.current.p.act(() => { applyEffects(L.current.p.s, effects as never); }),
       fps: () => r.stats().fps,
       renderStats: () => r.stats(),
       ready: r.ready,

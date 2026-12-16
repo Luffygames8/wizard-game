@@ -43,20 +43,6 @@ export function CharacterPage({ s, onBack, onSheet }: { s: RunState; onBack: () 
   );
 }
 
-export function BagPage({ s, onBack, onSheet }: { s: RunState; onBack: () => void; onSheet: (tab: 'Items' | 'Gear') => void }) {
-  return (
-    <PageFrame title="Bag" icon="bag" onBack={onBack} right={<Gold amount={s.gold} />}>
-      <Panel title="Pockets">
-        <p>The pocketed bag with item slots, rarity and detail panel is the next step. Until then the old lists are reachable here.</p>
-        <div className="rpg-row" style={{ justifyContent: 'flex-start' }}>
-          <RpgButton onClick={() => onSheet('Items')}>Old item list</RpgButton>
-          <RpgButton onClick={() => onSheet('Gear')}>Old gear list</RpgButton>
-        </div>
-      </Panel>
-    </PageFrame>
-  );
-}
-
 export function MapPage({ s, menu, mapped, onTravel, onBack }: { s: RunState; menu: ActionMenuEntry[]; mapped: boolean; onTravel: (id: string, params: unknown) => void; onBack: () => void }) {
   const loc = find('location', s.location);
   const region = loc ? find('region', loc.region)?.name : undefined;

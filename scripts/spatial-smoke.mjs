@@ -177,6 +177,48 @@ try {
       await page.evaluate(() => window.__arcane.step('w'));
       void lay2;
     }
+    // the Bag: pockets, visual slots, detail, the engine's own actions
+    {
+      await page.evaluate(() => window.__arcane.apply([{ op: 'item', id: 'rations', qty: 3 }, { op: 'item', id: 'apothecary_folio', qty: 1 }, { op: 'item', id: 'champions_laurel', qty: 1 }, { op: 'potion', id: 'healing_draught', qty: 2 }, { op: 'material', id: 'iron', qty: 4 }, { op: 'weapon', id: 'apprentice_wand' }, { op: 'ingredient', id: 'silverleaf', qty: 5 }]));
+      await sleep(200);
+      const c0 = (await hooks.snap(page)).clock;
+      await menuTo(page, 'Bag'); await sleep(200); await shot(page, 'b1-bag-portrait');
+      check('the Bag has seven pockets as icon tabs', (await page.locator('.rpg-pocket').count()) === 7);
+      check('items are visual slots with names and rarity, stacked with a quantity', (await page.locator('.rpg-bag .rpg-slot').count()) >= 7 && (await page.locator('.rpg-bag .rpg-slot-qty', { hasText: '×3' }).count()) >= 1);
+      check('the detail pane shows the selected item (name, rarity, quantity, description, value)', (await page.locator('.rpg-detail h3').count()) === 1 && (await page.locator('.rpg-detail .rpg-rarity').count()) === 1 && (await page.locator('.rpg-detail .rpg-value').count()) === 1);
+      await page.locator('.rpg-pocket[aria-label^="Consumables"]').click(); await sleep(100);
+      const names = await page.locator('.rpg-bag .rpg-item').allInnerTexts();
+      check('the Consumables pocket holds the rations and the potion only', names.length === 2 && names.some(n => /Rations/i.test(n)) && names.some(n => /Healing/i.test(n)), names.join('|').replace(/\n/g, ' '));
+      await shot(page, 'b2-bag-consumables');
+      // pad: down moves the cursor, right changes pocket, left comes back, A opens the actions
+      await page.keyboard.press('ArrowDown'); await sleep(80);
+      const sel = (await page.locator('.rpg-bag .rpg-item.on').innerText()).replace(/\n/g, ' ');
+      await page.keyboard.press('ArrowRight'); await sleep(80); const p2 = await page.locator('.rpg-pocket.on').getAttribute('aria-label');
+      await page.keyboard.press('ArrowLeft'); await sleep(80); const p3 = await page.locator('.rpg-pocket.on').getAttribute('aria-label');
+      check('keyboard/pad: up-down moves the item cursor, left-right switches pockets', /Materials/.test(p2) && /Consumables/.test(p3) && sel.length > 0, `${sel} | ${p2} | ${p3}`);
+      await page.locator('.rpg-bag .rpg-item', { hasText: /Rations/ }).click(); await sleep(100);
+      const g0 = (await hooks.snap(page)).view.hour;
+      const useBtn = page.locator('.rpg-detail .rpg-btn', { hasText: /^Use/ });
+      check('a consumable offers Use (with its time), straight from the engine', (await useBtn.count()) === 1, await useBtn.innerText().catch(() => ''));
+      await useBtn.click(); await sleep(300); await clearEvents(page);
+      check('using it consumes one through the engine action (3 -> 2)', (await page.locator('.rpg-bag .rpg-slot-qty', { hasText: '×2' }).count()) >= 1);
+      void g0;
+      await page.locator('.rpg-pocket[aria-label^="Tomes"]').click(); await sleep(100);
+      await page.locator('.rpg-detail .rpg-btn', { hasText: /^Read/ }).click(); await sleep(150);
+      check('reading a tome asks first and states its length in days', (await page.locator('.rpg-confirm').count()) === 1 && /day/i.test(await page.locator('.rpg-confirm').innerText()));
+      await page.getByRole('button', { name: 'Cancel', exact: true }).click(); await sleep(100);
+      await page.locator('.rpg-pocket[aria-label^="Equipment"]').click(); await sleep(100);
+      check('equipment is listed individually and offers no action in the Bag (equipping belongs to the Character screen)', (await page.locator('.rpg-bag .rpg-item').count()) >= 1 && (await page.locator('.rpg-detail .rpg-actions').count()) === 0);
+      await page.setViewportSize({ width: 740, height: 360 }); await sleep(500); await shot(page, 'b3-bag-landscape');
+      const cols = await page.evaluate(() => { const q = s => document.querySelector(s).getBoundingClientRect(); const a = q('.rpg-pockets'), b = q('.rpg-bag-list'), c = q('.rpg-bag-detail'); return { sameRow: Math.abs(a.top - b.top) < 6 && Math.abs(b.top - c.top) < 6, order: a.left < b.left && b.left < c.left, fits: c.right <= innerWidth && c.bottom <= innerHeight + 1, names: !!document.querySelector('.rpg-pocket-name') && getComputedStyle(document.querySelector('.rpg-pocket-name')).display !== 'none' }; });
+      check('landscape lays pockets, list and detail side by side, pockets with names, all on screen', cols.sameRow && cols.order && cols.fits && cols.names, JSON.stringify(cols));
+      check('rotating kept the selected pocket', /Equipment/.test(await page.locator('.rpg-pocket.on').getAttribute('aria-label')));
+      await page.setViewportSize({ width: 390, height: 664 }); await sleep(400);
+      await pressB(page); check('B in the Bag returns to the Start menu', (await page.locator('.rpg-start').count()) === 1);
+      await pressB(page);
+      const c1 = (await hooks.snap(page)).clock;
+      check('browsing the Bag spends no time (only the one Use action did, at its own length)', c1.turn === c0.turn && c1.slot === c0.slot && c1.minute - c0.minute <= 15, `${c0.minute} -> ${c1.minute}`);
+    }
     // Save asks before overwriting
     await menuTo(page, 'Save'); await page.getByRole('button', { name: /^Save game$/ }).click();
     check('Save asks for confirmation before overwriting', (await page.locator('.rpg-confirm').count()) === 1);

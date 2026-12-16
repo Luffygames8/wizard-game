@@ -5,7 +5,7 @@
  */
 import { useEffect, useReducer, useState, type ReactNode } from 'react';
 import {
-  actionMenu, doAction, formatDuration, choose, closeEvent, afterChange, find, all, get, getMeter, resMax, seasonName, year, formatTime, ageYears, log,
+  actionMenu, doAction, formatDuration, choose, closeEvent, declineEvent, afterChange, find, all, get, getMeter, resMax, seasonName, year, formatTime, ageYears, log,
   SLOTS_PER_SEASON, type RunState, type ActionMenuEntry, type ActionOptionView,
 } from '../../core';
 import { chooseRoom, closeRoom, dismissReport, delveView } from '../../systems/dungeons';
@@ -17,7 +17,8 @@ import EventModal from './EventModal';
 import Sheet, { Bar } from './Sheet';
 import CharSheet, { type T as SheetTab } from './CharSheet';
 import StartMenu, { type StartPage } from '../rpg/StartMenu';
-import { BagPage, CharacterPage, JournalPage, MapPage, RecordsPage, SavePage, SettingsPage } from '../rpg/pages';
+import BagPage from '../rpg/BagPage';
+import { CharacterPage, JournalPage, MapPage, RecordsPage, SavePage, SettingsPage } from '../rpg/pages';
 import { installKeyRouting } from '../rpg/input';
 import { BottomPanel, ChoiceRows, type MenuEntry } from '../rpg/components';
 import { useToast } from './App';
@@ -108,7 +109,7 @@ export default function Play({ run: s, onEnd, onQuit }: { run: RunState; onEnd: 
 
       {menuOpen && !page && <StartMenu onClose={closeAll} onPage={p => { setMenuOpen(false); setPage(p); }} />}
       {page === 'character' && <CharacterPage s={s} onBack={backToMenu} onSheet={() => openSheet('Self')} />}
-      {page === 'bag' && <BagPage s={s} onBack={backToMenu} onSheet={openSheet} />}
+      {page === 'bag' && <BagPage s={s} onBack={backToMenu} perform={perform} />}
       {page === 'map' && <MapPage s={s} menu={menuList} mapped={inWorld} onTravel={(id, p) => perform(id, p)} onBack={backToMenu} />}
       {page === 'journal' && <JournalPage s={s} onBack={backToMenu} />}
       {page === 'records' && <RecordsPage s={s} onBack={backToMenu} />}
@@ -134,6 +135,7 @@ export default function Play({ run: s, onEnd, onQuit }: { run: RunState; onEnd: 
       <EventModal s={s}
         onChoose={i => act(() => choose(s, i))}
         onClose={() => act(() => closeEvent(s))}
+        onDecline={() => act(() => declineEvent(s))}
         onRoom={k => act(() => { chooseRoom(s, k); })}
         onRoomClose={() => act(() => closeRoom(s))}
         onReport={() => act(() => dismissReport(s))} />

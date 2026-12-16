@@ -125,3 +125,47 @@
 @media (orientation: landscape) and (max-height: 520px) { .rpg-sheet { max-height: 86dvh; width: min(100%, 520px); } .rpg-sheet-body { padding: 6px; } .rpg-item { min-height: 40px; } }
 
 .rpg-sheet-back.modal { pointer-events: auto; }
+
+/* the Bag: pockets, visual slots, detail. Portrait stacks them; landscape puts them side by side */
+.rpg-pagebody.fill { overflow: hidden; padding-bottom: calc(10px + env(safe-area-inset-bottom)); touch-action: none; max-width: 980px; }
+.rpg-bag { flex: 1 1 auto; min-height: 0; display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) minmax(0, 46%); }
+.rpg-pockets { display: flex; gap: 4px; justify-content: space-between; }
+.rpg-pocket { position: relative; flex: 1 1 0; min-width: 0; height: 48px; display: flex; align-items: center; justify-content: center; border: 2px solid #c9a95c88; border-radius: 3px; background: #fbf3d8; cursor: pointer; padding: 0; }
+.rpg-pocket.on { background: linear-gradient(#fff0b5, var(--sel)); border-color: var(--gold2); box-shadow: inset 0 0 0 2px var(--gold0), 0 0 0 1px var(--brown); }
+.rpg-pocket-name { display: none; }
+.rpg-pocket-n { position: absolute; right: 2px; bottom: 0; font: 700 11px var(--font-body); color: var(--brown); }
+.rpg-bag-list, .rpg-bag-detail { min-height: 0; display: flex; flex-direction: column; background: var(--tex-parch); border: 3px solid var(--gold1); border-radius: 3px; box-shadow: 0 0 0 2px var(--brown), inset 0 0 0 2px var(--gold0); }
+.rpg-bag-title { margin: 0; padding: 3px 10px; font-size: 16px; color: #fbf1c9; text-shadow: 0 2px 0 #0a1a0f; background: var(--tex-green); border-bottom: 3px solid var(--gold1); display: flex; justify-content: space-between; align-items: baseline; }
+.rpg-bag-title small { font: 700 13px var(--font-body); opacity: .85; }
+.rpg-bag-scroll { flex: 1 1 auto; overflow-y: auto; min-height: 0; padding: 6px; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+.rpg-bag-detail { overflow-y: auto; padding: 8px 10px; touch-action: pan-y; gap: 6px; }
+.rpg-empty { padding: 14px 6px; text-align: center; }
+.rpg-bag .rpg-item { min-height: 54px; padding-left: 22px; }
+/* the slot: dark frame, rarity rim, icon, quantity, equipped mark */
+.rpg-slot { position: relative; flex: 0 0 auto; display: grid; place-items: center; box-sizing: border-box; background: #3b2a14 radial-gradient(circle at 30% 25%, #5a4226, #2a1c0c); border: 3px solid var(--rim, #9a9488); border-radius: 3px; box-shadow: 0 0 0 1px #1a1008, inset 0 0 0 1px #0006; }
+.rpg-slot-qty { position: absolute; right: 1px; bottom: -1px; font: 700 12px var(--font-body); color: #fff6d0; text-shadow: 0 1px 0 #000, 1px 0 0 #000, -1px 0 0 #000, 0 -1px 0 #000; }
+.rpg-slot-eq { position: absolute; left: -4px; top: -4px; width: 17px; height: 17px; display: grid; place-items: center; border-radius: 3px; background: #2b7a3d; color: #fff; font: 700 11px var(--font-display); border: 1px solid #0a2a12; }
+.rpg-detail { display: flex; flex-direction: column; gap: 6px; }
+.rpg-detail-head { display: flex; gap: 10px; align-items: center; }
+.rpg-detail-title { display: flex; flex-direction: column; min-width: 0; }
+.rpg-detail-title h3 { margin: 0; font-size: 19px; line-height: 1.1; }
+.rpg-rarity { font: 700 13px var(--font-display); }
+.rpg-detail-desc { margin: 0; font-size: 15px; line-height: 1.35; }
+.rpg-effects { margin: 0; padding: 0 0 0 4px; list-style: none; font-size: 15px; }
+.rpg-effects li::before { content: '♥ '; color: #b03a3a; }
+.rpg-facts { margin: 0; display: grid; gap: 2px; font-size: 14px; }
+.rpg-facts > div { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px dotted #b9975b88; }
+.rpg-facts dt { color: var(--muted); } .rpg-facts dd { margin: 0; text-align: right; font-weight: 700; }
+.rpg-value b { display: inline-flex; align-items: center; gap: 4px; }
+.rpg-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.rpg-why { margin: 0; flex-basis: 100%; font-size: 13px; color: var(--bad); }
+@media (orientation: landscape) and (min-width: 560px) {
+  .rpg-bag { grid-template-columns: 168px minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: minmax(0, 1fr); }
+  .rpg-pockets { flex-direction: column; justify-content: flex-start; overflow-y: auto; }
+  .rpg-pocket { flex: 0 0 auto; height: 40px; justify-content: flex-start; gap: 8px; padding: 0 8px; }
+  .rpg-pocket-name { display: block; font: 700 13px var(--font-display); color: var(--ink); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rpg-pocket-n { right: 6px; bottom: 50%; transform: translateY(50%); }
+  .rpg-bag .rpg-item { min-height: 50px; }
+}
+
+@media (orientation: landscape) and (max-height: 480px) { .rpg-pocket { height: 34px; } .rpg-bag-title { font-size: 14px; } .rpg-slot { transform: scale(.92); } }

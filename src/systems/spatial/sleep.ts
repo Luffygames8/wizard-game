@@ -15,8 +15,8 @@ export const SLEEP = {
   health: 0.6, sanity: 0.4, stamina: 1, mana: 1,
   /** each injury cuts health recovery by this much (never below the floor): rest alone does not cure what needs a physician */
   injuryPenalty: 0.25, healthFloor: 0.25,
-  /** a common-room floor (the free alternative): every recovery is scaled by this */
-  floorQuality: 0.7,
+  /** a common-room floor (the free alternative): every recovery is scaled by this. A balancing parameter, not a rule (owner: about half a proper bed) */
+  floorQuality: 0.5,
   /** toxicity: a mild dose clears a little overnight; a severe one barely moves (its source decides the rest) */
   toxicityMildMax: 30, toxicityMildClears: 10, toxicitySevereClears: 3,
   /** corruption is never touched by sleep */

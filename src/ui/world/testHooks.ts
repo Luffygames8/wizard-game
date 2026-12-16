@@ -6,6 +6,8 @@ export interface ArcaneTestApi {
   interact(): string;
   /** run an engine action through the shell (for actions the UI no longer lists, e.g. spatial_wait) */
   perform(id: string, params?: unknown): void;
+  /** apply engine effects to the run (e.g. grant items for a screenshot); the same path content uses */
+  apply(effects: unknown[]): void;
   fps(): number;
   renderStats(): unknown;
   ready: Promise<void>;

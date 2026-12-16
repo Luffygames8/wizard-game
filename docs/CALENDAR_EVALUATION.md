@@ -41,3 +41,9 @@ Your instinct is right that we should not hand-adapt many activities to blocks. 
 4. Do long durations shrink in phase D (more actions per season, needs retuning), or stay chunky "commitments"?
 5. May a commitment be interrupted mid-span? (Recommended: only between day- or week-sized units.)
 6. Do the `time` conditions (dawn/day/dusk/night) become real hours in phase B? (Affects 36 content gates and beast eggs; fixes a latent bug.)
+
+
+## 7. Owner direction after Phase A (for Phases B to D)
+- **Ordinary transactions take no game time.** Buying and selling at a merchant currently costs 30 minutes per transaction (`merchant_buy`, `sell_to_merchant`, `sell_item`: `minutes: 30`). For the finished spatial RPG an ordinary purchase or sale should consume none. Substantial commercial activity (commissioning equipment, negotiating an agreement, running a business) keeps appropriate durations. Not changed now: no unrelated economic rewrite. When the duration vocabulary is applied to the trade system, set ordinary deals to zero and keep the long ones. The merchant panel already states "each deal takes about half an hour"; that line goes when the duration does.
+- **Daytime sleeping and naps** should be evaluated in the recovery redesign, not now (see `docs/SLEEP_AND_RECOVERY.md`). The common-room floor recovery (now 50 percent of a bed) is a balancing parameter, not a rule.
+- **Using an item** and **reading a tome** also take engine-defined time (15 minutes, and days respectively); the Bag shows these as they are and asks before anything of an hour or more.

@@ -30,3 +30,9 @@ Status: **evaluation and proposal only; no art has been produced.** The owner ap
 1. The 32 px grid for terrain, with 32x48 characters (one cell wide, one and a half tall): confirmed in principle by the owner.
 2. A small first representative Millbrook set: a handful of terrain tiles with transitions, one house and the inn exterior, a tree, a fence, water edge, a market stall, a bench, the hero and four NPCs (walk cycles), a dozen item icons, menu icons, UI frame pieces. **Waiting on your visual references.**
 3. Whether to generate art by hand-tooling or from your generated references (cleanup to a fixed palette and grid): the pipeline above is the same either way.
+
+
+## 5. Owner clarifications
+- **No static backgrounds.** Complete generated gameplay screenshots are never used as map backgrounds. The world stays constructed from reusable tiles, sprites, objects and validated map content; references inform the style, and the art is cut into tiles and sprites.
+- **Large-map rendering and chunk caching stay in the technical backlog**, to be done only when a map actually needs them.
+- **Next art step:** the owner supplies representative references for Millbrook's environment, interiors, character sprites and contextual interfaces; a cohesive reusable art direction is derived from them before any asset production.

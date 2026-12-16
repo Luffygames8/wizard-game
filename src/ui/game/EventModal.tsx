@@ -1,5 +1,5 @@
 /** Event card: core events (s.pending), dungeon rooms (roomView) and the end-of-delve report. */
-import { get, find, choiceViews, type RunState, type ChoiceView } from '../../core';
+import { get, find, choiceViews, canDecline, type RunState, type ChoiceView } from '../../core';
 import { roomView, ds, type RoomChoiceView } from '../../systems/dungeons';
 import { costText } from './engine';
 import { BottomPanel, ChoiceRows, type MenuEntry } from '../rpg/components';
@@ -51,18 +51,20 @@ function ChoiceList({ choices, onPick }: { choices: (ChoiceView | RoomChoiceView
 }
 
 /** An ordinary event as a dialogue box: the speaker's name plate, the text, then the choices as a cursor list (pad, keys or touch). */
-function Dialogue({ s, onChoose, onClose }: { s: RunState; onChoose: (index: number) => void; onClose: () => void }) {
+function Dialogue({ s, onChoose, onClose, onDecline }: { s: RunState; onChoose: (index: number) => void; onClose: () => void; onDecline: () => void }) {
   const ev = get('event', s.pending!.id);
   const npc = s.pending!.npc ? s.npcs[s.pending!.npc] : undefined;
   const r = s.pending!.result;
   const rel = npc && s.relations[npc.id] ? s.relations[npc.id].value : undefined;
   const cs = r ? [] : choiceViews(s);
-  const rows: (MenuEntry & { index?: number })[] = r || !cs.length
+  // never stuck: with a result there is Continue; with nothing the hero can do right now there is always a way to leave
+  const stuck = !r && canDecline(s);
+  const rows: (MenuEntry & { index?: number; leave?: boolean })[] = r
     ? [{ id: 'continue', label: 'Continue' }]
-    : cs.map(c => {
+    : [...cs.map(c => {
       const cost = costText(c.cost); const odds = c.odds ? (c.odds.mode === 'exact' ? c.odds.text : c.odds.band) : undefined;
       return { id: String(c.index), index: c.index, label: c.text, meta: odds, hint: [cost && `Cost: ${cost}`, c.hint].filter(Boolean).join(' · ') || undefined, disabled: !c.enabled, why: c.why };
-    });
+    }), ...(stuck ? [{ id: 'leave', label: cs.length ? 'Leave it for now' : 'Continue', leave: true }] : [])];
   return (
     <BottomPanel modal title={npc ? npc.name : ev.title} tag={npc ? npc.role : ev.kind}>
       {npc && <p className="rpg-sub">{ev.title}{rel !== undefined ? ` · bond ${rel >= 0 ? '+' : ''}${rel}` : ''}</p>}
@@ -74,19 +76,19 @@ function Dialogue({ s, onChoose, onClose }: { s: RunState; onChoose: (index: num
           {r.notes.length > 0 && <ul className="rpg-notes">{r.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
         </>
       )}
-      <ChoiceRows key={r ? 'result' : 'choices'} items={rows} onPick={e => { const row = e as (typeof rows)[number]; if (row.index === undefined) onClose(); else onChoose(row.index); }} />
+      <ChoiceRows key={r ? 'result' : stuck ? 'stuck' : 'choices'} items={rows} onPick={e => { const row = e as (typeof rows)[number]; if (row.leave) onDecline(); else if (row.index === undefined) onClose(); else onChoose(row.index); }} />
     </BottomPanel>
   );
 }
 
 /** Returns null when there is nothing to show. */
-export default function EventModal({ s, onChoose, onClose, onRoom, onRoomClose, onReport }: {
+export default function EventModal({ s, onChoose, onClose, onDecline, onRoom, onRoomClose, onReport }: {
   s: RunState;
-  onChoose: (index: number) => void; onClose: () => void;
+  onChoose: (index: number) => void; onClose: () => void; onDecline: () => void;
   onRoom: (key: number | string) => void; onRoomClose: () => void; onReport: () => void;
 }) {
   if (s.status !== 'active') return null;
-  if (s.pending) return <Dialogue s={s} onChoose={onChoose} onClose={onClose} />;
+  if (s.pending) return <Dialogue s={s} onChoose={onChoose} onClose={onClose} onDecline={onDecline} />;
   const room = s.sys.dungeons ? roomView(s) : undefined;
   if (room) {
     const d = ds(s).delve;

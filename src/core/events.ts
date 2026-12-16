@@ -121,6 +121,24 @@ export function choose(s: RunState, index: number) {
   afterChange(s);
 }
 
+/**
+ * True while an event awaits a choice and the player has no way to make one: every visible choice is disabled (or none is visible).
+ * The player must never be stuck, so this is always a legitimate way out (see declineEvent).
+ */
+export function canDecline(s: RunState): boolean {
+  if (!s.pending || s.pending.result) return false;
+  return !choiceViews(s).some(v => v.enabled);
+}
+/**
+ * Walk away from an event that offers nothing the hero can do right now. No effects, no checks, no RNG. The event counts as seen
+ * (so it does not come straight back); the queue moves on. Refused while any choice is available: declining is not a free skip.
+ */
+export function declineEvent(s: RunState) {
+  if (!canDecline(s)) throw new Error('an event with an available choice cannot be declined');
+  s.seen[s.pending!.id] = s.clock.turn;
+  closeEvent(s);
+}
+
 /** Dismiss the result screen and start the next queued event, if any. */
 export function closeEvent(s: RunState) {
   s.pending = undefined;
