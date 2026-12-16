@@ -32,7 +32,7 @@ export function installKeyRouting(): () => void {
     if (e.defaultPrevented || !hasInputHandler() || e.ctrlKey || e.metaKey || e.altKey) return;
     const tg = e.target as HTMLElement | null; if (tg && /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)) return;
     const k = padKeyFor(e.key); if (!k) return;
-    if (k === 'a' && tg?.closest?.('.rpg') && tg.tagName === 'BUTTON') return;   // a focused menu/page button handles its own Enter/Space
+    if (k === 'a' && tg?.closest?.('.rpg') && /^(BUTTON|SUMMARY|A)$/.test(tg.tagName)) return;   // a focused menu/page button handles its own Enter/Space
     e.preventDefault(); if (!e.repeat) routeInput(k);
   };
   window.addEventListener('keydown', onKey);

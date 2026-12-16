@@ -15,7 +15,6 @@ import { loadSettings, saveSettings, type UiSettings } from '../settings';
 import { autosave, ACTION_TABS, CATEGORY_NAMES, slotText, nice } from './engine';
 import EventModal, { VictoryCard } from './EventModal';
 import Sheet, { Bar } from './Sheet';
-import CharSheet, { type T as SheetTab } from './CharSheet';
 import StartMenu, { type StartPage } from '../rpg/StartMenu';
 import BagPage from '../rpg/BagPage';
 import CharacterPage from '../rpg/char/CharacterPage';
@@ -41,11 +40,9 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   const { toast } = useToast();
   const [menuOpen, setMenuOpen] = useState(false);
   const [page, setPage] = useState<Page>(null);
-  const [sheetTab, setSheetTab] = useState<SheetTab>('Self');
   const [settings, setSettings] = useState<UiSettings>(() => loadSettings());
   const [actTab, setActTab] = useState('main');
   const [picker, setPicker] = useState<ActionMenuEntry | null>(null);
-  const [sheet, setSheet] = useState(false);
 
   /** Run an engine call safely, then save and re-render. */
   // the highest Activity Log entry already announced: one consolidated notice per decision, for milestones only, never while an event card is open
@@ -84,8 +81,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   useEffect(() => { setPage(null); setMenuOpen(false); }, [s.location]);
   useEffect(() => installKeyRouting(), []);
   const changeSettings = (next: UiSettings) => { setSettings(next); saveSettings(next); };
-  const openSheet = (tab: SheetTab) => { setSheetTab(tab); setSheet(true); };
-  const pausedWorld = menuOpen || !!page || !!picker || sheet;
+  const pausedWorld = menuOpen || !!page || !!picker;
   const closeAll = () => { setMenuOpen(false); setPage(null); };
   const backToMenu = () => { setPage(null); setMenuOpen(true); };
 
@@ -126,7 +122,6 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
       {page === 'settings' && <SettingsPage settings={settings} onChange={changeSettings} onBack={backToMenu} />}
 
       {picker && <Picker entry={picker} onPick={o => perform(picker.id, o.params)} onBare={() => perform(picker.id)} onClose={() => setPicker(null)} />}
-      {sheet && <CharSheet s={s} initial={sheetTab} onClose={() => setSheet(false)} />}
       {s.victoryChoice && !s.pending && s.victory && <VictoryCard text={s.victory.text} onEnd={() => perform('victory_end')} onContinue={() => perform('victory_continue')} />}
       <EventModal s={s}
         onChoose={i => act(() => choose(s, i))}

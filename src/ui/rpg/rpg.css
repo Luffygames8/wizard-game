@@ -407,3 +407,8 @@
 .rpg-aside { margin: 0; }
 .rpg-dlg-combat .rpg-dialogue-text { border-left: 4px solid var(--bad); padding-left: 8px; }
 .rpg-dlg-accomplishment .tier { font-size: 18px; }
+
+/* Pad / keyboard focus ring (shown on the control the pad has focused, and on the highlighted Confirm button) */
+.rpg [data-padfocus], .rpg-btn.padsel { outline: 3px solid #fff3a0; outline-offset: 2px; box-shadow: 0 0 0 5px #5a3a1a; }
+.rpg-sch-node[data-padfocus] { outline: none; box-shadow: none; } .rpg-sch-node[data-padfocus] rect { stroke: #000; stroke-width: 4; stroke-dasharray: 4 2; }
+.rpg input[type=range][data-padfocus] { outline-offset: 4px; }

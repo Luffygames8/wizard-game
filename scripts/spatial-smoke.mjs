@@ -532,6 +532,69 @@ try {
       check('browsing the Map did not move the hero or change the game', before === after);
     }
 
+    // Pad / keyboard reach: every control on a page, and the confirm box
+    {
+      const key = (k) => page.evaluate(k => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })), k);
+      const activeInfo = () => page.evaluate(() => { const a = document.activeElement; return { label: a?.getAttribute?.('aria-label') ?? a?.textContent?.trim().slice(0, 40) ?? '', ring: a?.hasAttribute?.('data-padfocus') ?? false, tag: a?.tagName }; });
+      await menuTo(page, 'Settings'); await page.evaluate(() => document.activeElement?.blur());
+      const seen = [];
+      for (let i = 0; i < 24; i++) { await key('ArrowDown'); const a = await activeInfo(); seen.push(a.label); if (/Show the B button/.test(a.label)) break; }
+      check('down on the pad walks the focus through the controls (sliders, layout, switches) with a visible ring', seen.some(x => x === 'Control opacity') && seen.some(x => x === 'Control size') && seen.some(x => /Show the D-pad/.test(x)) && (await activeInfo()).ring, seen.join(' | '));
+      const bOn0 = await page.evaluate(() => !!document.querySelector('.world-controls .act-b'));
+      await key('Enter');
+      const bOn1 = await page.evaluate(() => !!document.querySelector('.world-controls .act-b'));
+      check('A on the focused switch activates it', bOn0 !== bOn1, `${bOn0} -> ${bOn1}`);
+      await key('Enter'); // toggle it back
+      for (let i = 0; i < 30; i++) { await key('ArrowUp'); if ((await activeInfo()).label === 'Control opacity') break; }
+      const a0 = await page.getByLabel('Control opacity').inputValue(); await key('ArrowRight'); const a1 = await page.getByLabel('Control opacity').inputValue();
+      check('right on a focused slider raises it', Number(a1) > Number(a0), `${a0} -> ${a1}`);
+      await key('ArrowLeft'); await key('ArrowLeft');
+      check('left lowers it again', Number(await page.getByLabel('Control opacity').inputValue()) < Number(a1));
+      await backPage(page); await pressB(page);
+      // confirm box
+      await menuTo(page, 'Save');
+      await page.getByRole('button', { name: 'Save to Slot 1' }).click();
+      await page.evaluate(() => document.activeElement?.blur());
+      check('the confirm box starts on the safe choice', (await page.locator('.rpg-confirm .rpg-btn.padsel').innerText()) === 'Cancel');
+      await key('ArrowRight');
+      check('right highlights the confirming button', /Replace/.test(await page.locator('.rpg-confirm .rpg-btn.padsel').innerText()));
+      await key('ArrowLeft'); await key('Enter');
+      check('A on the default (Cancel) closes without saving', (await page.locator('.rpg-confirm').count()) === 0);
+      await backPage(page); await pressB(page);
+    }
+
+    // Rotation and text size on the Step 7 pages: no horizontal overflow, selections kept
+    {
+      const overflow = () => page.evaluate(() => { const b = document.querySelector('.rpg-pagebody'); return b ? b.scrollWidth - b.clientWidth : -1; });
+      for (const [name, label] of [['Map', 'map'], ['Journal', 'journal'], ['Save', 'save'], ['Settings', 'settings']]) {
+        await menuTo(page, name);
+        await page.setViewportSize({ width: 740, height: 360 }); await sleep(350);
+        check(`${name} page fits a landscape phone without sideways scrolling`, (await overflow()) <= 1, `overflow ${await overflow()}`);
+        await shot(page, `0r-${label}-landscape`);
+        await page.setViewportSize({ width: 390, height: 664 }); await sleep(300);
+        check(`${name} page fits a portrait phone without sideways scrolling`, (await overflow()) <= 1, `overflow ${await overflow()}`);
+        await backPage(page); await pressB(page);
+      }
+      // the map keeps its selected place across a rotation
+      await menuTo(page, 'Map');
+      const nodes = page.locator('.rpg-sch-node:not(.here)');
+      if (await nodes.count()) {
+        await nodes.first().click(); const picked = await page.locator('.rpg-sch-node.sel').getAttribute('data-node');
+        await page.setViewportSize({ width: 740, height: 360 }); await sleep(350);
+        check('the Map keeps the selected place after rotating', (await page.locator('.rpg-sch-node.sel').getAttribute('data-node')) === picked);
+        await page.setViewportSize({ width: 390, height: 664 }); await sleep(300);
+      }
+      await backPage(page); await pressB(page);
+      // larger text keeps the Save page inside the screen
+      await menuTo(page, 'Settings'); await page.getByRole('radio', { name: 'Larger', exact: true }).click(); await backPage(page);
+      await page.locator('.rpg-item', { hasText: 'Save' }).first().click(); await page.locator('.rpg-page').waitFor();
+      check('with the larger text size the Save page still fits the width', (await overflow()) <= 1, `overflow ${await overflow()}`);
+      await shot(page, '0r-save-larger');
+      await backPage(page);
+      await page.locator('.rpg-item', { hasText: 'Settings' }).first().click(); await page.locator('.rpg-page').waitFor();
+      await page.getByRole('radio', { name: 'Normal', exact: true }).click(); await backPage(page); await pressB(page);
+    }
+
     // Title: saved lives, a corrupt slot, loading from the title screen
     {
       await page.evaluate(() => window.dispatchEvent(new Event('pagehide'))); await sleep(100);

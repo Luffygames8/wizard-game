@@ -1,8 +1,7 @@
 /**
- * Character sheet: attributes, progress, spells, martial, alchemy, inventory & gear, beasts, people, institutions,
+ * Character sheet bodies (the old modal wrapper is gone; the Character page and the Journal reuse these views): attributes, progress, spells, martial, alchemy, inventory & gear, beasts, people, institutions,
  * standing (meters, feats, titles) and injuries. Reads system state without creating it (peek), so viewing is side-effect free.
  */
-import { useState } from 'react';
 import { all, find, attr, getMeter, npcAge, allItems, character, type RunState } from '../../core';
 import { LEGEND_CHAINS } from '../../core/save';
 import { itemDetail } from '../../systems/trade';
@@ -23,7 +22,7 @@ import { guildView, academyView } from '../../systems/institutions';
 import { BOND_UNLOCKS, missingFor } from '../../systems/beasts/bonding';
 import type { InstState } from '../../systems/institutions/state';
 import { standingView } from '../../systems/standing';
-import Sheet, { Bar } from './Sheet';
+import { Bar } from './Sheet';
 import { nameOf, nice } from './engine';
 
 const TABS = ['Self', 'Skills', 'Magic', 'Martial', 'Alchemy', 'Gear', 'Items', 'Journals', 'Marks', 'Business', 'Beasts', 'People', 'Orders', 'Standing'] as const;
@@ -37,16 +36,6 @@ const ATTR_NAMES: Record<string, string> = { might: 'Might', agility: 'Agility',
 
 function safe<X>(f: () => X): X | undefined { try { return f(); } catch (e) { console.error(e); return undefined; } }
 const Empty = ({ text }: { text: string }) => <p className="muted small">{text}</p>;
-
-export default function CharSheet({ s, onClose, initial = 'Self' }: { s: RunState; onClose: () => void; initial?: T }) {
-  const [tab, setTab] = useState<T>(initial);
-  return (
-    <Sheet title={s.hero.name} onClose={onClose}>
-      <div className="seg scroll-x">{TABS.map(t => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}</div>
-      <div className="stack-s sheet-tab">{safe(() => body(s, tab)) ?? <Empty text="Could not show this page." />}</div>
-    </Sheet>
-  );
-}
 
 function body(s: RunState, tab: T) {
   switch (tab) {

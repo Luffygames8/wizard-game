@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { iconUrl } from './pixicons';
 import { pushInputHandler, type PadKey } from './input';
+import { activateFocus, adjustFocus, moveFocus } from './padfocus';
 import '@fontsource/pixelify-sans/latin-400.css';
 import '@fontsource/pixelify-sans/latin-700.css';
 import '@fontsource/atkinson-hyperlegible/latin-400.css';
@@ -72,10 +73,12 @@ export function PageFrame({ title, icon, onBack, right, children, ownInput, fill
   const back = useRef(onBack); back.current = onBack;
   const side = useRef(onSide); side.current = onSide;
   useEffect(() => ownInput ? undefined : pushInputHandler(k => {
+    const b = body.current;
     if (k === 'b' || k === 'start') back.current();
-    else if (k === 'n') body.current?.scrollBy({ top: -80 });
-    else if (k === 's') body.current?.scrollBy({ top: 80 });
-    else if ((k === 'e' || k === 'w') && side.current) side.current(k);
+    else if (k === 'n') { if (!b || !moveFocus(b, -1)) b?.scrollBy({ top: -80 }); }
+    else if (k === 's') { if (!b || !moveFocus(b, 1)) b?.scrollBy({ top: 80 }); }
+    else if (k === 'a') { if (b) activateFocus(b); }
+    else if (k === 'e' || k === 'w') { if (!(b && adjustFocus(b, k === 'e' ? 1 : -1)) && side.current) side.current(k); }
   }), []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="rpg rpg-page" role="dialog" aria-modal="true" aria-label={title}>
@@ -92,14 +95,23 @@ export function PageFrame({ title, icon, onBack, right, children, ownInput, fill
 /** A small yes/no box over a page. B cancels. */
 export function ConfirmBox({ title, text, yes, no = 'Cancel', danger, onYes, onNo }: { title: string; text: ReactNode; yes: string; no?: string; danger?: boolean; onYes: () => void; onNo: () => void }) {
   const cancel = useRef(onNo); cancel.current = onNo;
-  useEffect(() => pushInputHandler(k => { if (k === 'b') cancel.current(); }), []);
+  const confirm = useRef(onYes); confirm.current = onYes;
+  // the pad highlights one of the two buttons; it starts on the safe one (Cancel)
+  const [pick, setPick] = useState<'no' | 'yes'>('no');
+  const pickRef = useRef(pick); pickRef.current = pick;
+  useEffect(() => pushInputHandler(k => {
+    if (k === 'b') cancel.current();
+    else if (k === 'e' || k === 's') setPick('yes');
+    else if (k === 'w' || k === 'n') setPick('no');
+    else if (k === 'a') (pickRef.current === 'yes' ? confirm : cancel).current();
+  }), []);
   return (
     <div className="rpg rpg-confirm-back" onClick={e => { if (e.target === e.currentTarget) onNo(); }}>
       <Panel title={title} className="rpg-confirm">
         <div className="rpg-confirm-text">{text}</div>
         <div className="rpg-row">
-          <RpgButton onClick={onNo}>{no}</RpgButton>
-          <RpgButton kind={danger ? 'danger' : 'primary'} onClick={onYes}>{yes}</RpgButton>
+          <button className={`rpg-btn rpg-btn-plain${pick === 'no' ? ' padsel' : ''}`} onClick={onNo}>{no}</button>
+          <button className={`rpg-btn rpg-btn-${danger ? 'danger' : 'primary'}${pick === 'yes' ? ' padsel' : ''}`} onClick={onYes}>{yes}</button>
         </div>
       </Panel>
     </div>
