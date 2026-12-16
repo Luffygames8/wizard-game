@@ -1,61 +1,121 @@
-/** Panels for the explorable view: talk, facility, sign, gate (travel confirm), wait and the no-map fallback. Reuses Sheet and existing classes. */
-import { actionView, find, formatDuration, listActionOptions, type ActionMenuEntry, type RunState } from '../../core';
+/**
+ * Contextual interfaces for the explorable world, in the RPG look: a person you face (talk), a counter (merchant), a bed (sleep), a bench
+ * (wait), a sign, a gate. Each is a presentation of actions the engine already owns: eligibility, cost and time come from the engine
+ * (`actionView`, `listActionOptions`), nothing is decided here. There is no general actions list.
+ */
+import { useState } from 'react';
+import { actionView, calendar, find, formatDuration, listActionOptions, type ActionMenuEntry, type ActionOptionView, type RunState } from '../../core';
 import type { Interaction } from '../../systems/spatial';
-import Sheet from '../game/Sheet';
+import { buyPriceOf, lineName, merchantsAt, offerFrom, stockLeft } from '../../systems/trade';
+import { allItems, canSellItem } from '../../core';
+import { BottomPanel, ChoiceRows, Gold, useDismissInput, type MenuEntry } from '../rpg/components';
 
-const entryOk = (e: ActionMenuEntry) => (e.options?.length ? e.options.some(o => o.ok) : e.ok);
-const entryWhy = (e: ActionMenuEntry) => (e.options?.length ? e.options.find(o => !o.ok)?.why : e.why);
-const cost = (minutes: number) => (minutes <= 0 ? 'no time' : formatDuration(minutes));
+const cost = (minutes: number) => (minutes <= 0 ? '' : formatDuration(minutes));
+const clock = (s: RunState) => { const c = calendar(s); return `${String(c.hour).padStart(2, '0')}:${String(c.minute).padStart(2, '0')}`; };
 
-function EntryList({ entries, onEntry }: { entries: ActionMenuEntry[]; onEntry: (e: ActionMenuEntry) => void }) {
-  if (!entries.length) return <p className="muted world-p">Nothing to do here right now.</p>;
+export type Perform = (id: string, params?: unknown, keepOpen?: boolean) => void;
+
+/** Rows for an option list: the engine's own label, time cost, and reason when it is not allowed. */
+function optionRows(entryName: string | undefined, opts: ActionOptionView[], showEntry: boolean): (MenuEntry & { opt: ActionOptionView })[] {
+  return opts.map((o, i) => ({ id: `${o.label}:${i}`, label: o.label, hint: showEntry ? entryName : o.hint, meta: cost(o.minutes) || undefined, disabled: !o.ok, why: o.why, opt: o }));
+}
+
+/** A person: Talk first (it opens an ordinary event), then only brief things the engine offers with them (a gift). Long engagements are not offered here. */
+function TalkPanel({ inter, onClose, onTalk, perform }: { inter: Extract<Interaction, { kind: 'talk' }>; onClose: () => void; onTalk: (npc: string) => void; perform: Perform }) {
+  const rows: (MenuEntry & { go: () => void })[] = [{ id: 'talk', label: 'Talk', go: () => onTalk(inter.npc.id) }];
+  for (const e of inter.entries) {
+    if (e.options?.length) for (const o of e.options) rows.push({ id: `${e.id}:${o.label}`, label: o.label, hint: e.name, meta: cost(o.minutes) || undefined, disabled: !o.ok, why: o.why, go: () => perform(e.id, o.params) });
+    else rows.push({ id: e.id, label: e.name, meta: cost(e.minutes) || undefined, disabled: !e.ok, why: e.why, go: () => perform(e.id) });
+  }
   return (
-    <div className="stack-s">
-      {entries.map(e => {
-        const ok = entryOk(e);
-        return (
-          <button key={e.id} className={`action-row world-entry ${ok ? '' : 'blocked'}`} onClick={() => onEntry(e)} aria-disabled={!ok}>
-            <div className="row between gap"><b>{e.name}{e.options?.length ? '...' : ''}</b><span className="tag">{cost(e.minutes)}</span></div>
-            {ok ? (e.desc && <span className="world-p muted">{e.desc}</span>) : <span className="world-p bad">{entryWhy(e)}</span>}
-          </button>
-        );
-      })}
-    </div>
+    <BottomPanel title={inter.npc.name} tag={inter.npc.role} onClose={onClose}>
+      {inter.bark && <p className="rpg-quote">&ldquo;{inter.bark}&rdquo;</p>}
+      <ChoiceRows items={rows} onCancel={onClose} onPick={e => (e as (typeof rows)[number]).go()} />
+    </BottomPanel>
   );
 }
 
-export function InteractPanel({ inter, onClose, onEntry, onTalk }: {
-  inter: Interaction; onClose: () => void; onEntry: (e: ActionMenuEntry) => void; onTalk: (npc: string) => void;
-}) {
-  if (inter.kind === 'talk') {
-    return (
-      <Sheet title={inter.npc.name} onClose={onClose}>
-        <div className="stack-s">
-          <span className="tag cap">{inter.npc.role}</span>
-          {inter.bark && <p className="event-text">&ldquo;{inter.bark}&rdquo;</p>}
-          <button className="btn primary big" onClick={() => onTalk(inter.npc.id)}>Talk</button>
-          {inter.entries.length > 0 && <h3 className="cat-head">Other business</h3>}
-          {inter.entries.length > 0 && <EntryList entries={inter.entries} onEntry={onEntry} />}
-        </div>
-      </Sheet>
-    );
+/** A bed: what the night costs, when you wake, and why not if it is too early. */
+function BedPanel({ s, title, onClose, perform }: { s: RunState; title: string; onClose: () => void; perform: Perform }) {
+  let opts: ActionOptionView[] = []; try { opts = listActionOptions(s, 'sleep'); } catch { opts = []; }
+  const rows = optionRows(undefined, opts, false);
+  const wake = opts[0]?.ok ? opts[0] : undefined;
+  return (
+    <BottomPanel title={title} tag="Bed" onClose={onClose}>
+      <p className="rpg-info">It is {clock(s)}.{wake ? ` You would sleep ${cost(wake.minutes)} and wake at 06:00 or later.` : ''}</p>
+      <ChoiceRows items={rows} onCancel={onClose} onPick={e => perform('sleep', (e as (typeof rows)[number]).opt.params)} />
+      {!rows.length && <p className="rpg-info">There is nothing to do here right now.</p>}
+    </BottomPanel>
+  );
+}
+
+/** A bench: wait, nothing else. It does not rest you. */
+function BenchPanel({ s, onClose, perform }: { s: RunState; onClose: () => void; perform: Perform }) {
+  let opts: ActionOptionView[] = []; try { opts = listActionOptions(s, 'spatial_wait'); } catch { opts = []; }
+  const rows = optionRows(undefined, opts, false);
+  return (
+    <BottomPanel title="Bench" tag="Wait" onClose={onClose}>
+      <p className="rpg-info">It is {clock(s)}. Sitting here passes the time; it does not rest you.</p>
+      <ChoiceRows items={rows} onCancel={onClose} onPick={e => perform('spatial_wait', (e as (typeof rows)[number]).opt.params)} />
+    </BottomPanel>
+  );
+}
+
+/** A merchant's counter: Buy and Sell tabs built from the trade system's own stock, prices and offers; purchases and sales are its actions. */
+function MerchantPanel({ s, title, onClose, perform }: { s: RunState; title: string; onClose: () => void; perform: Perform }) {
+  const [tab, setTab] = useState<'buy' | 'sell'>('buy');
+  const ms = merchantsAt(s); const many = ms.length > 1;
+  const buy: (MenuEntry & { go: () => void })[] = ms.flatMap(m => m.stock.map((l, line) => ({ m, l, line }))).filter(x => (stockLeft(s, x.m)[x.line] ?? 0) > 0).map(x => {
+    const p = { merchant: x.m.id, line: x.line }; const v = actionView(s, 'merchant_buy', p);
+    return { id: `b${x.m.id}:${x.line}`, label: lineName(x.l), hint: `${stockLeft(s, x.m)[x.line]} left${many ? ` · ${x.m.name}` : ''}`, meta: `${buyPriceOf(s, x.m, x.l)} g`, disabled: !v.ok, why: v.why, go: () => perform('merchant_buy', p, true) };
+  });
+  const sell: (MenuEntry & { go: () => void })[] = ms.flatMap(m => allItems(s).filter(v => canSellItem(s, v.ref) === true).map(v => {
+    const p = { merchant: m.id, ref: v.ref };
+    return { id: `s${m.id}:${v.ref}`, label: v.qty > 1 ? `${v.name} ×${v.qty}` : v.name, hint: many ? m.name : v.unique ? 'One of a kind' : undefined, meta: `${offerFrom(s, m, v)} g`, go: () => perform('sell_to_merchant', p, true) };
+  }));
+  const items = tab === 'buy' ? buy : sell;
+  return (
+    <BottomPanel title={title} tag="Merchant" onClose={onClose} right={<Gold amount={s.gold} />}>
+      <div className="rpg-tabs" role="tablist">
+        <button className={`rpg-tab ${tab === 'buy' ? 'on' : ''}`} role="tab" onClick={() => setTab('buy')}>Buy</button>
+        <button className={`rpg-tab ${tab === 'sell' ? 'on' : ''}`} role="tab" onClick={() => setTab('sell')}>Sell</button>
+      </div>
+      <ChoiceRows key={tab} items={items} onCancel={onClose} onSide={() => setTab(t => (t === 'buy' ? 'sell' : 'buy'))} onPick={e => (e as (typeof items)[number]).go()} />
+      {!items.length && <p className="rpg-info">{tab === 'buy' ? 'Nothing left to sell you today.' : 'You have nothing they will buy.'}</p>}
+      <p className="rpg-sub">Left and right switch between buying and selling. Each deal takes about half an hour.</p>
+    </BottomPanel>
+  );
+}
+
+/** Anything else a facility offers: the engine's entries, each option a row. */
+function GenericFacility({ inter, onClose, perform }: { inter: Extract<Interaction, { kind: 'facility' }>; onClose: () => void; perform: Perform }) {
+  const rows: (MenuEntry & { go: () => void })[] = [];
+  for (const e of inter.entries as ActionMenuEntry[]) {
+    if (e.options?.length) for (const o of e.options) rows.push({ id: `${e.id}:${o.label}`, label: o.label, hint: e.name, meta: cost(o.minutes) || undefined, disabled: !o.ok, why: o.why, go: () => perform(e.id, o.params) });
+    else rows.push({ id: e.id, label: e.name, meta: cost(e.minutes) || undefined, disabled: !e.ok, why: e.why, go: () => perform(e.id) });
   }
+  return (
+    <BottomPanel title={inter.facility.label ?? inter.facility.name} tag={inter.facility.name} onClose={onClose}>
+      <ChoiceRows items={rows} onCancel={onClose} onPick={e => (e as (typeof rows)[number]).go()} />
+    </BottomPanel>
+  );
+}
+
+function SignPanel({ text, onClose }: { text: string; onClose: () => void }) {
+  useDismissInput(onClose);
+  return <BottomPanel title="Sign" onClose={onClose}><p className="rpg-dialogue-text">{text}</p></BottomPanel>;
+}
+
+export function InteractPanel({ s, inter, onClose, perform, onTalk }: { s: RunState; inter: Interaction; onClose: () => void; perform: Perform; onTalk: (npc: string) => void }) {
+  if (inter.kind === 'talk') return <TalkPanel inter={inter} onClose={onClose} onTalk={onTalk} perform={perform} />;
+  if (inter.kind === 'sign') return <SignPanel text={inter.text} onClose={onClose} />;
   if (inter.kind === 'facility') {
-    return (
-      <Sheet title={inter.facility.label ?? inter.facility.name} onClose={onClose}>
-        <div className="stack-s">
-          {inter.facility.label && <span className="tag">{inter.facility.name}</span>}
-          <EntryList entries={inter.entries} onEntry={onEntry} />
-        </div>
-      </Sheet>
-    );
-  }
-  if (inter.kind === 'sign') {
-    return (
-      <Sheet title="Sign" onClose={onClose}>
-        <p className="event-text">{inter.text}</p>
-      </Sheet>
-    );
+    const acts = find('facility', inter.facility.id)?.actions ?? [];
+    const title = inter.facility.label ?? inter.facility.name;
+    if (acts.includes('sleep')) return <BedPanel s={s} title={title} onClose={onClose} perform={perform} />;
+    if (acts.includes('spatial_wait')) return <BenchPanel s={s} onClose={onClose} perform={perform} />;
+    if (acts.includes('merchant_buy') || acts.includes('sell_to_merchant')) return <MerchantPanel s={s} title={title} onClose={onClose} perform={perform} />;
+    return <GenericFacility inter={inter} onClose={onClose} perform={perform} />;
   }
   return null;
 }
@@ -64,44 +124,21 @@ export function InteractPanel({ inter, onClose, onEntry, onTalk }: {
 export function TravelPanel({ s, to, onConfirm, onCancel }: { s: RunState; to: string; onConfirm: () => void; onCancel: () => void }) {
   const name = find('location', to)?.name ?? to;
   const v = actionView(s, 'travel', { to });
+  const rows: MenuEntry[] = [{ id: 'go', label: 'Travel', meta: cost(v.minutes) || undefined, disabled: !v.ok, why: v.why ?? 'You cannot go there now.' }, { id: 'stay', label: 'Stay here' }];
   return (
-    <Sheet title={`Travel to ${name}?`} onClose={onCancel}>
-      <div className="stack-s">
-        <p className="world-p">The road takes about <b>{cost(v.minutes)}</b>.</p>
-        {!v.ok && <p className="world-p bad">{v.why ?? 'You cannot go there now.'}</p>}
-        <div className="row gap">
-          <button className="btn grow" onClick={onCancel}>Stay</button>
-          <button className="btn primary grow" disabled={!v.ok} onClick={onConfirm}>Travel</button>
-        </div>
-      </div>
-    </Sheet>
+    <BottomPanel title={`Travel to ${name}?`} tag="Road" onClose={onCancel}>
+      <p className="rpg-info">The road takes about {cost(v.minutes) || 'no time'}.</p>
+      <ChoiceRows items={rows} onCancel={onCancel} onPick={e => (e.id === 'go' ? onConfirm() : onCancel())} />
+    </BottomPanel>
   );
-}
-
-export function WaitPanel({ s, onPick, onClose, inline }: { s: RunState; onPick: (params: unknown) => void; onClose: () => void; inline?: boolean }) {
-  let opts: ReturnType<typeof listActionOptions> = [];
-  try { opts = listActionOptions(s, 'spatial_wait'); } catch { opts = []; }
-  const body = (
-      <div className="stack-s">
-        <p className="world-p muted">Let time pass. People keep their own hours.</p>
-        {opts.map((o, i) => (
-          <button key={i} className="choice" disabled={!o.ok} onClick={() => onPick(o.params)}>
-            <div className="row between gap"><b>{o.label}</b><span className="tag">{cost(o.minutes)}</span></div>
-            {!o.ok && <span className="world-p bad">{o.why}</span>}
-          </button>
-        ))}
-        {!opts.length && <p className="world-p muted">You cannot wait right now.</p>}
-      </div>
-  );
-  return inline ? body : <Sheet title="Wait" onClose={onClose}>{body}</Sheet>;
 }
 
 export function NoMapPanel({ place, onActions }: { place: string; onActions: () => void }) {
   return (
     <div className="card world-nomap" role="status">
       <h3>{place} has no map yet</h3>
-      <p className="world-p muted">Only Millbrook can be explored on foot so far. Everything here still works from the menus.</p>
-      <button className="btn primary big" onClick={onActions}>Open the Actions tab</button>
+      <p className="world-p muted">Only Millbrook can be explored on foot so far.</p>
+      <button className="btn primary big" onClick={onActions}>Open the menu</button>
     </div>
   );
 }

@@ -86,13 +86,14 @@ export function drawMark(c: Ctx, m: ViewMark, t: number) {
       break;
     }
     case 'facility':
-      if (m.id.includes('bed')) { fill('#2a1a10', 0, 3, 16, 12); fill('#d8d0c0', 1, 4, 5, 6); fill('#b03a3a', 6, 4, 9, 10); fill('#d05050', 6, 4, 9, 2); fill('#5a3a1e', 0, 13, 2, 3); fill('#5a3a1e', 14, 13, 2, 3); }
+      if (m.id.includes('bench')) { fill('#3a2410', 0, 5, 16, 3); fill('#8a5a30', 0, 5, 16, 2); fill('#b98a4a', 0, 5, 16, 1); fill('#7a5230', 1, 8, 14, 3); fill('#3a2410', 1, 11, 2, 4); fill('#3a2410', 13, 11, 2, 4); fill('#3a2410', 1, 1, 2, 5); fill('#3a2410', 13, 1, 2, 5); fill('#6a4526', 2, 2, 12, 2); }
+      else if (m.id.includes('bed')) { fill('#2a1a10', 0, 3, 16, 12); fill('#d8d0c0', 1, 4, 5, 6); fill('#b03a3a', 6, 4, 9, 10); fill('#d05050', 6, 4, 9, 2); fill('#5a3a1e', 0, 13, 2, 3); fill('#5a3a1e', 14, 13, 2, 3); }
       else {
         fill('#5a3a1e', 1, 6, 2, 10); fill('#5a3a1e', 13, 6, 2, 10);
         for (let i = 0; i < 4; i++) fill(i % 2 ? '#f4f0e0' : '#c8403a', i * 4, 1, 4, 5);
         fill('#7a5230', 1, 9, 14, 6); fill('#b98a4a', 1, 9, 14, 2); fill('#e0b040', 3, 7, 3, 2); fill('#c04040', 8, 7, 3, 2); fill('#7ac04a', 12, 7, 2, 2);
       }
-      fill('#ffe27a', 7, -3 + pulse, 2, 2); fill('#ffe27a', 7, 0 + pulse, 2, 1);
+      if (!m.id.includes('bench')) { fill('#ffe27a', 7, -3 + pulse, 2, 2); fill('#ffe27a', 7, 0 + pulse, 2, 1); }
       break;
     case 'sign':
       fill('#4a3220', 7, 8, 2, 8); fill('#8a6a3a', 2, 2, 12, 8); fill('#b08a4a', 2, 2, 12, 1); fill('#3a2810', 4, 4, 8, 1); fill('#3a2810', 4, 6, 6, 1);

@@ -1,14 +1,6 @@
 /** The only two engine actions this system adds. Both are hidden unless a UI asks for them (no params / no spatial state), so the menu and the bots never see them. */
-import { calendar, drawEvent, registerAction, registerActionOptions, startEvent, HOUR, type RunState } from '../../core';
+import { drawEvent, minutesUntilHour, registerAction, registerActionOptions, startEvent, HOUR, type RunState } from '../../core';
 import { hasMap } from './maps';
-
-/** Minutes until the next time the clock reads `hour`:00 (a full day if it already does). */
-export function minutesUntilHour(s: RunState, hour: number): number {
-  const c = calendar(s);
-  let m = hour * 60 - (c.hour * 60 + c.minute);
-  if (m <= 0) m += 24 * 60;
-  return m;
-}
 
 export function installActions() {
   registerAction<{ npc: string }>({

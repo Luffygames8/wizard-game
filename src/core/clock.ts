@@ -55,9 +55,24 @@ export const travelMinutes = (distance: number, speed = 1) => Math.max(HOUR, Mat
 /** Human duration: "45 min", "3 h", "4 days", "2 seasons". */
 export function formatDuration(min: number) {
   if (min < HOUR) return `${Math.round(min)} min`;
-  if (min < DAY) return `${Math.round(min / HOUR)} h`;
+  if (min < DAY) { const h = Math.floor(min / HOUR), r = Math.round(min - h * HOUR); return r ? `${h} h ${r} min` : `${h} h`; }
   if (min < SEASON_MINUTES) return `${Math.round(min / DAY)} day${Math.round(min / DAY) === 1 ? '' : 's'}`;
   return `${+(min / SEASON_MINUTES).toFixed(1)} season(s)`;
+}
+
+/**
+ * One vocabulary for how long something takes. Anything new declares its length with this (or plain `minutes`), never in "slots":
+ * the 22.5-day planning block is being retired (docs/CALENDAR_EVALUATION.md). Only whole fields are summed.
+ */
+export interface Duration { minutes?: number; hours?: number; days?: number; weeks?: number; seasons?: number }
+export const durationMinutes = (d: Duration) =>
+  Math.max(0, Math.round((d.minutes ?? 0) + (d.hours ?? 0) * HOUR + (d.days ?? 0) * DAY + (d.weeks ?? 0) * WEEK + (d.seasons ?? 0) * SEASON_MINUTES));
+/** Minutes until the clock next reads `hour`:00 (a full day if it already does). Pure: reads the clock only. */
+export function minutesUntilHour(s: RunState, hour: number): number {
+  const c = calendar(s);
+  let m = hour * HOUR - (c.hour * HOUR + c.minute);
+  if (m <= 0) m += DAY;
+  return m;
 }
 
 /**

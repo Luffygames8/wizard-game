@@ -213,8 +213,8 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
       />
 
       {i && i.kind !== 'none' && i.kind !== 'gate' && (
-        <InteractPanel inter={i} onClose={closePanel}
-          onEntry={e => { if (!e.ok && !e.options?.some(o => o.ok)) { toast(e.why ?? 'Not available', 'bad'); return; } setPanel(null); p.onAction(e.options?.length ? { ...e, ok: true, why: undefined } : e); }}
+        <InteractPanel s={s} inter={i} onClose={closePanel}
+          perform={(id, params, keepOpen) => { if (!keepOpen) setPanel(null); p.perform(id, params); }}
           onTalk={npc => { setPanel(null); p.perform('spatial_talk', { npc }); }} />
       )}
       {panel?.kind === 'gate' && (

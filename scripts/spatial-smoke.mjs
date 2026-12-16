@@ -54,13 +54,14 @@ async function openPrototype(page) {
 /** Close any open event card by taking its first enabled choice / Continue until none remains. */
 async function clearEvents(page) {
   for (let i = 0; i < 12; i++) {
-    const m = page.locator('.modal.event');
-    if (!(await m.count())) return;
-    const b = m.locator('button:not([disabled])').first();
-    if (!(await b.count())) return;
-    await b.click(); await sleep(120);
+    const pending = await page.evaluate(() => (window.__arcane ? window.__arcane.snapshot().pending : !!document.querySelector('.rpg-dialogue-text')));
+    if (!pending) return;
+    const row = page.locator('.rpg-sheet .rpg-item:not(.disabled)').first();
+    if (!(await row.count())) return;
+    await row.click(); await sleep(150);
   }
 }
+const rowByText = (page, re) => page.locator('.rpg-sheet .rpg-item', { hasText: re }).first();
 async function pad(page, dir, ms) {
   await page.evaluate(([d, ms]) => new Promise(res => {
     const el = document.querySelector(`.pad-${d}`); const o = { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', isPrimary: true };
@@ -89,7 +90,7 @@ const openMenu = async page => { await page.getByRole('button', { name: 'Start m
 const menuTo = async (page, name) => { await openMenu(page); await page.locator('.rpg-item', { hasText: name }).first().click(); await page.locator('.rpg-page').waitFor(); await sleep(100); };
 const backPage = async page => { await page.locator('.rpg-back').click(); await page.locator('.rpg-start').waitFor(); };
 /** B closes whatever is open, one level at a time: the on-screen B for the menu over the world, Escape on a full-screen page (which covers the pad and has its own Back) */
-const pressB = async page => { if (await page.locator('.rpg-page').count()) await page.keyboard.press('Escape'); else await page.getByRole('button', { name: 'Cancel (B)' }).click({ force: true }); await sleep(150); };
+const pressB = async page => { if ((await page.locator('.rpg-page').count()) || (await page.locator('.rpg-sheet').count())) await page.keyboard.press('Escape'); else await page.getByRole('button', { name: 'Cancel (B)' }).click({ force: true }); await sleep(150); };
 const closeMenu = async page => { if (await page.locator('.rpg-page').count()) await backPage(page); await pressB(page); };
 const passTime = async (page, params) => { await page.evaluate(p => window.__arcane.perform('spatial_wait', p), params); await sleep(150); await clearEvents(page); };
 
@@ -206,31 +207,59 @@ try {
     await sleep(500); await shot(page, '3-inn');
     await page.evaluate(() => window.__arcane.tapTile(10, 1)); await sleep(300);
     sn = await hooks.snap(page);
-    check('walking to the bed opens the facility panel', sn.panel === 'interact' && (await page.locator('.sheet').count()) === 1, `panel ${sn.panel}`);
-    await shot(page, '4-facility-bed');
-    const restBtn = page.locator('.world-entry', { hasText: /rest/i }).first();
-    check('the facility lists the existing rest action with a time cost', (await restBtn.count()) === 1, (await restBtn.innerText().catch(() => '')).replace(/\s+/g, ' '));
-    const t0 = (await hooks.snap(page)).clock;
-    if (await restBtn.count()) { await restBtn.click(); await sleep(300); await clearEvents(page); }
+    check('walking to the bed opens the bed panel (an RPG panel, not a generic sheet)', sn.panel === 'interact' && (await page.locator('.rpg-sheet').count()) === 1 && (await page.locator('.rpg-sheet .rpg-tag', { hasText: 'Bed' }).count()) === 1, `panel ${sn.panel}`);
+    await shot(page, '4-bed-daytime');
+    const dayText = await page.locator('.rpg-sheet').innerText();
+    check('in the daytime the bed says why you cannot sleep and points to the bench', /not tired enough/i.test(dayText) && /bench/i.test(dayText), dayText.replace(/\s+/g, ' ').slice(0, 120));
+    check('no 22.5-day rest is offered anywhere in the bed panel', !/rest|day/i.test(await page.locator('.rpg-sheet .rpg-item-meta').allInnerTexts().then(a => a.join(' '))));
+    await pressB(page); sn = await hooks.snap(page);
+    check('B closes the panel without spending time', sn.panel === null);
+    await passTime(page, { until: 20 });
+    await page.evaluate(() => window.__arcane.tapTile(10, 1)); await sleep(300);
+    await shot(page, '4b-bed-evening');
+    const t0 = await hooks.snap(page);
+    check('in the evening the bed offers a paid room and a free floor, each with its length', (await rowByText(page, /Take a room \(3 gold\)/).count()) === 1 && (await rowByText(page, /common-room floor \(free\)/).count()) === 1 && /10 h/.test(await page.locator('.rpg-sheet').innerText()));
+    await rowByText(page, /Take a room/).click(); await sleep(400); await clearEvents(page);
     sn = await hooks.snap(page);
-    check('resting goes through the engine (clock advanced, panel closed)', JSON.stringify(sn.clock) !== JSON.stringify(t0) && sn.panel === null, `${t0.turn}:${t0.slot}:${t0.minute} -> ${sn.clock.turn}:${sn.clock.slot}:${sn.clock.minute}`);
+    check('sleeping takes about ten hours (never a 22.5-day block), wakes at 06:00, costs 3 gold and closes the panel', sn.view.hour >= 6 && sn.view.hour < 6.1 && (sn.view.hour * 60 - t0.view.hour * 60 + 1440) % 1440 === 600 && sn.gold === t0.gold - 3 && sn.panel === null, `${t0.view.clock} -> ${sn.view.clock}, gold ${t0.gold} -> ${sn.gold}`);
 
     // leave, find Odo (time-dependent) and talk
     await page.evaluate(() => window.__arcane.tapTile(6, 7)); await sleep(500);
     sn = await hooks.snap(page); check('left the inn by its door', sn.spatial.map === 'millbrook', sn.spatial.map);
     // resting jumped the clock to a new day at 00:00: wait for the morning so the townsfolk are out
-    await waitTo(/until morning/);
     for (let i = 0; i < 6 && (await hooks.snap(page)).view.npcs.length === 0; i++) await waitTo(/Wait an hour/);
     sn = await hooks.snap(page);
+    // the market stall: Buy and Sell tabs from the trade system, the panel stays open for several deals
+    await page.evaluate(() => window.__arcane.tapTile(15, 8)); await sleep(500);
+    sn = await hooks.snap(page);
+    check('the market stall opens a merchant panel with Buy and Sell tabs and a gold readout', sn.panel === 'interact' && (await page.locator('.rpg-sheet .rpg-tab').count()) === 2 && (await page.locator('.rpg-sheet .rpg-gold').count()) === 1, `panel ${sn.panel}`);
+    await shot(page, '5a-merchant');
+    const g0 = (await hooks.snap(page)).gold; const buyRow = page.locator('.rpg-sheet .rpg-item:not(.disabled)').first();
+    if (await buyRow.count()) {
+      await buyRow.click(); await sleep(400);
+      sn = await hooks.snap(page);
+      check('buying goes through the merchant action: gold drops and the panel stays open', sn.gold < g0 && (await page.locator('.rpg-tab').count()) === 2, `gold ${g0} -> ${sn.gold}`);
+    } else check('the market has something affordable to buy', false);
+    await page.locator('.rpg-tab', { hasText: 'Sell' }).click(); await sleep(150);
+    check('the Sell tab lists what you can sell, or says you have nothing', (await page.locator('.rpg-sheet .rpg-item').count()) > 0 || /nothing/i.test(await page.locator('.rpg-sheet').innerText()));
+    await pressB(page); await sleep(150);
+    // the bench: waiting only
+    await page.evaluate(() => window.__arcane.tapTile(22, 12)); await sleep(500);
+    sn = await hooks.snap(page);
+    check('the bench opens a wait panel and offers nothing but waiting', sn.panel === 'interact' && (await page.locator('.rpg-sheet .rpg-tag', { hasText: 'Wait' }).count()) === 1 && (await page.locator('.rpg-sheet .rpg-item').count()) === 3, `panel ${sn.panel}`);
+    await shot(page, '5b-bench');
+    const w0 = (await hooks.snap(page)); await rowByText(page, /Wait an hour/).click(); await sleep(300);
+    sn = await hooks.snap(page);
+    check('waiting an hour on the bench moves the clock exactly one hour and nothing else', Math.round((sn.view.hour - w0.view.hour) * 60) === 60 && sn.panel === null, `${w0.view.clock} -> ${sn.view.clock}`);
     const npc = sn.view.npcs[0];
     if (npc) {
       await page.evaluate(([x, y]) => window.__arcane.tapTile(x, y), [npc.x, npc.y]); await sleep(300);
       sn = await hooks.snap(page);
-      check(`tapping ${npc.name} walks up and opens the talk panel`, sn.panel === 'interact' && (await page.locator('.sheet .btn.primary', { hasText: 'Talk' }).count()) === 1, `panel ${sn.panel}`);
+      check(`tapping ${npc.name} walks up and opens the talk panel`, sn.panel === 'interact' && (await rowByText(page, /^Talk/).count()) === 1, `panel ${sn.panel}`);
       await shot(page, '5-talk-panel');
-      await page.locator('.sheet .btn.primary', { hasText: 'Talk' }).click(); await sleep(300);
+      await rowByText(page, /^Talk/).click(); await sleep(300);
       sn = await hooks.snap(page);
-      check('Talk opens the existing event card (s.pending)', sn.pending === true && (await page.locator('.modal.event').count()) === 1);
+      check('Talk opens the existing event as a dialogue box (s.pending) with a name plate and cursor choices', sn.pending === true && (await page.locator('.rpg-sheet .rpg-dialogue-text').count()) === 1 && (await page.locator('.rpg-sheet .rpg-item').count()) > 0);
       await shot(page, '6-talk-event');
       const blockedKind = await page.evaluate(() => window.__arcane.step('e'));
       check('input is locked while the event is open', blockedKind === 'locked', blockedKind);
@@ -252,9 +281,9 @@ try {
     sn = await hooks.snap(page);
     check('walking onto a gate opens the travel confirm (no travel yet)', sn.panel === 'gate' && sn.location === 'millbrook', `panel ${sn.panel}, location ${sn.location}`);
     await shot(page, '7-gate-confirm');
-    const txt = await page.locator('.sheet').innerText();
+    const txt = await page.locator('.rpg-sheet').innerText();
     check('the confirm names the place and shows a cost', /Travel to Aldermere/.test(txt) && /(min|h|day)/.test(txt), txt.replace(/\s+/g, ' ').slice(0, 90));
-    await page.getByRole('button', { name: 'Travel', exact: true }).click(); await sleep(400); await clearEvents(page);
+    await rowByText(page, /^Travel/).click(); await sleep(400); await clearEvents(page);
     sn = await hooks.snap(page).catch(() => null);
     const tp = page.locator('.fullpage.transitional');
     check('an unmapped place shows the transitional Actions page full screen (no tabs, no old header)', (await tp.count()) === 1 && (await page.locator('.action-row').count()) > 0 && (await page.locator('.tabs, .status').count()) === 0);

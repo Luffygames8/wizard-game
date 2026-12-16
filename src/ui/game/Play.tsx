@@ -5,7 +5,7 @@
  */
 import { useEffect, useReducer, useState, type ReactNode } from 'react';
 import {
-  actionMenu, doAction, choose, closeEvent, afterChange, find, all, get, getMeter, resMax, seasonName, year, formatTime, ageYears, log,
+  actionMenu, doAction, formatDuration, choose, closeEvent, afterChange, find, all, get, getMeter, resMax, seasonName, year, formatTime, ageYears, log,
   SLOTS_PER_SEASON, type RunState, type ActionMenuEntry, type ActionOptionView,
 } from '../../core';
 import { chooseRoom, closeRoom, dismissReport, delveView } from '../../systems/dungeons';
@@ -19,6 +19,7 @@ import CharSheet, { type T as SheetTab } from './CharSheet';
 import StartMenu, { type StartPage } from '../rpg/StartMenu';
 import { BagPage, CharacterPage, JournalPage, MapPage, RecordsPage, SavePage, SettingsPage } from '../rpg/pages';
 import { installKeyRouting } from '../rpg/input';
+import { BottomPanel, ChoiceRows, type MenuEntry } from '../rpg/components';
 import { useToast } from './App';
 
 const RES_COLORS: Record<string, string> = {
@@ -191,96 +192,27 @@ function ActionsPanel({ list, actTab, setActTab, onAction }: { list: ActionMenuE
   );
 }
 
+/** Choose one of an action's options. Same cursor list as every in-world panel (pad, keys, touch); the engine supplies labels, times and reasons. */
 function Picker({ entry, onPick, onBare, onClose }: { entry: ActionMenuEntry; onPick: (o: ActionOptionView) => void; onBare: () => void; onClose: () => void }) {
   const opts = entry.options ?? [];
-  const groups = [...new Set(opts.map(o => o.group ?? ''))];
   const hasBare = entry.bareOk && !opts.some(o => o.params === undefined || (typeof o.params === 'object' && o.params && !Object.keys(o.params).length));
   const [filter, setFilter] = useState('');
   const shown = opts.filter(o => !filter || o.label.toLowerCase().includes(filter.toLowerCase()));
-  const sorted = (xs: ActionOptionView[]) => [...xs].sort((a, b) => Number(b.ok) - Number(a.ok));
+  type Row = MenuEntry & { opt?: ActionOptionView };
+  const rows: Row[] = [
+    ...(hasBare ? [{ id: 'bare', label: 'Just do it', hint: 'Let the game pick sensible defaults' } as Row] : []),
+    ...[...shown].sort((a, b) => Number(b.ok) - Number(a.ok)).map((o, i): Row => ({ id: `${i}:${o.label}`, label: o.label, hint: [o.group, o.hint].filter(Boolean).join(' · ') || undefined, meta: o.minutes > 0 ? formatDuration(o.minutes) : undefined, disabled: !o.ok, why: o.why, opt: o })),
+  ];
   return (
-    <Sheet title={entry.name} onClose={onClose}>
-      <div className="stack-s">
-        {entry.desc && <p className="small muted">{entry.desc}</p>}
-        {opts.length > 12 && <input className="filter" placeholder="Filter" value={filter} onChange={e => setFilter(e.target.value)} />}
-        {hasBare && <button className="choice" onClick={onBare}><b>Just do it</b><span className="small muted">Let the game pick sensible defaults</span></button>}
-        {groups.map(g => {
-          const items = sorted(shown.filter(o => (o.group ?? '') === g));
-          if (!items.length) return null;
-          return (
-            <div key={g || '_'} className="stack-s">
-              {g && <h3 className="cat-head">{g}</h3>}
-              {items.map((o, i) => (
-                <button key={i} className={`choice ${o.ok ? '' : 'disabled'}`} disabled={!o.ok} onClick={() => onPick(o)}>
-                  <div className="row between gap"><b>{o.label}</b><span className="tag">{slotText(o.slots)}</span></div>
-                  {o.hint && <span className="small muted">{o.hint}</span>}
-                  {!o.ok && <span className="small bad">{o.why}</span>}
-                </button>
-              ))}
-            </div>
-          );
-        })}
-        {!opts.length && <p className="muted">No choices right now.</p>}
-      </div>
-    </Sheet>
+    <BottomPanel title={entry.name} onClose={onClose}>
+      {entry.desc && <p className="rpg-sub">{entry.desc}</p>}
+      {opts.length > 12 && <input className="filter" placeholder="Filter" value={filter} onChange={e => setFilter(e.target.value)} />}
+      <ChoiceRows key={filter} items={rows} onCancel={onClose} onPick={e => { const r = e as Row; if (r.opt) onPick(r.opt); else onBare(); }} />
+      {!opts.length && !hasBare && <p className="rpg-info">No choices right now.</p>}
+    </BottomPanel>
   );
 }
 
-function MapPanel({ s, menu, onTravel, region }: { s: RunState; menu: ActionMenuEntry[]; onTravel: (id: string, params: unknown) => void; region?: string }) {
-  const loc = find('location', s.location);
-  const travel = menu.find(a => a.id === 'travel');
-  const fly = menu.find(a => a.id === 'fly_travel');
-  const byRegion = new Map<string, string[]>();
-  for (const id of s.discovered) { const l = find('location', id); if (!l) continue; const r = find('region', l.region)?.name ?? l.region; byRegion.set(r, [...(byRegion.get(r) ?? []), id]); }
-  return (
-    <section className="stack-s">
-      {loc && (
-        <div className="card">
-          <div className="row between"><h3>{loc.name}</h3><span className="tag cap">{loc.kind}</span></div>
-          <p className="small muted">{region} · tier {loc.tier} · danger {loc.danger}</p>
-          <p className="small">{loc.desc}</p>
-          {loc.services.length > 0 && <div className="row wrap gap">{loc.services.map(x => <span key={x} className="tag">{serviceName(x)}</span>)}</div>}
-        </div>
-      )}
-      <h3 className="cat-head">Roads from here</h3>
-      {(travel?.options ?? []).map(o => (
-        <div key={(o.params as { to: string }).to} className="road">
-          <button className={`choice grow ${o.ok ? '' : 'disabled'}`} disabled={!o.ok} onClick={() => onTravel('travel', o.params)}>
-            <div className="row between gap"><b>{o.label}</b><span className="tag">{slotText(o.slots)}</span></div>
-            <span className="small muted">{o.hint}</span>
-            {!o.ok && <span className="small bad">{o.why}</span>}
-          </button>
-          {fly?.options?.find(f => (f.params as { to: string }).to === (o.params as { to: string }).to && f.ok) && (
-            <button className="btn small" onClick={() => onTravel('fly_travel', o.params)}>Fly</button>
-          )}
-        </div>
-      ))}
-      {!travel?.options?.length && <p className="small muted">No known roads lead on from here.</p>}
-      <h3 className="cat-head">Known places</h3>
-      {[...byRegion.entries()].map(([r, ids]) => (
-        <div key={r} className="small"><b>{r}:</b> {ids.map(id => find('location', id)?.name ?? id).join(', ')}</div>
-      ))}
-    </section>
-  );
-}
-function serviceName(x: string) {
-  const [k, id] = x.split(':');
-  if (!id) return nice(k);
-  const type = k === 'temple' ? 'deity' : k === 'guild' ? 'guild' : k === 'academy' ? 'academy' : '';
-  const d = type ? find(type as 'guild', id) : undefined;
-  return `${nice(k)}: ${d?.name ?? nice(id)}`;
-}
-
-function LogPanel({ s }: { s: RunState }) {
-  return (
-    <ul className="log">
-      {s.log.slice(0, 60).map((l, i) => <li key={i} className={l.tone ? `log-${l.tone}` : ''}><span className="muted small">{cap(seasonOf(l.turn))} {Math.floor(l.turn / 4) + 1}: </span>{l.text}</li>)}
-    </ul>
-  );
-}
-const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
-const seasonOf = (turn: number) => SEASONS[turn % 4];
-const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 function safe<T>(f: () => T): T | undefined { try { return f(); } catch { return undefined; } }
 export type { ReactNode };
 void get;

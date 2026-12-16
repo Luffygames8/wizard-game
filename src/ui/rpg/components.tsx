@@ -1,5 +1,5 @@
 /** The shared look: forest-green headers, parchment panels, antique-gold borders, pixel icons and a selection cursor. Every menu page is built from these. */
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { iconUrl } from './pixicons';
 import { pushInputHandler, type PadKey } from './input';
 import '@fontsource/pixelify-sans/latin-400.css';
@@ -31,17 +31,18 @@ export function RpgButton({ children, onClick, kind = 'plain', disabled, ariaLab
   return <button className={`rpg-btn rpg-btn-${kind}`} onClick={onClick} disabled={disabled} aria-label={ariaLabel}>{children}</button>;
 }
 
-export interface MenuEntry { id: string; label: string; icon?: string; hint?: string }
+export interface MenuEntry { id: string; label: string; icon?: string; hint?: string; /** right-aligned detail (a price, a duration) */ meta?: string; /** shown greyed with `why` under it; choosing it does nothing */ disabled?: boolean; why?: string }
 /** A vertical list with a cursor. Tapping a row moves the cursor and chooses it; the pad moves the cursor and A chooses (see useListInput). */
 export function MenuList({ items, index, onIndex, onChoose, iconPx = 36 }: { items: MenuEntry[]; index: number; onIndex: (i: number) => void; onChoose: (e: MenuEntry) => void; iconPx?: number }) {
   return (
     <ul className="rpg-list" role="menu">
       {items.map((e, i) => (
         <li key={e.id} role="none">
-          <button role="menuitem" className={`rpg-item ${i === index ? 'on' : ''}`} onClick={() => { onIndex(i); onChoose(e); }} onPointerEnter={() => undefined}>
+          <button role="menuitem" className={`rpg-item ${i === index ? 'on' : ''} ${e.disabled ? 'disabled' : ''}`} aria-disabled={e.disabled || undefined} onClick={() => { onIndex(i); onChoose(e); }}>
             <span className="rpg-cursor" aria-hidden="true" />
             {e.icon && <PixIcon name={e.icon} size={iconPx} />}
-            <span className="rpg-item-label">{e.label}{e.hint && <small>{e.hint}</small>}</span>
+            <span className="rpg-item-label">{e.label}{e.disabled && e.why ? <small className="rpg-why">{e.why}</small> : e.hint && <small>{e.hint}</small>}</span>
+            {e.meta && <span className="rpg-item-meta">{e.meta}</span>}
           </button>
         </li>
       ))}
@@ -50,7 +51,7 @@ export function MenuList({ items, index, onIndex, onChoose, iconPx = 36 }: { ite
 }
 
 /** Pad control for a list: north/south move the cursor (wrapping), A chooses, B cancels. */
-export function useListInput(opts: { count: number; index: number; setIndex: (i: number) => void; onChoose: () => void; onCancel: () => void; active?: boolean }) {
+export function useListInput(opts: { count: number; index: number; setIndex: (i: number) => void; onChoose: () => void; onCancel: () => void; onSide?: (dir: 'e' | 'w') => void; active?: boolean }) {
   const ref = useRef(opts); ref.current = opts;
   useEffect(() => {
     if (opts.active === false) return;
@@ -59,6 +60,7 @@ export function useListInput(opts: { count: number; index: number; setIndex: (i:
       if (k === 'n') o.setIndex((o.index + n - 1) % n);
       else if (k === 's') o.setIndex((o.index + 1) % n);
       else if (k === 'a') o.onChoose();
+      else if ((k === 'e' || k === 'w') && o.onSide) o.onSide(k);
       else if (k === 'b' || k === 'start') o.onCancel();
     });
   }, [opts.active]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -100,4 +102,41 @@ export function ConfirmBox({ title, text, yes, no = 'Cancel', danger, onYes, onN
       </Panel>
     </div>
   );
+}
+
+/**
+ * A list of choices driven by touch, the pad and the keyboard: up/down move the cursor, A chooses, B cancels. Disabled rows are shown with their
+ * reason and ignore A. `onSide` (left/right) lets a panel switch tabs.
+ */
+export function ChoiceRows({ items, onPick, onCancel, onSide, iconPx = 24, start = 0 }: {
+  items: MenuEntry[]; onPick: (e: MenuEntry) => void; onCancel?: () => void; onSide?: (dir: 'e' | 'w') => void; iconPx?: number; start?: number;
+}) {
+  const first = items.findIndex(x => !x.disabled);
+  const [i, setI] = useState(Math.max(0, Math.min(start, items.length - 1)) || Math.max(0, first));
+  const idx = Math.min(i, Math.max(0, items.length - 1));
+  const pick = (e?: MenuEntry) => { if (e && !e.disabled) onPick(e); };
+  useListInput({ count: items.length, index: idx, setIndex: setI, onChoose: () => pick(items[idx]), onCancel: onCancel ?? (() => undefined), onSide });
+  if (!items.length) return <p className="small muted">Nothing here right now.</p>;
+  return <MenuList items={items} index={idx} onIndex={setI} onChoose={pick} iconPx={iconPx} />;
+}
+
+/** A framed panel that rises from the bottom over the world, with a name plate. The world stays visible above it; touches outside do nothing. */
+export function BottomPanel({ title, tag, onClose, children, right }: { title: string; tag?: string; onClose?: () => void; children: ReactNode; right?: ReactNode }) {
+  return (
+    <div className="rpg rpg-sheet-back" role="dialog" aria-modal="true" aria-label={title}>
+      <section className="rpg-panel rpg-sheet">
+        <header className="rpg-head">
+          <h2 className="grow">{title}</h2>{tag && <span className="rpg-tag">{tag}</span>}{right}
+          {onClose && <button className="rpg-x" onClick={onClose} aria-label="Close">✕</button>}
+        </header>
+        <div className="rpg-body rpg-sheet-body">{children}</div>
+      </section>
+    </div>
+  );
+}
+
+/** For panels with no list: A or B dismisses. */
+export function useDismissInput(onClose: () => void) {
+  const f = useRef(onClose); f.current = onClose;
+  useEffect(() => pushInputHandler(k => { if (k === 'a' || k === 'b') f.current(); }), []);
 }

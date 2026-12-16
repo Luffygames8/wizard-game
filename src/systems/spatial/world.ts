@@ -80,7 +80,7 @@ export function interact(s: RunState): Interaction {
   const mk = markAt(m, tx, ty);
   if (mk?.def.type === 'facility') {
     const f = find('facility', mk.def.facility);
-    const entries = f ? actionMenu(s).filter(e => !e.id.startsWith('spatial_') && menuMatches(f.actions, f.categories, e)) : [];
+    const entries = f ? actionMenu(s).filter(e => e.id !== 'spatial_talk' && menuMatches(f.actions, f.categories, e)) : [];
     return { kind: 'facility', facility: { id: mk.def.facility, name: f?.name ?? mk.def.facility, label: mk.def.label }, entries };
   }
   if (mk?.def.type === 'sign') return { kind: 'sign', text: mk.def.text };

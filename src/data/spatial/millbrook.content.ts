@@ -78,7 +78,7 @@ export default [
     'tgggggpggggs2ss1sssssgggpggggggt',
     'XppppppppppppppPpppppppppppppppE',
     'tppppppppppppppppppppppppppppppt',
-    'tghhgpgggggssssssssssggggggggggt',
+    'tghhgpgggggssssssssssgJggggggggt',
     'tgggrrrrg4gssssssssssgggRRRRggtt',
     'ttggrrrrgggggggppgffffffRRRRgggt',
     'tgggWWWWgggggggppggcccccWWWWgggt',
@@ -92,6 +92,7 @@ export default [
       marks: {
         D: { type: 'door', id: 'inn_door', to: { map: 'millbrook_inn', door: 'exit' }, arrive: 's' },
         M: { type: 'facility', id: 'stall', facility: 'market', label: 'Crossroads General' },
+        J: { type: 'facility', id: 'bench', facility: 'bench', label: 'Bench' },
         N: { type: 'sign', id: 'sign', text: 'MILLBROOK. A market town of mills and gossip. East: Aldermere. West: Thornvale. South: Coralreach.' },
         P: { type: 'spawn', id: 'spawn' },
         '1': { type: 'anchor', id: 'stall_front', tags: ['market'] },
@@ -111,7 +112,8 @@ export default [
 
   // Facilities only NARROW the existing action menu; the engine still decides what is allowed.
   content('facility', [
-    { id: 'inn', name: 'The inn', actions: ['rest'] },
+    { id: 'inn', name: 'The inn', actions: ['sleep'], fee: 3 },
+    { id: 'bench', name: 'A bench', actions: ['spatial_wait'] },
     { id: 'market', name: 'Market stall', actions: ['merchant_buy', 'sell_to_merchant'] },
   ]),
 

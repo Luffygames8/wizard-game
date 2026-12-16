@@ -783,6 +783,8 @@ export const Facility = z.object({
   id: Id, name: text,
   /** action ids; a trailing * matches a prefix */
   actions: z.array(z.string()).default([]), categories: z.array(z.string()).default([]),
+  /** gold a room costs where this facility offers sleep (0 or absent: free); a free alternative is always offered beside a paid room */
+  fee: z.number().min(0).optional(),
 }).strict();
 /** Where a named NPC is, by hour of day. Pure data: the position is derived from the clock, never saved. */
 export const Presence = z.object({

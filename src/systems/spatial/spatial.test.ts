@@ -101,18 +101,18 @@ describe('doors and gates', () => {
 });
 
 describe('interaction calls the existing engine', () => {
-  it('the inn bed offers the existing rest action, and it works', () => {
-    const s = hero(); at(s, 6, 6, 'n'); step(s, 'n');                     // into the inn
+  it('the inn bed offers sleep (replacing the 22.5-day rest), and sleeping takes hours', () => {
+    const s = hero(20); at(s, 6, 6, 'n'); step(s, 'n');                   // into the inn, in the evening
     at(s, 10, 2, 'n', 'millbrook_inn');
     const i = interact(s);
     expect(i.kind).toBe('facility'); if (i.kind !== 'facility') return;
     expect(i.facility.id).toBe('inn');
-    expect(i.entries.map(e => e.id)).toEqual(['rest']);
+    expect(i.entries.map(e => e.id)).toEqual(['sleep']);
     s.res.health.cur = 1;
     const t0 = totalMinutes(s);
-    expect(doAction(s, 'rest').ok).toBe(true);
+    expect(doAction(s, 'sleep', { tier: 'room' }).ok).toBe(true);
     expect(s.res.health.cur).toBeGreaterThan(1);
-    expect(totalMinutes(s)).toBeGreaterThan(t0);                          // resting takes the engine's own time
+    expect(totalMinutes(s) - t0).toBe(10 * 60);                           // 20:00 -> 06:00, never 22.5 days
   });
   it('the market stall offers the existing merchant actions, with their option pickers', () => {
     const s = hero(12); at(s, 14, 8, 'e');
@@ -354,9 +354,9 @@ describe('regression: iPhone report - two NPC conversations, then darkness and n
     expect(livePanel({ kind: 'interact' }, s)).toBeNull();
     expect(livePanel({ kind: 'gate', to: 'x' }, s)).toEqual({ kind: 'gate', to: 'x' });   // other panels are unaffected
   });
-  it('rest at the inn bed lands on a usable morning', () => {
-    const s = hero(21); at(s, 4, 3, 'n', 'millbrook_inn');
-    expect(doAction(s, 'rest').ok).toBe(true);
+  it('sleeping at the inn bed lands on a usable morning', () => {
+    const s = hero(21); at(s, 10, 2, 'n', 'millbrook_inn');
+    expect(doAction(s, 'sleep', { tier: 'room' }).ok).toBe(true);
     const v = worldView(s)!; expect(v.locked).toBe(false);
     expect(['moved', 'blocked']).toContain(step(s, 's').kind);
   });
