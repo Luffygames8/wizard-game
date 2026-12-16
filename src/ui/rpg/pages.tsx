@@ -8,7 +8,8 @@ import { ATTRS } from '../../data/schemas';
 import { Bar } from '../game/Sheet';
 import { journalContent } from '../game/CharSheet';
 import { slotText, store, nice } from '../game/engine';
-import { OPACITY_MAX, OPACITY_MIN, type UiSettings } from '../settings';
+import { DEFAULT_SETTINGS, OPACITY_MAX, OPACITY_MIN, SCALE_MAX, SCALE_MIN, controlLock, sanitizeSettings, type TextSize, type UiSettings } from '../settings';
+import Controls from '../world/Controls';
 import { ConfirmBox, Gold, PageFrame, Panel, PixIcon, RpgButton, SectionHead } from './components';
 
 const ATTR_NAMES: Record<string, string> = { might: 'Might', agility: 'Agility', intellect: 'Intellect', willpower: 'Willpower', charisma: 'Charisma', luck: 'Luck' };
@@ -79,17 +80,46 @@ export function SavePage({ s, onBack, onSave, onTitle, onGiveUp }: { s: RunState
   );
 }
 
-export function SettingsPage({ settings, onOpacity, onBack }: { settings: UiSettings; onOpacity: (v: number) => void; onBack: () => void }) {
+const SIZES: { id: TextSize; label: string }[] = [{ id: 'normal', label: 'Normal' }, { id: 'large', label: 'Large' }, { id: 'larger', label: 'Larger' }];
+function Switch({ label, on, locked, onChange }: { label: string; on: boolean; locked?: string; onChange: (v: boolean) => void }) {
+  return (
+    <button className={`rpg-switch ${on ? 'on' : ''}`} role="switch" aria-checked={on} aria-disabled={!!locked && on} onClick={() => { if (locked && on) return; onChange(!on); }}>
+      <span className="rpg-switch-label">{label}{locked && on && <small>{locked}</small>}</span><span className="rpg-switch-knob" aria-hidden="true">{on ? 'On' : 'Off'}</span>
+    </button>
+  );
+}
+/** Every device setting the game supports. All are device-local (never part of a save); none can lock the player out of the controls. */
+export function SettingsPage({ settings, onChange, onBack }: { settings: UiSettings; onChange: (next: UiSettings) => void; onBack: () => void }) {
+  const c = settings.controls;
+  const setC = (patch: Omit<Partial<typeof c>, 'visible'> & { visible?: Partial<typeof c.visible> }) => onChange(sanitizeSettings({ ...settings, controls: { ...c, ...patch, visible: { ...c.visible, ...patch.visible } } }));
   return (
     <PageFrame title="Settings" icon="settings" onBack={onBack}>
       <Panel title="Controls">
-        <label className="field">Control opacity: {Math.round(settings.controls.opacity * 100)}%
-          <input type="range" min={Math.round(OPACITY_MIN * 100)} max={Math.round(OPACITY_MAX * 100)} step={5} value={Math.round(settings.controls.opacity * 100)}
-            aria-label="Control opacity" onChange={e => onOpacity(Number(e.target.value) / 100)} />
+        <div className="rpg-ctlpreview" aria-label="Preview of the on-screen controls"><Controls settings={c} onHold={() => undefined} onA={() => undefined} onB={() => undefined} onStart={() => undefined} /></div>
+        <label className="field">Opacity: {Math.round(c.opacity * 100)}%
+          <input type="range" min={Math.round(OPACITY_MIN * 100)} max={Math.round(OPACITY_MAX * 100)} step={5} value={Math.round(c.opacity * 100)} aria-label="Control opacity" onChange={e => setC({ opacity: Number(e.target.value) / 100 })} />
         </label>
-        <p className="small muted">How see-through the on-screen buttons are. Saved on this device.</p>
+        <label className="field">Size: {Math.round(c.scale * 100)}%
+          <input type="range" min={Math.round(SCALE_MIN * 100)} max={Math.round(SCALE_MAX * 100)} step={5} value={Math.round(c.scale * 100)} aria-label="Control size" onChange={e => setC({ scale: Number(e.target.value) / 100 })} />
+        </label>
+        <div className="rpg-seg" role="radiogroup" aria-label="Layout">
+          <button role="radio" aria-checked={c.actionSide === 'right'} className={c.actionSide === 'right' ? 'on' : ''} onClick={() => setC({ actionSide: 'right' })}>Right-handed</button>
+          <button role="radio" aria-checked={c.actionSide === 'left'} className={c.actionSide === 'left' ? 'on' : ''} onClick={() => setC({ actionSide: 'left' })}>Left-handed</button>
+        </div>
+        <Switch label="Tap the world to walk" on={c.tapToMove} locked={controlLock(c, 'tapToMove')} onChange={v => setC({ tapToMove: v })} />
+        <Switch label="Show the D-pad" on={c.visible.dpad} locked={controlLock(c, 'dpad')} onChange={v => setC({ visible: { dpad: v } })} />
+        <Switch label="Show the A button" on={c.visible.a} locked={controlLock(c, 'a')} onChange={v => setC({ visible: { a: v } })} />
+        <Switch label="Show the B button" on={c.visible.b} onChange={v => setC({ visible: { b: v } })} />
+        <p className="small muted">The Start button is always shown: it leads back here. Settings are kept on this device only and never change your game.</p>
+        <RpgButton onClick={() => onChange(sanitizeSettings({ ...settings, controls: DEFAULT_SETTINGS.controls }))}>Restore default controls</RpgButton>
       </Panel>
-      <Panel title="More to come"><p className="small muted">Control size and position, left-handed layout, tap-to-move, audio and display options will be added here.</p></Panel>
+      <Panel title="Reading">
+        <div className="rpg-seg" role="radiogroup" aria-label="Text size">
+          {SIZES.map(z => <button key={z.id} role="radio" aria-checked={settings.textSize === z.id} className={settings.textSize === z.id ? 'on' : ''} onClick={() => onChange({ ...settings, textSize: z.id })}>{z.label}</button>)}
+        </div>
+        <p className="rpg-sample">Sample: “The road east is long, and the market closes at dusk.”</p>
+        <p className="small muted">Applies to menus, lists and dialogue. The world picture scales to your screen by itself.</p>
+      </Panel>
     </PageFrame>
   );
 }

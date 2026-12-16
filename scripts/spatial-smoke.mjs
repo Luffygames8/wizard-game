@@ -277,6 +277,33 @@ try {
       await pressB(page); check('B on the Character screen returns to the Start menu', (await page.locator('.rpg-start').count()) === 1);
       await pressB(page);
     }
+    // Settings: every supported device setting, and no way to lock yourself out
+    {
+      await menuTo(page, 'Settings'); await sleep(200); await shot(page, 's1-settings');
+      check('Settings exposes opacity, size, handedness, tap-to-move, button visibility and text size, with a live preview', (await page.locator('.rpg-pagebody input[type="range"]').count()) === 2 && (await page.locator('.rpg-switch').count()) === 4 && (await page.locator('.rpg-seg button').count()) === 5 && (await page.locator('.rpg-ctlpreview .pad-btn').count()) === 4);
+      check('no settings for systems that do not exist (no audio row)', !/audio|sound|music/i.test(await page.locator('.rpg-pagebody').innerText()));
+      await page.locator('input[aria-label="Control size"]').fill('130'); await sleep(100);
+      await page.locator('.rpg-seg button', { hasText: 'Left-handed' }).click(); await sleep(100);
+      await page.locator('.rpg-switch', { hasText: 'Show the B button' }).click(); await sleep(100);
+      await page.getByRole('radio', { name: 'Large', exact: true }).click(); await sleep(100);
+      const live = await page.evaluate(() => { const w = document.querySelectorAll('.world-controls')[0]; return { scale: w.style.getPropertyValue('--ctl-scale'), left: w.classList.contains('side-left'), b: !!w.querySelector('.act-b'), zoom: getComputedStyle(document.querySelector('.rpg-pagebody')).zoom }; });
+      check('size, left-handed layout, hidden B button and larger text apply immediately', live.scale === '1.3' && live.left && !live.b && Number(live.zoom) > 1.1, JSON.stringify(live));
+      // lock-out protection: turn tap-to-move off, then the D-pad and A switches refuse to go off
+      await page.locator('.rpg-switch', { hasText: 'Tap the world to walk' }).click(); await sleep(100);
+      await page.locator('.rpg-switch', { hasText: 'Show the D-pad' }).click({ force: true }); await sleep(100);
+      await page.locator('.rpg-switch', { hasText: 'Show the A button' }).click({ force: true }); await sleep(100);
+      check('with tap-to-move off the D-pad and A button cannot be hidden (and the reason is shown)', (await page.locator('.rpg-switch', { hasText: 'Show the D-pad' }).getAttribute('aria-checked')) === 'true' && /Tap-to-move/.test(await page.locator('.rpg-switch', { hasText: 'Show the D-pad' }).innerText()));
+      await page.locator('.rpg-switch', { hasText: 'Tap the world to walk' }).click(); await sleep(100);             // back on
+      await page.locator('.rpg-switch', { hasText: 'Show the D-pad' }).click(); await sleep(100);                       // now allowed
+      check('with tap-to-move on the D-pad may be hidden, and the Start button is still there', (await page.locator('.world-controls').first().locator('.pad-btn').count()) === 0 && (await page.locator('.world-controls').first().locator('.ctl-start').count()) === 1);
+      await page.reload(); await page.getByRole('button', { name: /^Continue/ }).click(); await hooks.waitHooks(page);
+      const kept = await page.evaluate(() => { const w = document.querySelector('.world-controls'); return { scale: w.style.getPropertyValue('--ctl-scale'), left: w.classList.contains('side-left'), dpad: !!w.querySelector('.pad-btn'), text: document.querySelector('.app').dataset.text }; });
+      check('the settings persist across a reload', kept.scale === '1.3' && kept.left && !kept.dpad && kept.text === 'large', JSON.stringify(kept));
+      await menuTo(page, 'Settings'); await page.getByRole('button', { name: 'Restore default controls' }).click(); await sleep(100);
+      await page.locator('.rpg-seg button', { hasText: 'Normal' }).click(); await sleep(100); await page.locator('input[aria-label="Control opacity"]').fill('35'); await sleep(100);
+      await backPage(page); await pressB(page);
+      check('Restore default controls brings the D-pad, B and right-handed layout back', await page.evaluate(() => { const w = document.querySelector('.world-controls'); return !!w.querySelector('.pad-btn') && !!w.querySelector('.act-b') && !w.classList.contains('side-left'); }));
+    }
     // Save asks before overwriting
     await menuTo(page, 'Save'); await page.getByRole('button', { name: /^Save game$/ }).click();
     check('Save asks for confirmation before overwriting', (await page.locator('.rpg-confirm').count()) === 1);

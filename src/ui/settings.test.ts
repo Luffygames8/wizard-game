@@ -1,6 +1,6 @@
 /** Device interface preferences: persisted, repaired, never part of the game state. */
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_SETTINGS, SETTINGS_KEY, loadSettings, sanitizeSettings, saveSettings, OPACITY_MIN, OPACITY_MAX } from './settings';
+import { controlLock, guardControls, TEXT_ZOOM, DEFAULT_SETTINGS, SETTINGS_KEY, loadSettings, sanitizeSettings, saveSettings, OPACITY_MIN, OPACITY_MAX } from './settings';
 
 const mem = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v); }, m }; };
 
@@ -30,5 +30,22 @@ describe('ui settings', () => {
   it('holds layout preferences ready for later customisation (side, size, per-control visibility, tap-to-move)', () => {
     const c = sanitizeSettings({ controls: { actionSide: 'left', scale: 1.2, tapToMove: false, visible: { b: false } } }).controls;
     expect(c).toMatchObject({ actionSide: 'left', scale: 1.2, tapToMove: false }); expect(c.visible.b).toBe(false);
+  });
+  it('can never lock the player out: Start is always shown, and there is always a way to move and a way to act', () => {
+    const none = sanitizeSettings({ controls: { tapToMove: false, visible: { dpad: false, a: false, b: false, start: false } } }).controls;
+    expect(none.visible.start).toBe(true); expect(none.visible.dpad).toBe(true); expect(none.visible.a).toBe(true);
+    const tap = sanitizeSettings({ controls: { tapToMove: true, visible: { dpad: false, a: false, b: false, start: true } } }).controls;
+    expect(tap.visible.dpad).toBe(false); expect(tap.visible.a).toBe(false);                        // allowed: tapping the world moves and interacts
+    expect(guardControls({ ...tap, tapToMove: false }).visible).toMatchObject({ dpad: true, a: true, start: true });
+  });
+  it('explains why a control cannot be switched off', () => {
+    const c = sanitizeSettings({ controls: { tapToMove: false } }).controls;
+    expect(controlLock(c, 'dpad')).toMatch(/Tap-to-move/); expect(controlLock(c, 'a')).toMatch(/A button/);
+    const t = sanitizeSettings({ controls: { tapToMove: true, visible: { dpad: false } } }).controls; expect(controlLock(t, 'tapToMove')).toMatch(/D-pad/);
+    expect(controlLock(DEFAULT_SETTINGS.controls, 'dpad')).toBeUndefined();
+  });
+  it('text size is one of three and persists', () => {
+    expect(sanitizeSettings({ textSize: 'larger' }).textSize).toBe('larger'); expect(sanitizeSettings({ textSize: 'huge' }).textSize).toBe('normal');
+    expect(TEXT_ZOOM.large).toBeGreaterThan(1);
   });
 });

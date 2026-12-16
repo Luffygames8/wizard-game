@@ -81,14 +81,14 @@ export default function Play({ run: s, onEnd, onQuit }: { run: RunState; onEnd: 
   // arriving somewhere new (travel by any route) returns to the game itself
   useEffect(() => { setPage(null); setMenuOpen(false); }, [s.location]);
   useEffect(() => installKeyRouting(), []);
-  const setOpacity = (v: number) => { const next = { ...settings, controls: { ...settings.controls, opacity: v } }; setSettings(next); saveSettings(next); };
+  const changeSettings = (next: UiSettings) => { setSettings(next); saveSettings(next); };
   const openSheet = (tab: SheetTab) => { setSheetTab(tab); setSheet(true); };
   const pausedWorld = menuOpen || !!page || !!picker || sheet;
   const closeAll = () => { setMenuOpen(false); setPage(null); };
   const backToMenu = () => { setPage(null); setMenuOpen(true); };
 
   return (
-    <div className={`app play${inWorld ? ' is-world' : ''}`}>
+    <div className={`app play${inWorld ? ' is-world' : ''}`} data-text={settings.textSize}>
       {inWorld
         ? <WorldScreen s={s} perform={perform} onAction={onAction} act={act} paused={pausedWorld} settings={settings} onStart={() => setMenuOpen(true)} onShowActions={() => setMenuOpen(true)} />
         : (
@@ -121,7 +121,7 @@ export default function Play({ run: s, onEnd, onQuit }: { run: RunState; onEnd: 
         onSave={() => { autosave(s); toast('Game saved.', 'good'); }}
         onTitle={() => { autosave(s); onQuit(); }}
         onGiveUp={() => { closeAll(); act(() => { s.res.health && (s.res.health.cur = 0); afterChange(s); }); }} />}
-      {page === 'settings' && <SettingsPage settings={settings} onOpacity={setOpacity} onBack={backToMenu} />}
+      {page === 'settings' && <SettingsPage settings={settings} onChange={changeSettings} onBack={backToMenu} />}
 
       {picker && <Picker entry={picker} onPick={o => perform(picker.id, o.params)} onBare={() => perform(picker.id)} onClose={() => setPicker(null)} />}
       {sheet && <CharSheet s={s} initial={sheetTab} onClose={() => setSheet(false)} />}
