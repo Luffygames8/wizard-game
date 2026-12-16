@@ -37,6 +37,10 @@ export class CanvasRenderer implements WorldRenderer {
   // loop
   private raf = 0; private timer: ReturnType<typeof setTimeout> | null = null; private running = false; private dirty = true;
   private lastDraw = 0; private lastFrameT = 0;
+  /** true while something covers or pauses the world: no animation loop, no idle redraws (a resize still repaints once) */
+  private suspended = false;
+  /** water is on screen, so the idle timer is worth running */
+  private shimmer = false;
   private drawMs: number[] = []; private intervals: number[] = []; private stamps: number[] = [];
   private resolveReady!: () => void; ready: Promise<void> = new Promise(r => { this.resolveReady = r; });
   private onVis = () => { if (document.visibilityState === 'visible') { this.lastFrameT = 0; this.wake(); } };
@@ -61,6 +65,7 @@ export class CanvasRenderer implements WorldRenderer {
     this.canvas?.remove(); this.canvas = null; this.ctx = null;
   }
 
+  setSuspended(on: boolean) { if (this.suspended === on) return; this.suspended = on; if (!on) { this.lastFrameT = 0; this.dirty = true; } this.wake(); }
   getConfig() { return { ...this.cfg }; }
   setConfig(patch: Partial<WorldConfig>) { this.cfg = { ...this.cfg, ...patch }; this.layout(); this.wake(); }
   setAvailable(w: number, h: number) { this.avail = { w, h }; this.layout(); this.wake(); }
@@ -76,8 +81,10 @@ export class CanvasRenderer implements WorldRenderer {
       this.sc = computeScale({ availW: this.avail.w, availH: this.avail.h, dpr: this.dpr, logicalW: l.w, logicalH: l.h });
     }
     const c = this.canvas;
-    if (c.width !== this.sc.backW) c.width = this.sc.backW;
-    if (c.height !== this.sc.backH) c.height = this.sc.backH;
+    // The backing store is the LOGICAL picture (about 200x330 pixels), not the device resolution: the browser scales it up with
+    // nearest-neighbour by exactly k device pixels per source pixel. That is 30-40x fewer pixels to draw and composite per frame.
+    if (c.width !== this.lw) c.width = this.lw;
+    if (c.height !== this.lh) c.height = this.lh;
     c.style.width = `${this.sc.cssW}px`; c.style.height = `${this.sc.cssH}px`;
     this.dirty = true;
   }
@@ -123,6 +130,7 @@ export class CanvasRenderer implements WorldRenderer {
     if (document.visibilityState === 'hidden') return; // resumed by visibilitychange
     const tn = now();
     const busy = this.animating(tn);
+    if (this.suspended && !busy && !this.dirty) return;                  // paused or covered: nothing to draw until something changes
     if (!busy && !this.dirty && tn - this.lastDraw < this.cfg.idleMs) { this.timer = setTimeout(() => { this.timer = null; this.wake(); }, this.cfg.idleMs - (tn - this.lastDraw)); return; }
     const dt = this.lastFrameT ? Math.min(0.1, (tn - this.lastFrameT) / 1000) : 1 / 60;
     if (this.lastFrameT) { this.intervals.push(tn - this.lastFrameT); if (this.intervals.length > 900) this.intervals.shift(); }
@@ -135,7 +143,7 @@ export class CanvasRenderer implements WorldRenderer {
     if (this.canvas && this.resolveReady) { this.resolveReady(); }
     void t;
     if (this.animating(now())) this.raf = requestAnimationFrame(this.frame);
-    else this.timer = setTimeout(() => { this.timer = null; this.wake(); }, this.cfg.idleMs);
+    else if (this.shimmer && !this.suspended) this.timer = setTimeout(() => { this.timer = null; this.wake(); }, this.cfg.idleMs);
   };
 
   private animating(t: number) {
@@ -154,8 +162,8 @@ export class CanvasRenderer implements WorldRenderer {
 
   private draw(t: number, dt: number) {
     const ctx = this.ctx, v = this.view; if (!ctx || !this.canvas) return;
-    const T = this.cfg.tilePx; const l = { w: this.lw, h: this.lh }; const k = this.sc.k;
-    ctx.setTransform(k, 0, 0, k, 0, 0); ctx.imageSmoothingEnabled = false;
+    const T = this.cfg.tilePx; const l = { w: this.lw, h: this.lh };
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = '#0c0a14'; ctx.fillRect(0, 0, l.w, l.h);
     if (!v) return;
     // walk interpolation (presentation only; the logical position already changed)
@@ -177,7 +185,9 @@ export class CanvasRenderer implements WorldRenderer {
     ctx.save(); ctx.translate(-cx, -cy);
     // water shimmer (visible tiles only)
     const x0 = Math.floor(cx / T) - 1, x1 = Math.ceil((cx + l.w) / T) + 1, y0 = Math.floor(cy / T) - 1, y1 = Math.ceil((cy + l.h) / T) + 1;
-    if (!this.cfg.reducedMotion) for (const [wx, wy] of layer.water) if (wx >= x0 && wx <= x1 && wy >= y0 && wy <= y1) drawWater(ctx as Ctx, wx, wy, t);
+    let water = 0;
+    if (!this.cfg.reducedMotion) for (const [wx, wy] of layer.water) if (wx >= x0 && wx <= x1 && wy >= y0 && wy <= y1) { drawWater(ctx as Ctx, wx, wy, t); water++; }
+    this.shimmer = water > 0;
     for (const m of v.marks) if (m.x >= x0 && m.x <= x1 && m.y >= y0 && m.y <= y1) drawMark(ctx as Ctx, m, t);
     // actors, back to front
     const walking = !!this.walk; const frame = walking ? this.stepCount % 2 : 0;

@@ -19,6 +19,8 @@ export interface WorldRenderer {
   setView(view: WorldView | null): void;
   /** Tell the renderer how much CSS space it may fill. It picks an integer scale and sizes the canvas. */
   setAvailable(cssW: number, cssH: number): void;
+  /** Stop animating and idle-redrawing while the world is paused or covered. It keeps its last picture and repaints once on a resize. */
+  setSuspended(on: boolean): void;
   setConfig(patch: Partial<WorldConfig>): void;
   getConfig(): WorldConfig;
   /** The tile under a pointer position (client coordinates), or null outside the canvas. */

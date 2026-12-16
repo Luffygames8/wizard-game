@@ -15,7 +15,7 @@ const outFile = resolve(process.argv[2] ?? join(outDir, 'arcane-life-spatial.htm
 
 await build({
   root, configFile: false, logLevel: 'warn', plugins: [react()], base: './',
-  build: { outDir, emptyOutDir: true, cssCodeSplit: false, modulePreload: false, chunkSizeWarningLimit: 6000, rollupOptions: { output: { inlineDynamicImports: true } } },
+  build: { outDir, emptyOutDir: true, assetsInlineLimit: 1e9, /* fonts become data URLs inside the CSS */ cssCodeSplit: false, modulePreload: false, chunkSizeWarningLimit: 6000, rollupOptions: { output: { inlineDynamicImports: true } } },
 });
 
 let html = readFileSync(join(outDir, 'index.html'), 'utf8');

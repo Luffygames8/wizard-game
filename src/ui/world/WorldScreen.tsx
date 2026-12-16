@@ -73,6 +73,8 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
 
   // keep the renderer's view in step with RunState after any re-render (an action may have moved time or NPCs)
   useEffect(() => { rend.current?.setView(view); });
+  // a paused or covered world does no work at all (no frames, no shimmer)
+  useEffect(() => { rend.current?.setSuspended(p.paused); }, [p.paused]);
 
   useEffect(() => {
     const cfg = { ...configFromSearch(location.search), reducedMotion: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false };

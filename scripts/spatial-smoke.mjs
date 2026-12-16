@@ -81,7 +81,8 @@ async function layoutChecks(page, label) {
   check(`${label}: no page scrolling or overflow`, r.sw <= r.iw && r.sh <= r.ih, `scroll ${r.sw}x${r.sh} in ${r.iw}x${r.ih}`);
   check(`${label}: D-pad, A, B and Start all present, on screen, >= 44px`, r.btns.length === 7 && r.btns.every(x => x.w >= 44 && x.h >= 44 && x.bottom <= r.ih && x.right <= r.iw && x.left >= 0 && x.top >= 0), `${r.btns.length} buttons, min ${Math.min(...r.btns.map(x => Math.min(x.w, x.h)))}px`);
   check(`${label}: no persistent chrome (header, tabs, gold, clock, log, instructions)`, r.chrome.length === 0, r.chrome.join(','));
-  check(`${label}: integer device-pixel scale, crisp (backing = css x dpr)`, Math.abs(r.cv.w * r.dpr - r.back[0]) < 0.6 && Math.abs(r.cv.h * r.dpr - r.back[1]) < 0.6, `backing ${r.back.join('x')}, css ${r.cv.w.toFixed(2)}x${r.cv.h.toFixed(2)} @dpr ${r.dpr}`);
+  const kx = r.cv.w * r.dpr / r.back[0], ky = r.cv.h * r.dpr / r.back[1];
+  check(`${label}: whole-number device-pixel scale (css = backing x k / dpr), crisp`, Math.abs(kx - Math.round(kx)) < 0.01 && Math.abs(ky - Math.round(ky)) < 0.01 && Math.round(kx) === Math.round(ky) && kx >= 1, `logical ${r.back.join('x')}, css ${r.cv.w.toFixed(2)}x${r.cv.h.toFixed(2)} @dpr ${r.dpr}, k ${kx.toFixed(3)}`);
   return r;
 }
 const openMenu = async page => { await page.getByRole('button', { name: 'Start menu' }).click(); await page.locator('.rpg-start').waitFor(); };
@@ -122,6 +123,8 @@ try {
     // the Start menu: compact, seven entries, no gameplay actions; pads drive it; it pauses the world and moves nothing
     {
       const a = await hooks.snap(page); await openMenu(page); await sleep(200); await shot(page, '0a-start-menu');
+      await sleep(1300); const pausedFps = await page.evaluate(() => window.__arcane.fps());
+      check('a paused world draws nothing (no frames while the menu is open)', pausedFps === 0, `${pausedFps} fps`);
       const labels = await page.locator('.rpg-item').allInnerTexts();
       check('the Start menu lists exactly Character, Bag, Map, Journal, Records, Save, Settings', JSON.stringify(labels.map(x => x.trim())) === JSON.stringify(['Character', 'Bag', 'Map', 'Journal', 'Records', 'Save', 'Settings']), labels.join('|'));
       check('no Actions, Wait, Study, Train or Craft entry anywhere in the menu', !/action|wait|study|train|craft|research/i.test(labels.join(' ')));
@@ -153,6 +156,26 @@ try {
     await backPage(page); await pressB(page);
     check('control opacity changes live', (await page.locator('.world-controls').evaluate(e => e.style.getPropertyValue('--ctl-alpha'))) === '0.35');
     await sleep(300);
+    // orientation: rotating keeps state, selection, position and time, and the world refits without stretching
+    {
+      await openMenu(page); await page.locator('.pad-s').click(); await page.locator('.pad-s').click();
+      const before = await hooks.snap(page);
+      const sel0 = (await page.locator('.rpg-item.on').innerText()).trim();
+      await page.setViewportSize({ width: 664, height: 390 }); await sleep(500); await shot(page, '0o-landscape-menu');
+      const mid = await hooks.snap(page);
+      check('rotating to landscape with the menu open keeps the selected item', (await page.locator('.rpg-item.on').innerText()).trim() === sel0 && sel0 === 'Map', sel0);
+      const menuBox = await page.locator('.rpg-start').boundingBox();
+      check('the landscape menu fits on the short screen', menuBox.y >= 0 && menuBox.y + menuBox.height <= 390, JSON.stringify(menuBox));
+      await page.keyboard.press('Escape'); await sleep(300);
+      const lay2 = await layoutChecks(page, 'landscape 664x390');
+      await shot(page, '0o-landscape-world');
+      await page.setViewportSize({ width: 390, height: 664 }); await sleep(500);
+      const after = await hooks.snap(page);
+      check('rotating there and back changes neither the hero position nor the clock', JSON.stringify([before.spatial, before.clock]) === JSON.stringify([after.spatial, after.clock]) && JSON.stringify(mid.spatial) === JSON.stringify(before.spatial), `${JSON.stringify(before.spatial)}`);
+      check('the pause state survived a rotation (menu closed stays closed, world interactive)', (await page.locator('.rpg-start, .rpg-page').count()) === 0 && (await page.evaluate(() => window.__arcane.step('e'))) !== 'paused');
+      await page.evaluate(() => window.__arcane.step('w'));
+      void lay2;
+    }
     // Save asks before overwriting
     await menuTo(page, 'Save'); await page.getByRole('button', { name: /^Save game$/ }).click();
     check('Save asks for confirmation before overwriting', (await page.locator('.rpg-confirm').count()) === 1);

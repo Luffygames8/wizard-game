@@ -1,6 +1,6 @@
 /** The Start menu: a compact green-and-parchment panel over the world. Character, Bag, Map, Journal, Records, Save, Settings. No gameplay actions live here. */
 import { useState } from 'react';
-import { MenuList, PixIcon, useListInput, type MenuEntry } from './components';
+import { MenuList, useListInput, type MenuEntry } from './components';
 
 export type StartPage = 'character' | 'bag' | 'map' | 'journal' | 'records' | 'save' | 'settings';
 export const START_ENTRIES: (MenuEntry & { id: StartPage })[] = [
@@ -21,9 +21,9 @@ export default function StartMenu({ onClose, onPage }: { onClose: () => void; on
     // the backdrop lets touches through, so the on-screen pad (B and Start included) keeps working while the menu is open
     <div className="rpg rpg-start-back">
       <nav className="rpg-panel rpg-start" aria-label="Start menu">
-        <div className="rpg-start-top"><PixIcon name="records" size={20} />MENU</div>
+        <div className="rpg-start-top">MENU</div>
         <div className="rpg-body">
-          <MenuList items={START_ENTRIES} index={index} onIndex={setIndex} onChoose={e => choose(START_ENTRIES.findIndex(x => x.id === e.id))} />
+          <MenuList items={START_ENTRIES} index={index} onIndex={setIndex} onChoose={e => choose(START_ENTRIES.findIndex(x => x.id === e.id))} iconPx={24} />
         </div>
       </nav>
     </div>

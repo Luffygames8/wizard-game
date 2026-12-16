@@ -2,6 +2,10 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { iconUrl } from './pixicons';
 import { pushInputHandler, type PadKey } from './input';
+import '@fontsource/pixelify-sans/latin-400.css';
+import '@fontsource/pixelify-sans/latin-700.css';
+import '@fontsource/atkinson-hyperlegible/latin-400.css';
+import '@fontsource/atkinson-hyperlegible/latin-700.css';
 import './rpg.css';
 
 export function PixIcon({ name, size = 32, className = '' }: { name: string; size?: number; className?: string }) {
@@ -13,7 +17,7 @@ export function PixIcon({ name, size = 32, className = '' }: { name: string; siz
 export function Panel({ title, icon, right, children, className = '' }: { title?: ReactNode; icon?: string; right?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section className={`rpg-panel ${className}`}>
-      {title && <header className="rpg-head">{icon && <PixIcon name={icon} size={22} />}<h2 className="grow">{title}</h2>{right}</header>}
+      {title && <header className="rpg-head">{icon && <PixIcon name={icon} size={24} />}<h2 className="grow">{title}</h2>{right}</header>}
       <div className="rpg-body">{children}</div>
     </section>
   );
@@ -21,7 +25,7 @@ export function Panel({ title, icon, right, children, className = '' }: { title?
 
 export function SectionHead({ children }: { children: ReactNode }) { return <h3 className="rpg-section">{children}</h3>; }
 
-export function Gold({ amount }: { amount: number }) { return <span className="rpg-gold"><PixIcon name="coin" size={20} />{amount} Gold</span>; }
+export function Gold({ amount }: { amount: number }) { return <span className="rpg-gold"><PixIcon name="coin" size={24} />{amount} Gold</span>; }
 
 export function RpgButton({ children, onClick, kind = 'plain', disabled, ariaLabel }: { children: ReactNode; onClick: () => void; kind?: 'plain' | 'primary' | 'danger'; disabled?: boolean; ariaLabel?: string }) {
   return <button className={`rpg-btn rpg-btn-${kind}`} onClick={onClick} disabled={disabled} aria-label={ariaLabel}>{children}</button>;
@@ -29,14 +33,14 @@ export function RpgButton({ children, onClick, kind = 'plain', disabled, ariaLab
 
 export interface MenuEntry { id: string; label: string; icon?: string; hint?: string }
 /** A vertical list with a cursor. Tapping a row moves the cursor and chooses it; the pad moves the cursor and A chooses (see useListInput). */
-export function MenuList({ items, index, onIndex, onChoose }: { items: MenuEntry[]; index: number; onIndex: (i: number) => void; onChoose: (e: MenuEntry) => void }) {
+export function MenuList({ items, index, onIndex, onChoose, iconPx = 36 }: { items: MenuEntry[]; index: number; onIndex: (i: number) => void; onChoose: (e: MenuEntry) => void; iconPx?: number }) {
   return (
     <ul className="rpg-list" role="menu">
       {items.map((e, i) => (
         <li key={e.id} role="none">
           <button role="menuitem" className={`rpg-item ${i === index ? 'on' : ''}`} onClick={() => { onIndex(i); onChoose(e); }} onPointerEnter={() => undefined}>
             <span className="rpg-cursor" aria-hidden="true" />
-            {e.icon && <PixIcon name={e.icon} size={36} />}
+            {e.icon && <PixIcon name={e.icon} size={iconPx} />}
             <span className="rpg-item-label">{e.label}{e.hint && <small>{e.hint}</small>}</span>
           </button>
         </li>
@@ -73,7 +77,7 @@ export function PageFrame({ title, icon, onBack, right, children }: { title: str
     <div className="rpg rpg-page" role="dialog" aria-modal="true" aria-label={title}>
       <header className="rpg-pagebar">
         <button className="rpg-back" onClick={onBack} aria-label="Back">◀ Back</button>
-        <h1 className="grow">{icon && <PixIcon name={icon} size={26} />}{title}</h1>
+        <h1 className="grow">{icon && <PixIcon name={icon} size={24} />}{title}</h1>
         {right}
       </header>
       <div className="rpg-pagebody" ref={body}>{children}</div>
