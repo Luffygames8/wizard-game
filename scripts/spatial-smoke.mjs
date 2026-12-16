@@ -366,6 +366,25 @@ try {
       await clearEvents(page);
     } else check('an NPC is out at this hour', false, 'no npc in view');
 
+    // Records: the structured Activity Log
+    {
+      await menuTo(page, 'Records'); await sleep(250); await shot(page, 'r1-records');
+      const rows = await page.locator('.rpg-act-text').allInnerTexts();
+      check('the Activity Log records the purchase as one consolidated entry (and nothing about waiting, walking, sleeping, equipping or menus)', rows.some(x => /^Bought /.test(x)) && !rows.some(x => /wait|walk|equip|sleep|menu|hour passes/i.test(x)), rows.join(' | ').slice(0, 200));
+      check('entries are compact rows with a category icon and a dated heading, not cards', (await page.locator('.rpg-act').count()) > 0 && (await page.locator('.rpg-act-date').count()) > 0 && (await page.locator('.rpg-act .rpg-icon').count()) > 0);
+      check('category filter chips are offered and one is selected', (await page.locator('.rpg-chip').count()) === 8 && (await page.locator('.rpg-chip.on').count()) === 1);
+      await page.locator('.rpg-chip', { hasText: 'Growth' }).click(); await sleep(120);
+      const growth = await page.locator('.rpg-act-text').allInnerTexts();
+      check('filtering by category hides other kinds', !growth.some(x => /^Bought /.test(x)));
+      await page.locator('.rpg-chip', { hasText: 'Trade and items' }).click(); await sleep(120);
+      check('Trade and items shows the purchase', (await page.locator('.rpg-act-text', { hasText: /^Bought / }).count()) >= 1);
+      await page.setViewportSize({ width: 740, height: 360 }); await sleep(400); await shot(page, 'r2-records-landscape');
+      check('Records fits in landscape without overflow', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.rpg-activity').getBoundingClientRect().right <= innerWidth));
+      await page.setViewportSize({ width: 390, height: 664 }); await sleep(300);
+      await page.locator('.rpg-subtabs button', { hasText: 'Chronicle' }).click(); await sleep(100);
+      check('the Chronicle is a separate, empty-for-now tab', (await page.locator('.rpg-pagebody').innerText()).includes('Chronicle') && (await page.locator('.rpg-act').count()) === 0);
+      await backPage(page); await pressB(page);
+    }
     // persistence: stand somewhere known, fire pagehide (autosave), reload, Continue
     await page.evaluate(() => window.__arcane.tapTile(20, 11)); await sleep(100);
     const saved = (await hooks.snap(page)).spatial;

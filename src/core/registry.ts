@@ -1,3 +1,4 @@
+import { _resetActivity } from './activity';
 /**
  * Engine registry: the ONLY way systems plug into the core. Every Phase 2 system registers its
  * condition leaves, effect ops, actions, season hooks, check providers, modifier providers, etc.
@@ -105,7 +106,7 @@ export function setNpcResolver(fn: (s: RunState, sel: any) => string | undefined
 
 /** For tests: wipe all registrations (core, systems, capabilities, combat). */
 export function resetRegistry() {
-  _resetCapabilities(); _resetCombat();
+  _resetCapabilities(); _resetCombat(); _resetActivity();
   REG.conditions.clear(); REG.effects.clear(); REG.actions.clear(); REG.actionOptions.clear(); REG.seasonHooks.length = 0; REG.postAction.length = 0;
   REG.checkProviders.clear(); REG.oddsRevealers.length = 0; REG.lossChecks.length = 0; REG.modProviders.length = 0;
   REG.runStart.length = 0; REG.deckProviders.length = 0; REG.meterHooks.length = 0; REG.npcResolver = undefined;

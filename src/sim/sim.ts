@@ -55,7 +55,9 @@ export interface RunRecord {
 }
 export interface SimOpts { bot: Bot; cls?: string; race?: string; seeds: number[]; meta?: 'none' | 'all'; maxSteps?: number;
   /** Phase 12: a meta carried across lives (campaign play); each finished life is recorded into it */
-  carry?: MetaState; keepEvents?: boolean; keepActions?: boolean }
+  carry?: MetaState; keepEvents?: boolean; keepActions?: boolean;
+  /** tests only: look at the finished run's state (the Activity Log growth test uses it) */
+  inspect?: (s: RunState) => void }
 
 let booted = false;
 export function ensureBoot() { if (!booted) { const issues = boot(); booted = true; if (issues.length) console.warn('content issues', issues.length); } }
@@ -172,6 +174,7 @@ export function runOne(o: SimOpts, seed: number): RunRecord {
   if (o.carry && s.status === 'ended') recordRun(o.carry, s);
   if (o.keepActions) rec.actionCounts = counts;
   if (o.keepEvents) rec.eventIds = Object.keys(s.seen);
+  o.inspect?.(s);
   return rec;
 }
 

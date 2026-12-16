@@ -3,9 +3,9 @@
  * (Character, Bag, Map, Journal, Records, Save, Settings); each entry is a themed page with its own Back. The general Actions page is only the
  * temporary compatibility screen for places that have no map yet (and dungeon delves); it is not reachable from a mapped place.
  */
-import { useEffect, useReducer, useState, type ReactNode } from 'react';
+import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 import {
-  actionMenu, doAction, formatDuration, choose, closeEvent, declineEvent, afterChange, find, all, get, getMeter, resMax, seasonName, year, formatTime, ageYears, log,
+  actionMenu, doAction, activitySeq, activitySince, formatDuration, choose, closeEvent, declineEvent, afterChange, find, all, get, getMeter, resMax, seasonName, year, formatTime, ageYears, log,
   SLOTS_PER_SEASON, type RunState, type ActionMenuEntry, type ActionOptionView,
 } from '../../core';
 import { chooseRoom, closeRoom, dismissReport, delveView } from '../../systems/dungeons';
@@ -19,7 +19,8 @@ import CharSheet, { type T as SheetTab } from './CharSheet';
 import StartMenu, { type StartPage } from '../rpg/StartMenu';
 import BagPage from '../rpg/BagPage';
 import CharacterPage from '../rpg/char/CharacterPage';
-import { JournalPage, MapPage, RecordsPage, SavePage, SettingsPage } from '../rpg/pages';
+import { JournalPage, MapPage, SavePage, SettingsPage } from '../rpg/pages';
+import RecordsPage from '../rpg/RecordsPage';
 import { installKeyRouting } from '../rpg/input';
 import { BottomPanel, ChoiceRows, type MenuEntry } from '../rpg/components';
 import { useToast } from './App';
@@ -45,21 +46,23 @@ export default function Play({ run: s, onEnd, onQuit }: { run: RunState; onEnd: 
   const [sheet, setSheet] = useState(false);
 
   /** Run an engine call safely, then save and re-render. */
+  // the highest Activity Log entry already announced: one consolidated notice per decision, for milestones only, never while an event card is open
+  const announced = useRef(activitySeq(s));
   const act = (f: () => void) => {
-    const turn = s.clock.turn;
     try { f(); } catch (e) { console.error(e); toast(`Error: ${(e as Error).message}`, 'bad'); }
     try { autosave(s); } catch { /* ignore */ }
-    void turn;
+    if (!s.pending) {
+      const fresh = activitySince(s, announced.current).filter(e => e.i === 2);
+      announced.current = activitySeq(s);
+      if (fresh.length) toast(`${fresh[fresh.length - 1].x}${fresh.length > 1 ? ` (and ${fresh.length - 1} more in Records)` : ''}`, fresh[fresh.length - 1].tone === 'bad' ? 'bad' : 'good');
+    }
     force();
     if (s.status === 'ended') setTimeout(() => onEnd(s), 50);
   };
   const perform = (id: string, params?: unknown) => act(() => {
     const r = doAction(s, id, params);
     if (!r.ok) { toast(r.msg ?? 'You cannot do that now.', 'bad'); return; }
-    const text = [r.msg, ...(r.ctx?.notes ?? [])].filter(Boolean).join(' · ');
-    if (r.msg) log(s, r.msg, 'info');
-    // routine spatial results (walking, waiting, a chat with nothing new) are not worth a pop-up; the real activity log comes in a later step
-    if (text && !s.pending && !id.startsWith('spatial_')) toast(text, 'good');
+    if (r.msg) log(s, r.msg, 'info');                 // the engine log keeps it; the player-facing Activity Log and its one notice come from the decision's outcomes
     setPicker(null);
   });
   const onAction = (a: ActionMenuEntry) => {

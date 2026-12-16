@@ -9,6 +9,7 @@ import {
   oddsView, relTierOf, relation, requirementOptions, rint, rollCheck, startEvent, tierIndex, weighted, fork, pick,
   type CapabilityOption, type CheckTier, type Ctx, type RunState,
 } from '../../core';
+import { notable } from '../../core/activity';
 import { generateFloors, roomDef } from './gen';
 import { bank, describe, lootOp } from './loot';
 import {
@@ -125,6 +126,7 @@ export function endDelve(s: RunState, outcome: DelveOutcome, lose = 0, ctx: Ctx 
     : `${name} claims you.`;
   st.report = { dungeon: d.dungeon, outcome, text, tone: outcome === 'fled' || outcome === 'died' ? 'bad' : 'good', ...res, firstClear, floorReached: d.floor + 1 };
   bump(s, `delve_${outcome}`);
+  notable(s, 'battle', `${text} ${res.banked.gold} gold banked${res.banked.bundles ? `, ${res.banked.bundles} finds` : ''}${res.lost.gold || res.lost.bundles ? `; lost ${res.lost.gold} gold and ${res.lost.bundles} finds` : ''}${firstClear ? '. First clear!' : '.'}`, { tone: outcome === 'fled' || outcome === 'died' ? 'bad' : 'good' });
   if (s.status === 'active') log(s, `${text} (${res.banked.gold} gold banked${res.lost.gold || res.lost.bundles ? `, ${res.lost.gold} gold and ${res.lost.bundles} finds lost` : ''})`, st.report.tone);
 }
 /** Panic flight: lose 30–60% of carried loot and some sanity. */

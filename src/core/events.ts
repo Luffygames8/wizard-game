@@ -2,6 +2,7 @@
  * Generic Event engine (§20). Exploration, roads, courts, dungeons, chains… all draw from event decks.
  * Lifecycle: drawEvent → startEvent (binds NPC, sets s.pending) → choiceViews (UI) → choose → closeEvent.
  */
+import { withActivity, type FrameSource } from './activity';
 import type { Choice, EventDef, Outcome } from '../data/schemas';
 import { all, find, get } from './db';
 import { REG, type Ctx } from './registry';
@@ -100,25 +101,29 @@ export function choose(s: RunState, index: number) {
   const view = choiceViews(s).find(v => v.index === index);
   if (!view || !view.enabled) throw new Error(`choice ${index} is not available: ${view?.why ?? 'hidden'}`);
   const ctx = newCtx({ npc: s.pending.npc, source: `event:${ev.id}` });
-  if (c.fatigue) ctx.scale = noteActivity(s, c.fatigue);
-  applyEffects(s, c.cost, ctx);
-  let tier: CheckTier | undefined; let roll: { die: number; bonus: number; dc: number } | undefined;
-  let outcome: Outcome | undefined;
-  if (Array.isArray(c.outcomes)) outcome = pickOutcome(s, c.outcomes, ctx);
-  else {
-    if (!c.check) throw new Error(`event ${ev.id} choice ${index}: tiered outcomes need a check`);
-    const r = rollCheck(s, c.check);
-    tier = r.tier; roll = { die: r.die, bonus: r.bonus, dc: r.dc };
-    const o = c.outcomes;
-    const list = tier === 'crit' ? (o.crit ?? o.success) : tier === 'success' ? o.success : tier === 'partial' ? (o.partial ?? o.fail) : o.fail;
-    outcome = pickOutcome(s, list, ctx) ?? pickOutcome(s, tier === 'crit' || tier === 'success' ? o.success : o.fail, ctx);
-  }
-  if (outcome) applyEffects(s, outcome.effects, ctx);
-  s.seen[ev.id] = s.clock.turn;
-  s.stats.events = (s.stats.events ?? 0) + 1;
-  const good = tier ? tier === 'crit' || tier === 'success' : true;
-  if (s.pending) s.pending.result = { text: outcome?.text ?? '…', notes: ctx.notes, tone: tier ? (good ? 'good' : tier === 'partial' ? 'info' : 'bad') : 'info', tier, roll };
-  afterChange(s);
+  const src: FrameSource = { kind: 'event', id: ev.id, eventKind: ev.kind, once: ev.once, title: ev.title };
+  withActivity(s, src, () => {
+    if (c.fatigue) ctx.scale = noteActivity(s, c.fatigue);
+    applyEffects(s, c.cost, ctx);
+    let tier: CheckTier | undefined; let roll: { die: number; bonus: number; dc: number } | undefined;
+    let outcome: Outcome | undefined;
+    if (Array.isArray(c.outcomes)) outcome = pickOutcome(s, c.outcomes, ctx);
+    else {
+      if (!c.check) throw new Error(`event ${ev.id} choice ${index}: tiered outcomes need a check`);
+      const r = rollCheck(s, c.check);
+      tier = r.tier; roll = { die: r.die, bonus: r.bonus, dc: r.dc };
+      const o = c.outcomes;
+      const list = tier === 'crit' ? (o.crit ?? o.success) : tier === 'success' ? o.success : tier === 'partial' ? (o.partial ?? o.fail) : o.fail;
+      outcome = pickOutcome(s, list, ctx) ?? pickOutcome(s, tier === 'crit' || tier === 'success' ? o.success : o.fail, ctx);
+    }
+    if (outcome) applyEffects(s, outcome.effects, ctx);
+    s.seen[ev.id] = s.clock.turn;
+    s.stats.events = (s.stats.events ?? 0) + 1;
+    const good = tier ? tier === 'crit' || tier === 'success' : true;
+    if (s.pending) s.pending.result = { text: outcome?.text ?? '…', notes: ctx.notes, tone: tier ? (good ? 'good' : tier === 'partial' ? 'info' : 'bad') : 'info', tier, roll };
+    afterChange(s);
+    src.text = outcome?.text;
+  });
 }
 
 /**

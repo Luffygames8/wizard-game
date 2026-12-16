@@ -23,4 +23,5 @@ export * from './character';
 export * from './uniques';
 export * from './items';
 export * from './npcage';
+export * from './activity';
 export { installCore } from './builtins';

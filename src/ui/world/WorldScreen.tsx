@@ -159,7 +159,7 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
         const c = L.current.p.s; const v = safeView(c); const st = r.stats();
         return JSON.parse(JSON.stringify({
           location: c.location, clock: c.clock, gold: c.gold, pending: !!c.pending, panel: L.current.panel?.kind ?? null,
-          spatial: c.sys.spatial ?? null, canvas: { scale: st.scale, cssW: st.cssW, cssH: st.cssH, logicalW: st.logicalW, logicalH: st.logicalH },
+          spatial: c.sys.spatial ?? null, activity: (c.sys.activity as { e: { x: string }[] } | undefined)?.e.map(e => e.x) ?? [], canvas: { scale: st.scale, cssW: st.cssW, cssH: st.cssH, logicalW: st.logicalW, logicalH: st.logicalH },
           view: v && { map: v.map.id, mapName: v.map.name, width: v.map.width, height: v.map.height, player: v.player, npcs: v.npcs, hour: v.hour, clock: v.clock, locked: v.locked, placeName: v.placeName },
         }));
       },

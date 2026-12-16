@@ -1,6 +1,7 @@
 /**
  * Action resolution (§1, §4): time cost, diminishing returns for repetition, per-season XP caps.
  */
+import { withActivity } from './activity';
 import { REG, optionsOf, type Ctx } from './registry';
 import type { RunState } from './state';
 import { advanceMinutes, SLOT_MINUTES } from './clock';
@@ -86,13 +87,16 @@ export function doAction(s: RunState, id: string, params?: unknown): { ok: boole
   if (!view.ok) return { ok: false, msg: view.why };
   const fk = typeof a.fatigueKey === 'function' ? a.fatigueKey(s, params) : a.fatigueKey;
   const ctx = newCtx({ scale: noteActivity(s, fk), source: id });
-  const r = a.run(s, params, ctx);
-  if (!r.ok) return { ok: false, msg: r.msg };
-  s.stats.actions = (s.stats.actions ?? 0) + 1;
-  syncMode(s);
-  advanceMinutes(s, view.minutes);
-  afterChange(s);
-  return { ok: true, msg: r.msg, ctx };
+  // one committed decision: the Activity Log reads what it changed (nothing is written for a refused action)
+  return withActivity(s, { kind: 'action', id, category: a.category, params }, () => {
+    const r = a.run(s, params, ctx);
+    if (!r.ok) return { ok: false, msg: r.msg } as { ok: boolean; msg?: string; ctx?: Ctx };
+    s.stats.actions = (s.stats.actions ?? 0) + 1;
+    syncMode(s);
+    advanceMinutes(s, view.minutes);
+    afterChange(s);
+    return { ok: true, msg: r.msg, ctx };
+  }, { commitIf: r => r.ok });
 }
 /** Run after anything that changes state outside an action (event choices, effects from UI). */
 export function afterChange(s: RunState) {

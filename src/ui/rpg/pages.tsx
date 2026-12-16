@@ -57,21 +57,6 @@ export function JournalPage({ s, onBack }: { s: RunState; onBack: () => void }) 
   );
 }
 
-export function RecordsPage({ s, onBack }: { s: RunState; onBack: () => void }) {
-  return (
-    <PageFrame title="Records" icon="records" onBack={onBack}>
-      <Panel title="Activity">
-        <p className="small muted">The categorised activity record (battles, trades, training, discoveries) arrives in a later step. Until then this is the engine's own log, unfiltered.</p>
-        <ul className="log">
-          {s.log.slice(0, 40).map((l, i) => <li key={i} className={l.tone ? `log-${l.tone}` : ''}>{l.text}</li>)}
-          {!s.log.length && <li className="muted">Nothing recorded yet.</li>}
-        </ul>
-      </Panel>
-      <Panel title="Chronicle"><p className="small muted">Lifetime deeds and accomplishments will be kept here.</p></Panel>
-    </PageFrame>
-  );
-}
-
 type Ask = null | 'save' | 'title' | 'giveup';
 export function SavePage({ s, onBack, onSave, onTitle, onGiveUp }: { s: RunState; onBack: () => void; onSave: () => void; onTitle: () => void; onGiveUp: () => void }) {
   const [ask, setAsk] = useState<Ask>(null);

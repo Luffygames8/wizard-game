@@ -6,6 +6,7 @@
  * The four blocks are a planning layer only: every action advances the calendar by a real duration in minutes,
  * and a block rolls over only when its minutes are used up. Absolute time is `totalMinutes(s)`.
  */
+import { withActivity } from './activity';
 import { SEASONS, TIMES } from '../data/schemas';
 import { REG } from './registry';
 import type { RunState } from './state';
@@ -104,6 +105,7 @@ export function seasonTick(s: RunState) {
   s.clock.turn++;
   s.hero.ageSeasons++;
   s.caps = {};
-  for (const h of REG.seasonHooks) { if (s.status === 'ended') break; h.fn(s); }
+  // ageing, upkeep and income are not entries; milestones that fall out of the season (a rank, a title) still are
+  withActivity(s, { kind: 'season', id: 'season' }, () => { for (const h of REG.seasonHooks) { if (s.status === 'ended') break; h.fn(s); } });
   syncMode(s); // breaks, leave and coming of age change the mode with the calendar
 }
