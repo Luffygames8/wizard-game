@@ -13,7 +13,7 @@ import { hasMap } from '../../systems/spatial';
 import WorldScreen from '../world/WorldScreen';
 import { loadSettings, saveSettings, type UiSettings } from '../settings';
 import { autosave, ACTION_TABS, CATEGORY_NAMES, slotText, nice } from './engine';
-import EventModal from './EventModal';
+import EventModal, { VictoryCard } from './EventModal';
 import Sheet, { Bar } from './Sheet';
 import CharSheet, { type T as SheetTab } from './CharSheet';
 import StartMenu, { type StartPage } from '../rpg/StartMenu';
@@ -127,17 +127,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
 
       {picker && <Picker entry={picker} onPick={o => perform(picker.id, o.params)} onBare={() => perform(picker.id)} onClose={() => setPicker(null)} />}
       {sheet && <CharSheet s={s} initial={sheetTab} onClose={() => setSheet(false)} />}
-      {s.victoryChoice && !s.pending && s.victory && (
-        <div className="modal-back">
-          <div className="modal pad stack" role="dialog" aria-modal="true">
-            <h2>Victory secured</h2>
-            <p className="event-text">{s.victory.text}</p>
-            <p className="small muted">The victory is yours whatever happens next. End the story here, or live on and keep writing it: Legacy is awarded once, when this life truly ends.</p>
-            <button className="btn primary big" onClick={() => perform('victory_end')}>End my story here</button>
-            <button className="btn" onClick={() => perform('victory_continue')}>Live on</button>
-          </div>
-        </div>
-      )}
+      {s.victoryChoice && !s.pending && s.victory && <VictoryCard text={s.victory.text} onEnd={() => perform('victory_end')} onContinue={() => perform('victory_continue')} />}
       <EventModal s={s}
         onChoose={i => act(() => choose(s, i))}
         onClose={() => act(() => closeEvent(s))}

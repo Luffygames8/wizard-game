@@ -1,83 +1,36 @@
-/** Event card: core events (s.pending), dungeon rooms (roomView) and the end-of-delve report. */
+/** Event cards, dungeon rooms and the end-of-delve report, all drawn by the shared DialogueBox. */
 import { get, find, choiceViews, canDecline, type RunState, type ChoiceView } from '../../core';
 import { roomView, ds, type RoomChoiceView } from '../../systems/dungeons';
+import { tierOf, TIER_NAMES } from '../../systems/social/tiers';
 import { costText } from './engine';
-import { BottomPanel, ChoiceRows, type MenuEntry } from '../rpg/components';
+import { DialogueBox, type DialogueRow } from '../rpg/dialogue/DialogueBox';
 
 type Odds = NonNullable<ChoiceView['odds']>;
-function OddsTag({ o }: { o?: Odds }) {
-  if (!o) return null;
-  const word = o.mode === 'exact' ? o.text : o.band;
-  const cls = o.pSuccess >= 0.7 ? 'odds-good' : o.pSuccess >= 0.45 ? 'odds-mid' : 'odds-bad';
-  return <span className={`tag ${cls}`}>{word}</span>;
-}
-const TIER_WORD: Record<string, string> = { crit: 'Triumph', success: 'Success', partial: 'Partial success', fail: 'Failure' };
+const oddsWord = (o?: Odds) => (o ? (o.mode === 'exact' ? o.text : o.band) : undefined);
 
-function Result({ r, onContinue }: { r: { text: string; notes: string[]; tone: string; tier?: string }; onContinue: () => void }) {
-  return (
-    <div className="stack-s">
-      {r.tier && <div className={`tier tier-${r.tier}`}>{TIER_WORD[r.tier] ?? r.tier}</div>}
-      <div className={`result ${r.tone}`}>{r.text}</div>
-      {r.notes.length > 0 && <ul className="notes">{r.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
-      <button className="btn primary big" onClick={onContinue}>Continue</button>
-    </div>
-  );
-}
-
-function ChoiceList({ choices, onPick }: { choices: (ChoiceView | RoomChoiceView)[]; onPick: (key: number | string) => void }) {
-  return (
-    <div className="stack-s">
-      {choices.map(c => {
-        const key = 'key' in c ? c.key : c.index;
-        const cost = costText(c.cost);
-        return (
-          <button key={String(key)} className={`choice ${c.enabled ? '' : 'disabled'}`} disabled={!c.enabled} onClick={() => onPick(key)}>
-            <div className="row gap wrap">
-              {c.badge && <span className="tag badge">{c.badge}</span>}
-              <span className="grow">{c.text}</span>
-              <OddsTag o={c.odds} />
-            </div>
-            {(cost || c.why || c.hint) && (
-              <div className="small muted">
-                {cost && <span>Cost: {cost}. </span>}
-                {c.why ? <span className="bad">{c.why}</span> : c.hint && <span>{c.hint}</span>}
-              </div>
-            )}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-/** An ordinary event as a dialogue box: the speaker's name plate, the text, then the choices as a cursor list (pad, keys or touch). */
+/** An ordinary event: a named character speaking (portrait slot, bond tier) or plain narration, then the choices. */
 function Dialogue({ s, onChoose, onClose, onDecline }: { s: RunState; onChoose: (index: number) => void; onClose: () => void; onDecline: () => void }) {
   const ev = get('event', s.pending!.id);
   const npc = s.pending!.npc ? s.npcs[s.pending!.npc] : undefined;
   const r = s.pending!.result;
-  const rel = npc && s.relations[npc.id] ? s.relations[npc.id].value : undefined;
   const cs = r ? [] : choiceViews(s);
   // never stuck: with a result there is Continue; with nothing the hero can do right now there is always a way to leave
   const stuck = !r && canDecline(s);
-  const rows: (MenuEntry & { index?: number; leave?: boolean })[] = r
-    ? [{ id: 'continue', label: 'Continue' }]
+  type Act = { kind: 'choose'; index: number } | { kind: 'close' } | { kind: 'leave' };
+  const rows: DialogueRow<Act>[] = r
+    ? [{ id: 'continue', label: 'Continue', data: { kind: 'close' } }]
     : [...cs.map(c => {
-      const cost = costText(c.cost); const odds = c.odds ? (c.odds.mode === 'exact' ? c.odds.text : c.odds.band) : undefined;
-      return { id: String(c.index), index: c.index, label: c.text, meta: odds, hint: [cost && `Cost: ${cost}`, c.hint].filter(Boolean).join(' · ') || undefined, disabled: !c.enabled, why: c.why };
-    }), ...(stuck ? [{ id: 'leave', label: cs.length ? 'Leave it for now' : 'Continue', leave: true }] : [])];
+      const cost = costText(c.cost);
+      return { id: String(c.index), label: c.text, meta: oddsWord(c.odds), hint: [cost && `Cost: ${cost}`, c.hint].filter(Boolean).join(' · ') || undefined, disabled: !c.enabled, why: c.why, data: { kind: 'choose', index: c.index } as Act };
+    }), ...(stuck ? [{ id: 'leave', label: cs.length ? 'Leave it for now' : 'Continue', data: { kind: 'leave' } as Act }] : [])];
   return (
-    <BottomPanel modal title={npc ? npc.name : ev.title} tag={npc ? npc.role : ev.kind}>
-      {npc && <p className="rpg-sub">{ev.title}{rel !== undefined ? ` · bond ${rel >= 0 ? '+' : ''}${rel}` : ''}</p>}
-      <p className="rpg-dialogue-text">{ev.text}</p>
-      {r && (
-        <>
-          {r.tier && <div className={`tier tier-${r.tier}`}>{TIER_WORD[r.tier] ?? r.tier}</div>}
-          <div className={`rpg-result ${r.tone}`}>{r.text}</div>
-          {r.notes.length > 0 && <ul className="rpg-notes">{r.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
-        </>
-      )}
-      <ChoiceRows key={r ? 'result' : stuck ? 'stuck' : 'choices'} items={rows} onPick={e => { const row = e as (typeof rows)[number]; if (row.leave) onDecline(); else if (row.index === undefined) onClose(); else onChoose(row.index); }} />
-    </BottomPanel>
+    <DialogueBox<Act>
+      kind={npc ? 'dialogue' : 'event'} title={npc ? npc.name : ev.title} tag={npc ? npc.role : ev.kind}
+      portrait={npc ? { name: npc.name } : undefined}
+      subtitle={npc ? ev.title : undefined}
+      bond={npc && s.relations[npc.id] ? TIER_NAMES[tierOf(s, npc.id)] : undefined}
+      text={[ev.text]} result={r} rows={rows} rowsKey={r ? 'result' : stuck ? 'stuck' : 'choices'}
+      onPick={row => { const a = row.data!; if (a.kind === 'leave') onDecline(); else if (a.kind === 'close') onClose(); else onChoose(a.index); }} />
   );
 }
 
@@ -92,39 +45,39 @@ export default function EventModal({ s, onChoose, onClose, onDecline, onRoom, on
   const room = s.sys.dungeons ? roomView(s) : undefined;
   if (room) {
     const d = ds(s).delve;
+    const where = `${find('dungeon', d?.dungeon)?.name ?? 'The delve'} · floor ${room.floor}/${room.floors}${room.enemy ? ` · ${room.enemy.name} (level ${room.enemy.level})` : ''}`;
+    const rows: DialogueRow<{ key?: number | string }>[] = room.result
+      ? [{ id: 'continue', label: 'Continue', data: {} }]
+      : room.choices.map((c: RoomChoiceView) => {
+        const cost = costText(c.cost);
+        return { id: String(c.key), label: c.text, meta: oddsWord(c.odds), hint: [c.badge, cost && `Cost: ${cost}`, c.hint].filter(Boolean).join(' · ') || undefined, disabled: !c.enabled, why: c.why, data: { key: c.key } };
+      });
     return (
-      <div className="modal-back">
-        <div className="modal event" role="dialog" aria-modal="true">
-          <div className="event-head">
-            <span className="tag cap">{room.kind}</span>
-            <h2>{room.title}</h2>
-            <div className="small muted">{find('dungeon', d?.dungeon)?.name} · floor {room.floor}/{room.floors}{room.enemy ? ` · ${room.enemy.name} (level ${room.enemy.level})` : ''}</div>
-          </div>
-          <div className="pad stack">
-            <p className="event-text">{room.text}</p>
-            {room.upkeep.length > 0 && <p className="small muted">{room.upkeep.join(', ')}</p>}
-            {room.requirement && <p className="small">Needs: {room.requirement.label}</p>}
-            {room.result ? <Result r={room.result} onContinue={onRoomClose} /> : <ChoiceList choices={room.choices} onPick={onRoom} />}
-          </div>
-        </div>
-      </div>
+      <DialogueBox<{ key?: number | string }>
+        kind={room.enemy ? 'combat' : 'event'} title={room.title} tag={room.kind} subtitle={where}
+        text={[room.text]} aside={[...(room.upkeep.length ? [room.upkeep.join(', ')] : []), ...(room.requirement ? [`Needs: ${room.requirement.label}`] : [])]}
+        result={room.result} rows={rows} rowsKey={room.result ? 'result' : `room:${room.id}`}
+        onPick={row => (row.data?.key === undefined ? onRoomClose() : onRoom(row.data.key))} />
     );
   }
   const rep = s.sys.dungeons ? ds(s).report : undefined;
   if (rep) {
     return (
-      <div className="modal-back">
-        <div className="modal event" role="dialog" aria-modal="true">
-          <div className="event-head"><h2>{find('dungeon', rep.dungeon)?.name ?? 'The delve'} is behind you</h2></div>
-          <div className="pad stack">
-            {rep.firstClear && <div className="tier tier-crit">First clear</div>}
-            <div className={`result ${rep.tone}`}>{rep.text}</div>
-            <p className="small">Banked {rep.banked.gold} gold and {rep.banked.bundles} finds{rep.lost.gold || rep.lost.bundles ? `; lost ${rep.lost.gold} gold and ${rep.lost.bundles} finds` : ''}. Deepest floor: {rep.floorReached}.</p>
-            <button className="btn primary big" onClick={onReport}>Continue</button>
-          </div>
-        </div>
-      </div>
+      <DialogueBox kind="report" title={`${find('dungeon', rep.dungeon)?.name ?? 'The delve'} is behind you`}
+        banner={rep.firstClear ? { text: 'First clear' } : undefined}
+        text={[rep.text, `Banked ${rep.banked.gold} gold and ${rep.banked.bundles} finds${rep.lost.gold || rep.lost.bundles ? `; lost ${rep.lost.gold} gold and ${rep.lost.bundles} finds` : ''}. Deepest floor: ${rep.floorReached}.`]}
+        rows={[{ id: 'continue', label: 'Continue' }]} onPick={() => onReport()} />
     );
   }
   return null;
+}
+
+/** The "Victory secured" prompt: a major accomplishment, answered with one of two choices. */
+export function VictoryCard({ text, onEnd, onContinue }: { text: string; onEnd: () => void; onContinue: () => void }) {
+  return (
+    <DialogueBox kind="accomplishment" title="Victory secured" banner={{ text: 'Victory secured', tier: 'crit' }}
+      text={[text, 'The victory is yours whatever happens next. End the story here, or live on and keep writing it: Legacy is awarded once, when this life truly ends.']}
+      rows={[{ id: 'end', label: 'End my story here', data: 'end' }, { id: 'live', label: 'Live on', data: 'live' }]}
+      onPick={r => (r.data === 'end' ? onEnd() : onContinue())} />
+  );
 }

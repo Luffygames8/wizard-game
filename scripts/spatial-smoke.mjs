@@ -449,6 +449,8 @@ try {
       await rowByText(page, /^Talk/).click(); await sleep(300);
       sn = await hooks.snap(page);
       check('Talk opens the existing event as a dialogue box (s.pending) with a name plate and cursor choices', sn.pending === true && (await page.locator('.rpg-sheet .rpg-dialogue-text').count()) === 1 && (await page.locator('.rpg-sheet .rpg-item').count()) > 0);
+      check('the dialogue has a portrait slot, a bond tier word and never a raw relationship number', (await page.getByTestId('portrait-slot').count()) === 1 && /^Bond: [A-Za-z ]+$/.test((await page.getByTestId('bond-tier').innerText()).trim()) && !/bond\s*[+-]?\d|[+-]\d+\s*bond/i.test(await page.locator('.rpg-sheet').innerText()));
+      await shot(page, '0s-dialogue-npc');
       await shot(page, '6-talk-event');
       const blockedKind = await page.evaluate(() => window.__arcane.step('e'));
       check('input is locked while the event is open', blockedKind === 'locked', blockedKind);
