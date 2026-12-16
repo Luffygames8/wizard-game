@@ -1,0 +1,33 @@
+# Technical and design backlog (decisions recorded, work not started)
+
+Items the owner has decided or flagged, collected so they are not lost. Nothing here is authorised unless stated. Detail lives in the linked documents.
+
+## Equipment (owner, after Step 5)
+1. **Equipment changes cost no game time.** Equipping, unequipping and comparing are ordinary character management. Today `smith_equip` / `smith_unequip` default to 15 minutes (`slots: 0` falls back to `QUICK_ACTION_MINUTES`); the Character screen states it honestly. Remove during the calendar and action-duration redesign (set `minutes: 0`), together with the line "Changing equipment takes 15 min" in the preview.
+2. **No blanket age restriction.** A child cannot change equipment today because childhood mode refuses most actions ("Children cannot do that yet", `systems/childhood`). Eligibility should come from item requirements and character capabilities, not age. Revisit with the age-10 start and the childhood mode.
+3. **The second accessory slot must be directly addressable.** Selecting a slot must equip into, or replace the piece in, that slot. Needs `smith_equip` to take a target `slot` parameter (and `slotFor` to honour it), then the temporary "it would go in your other slot" note and the replace-the-first behaviour disappear. Update the tests (`preview.test.ts` already pins the current behaviour).
+4. **Equipment accomplishments.** Distinguish acquiring, creating, discovering, mastering and equipping. Forging legendary equipment is a smithing accomplishment; discovering a legendary artifact is an exploration or historical accomplishment; merely equipping something is not generally a major accomplishment or a victory. Today equipping can earn feats and titles (`standing:grant`, feats triggered by `weaponGrade`) and `smithing:legendary_blade` can secure the legendary-forging victory when the hero's own legendary blade is equipped. Fold into the lifetime accomplishment redesign (`docs/DIRECTION_PLAN.md` section 16) and the planned Chronicle; preserve historical accomplishments and save compatibility.
+5. Export one `gearModSources(s)` from smithing used by both the modifier provider and the preview, so abilities, passives and set bonuses cannot diverge (architect recommendation).
+
+## Progression
+6. **Character level and XP stay off the interface.** Character development is shown through attributes, discipline ranks, talent levels, ability proficiency, academic qualifications, professional achievements, reputation, and equipment and special abilities. Do not remove the underlying level system before evaluating its architectural dependencies (stat points per level, level-gated content, feats granting XP, `charxp` sources); that evaluation belongs to the future progression redesign.
+
+## Events
+7. **Declined events.** Never leave the player stuck (done: `declineEvent`). The eventual event system must distinguish optional encounters, mandatory narrative developments and events that need a meaningful fallback consequence; a player must not avoid every intended consequence merely because they cannot afford an option (example: `dg_hd_dead_magic`). Candidate: a forced lowest-cost outcome for mandatory events.
+8. **Player/simulator discrepancy:** the UI decline marks the event seen; the simulator's `closeEvent` (`src/sim/sim.ts`) does not, so it can redraw the event immediately. Decide the intended behaviour and make them match. Also: declined events are recorded as discovered in the codex (`meta.ts`).
+9. No broad narrative-system redesign now.
+
+## Calendar and recovery (see `docs/CALENDAR_EVALUATION.md`, `docs/SLEEP_AND_RECOVERY.md`)
+10. Ordinary merchant deals take no time; substantial commercial activity keeps durations.
+11. Daytime sleeping and naps; a recovery model; floor quality (now 0.5) is a balancing parameter.
+12. Phases B to D of the calendar are a separate authorisation.
+
+## Rendering and art (see `docs/ART_DIRECTION.md`, `docs/ART_STANDARDS.md`)
+13. Large-map rendering and chunk caching: only when a map needs it.
+14. Asset pipeline (manifest, atlas packer, autotile, scenery mark type, 9-slice UI): after the owner's asset sheets and an integration authorisation. Image-processing dependency needs approval.
+15. Millbrook reconstruction from the concept: after assets, as its own authorised step.
+
+## Interface
+16. Step 6, the categorised Activity Log (`s.sys.activity`, `notable()`, architect then auditor), starts once the owner has passed Step 5 on a phone. It records battles, purchases and sales, items acquired or used, training results, attribute and proficiency gains, new abilities, educational accomplishments, crafting and research results, discoveries, quest developments, significant relationships and narrative events; never walking, menu navigation, generic time passage or internal calculations; consolidates related outcomes; limits notifications; stays separate from the future Chronicle.
+17. Development test kit: gated to development builds, the prototype artifact or `?kit=1`; must never ship in a release build.
+18. Real art replacing the placeholder icons, sprites, portraits and UI frames.

@@ -36,3 +36,7 @@ Status: **evaluation and proposal only; no art has been produced.** The owner ap
 - **No static backgrounds.** Complete generated gameplay screenshots are never used as map backgrounds. The world stays constructed from reusable tiles, sprites, objects and validated map content; references inform the style, and the art is cut into tiles and sprites.
 - **Large-map rendering and chunk caching stay in the technical backlog**, to be done only when a map actually needs them.
 - **Next art step:** the owner supplies representative references for Millbrook's environment, interiors, character sprites and contextual interfaces; a cohesive reusable art direction is derived from them before any asset production.
+
+
+## 6. Master visual reference (owner, after Step 5)
+Two reference images are now part of the repository (`docs/reference/`): the master visual development sheet and the revised Millbrook concept. Their consequences for this document: the 32x32 terrain, 32x48 sprite and 32x32 icon standards are confirmed by the sheet's own asset strip; portraits stay for important recurring characters; the references are style targets, not specifications (no party, generic level, inventory capacity or illustrative names); and generated sheets are raw material that must be cropped, re-gridded, palette-quantised and cleaned before use. The full direction, the Millbrook rules and the asset pipeline design are in `docs/ART_DIRECTION.md`.
