@@ -1,6 +1,6 @@
 # Step 7 assessment and proposal: completing the essential interface foundation
 
-Status: **assessment and proposal for owner approval. Nothing here is implemented.** Scope guard: no artwork integration, no Millbrook reconstruction, no Sharp or atlas pipeline, no gameplay redesign (calendar, education, progression, accomplishments, Fourth Crown), no world expansion. Placeholder art is not refined; real artwork arrives through the asset pipeline (`docs/ART_DIRECTION.md`).
+Status: **approved and implemented (see `docs/UI_DIRECTION.md` section 20 for what was built); the text below is the original assessment.** Scope guard: no artwork integration, no Millbrook reconstruction, no Sharp or atlas pipeline, no gameplay redesign (calendar, education, progression, accomplishments, Fourth Crown), no world expansion. Placeholder art is not refined; real artwork arrives through the asset pipeline (`docs/ART_DIRECTION.md`).
 
 Legend for each interface: **Exists** (today), **Missing** (functionality), **Engine** (can be completed with the existing engine), **Future** (depends on a gameplay redesign), **Placeholder** (should stay temporary), **Art** (needs the artwork library).
 

@@ -42,4 +42,13 @@ Items the owner has decided or flagged, collected so they are not lost. Nothing 
 23. Chronicle: permanent storage outside any retention cap; the legacy system separates accomplishments of previous characters from those personally earned by the current one. Part of the accomplishment and legacy redesign; not started.
 24. Monitor simulator time as systems grow (persistent NPC simulation, worldwide examination rankings, academic institutions, independent organisations). Baseline: Activity Log recording costs about 13 percent of simulator time; keep the "identical final state with recording off" test green.
 25. Activity Log coverage and wording gaps (per-system describers, probes, event wording) are accepted for now: address them as each system is redesigned (items 19-22).
-26. Step 7 proposal awaits approval: `docs/STEP7_ASSESSMENT.md`.
+26. Step 7 was approved and built: see `docs/UI_DIRECTION.md` section 20 and the follow-ups below.
+
+## Step 7 follow-ups
+27. **World Map (geography).** The schematic is a diagram because the world data has no coordinates. A real map needs authored positions (or a designed world layout) per location; decide with the art direction and the world-reconstruction project. Fast travel from the map is a separate decision.
+28. **Local maps beyond Millbrook.** The Local map draws any place that has a tile map; every other place has none yet.
+29. **Pursuit categories to add** (via `registerPursuitCategory`): academic coursework detail, research, professional careers, exploration goals, personal goals, investigations. Each needs its own engine state first; none is faked.
+30. **Dialogue portraits.** The portrait slot is a placeholder. Real portraits for important recurring characters wait for the art authorisation.
+31. **Autosave and manual slots.** Playing a loaded manual slot keeps it up to date (it is the autosave target for that life). If players want a pristine checkpoint they save to another slot; revisit with real player feedback (an alternative is a per-slot "locked checkpoint").
+32. **Settings not offered because the feature does not exist:** audio, vibration, colour-blind palettes, reduced motion. Add each with its feature.
+33. **Title, End and Legacy** keep their older look; a visual pass belongs to a later step.
