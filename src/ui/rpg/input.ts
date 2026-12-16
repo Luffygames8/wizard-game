@@ -30,8 +30,10 @@ export function installKeyRouting(): () => void {
   const onKey = (e: KeyboardEvent) => {
     // defaultPrevented: the world already consumed this very keypress (it may have just opened the menu: do not let the menu see it too)
     if (e.defaultPrevented || !hasInputHandler() || e.ctrlKey || e.metaKey || e.altKey) return;
-    const tg = e.target as HTMLElement | null; if (tg && /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)) return;
+    const tg = e.target as HTMLElement | null;
     const k = padKeyFor(e.key); if (!k) return;
+    // typing fields keep their keys; a slider also gives up up/down and Back so the page can move on and leave
+    if (tg && /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName) && !((tg as HTMLInputElement).type === 'range' && (k === 'n' || k === 's' || k === 'b' || k === 'start') && e.key.length > 1 || (tg as HTMLInputElement).type === 'range' && (e.key === 'Escape'))) return;
     if (k === 'a' && tg?.closest?.('.rpg') && /^(BUTTON|SUMMARY|A)$/.test(tg.tagName)) return;   // a focused menu/page button handles its own Enter/Space
     e.preventDefault(); if (!e.repeat) routeInput(k);
   };

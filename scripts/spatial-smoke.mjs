@@ -335,9 +335,11 @@ try {
       await page.getByRole('button', { name: 'Load', exact: true }).click(); await hooks.waitHooks(page);
       const back = (await hooks.snap(page)).spatial;
       check('loading a slot restores that moment', back.x === mark.spatial.x && back.y === mark.spatial.y && moved.x !== back.x, `${JSON.stringify(mark.spatial)} -> ${JSON.stringify(back)}`);
+      const autoAtLoad = await lsGet('auto');
+      check('the life left behind was saved on the way out', autoAtLoad !== autoBefore);
       await pad(page, 'e', 350); await sleep(300);
       await page.evaluate(() => window.dispatchEvent(new Event('pagehide'))); await sleep(150);
-      check('after loading, autosave does not overwrite the other slot', (await lsGet('auto')) === autoMoved);
+      check('after loading, autosave does not overwrite the other slot', (await lsGet('auto')) === autoAtLoad);
       check('the loaded slot is the one kept up to date', (await lsGet('2')) !== null && (await lsGet('2')).length > 100);
       await menuTo(page, 'Save');
       check('Save page now says Slot 2 is playing now and the note names it', /Playing now/i.test(await card('2').innerText()) && /into\s*Slot 2/.test(await page.getByTestId('autosave-note').innerText()), (await page.getByTestId('autosave-note').innerText()) + ' | ' + (await card('2').innerText()));
@@ -534,9 +536,9 @@ try {
 
     // Pad / keyboard reach: every control on a page, and the confirm box
     {
-      const key = (k) => page.evaluate(k => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })), k);
+      const key = async (k) => { await page.keyboard.press(k); await sleep(30); };   // real key presses, on whatever has focus
       const activeInfo = () => page.evaluate(() => { const a = document.activeElement; return { label: a?.getAttribute?.('aria-label') ?? a?.textContent?.trim().slice(0, 40) ?? '', ring: a?.hasAttribute?.('data-padfocus') ?? false, tag: a?.tagName }; });
-      await menuTo(page, 'Settings'); await page.evaluate(() => document.activeElement?.blur());
+      await menuTo(page, 'Settings');
       const seen = [];
       for (let i = 0; i < 24; i++) { await key('ArrowDown'); const a = await activeInfo(); seen.push(a.label); if (/Show the B button/.test(a.label)) break; }
       check('down on the pad walks the focus through the controls (sliders, layout, switches) with a visible ring', seen.some(x => x === 'Control opacity') && seen.some(x => x === 'Control size') && seen.some(x => /Show the D-pad/.test(x)) && (await activeInfo()).ring, seen.join(' | '));
@@ -554,7 +556,6 @@ try {
       // confirm box
       await menuTo(page, 'Save');
       await page.getByRole('button', { name: 'Save to Slot 1' }).click();
-      await page.evaluate(() => document.activeElement?.blur());
       check('the confirm box starts on the safe choice', (await page.locator('.rpg-confirm .rpg-btn.padsel').innerText()) === 'Cancel');
       await key('ArrowRight');
       check('right highlights the confirming button', /Replace/.test(await page.locator('.rpg-confirm .rpg-btn.padsel').innerText()));

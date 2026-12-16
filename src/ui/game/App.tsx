@@ -73,7 +73,7 @@ export default function App() {
     case 'title': body = <Title onNew={() => go({ id: 'create' })} onContinue={cont} onLegacy={() => go({ id: 'legacy' })} onPrototype={() => prototype(false)} onPrototypeKit={() => prototype(true)} onLoadRun={loadRun} />; break;
     case 'create': body = <Create onBack={() => go({ id: 'title' })} onStart={run => { setActiveSlot('auto'); autosave(run); go({ id: 'play', run }); }} />; break;
     case 'play': body = <Play key={`${screen.run.runId}:${screen.n ?? 0}`} run={screen.run} onEnd={run => go({ id: 'end', run })} onQuit={() => go({ id: 'title' })} onLoadRun={loadRun} />; break;
-    case 'end': body = <End run={screen.run} onDone={() => go({ id: 'title' })} onLegacy={() => go({ id: 'legacy' })} onSucceed={run => { setActiveSlot('auto'); autosave(run); go({ id: 'play', run }); }} />; break;
+    case 'end': body = <End run={screen.run} onDone={() => go({ id: 'title' })} onLegacy={() => go({ id: 'legacy' })} onSucceed={run => { autosave(run); go({ id: 'play', run }); }} />; break;
     case 'legacy': body = <Legacy onBack={() => go({ id: 'title' })} />; break;
   }
   return (

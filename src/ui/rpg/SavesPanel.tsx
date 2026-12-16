@@ -6,7 +6,7 @@
 import { useMemo, useRef, useState } from 'react';
 import type { Slot, RunState } from '../../core';
 import { SLOTS, deleteRun } from '../../core';
-import { store, getActiveSlot, loadChosen, saveToSlot } from '../game/engine';
+import { store, getActiveSlot, loadChosen, saveToSlot, autosave } from '../game/engine';
 import { MANUAL_SLOTS, SLOT_NAMES, describeSlots, exportText, friendlyError, lifeLine, placeLine, previewImport, type ImportPreview, type SlotInfo } from '../game/saves';
 import { ConfirmBox, Panel, RpgButton } from './components';
 
@@ -47,7 +47,7 @@ export function SavesPanel({ s, onLoad }: { s?: RunState; onLoad: (run: RunState
     refresh();
   };
   const doLoad = (slot: Slot) => {
-    try { const run = loadChosen(slot); onLoad(run, slot); } catch (e) { setNote({ text: `Could not load ${SLOT_NAMES[slot]}: ${friendlyError(e)}`, bad: true }); }
+    try { if (s) autosave(s); const run = loadChosen(slot); onLoad(run, slot); } catch (e) { setNote({ text: `Could not load ${SLOT_NAMES[slot]}: ${friendlyError(e)}`, bad: true }); }
   };
   const doDelete = (slot: Slot) => {
     try { deleteRun(store, slot); setNote({ text: `${SLOT_NAMES[slot]} deleted.` }); if (exp?.slot === slot) setExp(null); } catch { setNote({ text: 'Could not delete that slot.', bad: true }); }
@@ -138,7 +138,7 @@ export function SavesPanel({ s, onLoad }: { s?: RunState; onLoad: (run: RunState
               <div className="small">{placeLine(imp.preview.info)}</div>
               <div className="small muted" id="import-slot-label">Import into:</div>
               <div className="rpg-seg" role="radiogroup" aria-labelledby="import-slot-label">
-                {MANUAL_SLOTS.map(sl => <button key={sl} role="radio" aria-checked={imp.slot === sl} className={imp.slot === sl ? 'on' : ''} onClick={() => setImp({ ...imp, slot: sl })}>{SLOT_NAMES[sl]}{info(sl).state === 'empty' ? '' : ' (used)'}</button>)}
+                {MANUAL_SLOTS.map(sl => <button key={sl} role="radio" aria-checked={imp.slot === sl} className={imp.slot === sl ? 'on' : ''} disabled={!!s && sl === active} title={!!s && sl === active ? 'This slot holds the life you are playing' : undefined} onClick={() => setImp({ ...imp, slot: sl })}>{SLOT_NAMES[sl]}{info(sl).state === 'empty' ? '' : ' (used)'}</button>)}
               </div>
               <RpgButton kind="primary" onClick={() => (info(imp.slot).state === 'empty' ? doImport(imp.slot) : setAsk({ kind: 'import', slot: imp.slot }))}>Import</RpgButton>
             </div>

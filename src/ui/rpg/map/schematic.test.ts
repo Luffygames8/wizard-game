@@ -20,8 +20,9 @@ describe('schematic map', () => {
     expect(JSON.stringify(sc)).not.toContain(hiddenNeighbour!.name);
   });
   it('a place appears the moment it is discovered, and its roads with it', () => {
-    const s = hero(); const loc = find('location', s.location)!; const nb = Object.keys(loc.connections).find(id => !s.discovered.includes(id) && find('location', id) && !find('location', id)!.hidden)!;
-    if (nb) { const before = buildSchematic(s).nodes.length; s.discovered.push(nb); const sc = buildSchematic(s); expect(sc.nodes.length).toBe(before + 1); expect(roadsOf(sc, s.location).some(r => r.other === nb)).toBe(true); }
+    const s = hero(); const loc = find('location', s.location)!; const nb = Object.keys(loc.connections).find(id => s.discovered.includes(id) && find('location', id))!;
+    expect(nb).toBeDefined(); s.discovered = s.discovered.filter(x => x !== nb);
+    { const before = buildSchematic(s).nodes.length; s.discovered.push(nb); const sc = buildSchematic(s); expect(sc.nodes.length).toBe(before + 1); expect(roadsOf(sc, s.location).some(r => r.other === nb)).toBe(true); }
   });
   it('rows are roads-from-here: the hero is row 0 and neighbours are one road away', () => {
     const s = hero(); s.discovered = all('location').map(l => l.id); const sc = buildSchematic(s);

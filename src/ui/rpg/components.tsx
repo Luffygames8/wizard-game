@@ -98,6 +98,7 @@ export function ConfirmBox({ title, text, yes, no = 'Cancel', danger, onYes, onN
   const confirm = useRef(onYes); confirm.current = onYes;
   // the pad highlights one of the two buttons; it starts on the safe one (Cancel)
   const [pick, setPick] = useState<'no' | 'yes'>('no');
+  useEffect(() => { (document.activeElement as HTMLElement | null)?.blur?.(); }, []); // the opening button must not keep Enter
   const pickRef = useRef(pick); pickRef.current = pick;
   useEffect(() => pushInputHandler(k => {
     if (k === 'b') cancel.current();

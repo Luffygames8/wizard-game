@@ -4,7 +4,7 @@ import {
   type RunState, type Slot, type MetaState, type Effect,
 } from '../../core';
 import { boot } from '../../core/boot';
-import { continueSlot, loadSlot, describeSlots } from './saves';
+import { continueSlot, loadSlot, describeSlots, ACTIVE_KEY } from './saves';
 import { formatDuration, SLOT_MINUTES } from '../../core/clock';
 
 export const bootIssues = boot();
@@ -23,20 +23,20 @@ export function reloadMeta() { meta = loadMeta(store); return meta; }
  */
 let activeSlot: Slot = 'auto';
 export const getActiveSlot = () => activeSlot;
-export const setActiveSlot = (slot: Slot) => { activeSlot = slot; };
+export const setActiveSlot = (slot: Slot) => { activeSlot = slot; try { store.set(ACTIVE_KEY, slot); } catch { /* storage blocked: Continue falls back to the newest slot */ } };
 
 export function hasContinue(): boolean { return !!continueSlot(store); }
 export function continueSummary() { const c = continueSlot(store); return c && { name: c.name!, race: c.race!, className: c.className!, ageYears: c.ageYears!, slot: c.slot }; }
 /** Loads the slot Continue points at and makes it the active slot. */
-export function loadAuto(): RunState | null { const c = continueSlot(store); if (!c) return null; const s = loadSlot(store, c.slot); activeSlot = c.slot; return s; }
+export function loadAuto(): RunState | null { const c = continueSlot(store); if (!c) return null; const s = loadSlot(store, c.slot); setActiveSlot(c.slot); return s; }
 /** Loads a chosen slot and makes it the active slot. Throws a readable error and changes nothing if it cannot be loaded. */
-export function loadChosen(slot: Slot): RunState { const s = loadSlot(store, slot); activeSlot = slot; return s; }
+export function loadChosen(slot: Slot): RunState { const s = loadSlot(store, slot); setActiveSlot(slot); return s; }
 /** True when starting a new life would replace a life that only the autosave holds. */
-export function autoHoldsLife(): boolean { return describeSlots(store).find(x => x.slot === 'auto')?.state === 'ok'; }
+export function autoHoldsLife(): boolean { return describeSlots(store).find(x => x.slot === 'auto')?.state !== 'empty'; }
 export function autosave(s: RunState) {
   try {
-    // A finished life clears the autosave; a manual slot is a checkpoint and is kept.
-    if (s.status === 'ended') { if (activeSlot === 'auto') deleteRun(store, 'auto'); }
+    // A finished life clears the autosave; in a manual slot the ended state is written, so the dead life shows as ended and cannot be continued.
+    if (s.status === 'ended' && activeSlot === 'auto') deleteRun(store, 'auto');
     else saveRun(store, activeSlot, s);
   } catch { /* quota or private mode: ignore */ }
 }

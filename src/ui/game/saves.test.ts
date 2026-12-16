@@ -6,7 +6,7 @@ import { describe, it, expect } from 'vitest';
 import { memoryStorage, newRun, saveRun, serialize, slotKey, exportCode, SAVE_VERSION, type RunState, type Slot } from '../../core';
 import { metaFor } from '../../sim/sim';
 import { boot } from '../../core/boot';
-import { MAX_IMPORT_CHARS, continueSlot, describeSlots, exportText, loadSlot, previewImport } from './saves';
+import { ACTIVE_KEY, MAX_IMPORT_CHARS, continueSlot, describeSlots, exportText, loadSlot, previewImport } from './saves';
 import { autosave, getActiveSlot, loadChosen, saveToSlot, setActiveSlot, store, autoHoldsLife } from './engine';
 
 boot();
@@ -86,7 +86,7 @@ describe('import is checked before anything is written', () => {
 });
 
 describe('autosave goes to the active slot only (engine)', () => {
-  const clear = () => { for (const sl of ['auto', '1', '2', '3'] as Slot[]) store.remove(slotKey(sl)); setActiveSlot('auto'); };
+  const clear = () => { for (const sl of ['auto', '1', '2', '3'] as Slot[]) store.remove(slotKey(sl)); store.remove(ACTIVE_KEY); setActiveSlot('auto'); };
   it('a new life writes the autosave; slots 1 to 3 are never written by autosave', () => {
     clear(); const a = life(20, 'Auto'); autosave(a);
     expect(describeSlots(store).map(x => x.state)).toEqual(['ok', 'empty', 'empty', 'empty']);
@@ -106,12 +106,23 @@ describe('autosave goes to the active slot only (engine)', () => {
     a.gold += 5; autosave(a);
     expect(loadSlot(store, '1').gold).not.toBe(a.gold); expect(loadSlot(store, 'auto').gold).toBe(a.gold);
   });
-  it('a life that ends clears the autosave but keeps a manual checkpoint', () => {
+  it('a life that ends clears the autosave; in a manual slot the ended state is written so the dead life cannot be continued', () => {
     clear(); const a = life(24); autosave(a); a.status = 'ended'; autosave(a);
     expect(describeSlots(store)[0].state).toBe('empty');
     clear(); const b = life(25); saveToSlot(b, '3'); setActiveSlot('3'); b.status = 'ended'; autosave(b);
-    expect(describeSlots(store)[3].state).toBe('ok');
+    expect(describeSlots(store)[3].state).toBe('ended'); expect(continueSlot(store)).toBeNull();
   });
+  it('a successor replaces only the dead life\'s slot, never a different living life in the autosave', () => {
+    clear(); const alice = life(30, 'Alice'); autosave(alice);
+    const bob = life(31, 'Bob'); saveToSlot(bob, '1'); loadChosen('1'); bob.status = 'ended'; autosave(bob);
+    const heir = life(32, 'Heir'); autosave(heir);                                   // App no longer resets the active slot for a successor
+    const sl = describeSlots(store); expect(sl[0].name).toBe('Alice'); expect(sl[1].name).toBe('Heir');
+  });
+  it('Continue prefers the slot the life is playing in, so a hand-made checkpoint is not mistaken for it', () => {
+    clear(); const a = life(33, 'Solo'); autosave(a); a.gold += 1; saveToSlot(a, '2');   // checkpoint is now the newest write
+    expect(continueSlot(store)?.slot).toBe('auto');
+  });
+  it('an autosave that is damaged still counts as occupied (New life asks first)', () => { clear(); store.set(slotKey('auto'), 'broken'); expect(autoHoldsLife()).toBe(true); });
   it('save, reload from storage, and the life is identical', () => {
     clear(); const a = life(26, 'Same'); autosave(a);
     const r = loadChosen('auto'); expect(r.runId).toBe(a.runId); expect(r.hero.name).toBe('Same'); expect(JSON.stringify(r)).toBe(JSON.stringify(JSON.parse(serialize(a)).run));

@@ -6,6 +6,8 @@
 import { deserialize, importCode, slotKey, SLOTS, find, formatTime, type Slot, type RunState, type Storage } from '../../core';
 
 export const SLOT_NAMES: Record<Slot, string> = { auto: 'Autosave', '1': 'Slot 1', '2': 'Slot 2', '3': 'Slot 3' };
+/** Device-local note of the slot the current life saves into (not part of any save). Continue prefers it, so a checkpoint saved by hand is not mistaken for the life's own slot. */
+export const ACTIVE_KEY = 'arcane-life:active-slot';
 export const MANUAL_SLOTS: Slot[] = ['1', '2', '3'];
 const KEY = slotKey;
 /** Imports larger than this are refused before parsing (a real save is well under a megabyte). */
@@ -50,6 +52,8 @@ export function describeSlots(store: Storage): SlotInfo[] {
 export function continueSlot(store: Storage): SlotInfo | null {
   const ok = describeSlots(store).filter(x => x.state === 'ok');
   if (!ok.length) return null;
+  const pref = ok.find(x => x.slot === store.get(ACTIVE_KEY));
+  if (pref) return pref;
   return ok.reduce((a, b) => ((b.savedAt ?? 0) > (a.savedAt ?? 0) ? b : a));
 }
 

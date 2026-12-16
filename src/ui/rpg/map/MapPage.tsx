@@ -43,7 +43,7 @@ export function LocalMap({ s }: { s: RunState }) {
   }, [map, sp?.x, sp?.y]);
   if (!map) return null;
   const places = map.marks.filter(m => m.type === 'facility' && (m.def as { label?: string }).label).map(m => (m.def as { label?: string }).label!);
-  const exits = map.marks.filter(m => m.type === 'exit').map(m => find('location', (m.def as { travel: string }).travel)?.name).filter(Boolean) as string[];
+  const exits = map.marks.filter(m => m.type === 'exit').map(m => { const id = (m.def as { travel: string }).travel; return s.discovered.includes(id) ? find('location', id)?.name : undefined; }).filter(Boolean) as string[];
   const doors = map.marks.filter(m => m.type === 'door').map(m => { const to = (m.def as { to: { map: string } }).to.map; return mapById(to)?.name; }).filter(Boolean) as string[];
   return (
     <Panel title={`Local map: ${map.name}`} icon="map">
