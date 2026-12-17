@@ -1,0 +1,230 @@
+[
+  {
+    "id": "sheet01_terrain",
+    "title": "Terrain tileset",
+    "content": "A 9x6 grid of ~155 px tiles inside dashed generated frames, on a blurred coloured background.",
+    "file": "art/source/sheet01_terrain.png",
+    "bytes": 3076899,
+    "sha256": "0dc5122b3e0246dd881e1194049882dc0a236ec9d3a88fd0fe4c735047f38565",
+    "width": 1536,
+    "height": 1024,
+    "format": "png",
+    "channels": 4,
+    "density": 72,
+    "alpha": {
+      "fullyTransparent": 82837,
+      "fullyOpaque": 0,
+      "partial": 1490027,
+      "topValues": [
+        "250:381502",
+        "251:252589",
+        "249:223044",
+        "248:103191",
+        "1:85068",
+        "0:82837"
+      ],
+      "shareAtOrAbove128": 0.743,
+      "note": "The alpha channel is a soft matte from background removal: content sits at ~248-253 (never 255) and the background at 0-2, with a halo of partial values and visibly tinted (red/pink) colour in edge pixels. Usable only with a threshold plus fringe-free colour sampling."
+    },
+    "provenance": {
+      "origin": "generated with ChatGPT Images from the approved Arcane Life visual references",
+      "verified": false,
+      "class": "generated",
+      "notes": "Production-oriented generated artwork, not verified engine-ready. No native pixel grid assumed or found (see grid analysis in docs/ART_INTEGRATION_TEST.md)."
+    },
+    "history": [
+      "received from the owner as supplied (PNG, RGBA)",
+      "copied unchanged to art/source (read-only)"
+    ]
+  },
+  {
+    "id": "sheet02_architecture",
+    "title": "Modular architecture",
+    "content": "Windows, doors, roof sets, five complete buildings, signs, lamps, flower boxes.",
+    "file": "art/source/sheet02_architecture.png",
+    "bytes": 2396462,
+    "sha256": "eba5f73d7cb64b3af7ef95351accf44c6ed88e7efb0b2e587c5d619a028a6a3f",
+    "width": 1448,
+    "height": 1086,
+    "format": "png",
+    "channels": 4,
+    "density": 72,
+    "alpha": {
+      "fullyTransparent": 597770,
+      "fullyOpaque": 1978,
+      "partial": 972780,
+      "topValues": [
+        "0:597770",
+        "252:225007",
+        "253:182880",
+        "1:113060",
+        "251:85432",
+        "2:46624"
+      ],
+      "shareAtOrAbove128": 0.441,
+      "note": "The alpha channel is a soft matte from background removal: content sits at ~248-253 (never 255) and the background at 0-2, with a halo of partial values and visibly tinted (red/pink) colour in edge pixels. Usable only with a threshold plus fringe-free colour sampling."
+    },
+    "provenance": {
+      "origin": "generated with ChatGPT Images from the approved Arcane Life visual references",
+      "verified": false,
+      "class": "generated",
+      "notes": "Production-oriented generated artwork, not verified engine-ready. No native pixel grid assumed or found (see grid analysis in docs/ART_INTEGRATION_TEST.md)."
+    },
+    "history": [
+      "received from the owner as supplied (PNG, RGBA)",
+      "copied unchanged to art/source (read-only)"
+    ]
+  },
+  {
+    "id": "sheet03_vegetation",
+    "title": "Trees and vegetation",
+    "content": "Trees, bushes, flowers, mushrooms, crops.",
+    "file": "art/source/sheet03_vegetation.png",
+    "bytes": 2303060,
+    "sha256": "7392573edf167cf5d627419d862a92795c83b68e46a5ccda51af1441b270089a",
+    "width": 1536,
+    "height": 1024,
+    "format": "png",
+    "channels": 4,
+    "density": 72,
+    "alpha": {
+      "fullyTransparent": 648249,
+      "fullyOpaque": 0,
+      "partial": 924615,
+      "topValues": [
+        "0:648249",
+        "1:275553",
+        "250:75359",
+        "2:63884",
+        "249:50457",
+        "251:48059"
+      ],
+      "shareAtOrAbove128": 0.262,
+      "note": "The alpha channel is a soft matte from background removal: content sits at ~248-253 (never 255) and the background at 0-2, with a halo of partial values and visibly tinted (red/pink) colour in edge pixels. Usable only with a threshold plus fringe-free colour sampling."
+    },
+    "provenance": {
+      "origin": "generated with ChatGPT Images from the approved Arcane Life visual references",
+      "verified": false,
+      "class": "generated",
+      "notes": "Production-oriented generated artwork, not verified engine-ready. No native pixel grid assumed or found (see grid analysis in docs/ART_INTEGRATION_TEST.md)."
+    },
+    "history": [
+      "received from the owner as supplied (PNG, RGBA)",
+      "copied unchanged to art/source (read-only)"
+    ]
+  },
+  {
+    "id": "sheet04_objects",
+    "title": "Environmental objects",
+    "content": "Fences, walls, benches, wells, barrels, crates, signposts, hay, banners, rocks.",
+    "file": "art/source/sheet04_objects.png",
+    "bytes": 2264665,
+    "sha256": "3885edc9715728dbb1797b45c562d614dc6fc2ee22802a6bce2c755cc0a90eaa",
+    "width": 1774,
+    "height": 887,
+    "format": "png",
+    "channels": 4,
+    "density": 72,
+    "alpha": {
+      "fullyTransparent": 809635,
+      "fullyOpaque": 1231,
+      "partial": 762672,
+      "topValues": [
+        "0:809635",
+        "252:133316",
+        "1:120575",
+        "251:101831",
+        "250:56329",
+        "2:44068"
+      ],
+      "shareAtOrAbove128": 0.308,
+      "note": "The alpha channel is a soft matte from background removal: content sits at ~248-253 (never 255) and the background at 0-2, with a halo of partial values and visibly tinted (red/pink) colour in edge pixels. Usable only with a threshold plus fringe-free colour sampling."
+    },
+    "provenance": {
+      "origin": "generated with ChatGPT Images from the approved Arcane Life visual references",
+      "verified": false,
+      "class": "generated",
+      "notes": "Production-oriented generated artwork, not verified engine-ready. No native pixel grid assumed or found (see grid analysis in docs/ART_INTEGRATION_TEST.md)."
+    },
+    "history": [
+      "received from the owner as supplied (PNG, RGBA)",
+      "copied unchanged to art/source (read-only)"
+    ]
+  },
+  {
+    "id": "sheet05_structures",
+    "title": "Heartlands specialised structures",
+    "content": "Watermill (with and without wheel), eight wheel frames, bridges, market stalls, shrine, fountain.",
+    "file": "art/source/sheet05_structures.png",
+    "bytes": 2804820,
+    "sha256": "3c18da623f68a29dc7976049b79245a7713c45687c71d8b24e9e15fea87062e3",
+    "width": 1536,
+    "height": 1024,
+    "format": "png",
+    "channels": 4,
+    "density": 72,
+    "alpha": {
+      "fullyTransparent": 664043,
+      "fullyOpaque": 0,
+      "partial": 908821,
+      "topValues": [
+        "0:664043",
+        "252:279298",
+        "253:139617",
+        "1:95202",
+        "251:94379",
+        "250:46864"
+      ],
+      "shareAtOrAbove128": 0.441,
+      "note": "The alpha channel is a soft matte from background removal: content sits at ~248-253 (never 255) and the background at 0-2, with a halo of partial values and visibly tinted (red/pink) colour in edge pixels. Usable only with a threshold plus fringe-free colour sampling."
+    },
+    "provenance": {
+      "origin": "generated with ChatGPT Images from the approved Arcane Life visual references",
+      "verified": false,
+      "class": "generated",
+      "notes": "Production-oriented generated artwork, not verified engine-ready. No native pixel grid assumed or found (see grid analysis in docs/ART_INTEGRATION_TEST.md)."
+    },
+    "history": [
+      "received from the owner as supplied (PNG, RGBA)",
+      "copied unchanged to art/source (read-only)"
+    ]
+  },
+  {
+    "id": "sheet06_character",
+    "title": "Starting character spritesheet",
+    "content": "3 columns x 4 rows (S, W, E, N): step A, neutral, step B.",
+    "file": "art/source/sheet06_character.png",
+    "bytes": 1283785,
+    "sha256": "94d989180634745dc5b56ef5cb8d84f2e61107f23ba7207b84d62574cf550045",
+    "width": 887,
+    "height": 1774,
+    "format": "png",
+    "channels": 4,
+    "density": 72,
+    "alpha": {
+      "fullyTransparent": 1031426,
+      "fullyOpaque": 402,
+      "partial": 541710,
+      "topValues": [
+        "0:1031426",
+        "252:163088",
+        "1:150800",
+        "253:49337",
+        "251:40758",
+        "250:18998"
+      ],
+      "shareAtOrAbove128": 0.211,
+      "note": "The alpha channel is a soft matte from background removal: content sits at ~248-253 (never 255) and the background at 0-2, with a halo of partial values and visibly tinted (red/pink) colour in edge pixels. Usable only with a threshold plus fringe-free colour sampling."
+    },
+    "provenance": {
+      "origin": "generated with ChatGPT Images from the approved Arcane Life visual references",
+      "verified": false,
+      "class": "generated",
+      "notes": "Production-oriented generated artwork, not verified engine-ready. No native pixel grid assumed or found (see grid analysis in docs/ART_INTEGRATION_TEST.md)."
+    },
+    "history": [
+      "received from the owner as supplied (PNG, RGBA)",
+      "copied unchanged to art/source (read-only)"
+    ]
+  }
+]

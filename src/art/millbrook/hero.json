@@ -1,0 +1,164 @@
+{
+ "image": "hero.png",
+ "width": 128,
+ "height": 197,
+ "tilePx": 32,
+ "heroCell": [
+  32,
+  48
+ ],
+ "generated": "tools/assets/build.mjs (do not edit by hand)",
+ "frames": {
+  "hero_s_stepA": {
+   "x": 34,
+   "y": 99,
+   "w": 32,
+   "h": 48,
+   "ax": 16,
+   "ay": 46,
+   "group": "hero"
+  },
+  "hero_s_idle": {
+   "x": 1,
+   "y": 99,
+   "w": 32,
+   "h": 48,
+   "ax": 16,
+   "ay": 46,
+   "group": "hero"
+  },
+  "hero_s_stepB": {
+   "x": 67,
+   "y": 99,
+   "w": 32,
+   "h": 48,
+   "ax": 16,
+   "ay": 46,
+   "group": "hero"
+  },
+  "hero_w_stepA": {
+   "x": 34,
+   "y": 148,
+   "w": 32,
+   "h": 48,
+   "ax": 16,
+   "ay": 46,
+   "group": "hero"
+  },
+  "hero_w_idle": {
+   "x": 1,
+   "y": 148,
+   "w": 32,
+   "h": 48,
+   "ax": 16,
+   "ay": 46,
+   "group": "hero"
+  },
+  "hero_w_stepB": {
+   "x": 67,
+   "y": 148,
+   "w": 32,
+   "h": 48,
+   "ax": 16,
+   "ay": 46,
+   "group": "hero"
+  },
+  "hero_e_stepA": {
+   "x": 34,
+   "y": 1,
+   "w": 32,
+   "h": 48,
+   "ax": 16,
+   "ay": 46,
+   "group": "hero"
+  },
+  "hero_e_idle": {
+   "x": 1,
+   "y": 1,
+   "w": 32,
+   "h": 48,
+   "ax": 16,
+   "ay": 46,
+   "group": "hero"
+  },
+  "hero_e_stepB": {
+   "x": 67,
+   "y": 1,
+   "w": 32,
+   "h": 48,
+   "ax": 16,
+   "ay": 46,
+   "group": "hero"
+  },
+  "hero_n_stepA": {
+   "x": 34,
+   "y": 50,
+   "w": 32,
+   "h": 48,
+   "ax": 16,
+   "ay": 46,
+   "group": "hero"
+  },
+  "hero_n_idle": {
+   "x": 1,
+   "y": 50,
+   "w": 32,
+   "h": 48,
+   "ax": 16,
+   "ay": 46,
+   "group": "hero"
+  },
+  "hero_n_stepB": {
+   "x": 67,
+   "y": 50,
+   "w": 32,
+   "h": 48,
+   "ax": 16,
+   "ay": 46,
+   "group": "hero"
+  }
+ },
+ "anims": {
+  "walk": {
+   "s": [
+    "hero_s_idle",
+    "hero_s_stepA",
+    "hero_s_idle",
+    "hero_s_stepB"
+   ],
+   "w": [
+    "hero_w_idle",
+    "hero_w_stepA",
+    "hero_w_idle",
+    "hero_w_stepB"
+   ],
+   "e": [
+    "hero_e_idle",
+    "hero_e_stepA",
+    "hero_e_idle",
+    "hero_e_stepB"
+   ],
+   "n": [
+    "hero_n_idle",
+    "hero_n_stepA",
+    "hero_n_idle",
+    "hero_n_stepB"
+   ]
+  },
+  "idle": {
+   "s": [
+    "hero_s_idle"
+   ],
+   "w": [
+    "hero_w_idle"
+   ],
+   "e": [
+    "hero_e_idle"
+   ],
+   "n": [
+    "hero_n_idle"
+   ]
+  }
+ },
+ "walkFrameMs": 140
+}

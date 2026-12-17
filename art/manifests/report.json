@@ -1,0 +1,2112 @@
+{
+ "colours": 128,
+ "sharpen": 0.4,
+ "atlases": {
+  "env": {
+   "w": 512,
+   "h": 553,
+   "frames": 76
+  },
+  "hero": {
+   "w": 128,
+   "h": 197,
+   "frames": 12
+  }
+ },
+ "assets": [
+  {
+   "id": "grass_plain",
+   "sheet": "sheet01_terrain",
+   "kind": "tile",
+   "group": "ground",
+   "rect": [
+    19,
+    17,
+    160,
+    158
+   ],
+   "scale": 0.22695035460992907,
+   "size": [
+    32,
+    32
+   ],
+   "colours": 558,
+   "opaque": 1,
+   "seamBefore": 0.411,
+   "seamAfter": 0.801
+  },
+  {
+   "id": "grass_a",
+   "sheet": "sheet01_terrain",
+   "kind": "tile",
+   "group": "ground",
+   "rect": [
+    187,
+    17,
+    328,
+    158
+   ],
+   "scale": 0.22695035460992907,
+   "size": [
+    32,
+    32
+   ],
+   "colours": 730,
+   "opaque": 1,
+   "seamBefore": 0.912,
+   "seamAfter": 1.646
+  },
+  {
+   "id": "grass_b",
+   "sheet": "sheet01_terrain",
+   "kind": "tile",
+   "group": "ground",
+   "rect": [
+    355,
+    17,
+    496,
+    158
+   ],
+   "scale": 0.22695035460992907,
+   "size": [
+    32,
+    32
+   ],
+   "colours": 819,
+   "opaque": 1,
+   "seamBefore": 1.357,
+   "seamAfter": 1.328
+  },
+  {
+   "id": "grass_c",
+   "sheet": "sheet01_terrain",
+   "kind": "tile",
+   "group": "ground",
+   "rect": [
+    525,
+    17,
+    666,
+    158
+   ],
+   "scale": 0.22695035460992907,
+   "size": [
+    32,
+    32
+   ],
+   "colours": 776,
+   "opaque": 1,
+   "seamBefore": 1.355,
+   "seamAfter": 1.202
+  },
+  {
+   "id": "grass_flowers_white",
+   "sheet": "sheet01_terrain",
+   "kind": "tile",
+   "group": "ground",
+   "rect": [
+    694,
+    17,
+    835,
+    158
+   ],
+   "scale": 0.22695035460992907,
+   "size": [
+    32,
+    32
+   ],
+   "colours": 984,
+   "opaque": 1,
+   "seamBefore": 1.56,
+   "seamAfter": 1.56
+  },
+  {
+   "id": "grass_flowers_yellow",
+   "sheet": "sheet01_terrain",
+   "kind": "tile",
+   "group": "ground",
+   "rect": [
+    863,
+    17,
+    1004,
+    158
+   ],
+   "scale": 0.22695035460992907,
+   "size": [
+    32,
+    32
+   ],
+   "colours": 985,
+   "opaque": 1,
+   "seamBefore": 1.739,
+   "seamAfter": 1.739
+  },
+  {
+   "id": "grass_lavender",
+   "sheet": "sheet01_terrain",
+   "kind": "tile",
+   "group": "ground",
+   "rect": [
+    1032,
+    17,
+    1173,
+    158
+   ],
+   "scale": 0.22695035460992907,
+   "size": [
+    32,
+    32
+   ],
+   "colours": 1005,
+   "opaque": 1,
+   "seamBefore": 0.927,
+   "seamAfter": 0.927
+  },
+  {
+   "id": "dirt",
+   "sheet": "sheet01_terrain",
+   "kind": "tile",
+   "group": "ground",
+   "rect": [
+    19,
+    187,
+    160,
+    328
+   ],
+   "scale": 0.22695035460992907,
+   "size": [
+    32,
+    32
+   ],
+   "colours": 354,
+   "opaque": 1,
+   "seamBefore": 0.384,
+   "seamAfter": 1.125
+  },
+  {
+   "id": "dirt_patch",
+   "sheet": "sheet01_terrain",
+   "kind": "tile",
+   "group": "transition",
+   "rect": [
+    187,
+    187,
+    328,
+    328
+   ],
+   "scale": 0.22695035460992907,
+   "size": [
+    32,
+    32
+   ],
+   "colours": 967,
+   "opaque": 1,
+   "seamBefore": 0.937,
+   "seamAfter": 0.937
+  },
+  {
+   "id": "path_cross",
+   "sheet": "sheet01_terrain",
+   "kind": "tile",
+   "group": "transition",
+   "rect": [
+    525,
+    187,
+    666,
+    328
+   ],
+   "scale": 0.22695035460992907,
+   "size": [
+    32,
+    32
+   ],
+   "colours": 748,
+   "opaque": 1,
+   "seamBefore": 1.013,
+   "seamAfter": 1.013
+  },
+  {
+   "id": "path_corner_a",
+   "sheet": "sheet01_terrain",
+   "kind": "tile",
+   "group": "transition",
+   "rect": [
+    694,
+    187,
+    835,
+    328
+   ],
+   "scale": 0.22695035460992907,
+   "size": [
+    32,
+    32
+   ],
+   "colours": 837,
+   "opaque": 1,
+   "seamBefore": 0.32,
+   "seamAfter": 0.32
+  },
+  {
+   "id": "path_t",
+   "sheet": "sheet01_terrain",
+   "kind": "tile",
+   "group": "transition",
+   "rect": [
+    863,
+    187,
+    1004,
+    328
+   ],
+   "scale": 0.22695035460992907,
+   "size": [
+    32,
+    32
+   ],
+   "colours": 826,
+   "opaque": 1,
+   "seamBefore": 0.443,
+   "seamAfter": 0.443
+  },
+  {
+   "id": "path_vertical",
+   "sheet": "sheet01_terrain",
+   "kind": "tile",
+   "group": "transition",
+   "rect": [
+    1032,
+    187,
+    1173,
+    328
+   ],
+   "scale": 0.22695035460992907,
+   "size": [
+    32,
+    32
+   ],
+   "colours": 852,
+   "opaque": 1,
+   "seamBefore": 1.271,
+   "seamAfter": 1.271
+  },
+  {
+   "id": "path_corner_b",
+   "sheet": "sheet01_terrain",
+   "kind": "tile",
+   "group": "transition",
+   "rect": [
+    1202,
+    187,
+    1343,
+    328
+   ],
+   "scale": 0.22695035460992907,
+   "size": [
+    32,
+    32
+   ],
+   "colours": 794,
+   "opaque": 1,
+   "seamBefore": 0.322,
+   "seamAfter": 0.322
+  },
+  {
+   "id": "path_curve",
+   "sheet": "sheet01_terrain",
+   "kind": "tile",
+   "group": "transition",
+   "rect": [
+    1370,
+    187,
+    1511,
+    328
+   ],
+   "scale": 0.22695035460992907,
+   "size": [
+    32,
+    32
+   ],
+   "colours": 879,
+   "opaque": 1,
+   "seamBefore": 0.262,
+   "seamAfter": 0.262
+  },
+  {
+   "id": "cobble",
+   "sheet": "sheet01_terrain",
+   "kind": "tile",
+   "group": "ground",
+   "rect": [
+    19,
+    351,
+    160,
+    492
+   ],
+   "scale": 0.22695035460992907,
+   "size": [
+    32,
+    32
+   ],
+   "colours": 779,
+   "opaque": 1,
+   "seamBefore": 1.23,
+   "seamAfter": 0.678
+  },
+  {
+   "id": "cobble_b",
+   "sheet": "sheet01_terrain",
+   "kind": "tile",
+   "group": "ground",
+   "rect": [
+    187,
+    351,
+    328,
+    492
+   ],
+   "scale": 0.22695035460992907,
+   "size": [
+    32,
+    32
+   ],
+   "colours": 806,
+   "opaque": 1,
+   "seamBefore": 1.063,
+   "seamAfter": 1.517
+  },
+  {
+   "id": "cobble_diamond",
+   "sheet": "sheet01_terrain",
+   "kind": "tile",
+   "group": "ground",
+   "rect": [
+    355,
+    351,
+    496,
+    492
+   ],
+   "scale": 0.22695035460992907,
+   "size": [
+    32,
+    32
+   ],
+   "colours": 953,
+   "opaque": 1,
+   "seamBefore": 1.602,
+   "seamAfter": 1.602
+  },
+  {
+   "id": "water",
+   "sheet": "sheet01_terrain",
+   "kind": "tile",
+   "group": "ground",
+   "rect": [
+    19,
+    518,
+    160,
+    659
+   ],
+   "scale": 0.22695035460992907,
+   "size": [
+    32,
+    32
+   ],
+   "colours": 778,
+   "opaque": 1,
+   "seamBefore": 0.77,
+   "seamAfter": 0.77
+  },
+  {
+   "id": "water_sparkle",
+   "sheet": "sheet01_terrain",
+   "kind": "tile",
+   "group": "ground",
+   "rect": [
+    187,
+    518,
+    328,
+    659
+   ],
+   "scale": 0.22695035460992907,
+   "size": [
+    32,
+    32
+   ],
+   "colours": 891,
+   "opaque": 1,
+   "seamBefore": 0.932,
+   "seamAfter": 0.932
+  },
+  {
+   "id": "water_shallow",
+   "sheet": "sheet01_terrain",
+   "kind": "tile",
+   "group": "ground",
+   "rect": [
+    1032,
+    518,
+    1173,
+    659
+   ],
+   "scale": 0.22695035460992907,
+   "size": [
+    32,
+    32
+   ],
+   "colours": 975,
+   "opaque": 1,
+   "seamBefore": 0.176,
+   "seamAfter": 0.176
+  },
+  {
+   "id": "lilies",
+   "sheet": "sheet01_terrain",
+   "kind": "tile",
+   "group": "ground",
+   "rect": [
+    1202,
+    518,
+    1343,
+    659
+   ],
+   "scale": 0.22695035460992907,
+   "size": [
+    32,
+    32
+   ],
+   "colours": 868,
+   "opaque": 1,
+   "seamBefore": 1.316,
+   "seamAfter": 1.316
+  },
+  {
+   "id": "bank_a",
+   "sheet": "sheet01_terrain",
+   "kind": "tile",
+   "group": "transition",
+   "rect": [
+    355,
+    518,
+    496,
+    659
+   ],
+   "scale": 0.22695035460992907,
+   "size": [
+    32,
+    32
+   ],
+   "colours": 983,
+   "opaque": 1,
+   "seamBefore": 0.235,
+   "seamAfter": 0.235
+  },
+  {
+   "id": "bank_b",
+   "sheet": "sheet01_terrain",
+   "kind": "tile",
+   "group": "transition",
+   "rect": [
+    525,
+    518,
+    666,
+    659
+   ],
+   "scale": 0.22695035460992907,
+   "size": [
+    32,
+    32
+   ],
+   "colours": 981,
+   "opaque": 1,
+   "seamBefore": 0.247,
+   "seamAfter": 0.247
+  },
+  {
+   "id": "bank_c",
+   "sheet": "sheet01_terrain",
+   "kind": "tile",
+   "group": "transition",
+   "rect": [
+    694,
+    518,
+    835,
+    659
+   ],
+   "scale": 0.22695035460992907,
+   "size": [
+    32,
+    32
+   ],
+   "colours": 995,
+   "opaque": 1,
+   "seamBefore": 0.226,
+   "seamAfter": 0.226
+  },
+  {
+   "id": "bank_d",
+   "sheet": "sheet01_terrain",
+   "kind": "tile",
+   "group": "transition",
+   "rect": [
+    863,
+    518,
+    1004,
+    659
+   ],
+   "scale": 0.22695035460992907,
+   "size": [
+    32,
+    32
+   ],
+   "colours": 1001,
+   "opaque": 1,
+   "seamBefore": 0.243,
+   "seamAfter": 0.243
+  },
+  {
+   "id": "inn",
+   "sheet": "sheet02_architecture",
+   "kind": "sprite",
+   "group": "building",
+   "rect": [
+    828,
+    505,
+    1150,
+    833
+   ],
+   "scale": 0.58,
+   "size": [
+    184,
+    188
+   ],
+   "colours": 24643,
+   "opaque": 0.747,
+   "sourceBox": "2,2,320,326",
+   "srcSize": [
+    318,
+    324
+   ]
+  },
+  {
+   "id": "cottage",
+   "sheet": "sheet02_architecture",
+   "kind": "sprite",
+   "group": "building",
+   "rect": [
+    22,
+    569,
+    261,
+    822
+   ],
+   "scale": 0.6,
+   "size": [
+    141,
+    149
+   ],
+   "colours": 12887,
+   "opaque": 0.631,
+   "sourceBox": "2,2,237,251",
+   "srcSize": [
+    235,
+    249
+   ]
+  },
+  {
+   "id": "flowerbox",
+   "sheet": "sheet02_architecture",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    21,
+    869,
+    90,
+    932
+   ],
+   "scale": 0.32,
+   "size": [
+    21,
+    19
+   ],
+   "colours": 337,
+   "opaque": 0.845,
+   "sourceBox": "2,2,67,61",
+   "srcSize": [
+    65,
+    59
+   ]
+  },
+  {
+   "id": "mill",
+   "sheet": "sheet05_structures",
+   "kind": "sprite",
+   "group": "building",
+   "rect": [
+    18,
+    4,
+    281,
+    323
+   ],
+   "scale": 0.58,
+   "size": [
+    150,
+    183
+   ],
+   "colours": 19340,
+   "opaque": 0.739,
+   "sourceBox": "2,1,261,317",
+   "srcSize": [
+    259,
+    316
+   ]
+  },
+  {
+   "id": "mill_body",
+   "sheet": "sheet05_structures",
+   "kind": "sprite",
+   "group": "building",
+   "rect": [
+    306,
+    4,
+    568,
+    323
+   ],
+   "scale": 0.58,
+   "size": [
+    150,
+    183
+   ],
+   "colours": 18689,
+   "opaque": 0.7,
+   "sourceBox": "2,1,260,317",
+   "srcSize": [
+    258,
+    316
+   ]
+  },
+  {
+   "id": "mill_wheel_0",
+   "sheet": "sheet05_structures",
+   "kind": "sprite",
+   "group": "anim",
+   "rect": [
+    588,
+    41,
+    698,
+    152
+   ],
+   "scale": 0.66,
+   "size": [
+    73,
+    73
+   ],
+   "colours": 3979,
+   "opaque": 0.799,
+   "sourceBox": "0,0,110,111",
+   "srcSize": [
+    110,
+    111
+   ]
+  },
+  {
+   "id": "mill_wheel_1",
+   "sheet": "sheet05_structures",
+   "kind": "sprite",
+   "group": "anim",
+   "rect": [
+    706,
+    41,
+    813,
+    152
+   ],
+   "scale": 0.66,
+   "size": [
+    71,
+    73
+   ],
+   "colours": 3901,
+   "opaque": 0.801,
+   "sourceBox": "0,0,107,111",
+   "srcSize": [
+    107,
+    111
+   ]
+  },
+  {
+   "id": "mill_wheel_2",
+   "sheet": "sheet05_structures",
+   "kind": "sprite",
+   "group": "anim",
+   "rect": [
+    821,
+    41,
+    929,
+    152
+   ],
+   "scale": 0.66,
+   "size": [
+    71,
+    73
+   ],
+   "colours": 3845,
+   "opaque": 0.801,
+   "sourceBox": "0,0,108,111",
+   "srcSize": [
+    108,
+    111
+   ]
+  },
+  {
+   "id": "mill_wheel_3",
+   "sheet": "sheet05_structures",
+   "kind": "sprite",
+   "group": "anim",
+   "rect": [
+    936,
+    41,
+    1044,
+    152
+   ],
+   "scale": 0.66,
+   "size": [
+    71,
+    73
+   ],
+   "colours": 3860,
+   "opaque": 0.794,
+   "sourceBox": "0,0,108,111",
+   "srcSize": [
+    108,
+    111
+   ]
+  },
+  {
+   "id": "mill_wheel_4",
+   "sheet": "sheet05_structures",
+   "kind": "sprite",
+   "group": "anim",
+   "rect": [
+    1053,
+    40,
+    1159,
+    152
+   ],
+   "scale": 0.66,
+   "size": [
+    70,
+    74
+   ],
+   "colours": 3853,
+   "opaque": 0.795,
+   "sourceBox": "0,0,106,112",
+   "srcSize": [
+    106,
+    112
+   ]
+  },
+  {
+   "id": "mill_wheel_5",
+   "sheet": "sheet05_structures",
+   "kind": "sprite",
+   "group": "anim",
+   "rect": [
+    1168,
+    40,
+    1276,
+    152
+   ],
+   "scale": 0.66,
+   "size": [
+    71,
+    74
+   ],
+   "colours": 3837,
+   "opaque": 0.782,
+   "sourceBox": "0,0,108,112",
+   "srcSize": [
+    108,
+    112
+   ]
+  },
+  {
+   "id": "mill_wheel_6",
+   "sheet": "sheet05_structures",
+   "kind": "sprite",
+   "group": "anim",
+   "rect": [
+    1286,
+    40,
+    1392,
+    152
+   ],
+   "scale": 0.66,
+   "size": [
+    70,
+    74
+   ],
+   "colours": 3857,
+   "opaque": 0.798,
+   "sourceBox": "0,0,106,112",
+   "srcSize": [
+    106,
+    112
+   ]
+  },
+  {
+   "id": "mill_wheel_7",
+   "sheet": "sheet05_structures",
+   "kind": "sprite",
+   "group": "anim",
+   "rect": [
+    1402,
+    40,
+    1510,
+    152
+   ],
+   "scale": 0.66,
+   "size": [
+    71,
+    74
+   ],
+   "colours": 3882,
+   "opaque": 0.795,
+   "sourceBox": "0,0,108,112",
+   "srcSize": [
+    108,
+    112
+   ]
+  },
+  {
+   "id": "stall",
+   "sheet": "sheet05_structures",
+   "kind": "sprite",
+   "group": "building",
+   "rect": [
+    348,
+    622,
+    480,
+    739
+   ],
+   "scale": 0.42,
+   "size": [
+    55,
+    49
+   ],
+   "colours": 1967,
+   "opaque": 0.763,
+   "sourceBox": "0,0,132,117",
+   "srcSize": [
+    132,
+    117
+   ]
+  },
+  {
+   "id": "stall_goods",
+   "sheet": "sheet05_structures",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    330,
+    748,
+    373,
+    802
+   ],
+   "scale": 0.32,
+   "size": [
+    14,
+    17
+   ],
+   "colours": 222,
+   "opaque": 0.933,
+   "sourceBox": "0,0,43,54",
+   "srcSize": [
+    43,
+    54
+   ]
+  },
+  {
+   "id": "bridge_wood",
+   "sheet": "sheet05_structures",
+   "kind": "sprite",
+   "group": "structure",
+   "rect": [
+    201,
+    393,
+    404,
+    501
+   ],
+   "scale": 0.4,
+   "size": [
+    80,
+    42
+   ],
+   "colours": 2291,
+   "opaque": 0.718,
+   "sourceBox": "2,2,201,106",
+   "srcSize": [
+    199,
+    104
+   ]
+  },
+  {
+   "id": "bridge_stone",
+   "sheet": "sheet05_structures",
+   "kind": "sprite",
+   "group": "structure",
+   "rect": [
+    432,
+    399,
+    617,
+    502
+   ],
+   "scale": 0.4,
+   "size": [
+    72,
+    40
+   ],
+   "colours": 2213,
+   "opaque": 0.784,
+   "sourceBox": "2,2,183,101",
+   "srcSize": [
+    181,
+    99
+   ]
+  },
+  {
+   "id": "tree_oak",
+   "sheet": "sheet03_vegetation",
+   "kind": "sprite",
+   "group": "tree",
+   "rect": [
+    8,
+    45,
+    210,
+    290
+   ],
+   "scale": 0.36,
+   "size": [
+    73,
+    88
+   ],
+   "colours": 4062,
+   "opaque": 0.658,
+   "sourceBox": "0,0,202,245",
+   "srcSize": [
+    202,
+    245
+   ]
+  },
+  {
+   "id": "tree_medium",
+   "sheet": "sheet03_vegetation",
+   "kind": "sprite",
+   "group": "tree",
+   "rect": [
+    209,
+    111,
+    325,
+    276
+   ],
+   "scale": 0.4,
+   "size": [
+    46,
+    66
+   ],
+   "colours": 1828,
+   "opaque": 0.612,
+   "sourceBox": "0,0,116,165",
+   "srcSize": [
+    116,
+    165
+   ]
+  },
+  {
+   "id": "tree_birch",
+   "sheet": "sheet03_vegetation",
+   "kind": "sprite",
+   "group": "tree",
+   "rect": [
+    698,
+    103,
+    785,
+    275
+   ],
+   "scale": 0.4,
+   "size": [
+    35,
+    69
+   ],
+   "colours": 1461,
+   "opaque": 0.611,
+   "sourceBox": "0,0,87,172",
+   "srcSize": [
+    87,
+    172
+   ]
+  },
+  {
+   "id": "tree_apple",
+   "sheet": "sheet03_vegetation",
+   "kind": "sprite",
+   "group": "tree",
+   "rect": [
+    787,
+    124,
+    891,
+    273
+   ],
+   "scale": 0.4,
+   "size": [
+    42,
+    60
+   ],
+   "colours": 1488,
+   "opaque": 0.594,
+   "sourceBox": "0,0,104,149",
+   "srcSize": [
+    104,
+    149
+   ]
+  },
+  {
+   "id": "bush_large",
+   "sheet": "sheet03_vegetation",
+   "kind": "sprite",
+   "group": "bush",
+   "rect": [
+    12,
+    320,
+    217,
+    476
+   ],
+   "scale": 0.3,
+   "size": [
+    62,
+    47
+   ],
+   "colours": 2030,
+   "opaque": 0.724,
+   "sourceBox": "0,0,205,156",
+   "srcSize": [
+    205,
+    156
+   ]
+  },
+  {
+   "id": "bush_medium",
+   "sheet": "sheet03_vegetation",
+   "kind": "sprite",
+   "group": "bush",
+   "rect": [
+    220,
+    360,
+    354,
+    474
+   ],
+   "scale": 0.3,
+   "size": [
+    40,
+    34
+   ],
+   "colours": 957,
+   "opaque": 0.715,
+   "sourceBox": "0,0,134,114",
+   "srcSize": [
+    134,
+    114
+   ]
+  },
+  {
+   "id": "bush_small",
+   "sheet": "sheet03_vegetation",
+   "kind": "sprite",
+   "group": "bush",
+   "rect": [
+    361,
+    400,
+    453,
+    473
+   ],
+   "scale": 0.3,
+   "size": [
+    28,
+    22
+   ],
+   "colours": 431,
+   "opaque": 0.706,
+   "sourceBox": "0,0,92,73",
+   "srcSize": [
+    92,
+    73
+   ]
+  },
+  {
+   "id": "bush_flowering_white",
+   "sheet": "sheet03_vegetation",
+   "kind": "sprite",
+   "group": "bush",
+   "rect": [
+    618,
+    531,
+    713,
+    618
+   ],
+   "scale": 0.32,
+   "size": [
+    30,
+    28
+   ],
+   "colours": 618,
+   "opaque": 0.743,
+   "sourceBox": "0,0,95,87",
+   "srcSize": [
+    95,
+    87
+   ]
+  },
+  {
+   "id": "bush_flowering_pink",
+   "sheet": "sheet03_vegetation",
+   "kind": "sprite",
+   "group": "bush",
+   "rect": [
+    721,
+    531,
+    811,
+    616
+   ],
+   "scale": 0.32,
+   "size": [
+    29,
+    27
+   ],
+   "colours": 568,
+   "opaque": 0.729,
+   "sourceBox": "0,0,90,85",
+   "srcSize": [
+    90,
+    85
+   ]
+  },
+  {
+   "id": "flowers_white",
+   "sheet": "sheet03_vegetation",
+   "kind": "sprite",
+   "group": "flower",
+   "rect": [
+    14,
+    684,
+    92,
+    756
+   ],
+   "scale": 0.3,
+   "size": [
+    22,
+    20
+   ],
+   "colours": 277,
+   "opaque": 0.645,
+   "sourceBox": "3,3,75,69",
+   "srcSize": [
+    72,
+    66
+   ]
+  },
+  {
+   "id": "flowers_yellow",
+   "sheet": "sheet03_vegetation",
+   "kind": "sprite",
+   "group": "flower",
+   "rect": [
+    104,
+    680,
+    193,
+    755
+   ],
+   "scale": 0.3,
+   "size": [
+    25,
+    21
+   ],
+   "colours": 336,
+   "opaque": 0.644,
+   "sourceBox": "3,3,86,72",
+   "srcSize": [
+    83,
+    69
+   ]
+  },
+  {
+   "id": "flowers_blue",
+   "sheet": "sheet03_vegetation",
+   "kind": "sprite",
+   "group": "flower",
+   "rect": [
+    390,
+    677,
+    469,
+    756
+   ],
+   "scale": 0.3,
+   "size": [
+    22,
+    22
+   ],
+   "colours": 335,
+   "opaque": 0.692,
+   "sourceBox": "3,3,76,76",
+   "srcSize": [
+    73,
+    73
+   ]
+  },
+  {
+   "id": "flowers_lavender",
+   "sheet": "sheet03_vegetation",
+   "kind": "sprite",
+   "group": "flower",
+   "rect": [
+    297,
+    661,
+    379,
+    758
+   ],
+   "scale": 0.3,
+   "size": [
+    23,
+    27
+   ],
+   "colours": 398,
+   "opaque": 0.643,
+   "sourceBox": "3,3,79,94",
+   "srcSize": [
+    76,
+    91
+   ]
+  },
+  {
+   "id": "grass_tuft",
+   "sheet": "sheet03_vegetation",
+   "kind": "sprite",
+   "group": "flower",
+   "rect": [
+    1100,
+    542,
+    1170,
+    614
+   ],
+   "scale": 0.3,
+   "size": [
+    19,
+    20
+   ],
+   "colours": 215,
+   "opaque": 0.568,
+   "sourceBox": "3,3,67,69",
+   "srcSize": [
+    64,
+    66
+   ]
+  },
+  {
+   "id": "fence_a",
+   "sheet": "sheet04_objects",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    9,
+    51,
+    156,
+    118
+   ],
+   "scale": 0.21,
+   "size": [
+    30,
+    13
+   ],
+   "colours": 276,
+   "opaque": 0.713,
+   "sourceBox": "2,2,145,65",
+   "srcSize": [
+    143,
+    63
+   ]
+  },
+  {
+   "id": "fence_long",
+   "sheet": "sheet04_objects",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    1421,
+    62,
+    1590,
+    114
+   ],
+   "scale": 0.21,
+   "size": [
+    35,
+    10
+   ],
+   "colours": 235,
+   "opaque": 0.677,
+   "sourceBox": "2,2,167,50",
+   "srcSize": [
+    165,
+    48
+   ]
+  },
+  {
+   "id": "fence_post",
+   "sheet": "sheet04_objects",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    420,
+    32,
+    448,
+    119
+   ],
+   "scale": 0.24,
+   "size": [
+    6,
+    20
+   ],
+   "colours": 115,
+   "opaque": 0.967,
+   "sourceBox": "2,2,26,85",
+   "srcSize": [
+    24,
+    83
+   ]
+  },
+  {
+   "id": "bench",
+   "sheet": "sheet04_objects",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    8,
+    319,
+    128,
+    404
+   ],
+   "scale": 0.3,
+   "size": [
+    35,
+    24
+   ],
+   "colours": 653,
+   "opaque": 0.788,
+   "sourceBox": "2,2,118,83",
+   "srcSize": [
+    116,
+    81
+   ]
+  },
+  {
+   "id": "signpost",
+   "sheet": "sheet04_objects",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    1405,
+    289,
+    1496,
+    407
+   ],
+   "scale": 0.3,
+   "size": [
+    26,
+    34
+   ],
+   "colours": 332,
+   "opaque": 0.386,
+   "sourceBox": "2,2,89,116",
+   "srcSize": [
+    87,
+    114
+   ]
+  },
+  {
+   "id": "signpost_two",
+   "sheet": "sheet04_objects",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    1512,
+    277,
+    1604,
+    407
+   ],
+   "scale": 0.3,
+   "size": [
+    26,
+    38
+   ],
+   "colours": 437,
+   "opaque": 0.453,
+   "sourceBox": "2,2,90,128",
+   "srcSize": [
+    88,
+    126
+   ]
+  },
+  {
+   "id": "lamp_post",
+   "sheet": "sheet04_objects",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    962,
+    270,
+    1006,
+    417
+   ],
+   "scale": 0.3,
+   "size": [
+    12,
+    43
+   ],
+   "colours": 278,
+   "opaque": 0.543,
+   "sourceBox": "2,2,42,145",
+   "srcSize": [
+    40,
+    143
+   ]
+  },
+  {
+   "id": "well",
+   "sheet": "sheet04_objects",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    616,
+    282,
+    728,
+    420
+   ],
+   "scale": 0.3,
+   "size": [
+    32,
+    40
+   ],
+   "colours": 917,
+   "opaque": 0.721,
+   "sourceBox": "2,2,110,136",
+   "srcSize": [
+    108,
+    134
+   ]
+  },
+  {
+   "id": "barrel",
+   "sheet": "sheet04_objects",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    69,
+    479,
+    134,
+    560
+   ],
+   "scale": 0.3,
+   "size": [
+    18,
+    23
+   ],
+   "colours": 357,
+   "opaque": 0.865,
+   "sourceBox": "2,2,63,79",
+   "srcSize": [
+    61,
+    77
+   ]
+  },
+  {
+   "id": "barrel_small",
+   "sheet": "sheet04_objects",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    9,
+    493,
+    62,
+    560
+   ],
+   "scale": 0.3,
+   "size": [
+    15,
+    19
+   ],
+   "colours": 243,
+   "opaque": 0.856,
+   "sourceBox": "2,2,51,65",
+   "srcSize": [
+    49,
+    63
+   ]
+  },
+  {
+   "id": "crates",
+   "sheet": "sheet04_objects",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    405,
+    463,
+    597,
+    557
+   ],
+   "scale": 0.3,
+   "size": [
+    56,
+    27
+   ],
+   "colours": 964,
+   "opaque": 0.646,
+   "sourceBox": "2,2,190,92",
+   "srcSize": [
+    188,
+    90
+   ]
+  },
+  {
+   "id": "crate",
+   "sheet": "sheet04_objects",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    338,
+    482,
+    397,
+    553
+   ],
+   "scale": 0.3,
+   "size": [
+    17,
+    20
+   ],
+   "colours": 329,
+   "opaque": 0.976,
+   "sourceBox": "2,2,57,69",
+   "srcSize": [
+    55,
+    67
+   ]
+  },
+  {
+   "id": "haystack",
+   "sheet": "sheet04_objects",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    642,
+    616,
+    739,
+    714
+   ],
+   "scale": 0.3,
+   "size": [
+    28,
+    28
+   ],
+   "colours": 618,
+   "opaque": 0.797,
+   "sourceBox": "2,2,95,96",
+   "srcSize": [
+    93,
+    94
+   ]
+  },
+  {
+   "id": "scarecrow",
+   "sheet": "sheet04_objects",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    447,
+    592,
+    551,
+    718
+   ],
+   "scale": 0.3,
+   "size": [
+    30,
+    37
+   ],
+   "colours": 453,
+   "opaque": 0.41,
+   "sourceBox": "2,2,102,124",
+   "srcSize": [
+    100,
+    122
+   ]
+  },
+  {
+   "id": "rocks",
+   "sheet": "sheet04_objects",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    135,
+    781,
+    216,
+    856
+   ],
+   "scale": 0.3,
+   "size": [
+    23,
+    21
+   ],
+   "colours": 357,
+   "opaque": 0.743,
+   "sourceBox": "2,2,79,73",
+   "srcSize": [
+    77,
+    71
+   ]
+  },
+  {
+   "id": "rock_small",
+   "sheet": "sheet04_objects",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    69,
+    791,
+    128,
+    849
+   ],
+   "scale": 0.3,
+   "size": [
+    17,
+    16
+   ],
+   "colours": 209,
+   "opaque": 0.776,
+   "sourceBox": "2,2,57,56",
+   "srcSize": [
+    55,
+    54
+   ]
+  },
+  {
+   "id": "notice_board",
+   "sheet": "sheet04_objects",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    1258,
+    304,
+    1373,
+    411
+   ],
+   "scale": 0.3,
+   "size": [
+    33,
+    31
+   ],
+   "colours": 808,
+   "opaque": 0.8,
+   "sourceBox": "2,2,113,105",
+   "srcSize": [
+    111,
+    103
+   ]
+  },
+  {
+   "id": "trough",
+   "sheet": "sheet04_objects",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    736,
+    339,
+    836,
+    404
+   ],
+   "scale": 0.3,
+   "size": [
+    29,
+    18
+   ],
+   "colours": 475,
+   "opaque": 0.918,
+   "sourceBox": "2,2,98,63",
+   "srcSize": [
+    96,
+    61
+   ]
+  },
+  {
+   "id": "wheelbarrow",
+   "sheet": "sheet04_objects",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    1514,
+    475,
+    1644,
+    561
+   ],
+   "scale": 0.3,
+   "size": [
+    38,
+    25
+   ],
+   "colours": 533,
+   "opaque": 0.568,
+   "sourceBox": "2,2,128,84",
+   "srcSize": [
+    126,
+    82
+   ]
+  },
+  {
+   "id": "hero_s_stepA",
+   "sheet": "sheet06_character",
+   "kind": "frame",
+   "group": "hero",
+   "rect": [
+    0,
+    0,
+    296,
+    444
+   ],
+   "scale": 0.124,
+   "size": [
+    32,
+    48
+   ],
+   "colours": 449,
+   "opaque": 0.302,
+   "dir": "s",
+   "col": "stepA",
+   "figure": [
+    19,
+    36
+   ],
+   "offset": [
+    7,
+    11
+   ]
+  },
+  {
+   "id": "hero_s_idle",
+   "sheet": "sheet06_character",
+   "kind": "frame",
+   "group": "hero",
+   "rect": [
+    296,
+    0,
+    591,
+    444
+   ],
+   "scale": 0.124,
+   "size": [
+    32,
+    48
+   ],
+   "colours": 461,
+   "opaque": 0.309,
+   "dir": "s",
+   "col": "idle",
+   "figure": [
+    19,
+    36
+   ],
+   "offset": [
+    7,
+    11
+   ]
+  },
+  {
+   "id": "hero_s_stepB",
+   "sheet": "sheet06_character",
+   "kind": "frame",
+   "group": "hero",
+   "rect": [
+    591,
+    0,
+    887,
+    444
+   ],
+   "scale": 0.124,
+   "size": [
+    32,
+    48
+   ],
+   "colours": 424,
+   "opaque": 0.286,
+   "dir": "s",
+   "col": "stepB",
+   "figure": [
+    19,
+    36
+   ],
+   "offset": [
+    7,
+    11
+   ]
+  },
+  {
+   "id": "hero_w_stepA",
+   "sheet": "sheet06_character",
+   "kind": "frame",
+   "group": "hero",
+   "rect": [
+    0,
+    444,
+    296,
+    887
+   ],
+   "scale": 0.124,
+   "size": [
+    32,
+    48
+   ],
+   "colours": 428,
+   "opaque": 0.29,
+   "dir": "w",
+   "col": "stepA",
+   "figure": [
+    19,
+    36
+   ],
+   "offset": [
+    8,
+    11
+   ]
+  },
+  {
+   "id": "hero_w_idle",
+   "sheet": "sheet06_character",
+   "kind": "frame",
+   "group": "hero",
+   "rect": [
+    296,
+    444,
+    591,
+    887
+   ],
+   "scale": 0.124,
+   "size": [
+    32,
+    48
+   ],
+   "colours": 372,
+   "opaque": 0.25,
+   "dir": "w",
+   "col": "idle",
+   "figure": [
+    18,
+    37
+   ],
+   "offset": [
+    8,
+    10
+   ]
+  },
+  {
+   "id": "hero_w_stepB",
+   "sheet": "sheet06_character",
+   "kind": "frame",
+   "group": "hero",
+   "rect": [
+    591,
+    444,
+    887,
+    887
+   ],
+   "scale": 0.124,
+   "size": [
+    32,
+    48
+   ],
+   "colours": 396,
+   "opaque": 0.27,
+   "dir": "w",
+   "col": "stepB",
+   "figure": [
+    18,
+    37
+   ],
+   "offset": [
+    8,
+    10
+   ]
+  },
+  {
+   "id": "hero_e_stepA",
+   "sheet": "sheet06_character",
+   "kind": "frame",
+   "group": "hero",
+   "rect": [
+    0,
+    887,
+    296,
+    1330
+   ],
+   "scale": 0.124,
+   "size": [
+    32,
+    48
+   ],
+   "colours": 423,
+   "opaque": 0.288,
+   "dir": "e",
+   "col": "stepA",
+   "figure": [
+    19,
+    36
+   ],
+   "offset": [
+    7,
+    11
+   ]
+  },
+  {
+   "id": "hero_e_idle",
+   "sheet": "sheet06_character",
+   "kind": "frame",
+   "group": "hero",
+   "rect": [
+    296,
+    887,
+    591,
+    1330
+   ],
+   "scale": 0.124,
+   "size": [
+    32,
+    48
+   ],
+   "colours": 382,
+   "opaque": 0.259,
+   "dir": "e",
+   "col": "idle",
+   "figure": [
+    19,
+    37
+   ],
+   "offset": [
+    7,
+    10
+   ]
+  },
+  {
+   "id": "hero_e_stepB",
+   "sheet": "sheet06_character",
+   "kind": "frame",
+   "group": "hero",
+   "rect": [
+    591,
+    887,
+    887,
+    1330
+   ],
+   "scale": 0.124,
+   "size": [
+    32,
+    48
+   ],
+   "colours": 400,
+   "opaque": 0.271,
+   "dir": "e",
+   "col": "stepB",
+   "figure": [
+    19,
+    36
+   ],
+   "offset": [
+    7,
+    11
+   ]
+  },
+  {
+   "id": "hero_n_stepA",
+   "sheet": "sheet06_character",
+   "kind": "frame",
+   "group": "hero",
+   "rect": [
+    0,
+    1330,
+    296,
+    1774
+   ],
+   "scale": 0.124,
+   "size": [
+    32,
+    48
+   ],
+   "colours": 403,
+   "opaque": 0.277,
+   "dir": "n",
+   "col": "stepA",
+   "figure": [
+    19,
+    36
+   ],
+   "offset": [
+    7,
+    11
+   ]
+  },
+  {
+   "id": "hero_n_idle",
+   "sheet": "sheet06_character",
+   "kind": "frame",
+   "group": "hero",
+   "rect": [
+    296,
+    1330,
+    591,
+    1774
+   ],
+   "scale": 0.124,
+   "size": [
+    32,
+    48
+   ],
+   "colours": 395,
+   "opaque": 0.277,
+   "dir": "n",
+   "col": "idle",
+   "figure": [
+    18,
+    36
+   ],
+   "offset": [
+    7,
+    11
+   ]
+  },
+  {
+   "id": "hero_n_stepB",
+   "sheet": "sheet06_character",
+   "kind": "frame",
+   "group": "hero",
+   "rect": [
+    591,
+    1330,
+    887,
+    1774
+   ],
+   "scale": 0.124,
+   "size": [
+    32,
+    48
+   ],
+   "colours": 393,
+   "opaque": 0.275,
+   "dir": "n",
+   "col": "stepB",
+   "figure": [
+    19,
+    36
+   ],
+   "offset": [
+    7,
+    11
+   ]
+  }
+ ]
+}
