@@ -13,19 +13,19 @@
  "totalChunks": 361,
  "maxChunks": 48,
  "peakLiveChunks": 48,
- "evicted": 169,
- "baked": 217,
+ "evicted": 166,
+ "baked": 214,
  "peakChunkMB": 16,
- "jsHeapStartMB": 27.2,
- "jsHeapPeakMB": 82,
+ "jsHeapStartMB": 27,
+ "jsHeapPeakMB": 79.6,
  "drawMs": {
-  "p50": 0.1,
-  "p95": 0.4,
-  "p99": 4.2,
-  "max": 10.3
+  "p50": 0,
+  "p95": 0.3,
+  "p99": 3.5,
+  "max": 7.2
  },
  "chunkAtOriginIdenticalAfterEviction": true,
- "shadowMsTotal": 20,
- "bakeMsMainThread": 264,
+ "shadowMsTotal": 21,
+ "bakeMsMainThread": 256,
  "pageErrors": []
 }
