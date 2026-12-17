@@ -1,5 +1,17 @@
 # Direction Plan: Arcane Life as a life-RPG (DRAFT FOR OWNER REVIEW)
 
+## Current state (read first; update before ending any session)
+
+*Last updated: end of Visual Refinement Phase 3. Branch `claude/spatial-prototype` (head `82dbfc7`); stable `claude/gifted-planck-6qmw2c` untouched; nothing merged.*
+
+- **Current phase/task:** Visual Refinement Phase 3 (coordinated terrain integration) is built, audited and the artifact is updated. Report: `docs/VISUAL_REFINEMENT_PHASE3.md`. Waiting for the owner's visual and phone review; nothing further is authorised.
+- **Checks passed (actually run):** `npm run typecheck` clean; `npx vitest run` 977/977; `scripts/spatial-smoke.mjs` 206/206 in headless Chromium (iPhone 13 and Android profiles); independent `code-auditor` review, its findings fixed; screenshots compared by eye in portrait and landscape.
+- **Unverified / remaining:** no real-phone playthrough yet (owner review pending); start-up is about 40-70% slower than Phase 2 (art mode 0.25 s native, 1.3 s at 6x CPU), not addressed; the river barely meanders in the mill stretch; grass looks uniform; two rounded river corners draw up to ~160 px of land on solid water tiles; the core regression scenarios in the working rules (normal run, death with meta carryover, save/load mid-run, fresh first run) were **not** re-run for this phase because it touched only the art layer and one standalone map, not game state. Say so in future reports rather than implying they were.
+- **Decisions made:** two-tile bake margin and a ramp-plus-narrow-cut seam method (mine, within the authorised scope, owner not yet asked); textures keep native density rather than forcing 32 px (mine, explained in the report); river geometry edited in the standalone `millbrook_mill` map only (authorised by the owner for Phase 3). Earlier owner decisions are in CLAUDE.md.
+- **Exact next action:** none until the owner reviews on a phone. Then follow their feedback; if they ask for the start-up fix, first reproduce and profile it (candidate: bake the first chunk in the worker behind a flat placeholder). Before any new task, write its acceptance criteria and ask about ambiguities.
+
+---
+
 **Status:** revision 2, after the owner's answers. Only the items under "Authorization" are being implemented; everything else is planning. Companion document: `docs/STORY.md` (the organisation).
 The foundation is branch `claude/keen-brahmagupta-656nww` (Phase 13), now merged into the working branch. The other branches are
 untouched historical references (`main`, `v1-classic`, `roguelite-redesign`).

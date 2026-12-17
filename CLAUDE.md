@@ -53,6 +53,16 @@ two, those two win.
   simulator keep working. Renderer state is presentation only: `RunState` is authoritative for position, NPC state and time.
 - Foundational work comes before the vertical slice, and the slice before expansion. Distinguish them in plans and reports.
 
+## Working rules (owner-approved)
+
+Full text is the owner's message; this is the standing short version. No separate coordination documents: CLAUDE.md, `docs/DIRECTION_PLAN.md` and the specs stay authoritative.
+1. **Acceptance criteria before code.** Before any task, write what "done" means in terms the owner can check: what the player sees or can do, and the edge cases that must hold (death mid-run, empty inventory, first run with no meta progress, and so on). If the spec is ambiguous, stop and ask; never pick an interpretation silently.
+2. **Reproduce before fixing.** For bugs, reproduce the failure and confirm it is the cause before changing code. Never weaken or edit a test just to make it pass; if a test looks wrong, tell the owner why.
+3. **Current state.** `docs/DIRECTION_PLAN.md` opens with a short "Current state" section (phase/task, checks passed, checks remaining or unverified, decisions and whether approved, exact next action). Read it first every session and confirm the code still matches before continuing; update it before ending a session or stopping partway.
+4. **Failures change the approach.** If the same error returns after two attempts, stop retrying: record what each attempt ruled out, then change approach or bring the owner a blocker (what fails, what was tried, what is needed).
+5. **Honest reports.** Every report ends with: what changed, which checks were actually run and how, and what could not be verified, especially anything needing a real playthrough. Passing tests is not "the game works"; say which one is meant.
+6. **Regression cases.** Keep a small core set (a normal run, death with meta-progress carryover, save/load mid-run, a fresh first run) and re-check them after any significant change. When a real bug slips through, add a scenario that would have caught it.
+
 ## Collaboration with ChatGPT (owner-approved)
 
 The owner also works with ChatGPT, which reads this repository directly on GitHub. Claude Code remains the primary developer
