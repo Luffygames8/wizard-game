@@ -11,7 +11,7 @@ import { tintCss, tintFor } from './tint';
 import { cameraFor, computeScale, fitViewport, pointerToTile, type ScaleResult } from './viewport';
 import { artMapFor } from './art/artMaps';
 import { loadArt, type ArtPack } from './art/atlas';
-import { ArtScene, type Actor } from './art/scene';
+import { ArtScene, rowKey, type Actor } from './art/scene';
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 type Layer = { canvas: HTMLCanvasElement | OffscreenCanvas; water: [number, number][] };
@@ -245,10 +245,10 @@ export class CanvasRenderer implements WorldRenderer {
     const walk = this.walk ? { f: Math.min(1, (t - this.walk.t0) / this.cfg.stepMs), step: this.stepCount } : null;
     const foot = { x: this.vis.x * T + T / 2, y: this.vis.y * T + T - 3 };
     const actors: Actor[] = v.npcs.map(n => ({
-      sortY: n.y * T + T - 3,
-      draw: (c: Ctx) => { c.save(); c.translate(n.x * T - cx, n.y * T - cy); c.scale(T / 16, T / 16); drawActor(c as unknown as Ctx_, 0, 0, this.npcFacing(n, v), 0, paletteFor(n.role), false); c.restore(); },
+      sortY: rowKey(n.y, T),
+      draw: (c: Ctx) => { scene.drawActorShadow(c, cx, cy, n.x * T + T / 2, n.y * T + T - 3); c.save(); c.translate(n.x * T - cx, n.y * T - cy); c.scale(T / 16, T / 16); drawActor(c as unknown as Ctx_, 0, 0, this.npcFacing(n, v), 0, paletteFor(n.role), false); c.restore(); },
     }));
-    actors.push({ sortY: foot.y, draw: (c: Ctx) => scene.drawHero(c, cx, cy, foot.x, foot.y, v.player.facing, walk) });
+    actors.push({ sortY: rowKey(this.vis.y, T), draw: (c: Ctx) => scene.drawHero(c, cx, cy, foot.x, foot.y, v.player.facing, walk) });
     scene.draw(ctx, cx, cy, l.w, l.h, this.cfg.reducedMotion ? 0 : t, actors);
   }
 

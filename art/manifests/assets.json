@@ -569,7 +569,7 @@
   "scale": 0.66,
   "kind": "sprite",
   "layer": "object",
-  "group": "anim",
+  "group": "study",
   "anchor": "center"
  },
  {
@@ -584,7 +584,7 @@
   "scale": 0.66,
   "kind": "sprite",
   "layer": "object",
-  "group": "anim",
+  "group": "study",
   "anchor": "center"
  },
  {
@@ -599,7 +599,7 @@
   "scale": 0.66,
   "kind": "sprite",
   "layer": "object",
-  "group": "anim",
+  "group": "study",
   "anchor": "center"
  },
  {
@@ -614,7 +614,7 @@
   "scale": 0.66,
   "kind": "sprite",
   "layer": "object",
-  "group": "anim",
+  "group": "study",
   "anchor": "center"
  },
  {
@@ -629,7 +629,7 @@
   "scale": 0.66,
   "kind": "sprite",
   "layer": "object",
-  "group": "anim",
+  "group": "study",
   "anchor": "center"
  },
  {
@@ -644,7 +644,7 @@
   "scale": 0.66,
   "kind": "sprite",
   "layer": "object",
-  "group": "anim",
+  "group": "study",
   "anchor": "center"
  },
  {
@@ -659,7 +659,7 @@
   "scale": 0.66,
   "kind": "sprite",
   "layer": "object",
-  "group": "anim",
+  "group": "study",
   "anchor": "center"
  },
  {
@@ -1480,5 +1480,1019 @@
   "dir": "n",
   "col": "stepB",
   "group": "hero"
+ },
+ {
+  "id": "crop_wheat",
+  "sheet": "sheet03_vegetation",
+  "rect": [
+   141,
+   816,
+   207,
+   893
+  ],
+  "scale": 0.46,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "crop"
+ },
+ {
+  "id": "crop_carrot",
+  "sheet": "sheet03_vegetation",
+  "rect": [
+   357,
+   814,
+   429,
+   896
+  ],
+  "scale": 0.46,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "crop"
+ },
+ {
+  "id": "crop_cabbage",
+  "sheet": "sheet03_vegetation",
+  "rect": [
+   576,
+   823,
+   654,
+   896
+  ],
+  "scale": 0.46,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "crop"
+ },
+ {
+  "id": "crop_potato",
+  "sheet": "sheet03_vegetation",
+  "rect": [
+   789,
+   808,
+   858,
+   897
+  ],
+  "scale": 0.46,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "crop"
+ },
+ {
+  "id": "crop_tomato",
+  "sheet": "sheet03_vegetation",
+  "rect": [
+   1016,
+   814,
+   1082,
+   896
+  ],
+  "scale": 0.46,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "crop"
+ },
+ {
+  "id": "crop_pumpkin",
+  "sheet": "sheet03_vegetation",
+  "rect": [
+   1231,
+   821,
+   1305,
+   894
+  ],
+  "scale": 0.46,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "crop"
+ },
+ {
+  "id": "tree_ancient",
+  "sheet": "sheet03_vegetation",
+  "rect": [
+   1037,
+   45,
+   1247,
+   300
+  ],
+  "scale": 0.34,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "tree",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "tree_dead",
+  "sheet": "sheet03_vegetation",
+  "rect": [
+   1243,
+   99,
+   1367,
+   285
+  ],
+  "scale": 0.36,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "tree",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "stump",
+  "sheet": "sheet03_vegetation",
+  "rect": [
+   1329,
+   214,
+   1421,
+   284
+  ],
+  "scale": 0.34,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "prop",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "log",
+  "sheet": "sheet03_vegetation",
+  "rect": [
+   1422,
+   200,
+   1532,
+   277
+  ],
+  "scale": 0.34,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "prop",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "tree_yellow",
+  "sheet": "sheet03_vegetation",
+  "rect": [
+   398,
+   91,
+   530,
+   274
+  ],
+  "scale": 0.4,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "tree",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "tree_conifer",
+  "sheet": "sheet03_vegetation",
+  "rect": [
+   620,
+   90,
+   694,
+   279
+  ],
+  "scale": 0.4,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "tree",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "tree_sapling",
+  "sheet": "sheet03_vegetation",
+  "rect": [
+   326,
+   168,
+   398,
+   272
+  ],
+  "scale": 0.42,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "tree",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "bush_yellow",
+  "sheet": "sheet03_vegetation",
+  "rect": [
+   463,
+   345,
+   622,
+   476
+  ],
+  "scale": 0.3,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "bush",
+  "footprint": [
+   2,
+   1
+  ]
+ },
+ {
+  "id": "hedge",
+  "sheet": "sheet03_vegetation",
+  "rect": [
+   335,
+   552,
+   455,
+   615
+  ],
+  "scale": 0.3,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "bush",
+  "footprint": [
+   2,
+   1
+  ]
+ },
+ {
+  "id": "bush_flowering_red",
+  "sheet": "sheet03_vegetation",
+  "rect": [
+   816,
+   529,
+   904,
+   615
+  ],
+  "scale": 0.32,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "bush",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "fern",
+  "sheet": "sheet03_vegetation",
+  "rect": [
+   1006,
+   548,
+   1086,
+   613
+  ],
+  "scale": 0.34,
+  "kind": "sprite",
+  "layer": "decal",
+  "group": "flower"
+ },
+ {
+  "id": "clump",
+  "sheet": "sheet03_vegetation",
+  "rect": [
+   1103,
+   545,
+   1167,
+   611
+  ],
+  "scale": 0.34,
+  "kind": "sprite",
+  "layer": "decal",
+  "group": "flower"
+ },
+ {
+  "id": "mushrooms_red",
+  "sheet": "sheet03_vegetation",
+  "rect": [
+   1289,
+   676,
+   1386,
+   752
+  ],
+  "scale": 0.3,
+  "kind": "sprite",
+  "layer": "decal",
+  "group": "flower"
+ },
+ {
+  "id": "mushrooms_tan",
+  "sheet": "sheet03_vegetation",
+  "rect": [
+   1407,
+   683,
+   1488,
+   753
+  ],
+  "scale": 0.3,
+  "kind": "sprite",
+  "layer": "decal",
+  "group": "flower"
+ },
+ {
+  "id": "fence_side",
+  "sheet": "sheet04_objects",
+  "rect": [
+   809,
+   35,
+   882,
+   117
+  ],
+  "scale": 0.25,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "prop",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "hay_bale",
+  "sheet": "sheet04_objects",
+  "rect": [
+   555,
+   651,
+   633,
+   714
+  ],
+  "scale": 0.3,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "prop",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "woodshed",
+  "sheet": "sheet04_objects",
+  "rect": [
+   1258,
+   454,
+   1363,
+   570
+  ],
+  "scale": 0.36,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "prop",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "drying_rack",
+  "sheet": "sheet04_objects",
+  "rect": [
+   1372,
+   460,
+   1494,
+   567
+  ],
+  "scale": 0.3,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "prop",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "cart",
+  "sheet": "sheet04_objects",
+  "rect": [
+   1514,
+   475,
+   1644,
+   561
+  ],
+  "scale": 0.3,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "prop",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "soil_box",
+  "sheet": "sheet04_objects",
+  "rect": [
+   859,
+   623,
+   961,
+   719
+  ],
+  "scale": 0.3,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "prop",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "tool_rack",
+  "sheet": "sheet04_objects",
+  "rect": [
+   988,
+   609,
+   1104,
+   716
+  ],
+  "scale": 0.3,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "prop",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "barrel_water",
+  "sheet": "sheet04_objects",
+  "rect": [
+   1139,
+   490,
+   1248,
+   555
+  ],
+  "scale": 0.3,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "prop",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "rocks_mossy",
+  "sheet": "sheet04_objects",
+  "rect": [
+   224,
+   792,
+   299,
+   853
+  ],
+  "scale": 0.3,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "prop",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "rocks_big",
+  "sheet": "sheet04_objects",
+  "rect": [
+   306,
+   772,
+   408,
+   857
+  ],
+  "scale": 0.3,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "prop",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "chest",
+  "sheet": "sheet04_objects",
+  "rect": [
+   608,
+   497,
+   670,
+   550
+  ],
+  "scale": 0.3,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "prop",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "lamp_banner",
+  "sheet": "sheet04_objects",
+  "rect": [
+   1040,
+   276,
+   1125,
+   415
+  ],
+  "scale": 0.3,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "prop",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "banner_purple",
+  "sheet": "sheet04_objects",
+  "rect": [
+   1261,
+   764,
+   1321,
+   864
+  ],
+  "scale": 0.3,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "prop",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "tablet",
+  "sheet": "sheet04_objects",
+  "rect": [
+   1621,
+   287,
+   1722,
+   411
+  ],
+  "scale": 0.3,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "prop",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "stone_wall_a",
+  "sheet": "sheet04_objects",
+  "rect": [
+   12,
+   167,
+   132,
+   238
+  ],
+  "scale": 0.3,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "prop",
+  "footprint": [
+   2,
+   1
+  ]
+ },
+ {
+  "id": "stone_wall_long",
+  "sheet": "sheet04_objects",
+  "rect": [
+   162,
+   172,
+   309,
+   238
+  ],
+  "scale": 0.3,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "prop",
+  "footprint": [
+   3,
+   1
+  ]
+ },
+ {
+  "id": "goods_apples",
+  "sheet": "sheet05_structures",
+  "rect": [
+   55,
+   749,
+   133,
+   802
+  ],
+  "scale": 0.3,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "goods"
+ },
+ {
+  "id": "goods_lemons",
+  "sheet": "sheet05_structures",
+  "rect": [
+   152,
+   749,
+   216,
+   802
+  ],
+  "scale": 0.3,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "goods"
+ },
+ {
+  "id": "goods_herbs",
+  "sheet": "sheet05_structures",
+  "rect": [
+   315,
+   748,
+   373,
+   802
+  ],
+  "scale": 0.3,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "goods"
+ },
+ {
+  "id": "goods_carrots",
+  "sheet": "sheet05_structures",
+  "rect": [
+   381,
+   748,
+   443,
+   802
+  ],
+  "scale": 0.3,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "goods"
+ },
+ {
+  "id": "goods_bread",
+  "sheet": "sheet05_structures",
+  "rect": [
+   464,
+   746,
+   544,
+   802
+  ],
+  "scale": 0.3,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "goods"
+ },
+ {
+  "id": "goods_pots",
+  "sheet": "sheet05_structures",
+  "rect": [
+   675,
+   749,
+   779,
+   802
+  ],
+  "scale": 0.28,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "goods"
+ },
+ {
+  "id": "goods_cloth",
+  "sheet": "sheet05_structures",
+  "rect": [
+   811,
+   750,
+   928,
+   802
+  ],
+  "scale": 0.26,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "goods"
+ },
+ {
+  "id": "goods_potions",
+  "sheet": "sheet05_structures",
+  "rect": [
+   1104,
+   749,
+   1212,
+   802
+  ],
+  "scale": 0.28,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "goods"
+ },
+ {
+  "id": "sack_flour",
+  "sheet": "sheet05_structures",
+  "rect": [
+   846,
+   307,
+   895,
+   366
+  ],
+  "scale": 0.34,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "prop",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "sack_grain",
+  "sheet": "sheet05_structures",
+  "rect": [
+   899,
+   323,
+   958,
+   371
+  ],
+  "scale": 0.34,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "prop",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "grain_crate",
+  "sheet": "sheet05_structures",
+  "rect": [
+   982,
+   314,
+   1029,
+   367
+  ],
+  "scale": 0.34,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "prop",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "grain_barrel",
+  "sheet": "sheet05_structures",
+  "rect": [
+   1049,
+   302,
+   1102,
+   368
+  ],
+  "scale": 0.34,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "prop",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "hay_pile",
+  "sheet": "sheet05_structures",
+  "rect": [
+   1206,
+   306,
+   1324,
+   365
+  ],
+  "scale": 0.3,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "prop",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "stall_green",
+  "sheet": "sheet05_structures",
+  "rect": [
+   503,
+   622,
+   632,
+   739
+  ],
+  "scale": 0.55,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "building",
+  "footprint": [
+   3,
+   2
+  ]
+ },
+ {
+  "id": "stall_blue",
+  "sheet": "sheet05_structures",
+  "rect": [
+   652,
+   622,
+   781,
+   739
+  ],
+  "scale": 0.55,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "building",
+  "footprint": [
+   3,
+   2
+  ]
+ },
+ {
+  "id": "stall_cream",
+  "sheet": "sheet05_structures",
+  "rect": [
+   197,
+   622,
+   326,
+   738
+  ],
+  "scale": 0.55,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "building",
+  "footprint": [
+   3,
+   2
+  ]
+ },
+ {
+  "id": "fountain",
+  "sheet": "sheet05_structures",
+  "rect": [
+   337,
+   862,
+   569,
+   1000
+  ],
+  "scale": 0.55,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "building",
+  "footprint": [
+   3,
+   2
+  ]
+ },
+ {
+  "id": "shrine",
+  "sheet": "sheet05_structures",
+  "rect": [
+   628,
+   826,
+   785,
+   997
+  ],
+  "scale": 0.4,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "building",
+  "footprint": [
+   2,
+   2
+  ]
+ },
+ {
+  "id": "shelter",
+  "sheet": "sheet05_structures",
+  "rect": [
+   856,
+   842,
+   1074,
+   1002
+  ],
+  "scale": 0.4,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "building",
+  "footprint": [
+   3,
+   2
+  ]
+ },
+ {
+  "id": "planter_white",
+  "sheet": "sheet02_architecture",
+  "rect": [
+   102,
+   872,
+   163,
+   930
+  ],
+  "scale": 0.34,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "prop",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "planter_yellow",
+  "sheet": "sheet02_architecture",
+  "rect": [
+   176,
+   869,
+   238,
+   928
+  ],
+  "scale": 0.34,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "prop",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "barrel_violet",
+  "sheet": "sheet02_architecture",
+  "rect": [
+   219,
+   961,
+   274,
+   1045
+  ],
+  "scale": 0.34,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "prop",
+  "footprint": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "splash_0",
+  "sheet": "sheet05_structures",
+  "rect": [
+   519,
+   329,
+   593,
+   363
+  ],
+  "scale": 0.5,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "anim"
+ },
+ {
+  "id": "splash_1",
+  "sheet": "sheet05_structures",
+  "rect": [
+   603,
+   317,
+   689,
+   363
+  ],
+  "scale": 0.5,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "anim"
+ },
+ {
+  "id": "splash_2",
+  "sheet": "sheet05_structures",
+  "rect": [
+   699,
+   304,
+   789,
+   363
+  ],
+  "scale": 0.5,
+  "kind": "sprite",
+  "layer": "object",
+  "group": "anim"
  }
 ]

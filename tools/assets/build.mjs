@@ -60,6 +60,25 @@ for (const a of assets.filter(a => a.kind === 'tile')) results[a.id] = { a, ...(
 for (const a of assets.filter(a => a.kind === 'sprite')) results[a.id] = { a, ...(await processSprite(a)) };
 Object.assign(results, Object.fromEntries(Object.entries(await processHero(assets.filter(a => a.kind === 'frame'))).map(([k, v]) => [k, { a: assets.find(x => x.id === k), ...v }])));
 
+// ---------------------------------------------------------------- stable waterwheel: ONE source wheel, fixed rim and axle, spokes rotated
+// The eight supplied wheel frames drift in perspective, so they wobble. Instead frame 0 is kept as the registered base; for frame i only the spoke disc
+// (inside the rim, outside the hub) is turned by i * 45/8 degrees about the hub, in the wheel's own foreshortened plane (x compressed by WHEEL.sx).
+// The rim, paddles, thickness and hub never move, so nothing wobbles. The original supplied frames are kept as art/processed/mill_wheel_src_*.png.
+const WHEEL = { cx: 41, cy: 36, sx: 0.92, R: 24, hub: 6.5 };
+{
+  const base = results.mill_wheel_0.img;
+  for (let i = 0; i < 8; i++) await writePng(results[`mill_wheel_${i}`].img, `art/processed/mill_wheel_src_${i}.png`);
+  for (let i = 1; i < 8; i++) {
+    const ang = (i * Math.PI / 4) / 8, c = Math.cos(ang), s = Math.sin(ang); const o = { w: base.w, h: base.h, d: new Uint8ClampedArray(base.d) };
+    for (let y = 0; y < base.h; y++) for (let x = 0; x < base.w; x++) {
+      const dx = (x - WHEEL.cx) / WHEEL.sx, dy = y - WHEEL.cy, r = Math.hypot(dx, dy); if (r > WHEEL.R || r < WHEEL.hub) continue;
+      const sx = Math.round((c * dx + s * dy) * WHEEL.sx + WHEEL.cx), sy = Math.round(-s * dx + c * dy + WHEEL.cy); if (sx < 0 || sy < 0 || sx >= base.w || sy >= base.h) continue;
+      const k = (sy * base.w + sx) * 4, j = (y * base.w + x) * 4; if (base.d[k + 3]) o.d.set(base.d.subarray(k, k + 4), j);
+    }
+    results[`wheel_rot_${i}`] = { a: { id: `wheel_rot_${i}`, sheet: 'derived', kind: 'sprite', group: 'study', scale: 1, rect: [0, 0, 0, 0] }, img: o, extra: { derivedFrom: 'mill_wheel_0', angle: +(i * 45 / 8).toFixed(3) } };
+  }
+}
+
 // ---------------------------------------------------------------- write individual files + report
 const report = [];
 for (const [id, r] of Object.entries(results)) {
@@ -87,17 +106,17 @@ async function atlas(name, ids, W) {
   return { frames, W, H, colours: stats(q).colours };
 }
 const heroIds = Object.keys(results).filter(k => k.startsWith('hero_'));
-const envIds = Object.keys(results).filter(k => !k.startsWith('hero_'));
+const envIds = Object.keys(results).filter(k => !k.startsWith('hero_') && results[k].a.group !== 'study');
 const env = await atlas('env', envIds, 512);
 const hero = await atlas('hero', heroIds, 128);
 const anims = {
   hero_walk: Object.fromEntries(['s', 'w', 'e', 'n'].map(d => [d, [`hero_${d}_idle`, `hero_${d}_stepA`, `hero_${d}_idle`, `hero_${d}_stepB`]])),
   hero_idle: Object.fromEntries(['s', 'w', 'e', 'n'].map(d => [d, [`hero_${d}_idle`]])),
-  mill_wheel: Array.from({ length: 8 }, (_, i) => `mill_wheel_${i}`),
+  mill_wheel: ['mill_wheel_0'], splash: ['splash_0', 'splash_1', 'splash_2'],
   water: ['water', 'water_sparkle'],
 };
 const doc = (a, extra) => JSON.stringify({ image: `${a === env ? 'env' : 'hero'}.png`, width: a.W, height: a.H, tilePx: 32, heroCell: [32, 48], generated: 'tools/assets/build.mjs (do not edit by hand)', frames: a.frames, ...extra }, null, 1) + '\n';
-fs.writeFileSync('src/art/millbrook/env.json', doc(env, { anims: { mill_wheel: anims.mill_wheel, water: anims.water } }));
+fs.writeFileSync('src/art/millbrook/env.json', doc(env, { anims: { mill_wheel: anims.mill_wheel, splash: anims.splash, water: anims.water } }));
 fs.writeFileSync('src/art/millbrook/hero.json', doc(hero, { anims: { walk: anims.hero_walk, idle: anims.hero_idle }, walkFrameMs: 140 }));
 
 // ---------------------------------------------------------------- contact sheets
@@ -117,7 +136,7 @@ await contact('art/contact/buildings.png', [...grp('building'), ...grp('structur
 await contact('art/contact/nature.png', [...grp('tree'), ...grp('bush'), ...grp('flower')], { k: 3 });
 await contact('art/contact/props.png', grp('prop'), { k: 4 });
 await contact('art/contact/hero.png', heroIds, { k: 4, W: 560 });
-await contact('art/contact/mill_wheel.png', anims.mill_wheel, { k: 3, W: 800 });
+await contact('art/contact/mill_wheel.png', [...Array.from({ length: 8 }, (_, i) => `mill_wheel_${i}`), ...Array.from({ length: 7 }, (_, i) => `wheel_rot_${i + 1}`)], { k: 3, W: 800 });
 
 // side by side: original generated crop (smoothly scaled) vs the processed asset at the same display size
 async function compare(file, ids, k) {

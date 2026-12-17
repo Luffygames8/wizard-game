@@ -4,9 +4,9 @@
  "atlases": {
   "env": {
    "w": 512,
-   "h": 561,
+   "h": 680,
    "colours": 128,
-   "frames": 76
+   "frames": 130
   },
   "hero": {
    "w": 128,
@@ -710,7 +710,7 @@
    "id": "mill_wheel_1",
    "sheet": "sheet05_structures",
    "kind": "sprite",
-   "group": "anim",
+   "group": "study",
    "rect": [
     706,
     41,
@@ -734,7 +734,7 @@
    "id": "mill_wheel_2",
    "sheet": "sheet05_structures",
    "kind": "sprite",
-   "group": "anim",
+   "group": "study",
    "rect": [
     821,
     41,
@@ -758,7 +758,7 @@
    "id": "mill_wheel_3",
    "sheet": "sheet05_structures",
    "kind": "sprite",
-   "group": "anim",
+   "group": "study",
    "rect": [
     936,
     41,
@@ -782,7 +782,7 @@
    "id": "mill_wheel_4",
    "sheet": "sheet05_structures",
    "kind": "sprite",
-   "group": "anim",
+   "group": "study",
    "rect": [
     1053,
     40,
@@ -806,7 +806,7 @@
    "id": "mill_wheel_5",
    "sheet": "sheet05_structures",
    "kind": "sprite",
-   "group": "anim",
+   "group": "study",
    "rect": [
     1168,
     40,
@@ -830,7 +830,7 @@
    "id": "mill_wheel_6",
    "sheet": "sheet05_structures",
    "kind": "sprite",
-   "group": "anim",
+   "group": "study",
    "rect": [
     1286,
     40,
@@ -854,7 +854,7 @@
    "id": "mill_wheel_7",
    "sheet": "sheet05_structures",
    "kind": "sprite",
-   "group": "anim",
+   "group": "study",
    "rect": [
     1402,
     40,
@@ -1763,6 +1763,1470 @@
    ]
   },
   {
+   "id": "crop_wheat",
+   "sheet": "sheet03_vegetation",
+   "kind": "sprite",
+   "group": "crop",
+   "rect": [
+    141,
+    816,
+    207,
+    893
+   ],
+   "scale": 0.46,
+   "size": [
+    30,
+    35
+   ],
+   "colours": 670,
+   "opaque": 0.643,
+   "sourceBox": "0,0,66,77",
+   "srcSize": [
+    66,
+    77
+   ]
+  },
+  {
+   "id": "crop_carrot",
+   "sheet": "sheet03_vegetation",
+   "kind": "sprite",
+   "group": "crop",
+   "rect": [
+    357,
+    814,
+    429,
+    896
+   ],
+   "scale": 0.46,
+   "size": [
+    33,
+    38
+   ],
+   "colours": 814,
+   "opaque": 0.653,
+   "sourceBox": "0,0,72,82",
+   "srcSize": [
+    72,
+    82
+   ]
+  },
+  {
+   "id": "crop_cabbage",
+   "sheet": "sheet03_vegetation",
+   "kind": "sprite",
+   "group": "crop",
+   "rect": [
+    576,
+    823,
+    654,
+    896
+   ],
+   "scale": 0.46,
+   "size": [
+    36,
+    34
+   ],
+   "colours": 942,
+   "opaque": 0.779,
+   "sourceBox": "0,0,78,73",
+   "srcSize": [
+    78,
+    73
+   ]
+  },
+  {
+   "id": "crop_potato",
+   "sheet": "sheet03_vegetation",
+   "kind": "sprite",
+   "group": "crop",
+   "rect": [
+    789,
+    808,
+    858,
+    897
+   ],
+   "scale": 0.46,
+   "size": [
+    32,
+    41
+   ],
+   "colours": 882,
+   "opaque": 0.681,
+   "sourceBox": "0,0,69,89",
+   "srcSize": [
+    69,
+    89
+   ]
+  },
+  {
+   "id": "crop_tomato",
+   "sheet": "sheet03_vegetation",
+   "kind": "sprite",
+   "group": "crop",
+   "rect": [
+    1016,
+    814,
+    1082,
+    896
+   ],
+   "scale": 0.46,
+   "size": [
+    30,
+    38
+   ],
+   "colours": 797,
+   "opaque": 0.702,
+   "sourceBox": "0,0,66,82",
+   "srcSize": [
+    66,
+    82
+   ]
+  },
+  {
+   "id": "crop_pumpkin",
+   "sheet": "sheet03_vegetation",
+   "kind": "sprite",
+   "group": "crop",
+   "rect": [
+    1231,
+    821,
+    1305,
+    894
+   ],
+   "scale": 0.46,
+   "size": [
+    34,
+    34
+   ],
+   "colours": 869,
+   "opaque": 0.753,
+   "sourceBox": "0,0,74,73",
+   "srcSize": [
+    74,
+    73
+   ]
+  },
+  {
+   "id": "tree_ancient",
+   "sheet": "sheet03_vegetation",
+   "kind": "sprite",
+   "group": "tree",
+   "rect": [
+    1037,
+    45,
+    1247,
+    300
+   ],
+   "scale": 0.34,
+   "size": [
+    70,
+    83
+   ],
+   "colours": 3422,
+   "opaque": 0.598,
+   "sourceBox": "0,6,205,250",
+   "srcSize": [
+    205,
+    244
+   ]
+  },
+  {
+   "id": "tree_dead",
+   "sheet": "sheet03_vegetation",
+   "kind": "sprite",
+   "group": "tree",
+   "rect": [
+    1243,
+    99,
+    1367,
+    285
+   ],
+   "scale": 0.36,
+   "size": [
+    43,
+    63
+   ],
+   "colours": 922,
+   "opaque": 0.343,
+   "sourceBox": "4,5,124,180",
+   "srcSize": [
+    120,
+    175
+   ]
+  },
+  {
+   "id": "stump",
+   "sheet": "sheet03_vegetation",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    1329,
+    214,
+    1421,
+    284
+   ],
+   "scale": 0.34,
+   "size": [
+    28,
+    20
+   ],
+   "colours": 364,
+   "opaque": 0.652,
+   "sourceBox": "4,5,87,65",
+   "srcSize": [
+    83,
+    60
+   ]
+  },
+  {
+   "id": "log",
+   "sheet": "sheet03_vegetation",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    1422,
+    200,
+    1532,
+    277
+   ],
+   "scale": 0.34,
+   "size": [
+    34,
+    22
+   ],
+   "colours": 485,
+   "opaque": 0.65,
+   "sourceBox": "5,5,105,71",
+   "srcSize": [
+    100,
+    66
+   ]
+  },
+  {
+   "id": "tree_yellow",
+   "sheet": "sheet03_vegetation",
+   "kind": "sprite",
+   "group": "tree",
+   "rect": [
+    398,
+    91,
+    530,
+    274
+   ],
+   "scale": 0.4,
+   "size": [
+    53,
+    73
+   ],
+   "colours": 2376,
+   "opaque": 0.624,
+   "sourceBox": "0,0,132,183",
+   "srcSize": [
+    132,
+    183
+   ]
+  },
+  {
+   "id": "tree_conifer",
+   "sheet": "sheet03_vegetation",
+   "kind": "sprite",
+   "group": "tree",
+   "rect": [
+    620,
+    90,
+    694,
+    279
+   ],
+   "scale": 0.4,
+   "size": [
+    30,
+    76
+   ],
+   "colours": 1395,
+   "opaque": 0.623,
+   "sourceBox": "0,0,74,189",
+   "srcSize": [
+    74,
+    189
+   ]
+  },
+  {
+   "id": "tree_sapling",
+   "sheet": "sheet03_vegetation",
+   "kind": "sprite",
+   "group": "tree",
+   "rect": [
+    326,
+    168,
+    398,
+    272
+   ],
+   "scale": 0.42,
+   "size": [
+    30,
+    44
+   ],
+   "colours": 816,
+   "opaque": 0.62,
+   "sourceBox": "0,0,72,104",
+   "srcSize": [
+    72,
+    104
+   ]
+  },
+  {
+   "id": "bush_yellow",
+   "sheet": "sheet03_vegetation",
+   "kind": "sprite",
+   "group": "bush",
+   "rect": [
+    463,
+    345,
+    622,
+    476
+   ],
+   "scale": 0.3,
+   "size": [
+    48,
+    39
+   ],
+   "colours": 1287,
+   "opaque": 0.698,
+   "sourceBox": "0,0,159,131",
+   "srcSize": [
+    159,
+    131
+   ]
+  },
+  {
+   "id": "hedge",
+   "sheet": "sheet03_vegetation",
+   "kind": "sprite",
+   "group": "bush",
+   "rect": [
+    335,
+    552,
+    455,
+    615
+   ],
+   "scale": 0.3,
+   "size": [
+    33,
+    18
+   ],
+   "colours": 528,
+   "opaque": 0.891,
+   "sourceBox": "4,4,114,63",
+   "srcSize": [
+    110,
+    59
+   ]
+  },
+  {
+   "id": "bush_flowering_red",
+   "sheet": "sheet03_vegetation",
+   "kind": "sprite",
+   "group": "bush",
+   "rect": [
+    816,
+    529,
+    904,
+    615
+   ],
+   "scale": 0.32,
+   "size": [
+    28,
+    28
+   ],
+   "colours": 581,
+   "opaque": 0.742,
+   "sourceBox": "0,0,88,86",
+   "srcSize": [
+    88,
+    86
+   ]
+  },
+  {
+   "id": "fern",
+   "sheet": "sheet03_vegetation",
+   "kind": "sprite",
+   "group": "flower",
+   "rect": [
+    1006,
+    548,
+    1086,
+    613
+   ],
+   "scale": 0.34,
+   "size": [
+    27,
+    22
+   ],
+   "colours": 358,
+   "opaque": 0.604,
+   "sourceBox": "0,0,80,65",
+   "srcSize": [
+    80,
+    65
+   ]
+  },
+  {
+   "id": "clump",
+   "sheet": "sheet03_vegetation",
+   "kind": "sprite",
+   "group": "flower",
+   "rect": [
+    1103,
+    545,
+    1167,
+    611
+   ],
+   "scale": 0.34,
+   "size": [
+    22,
+    22
+   ],
+   "colours": 263,
+   "opaque": 0.543,
+   "sourceBox": "0,0,64,66",
+   "srcSize": [
+    64,
+    66
+   ]
+  },
+  {
+   "id": "mushrooms_red",
+   "sheet": "sheet03_vegetation",
+   "kind": "sprite",
+   "group": "flower",
+   "rect": [
+    1289,
+    676,
+    1386,
+    752
+   ],
+   "scale": 0.3,
+   "size": [
+    29,
+    23
+   ],
+   "colours": 452,
+   "opaque": 0.678,
+   "sourceBox": "0,0,97,76",
+   "srcSize": [
+    97,
+    76
+   ]
+  },
+  {
+   "id": "mushrooms_tan",
+   "sheet": "sheet03_vegetation",
+   "kind": "sprite",
+   "group": "flower",
+   "rect": [
+    1407,
+    683,
+    1488,
+    753
+   ],
+   "scale": 0.3,
+   "size": [
+    24,
+    21
+   ],
+   "colours": 345,
+   "opaque": 0.685,
+   "sourceBox": "0,0,81,70",
+   "srcSize": [
+    81,
+    70
+   ]
+  },
+  {
+   "id": "fence_side",
+   "sheet": "sheet04_objects",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    809,
+    35,
+    882,
+    117
+   ],
+   "scale": 0.25,
+   "size": [
+    18,
+    21
+   ],
+   "colours": 227,
+   "opaque": 0.606,
+   "sourceBox": "0,0,73,82",
+   "srcSize": [
+    73,
+    82
+   ]
+  },
+  {
+   "id": "hay_bale",
+   "sheet": "sheet04_objects",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    555,
+    651,
+    633,
+    714
+   ],
+   "scale": 0.3,
+   "size": [
+    22,
+    18
+   ],
+   "colours": 362,
+   "opaque": 0.919,
+   "sourceBox": "2,2,76,61",
+   "srcSize": [
+    74,
+    59
+   ]
+  },
+  {
+   "id": "woodshed",
+   "sheet": "sheet04_objects",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    1258,
+    454,
+    1363,
+    570
+   ],
+   "scale": 0.36,
+   "size": [
+    36,
+    40
+   ],
+   "colours": 1125,
+   "opaque": 0.788,
+   "sourceBox": "2,2,103,114",
+   "srcSize": [
+    101,
+    112
+   ]
+  },
+  {
+   "id": "drying_rack",
+   "sheet": "sheet04_objects",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    1372,
+    460,
+    1494,
+    567
+   ],
+   "scale": 0.3,
+   "size": [
+    35,
+    31
+   ],
+   "colours": 597,
+   "opaque": 0.555,
+   "sourceBox": "2,2,120,105",
+   "srcSize": [
+    118,
+    103
+   ]
+  },
+  {
+   "id": "cart",
+   "sheet": "sheet04_objects",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    1514,
+    475,
+    1644,
+    561
+   ],
+   "scale": 0.3,
+   "size": [
+    38,
+    25
+   ],
+   "colours": 533,
+   "opaque": 0.568,
+   "sourceBox": "2,2,128,84",
+   "srcSize": [
+    126,
+    82
+   ]
+  },
+  {
+   "id": "soil_box",
+   "sheet": "sheet04_objects",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    859,
+    623,
+    961,
+    719
+   ],
+   "scale": 0.3,
+   "size": [
+    29,
+    28
+   ],
+   "colours": 740,
+   "opaque": 0.92,
+   "sourceBox": "2,2,100,94",
+   "srcSize": [
+    98,
+    92
+   ]
+  },
+  {
+   "id": "tool_rack",
+   "sheet": "sheet04_objects",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    988,
+    609,
+    1104,
+    716
+   ],
+   "scale": 0.3,
+   "size": [
+    34,
+    31
+   ],
+   "colours": 662,
+   "opaque": 0.642,
+   "sourceBox": "2,2,114,105",
+   "srcSize": [
+    112,
+    103
+   ]
+  },
+  {
+   "id": "barrel_water",
+   "sheet": "sheet04_objects",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    1139,
+    490,
+    1248,
+    555
+   ],
+   "scale": 0.3,
+   "size": [
+    32,
+    18
+   ],
+   "colours": 447,
+   "opaque": 0.78,
+   "sourceBox": "2,2,107,63",
+   "srcSize": [
+    105,
+    61
+   ]
+  },
+  {
+   "id": "rocks_mossy",
+   "sheet": "sheet04_objects",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    224,
+    792,
+    299,
+    853
+   ],
+   "scale": 0.3,
+   "size": [
+    21,
+    17
+   ],
+   "colours": 269,
+   "opaque": 0.756,
+   "sourceBox": "2,2,73,59",
+   "srcSize": [
+    71,
+    57
+   ]
+  },
+  {
+   "id": "rocks_big",
+   "sheet": "sheet04_objects",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    306,
+    772,
+    408,
+    857
+   ],
+   "scale": 0.3,
+   "size": [
+    29,
+    24
+   ],
+   "colours": 509,
+   "opaque": 0.733,
+   "sourceBox": "2,2,100,83",
+   "srcSize": [
+    98,
+    81
+   ]
+  },
+  {
+   "id": "chest",
+   "sheet": "sheet04_objects",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    608,
+    497,
+    670,
+    550
+   ],
+   "scale": 0.3,
+   "size": [
+    17,
+    15
+   ],
+   "colours": 242,
+   "opaque": 0.949,
+   "sourceBox": "2,2,60,51",
+   "srcSize": [
+    58,
+    49
+   ]
+  },
+  {
+   "id": "lamp_banner",
+   "sheet": "sheet04_objects",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    1040,
+    276,
+    1125,
+    415
+   ],
+   "scale": 0.3,
+   "size": [
+    24,
+    41
+   ],
+   "colours": 520,
+   "opaque": 0.529,
+   "sourceBox": "2,2,83,137",
+   "srcSize": [
+    81,
+    135
+   ]
+  },
+  {
+   "id": "banner_purple",
+   "sheet": "sheet04_objects",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    1261,
+    764,
+    1321,
+    864
+   ],
+   "scale": 0.3,
+   "size": [
+    17,
+    29
+   ],
+   "colours": 383,
+   "opaque": 0.781,
+   "sourceBox": "2,2,58,98",
+   "srcSize": [
+    56,
+    96
+   ]
+  },
+  {
+   "id": "tablet",
+   "sheet": "sheet04_objects",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    1621,
+    287,
+    1722,
+    411
+   ],
+   "scale": 0.3,
+   "size": [
+    29,
+    36
+   ],
+   "colours": 617,
+   "opaque": 0.61,
+   "sourceBox": "2,2,99,122",
+   "srcSize": [
+    97,
+    120
+   ]
+  },
+  {
+   "id": "stone_wall_a",
+   "sheet": "sheet04_objects",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    12,
+    167,
+    132,
+    238
+   ],
+   "scale": 0.3,
+   "size": [
+    36,
+    21
+   ],
+   "colours": 661,
+   "opaque": 0.881,
+   "sourceBox": "0,0,120,71",
+   "srcSize": [
+    120,
+    71
+   ]
+  },
+  {
+   "id": "stone_wall_long",
+   "sheet": "sheet04_objects",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    162,
+    172,
+    309,
+    238
+   ],
+   "scale": 0.3,
+   "size": [
+    44,
+    20
+   ],
+   "colours": 864,
+   "opaque": 0.988,
+   "sourceBox": "0,0,147,66",
+   "srcSize": [
+    147,
+    66
+   ]
+  },
+  {
+   "id": "goods_apples",
+   "sheet": "sheet05_structures",
+   "kind": "sprite",
+   "group": "goods",
+   "rect": [
+    55,
+    749,
+    133,
+    802
+   ],
+   "scale": 0.3,
+   "size": [
+    23,
+    16
+   ],
+   "colours": 327,
+   "opaque": 0.891,
+   "sourceBox": "0,0,78,53",
+   "srcSize": [
+    78,
+    53
+   ]
+  },
+  {
+   "id": "goods_lemons",
+   "sheet": "sheet05_structures",
+   "kind": "sprite",
+   "group": "goods",
+   "rect": [
+    152,
+    749,
+    216,
+    802
+   ],
+   "scale": 0.3,
+   "size": [
+    19,
+    16
+   ],
+   "colours": 256,
+   "opaque": 0.842,
+   "sourceBox": "0,0,64,53",
+   "srcSize": [
+    64,
+    53
+   ]
+  },
+  {
+   "id": "goods_herbs",
+   "sheet": "sheet05_structures",
+   "kind": "sprite",
+   "group": "goods",
+   "rect": [
+    315,
+    748,
+    373,
+    802
+   ],
+   "scale": 0.3,
+   "size": [
+    17,
+    16
+   ],
+   "colours": 247,
+   "opaque": 0.908,
+   "sourceBox": "0,0,58,54",
+   "srcSize": [
+    58,
+    54
+   ]
+  },
+  {
+   "id": "goods_carrots",
+   "sheet": "sheet05_structures",
+   "kind": "sprite",
+   "group": "goods",
+   "rect": [
+    381,
+    748,
+    443,
+    802
+   ],
+   "scale": 0.3,
+   "size": [
+    19,
+    16
+   ],
+   "colours": 267,
+   "opaque": 0.885,
+   "sourceBox": "0,0,62,54",
+   "srcSize": [
+    62,
+    54
+   ]
+  },
+  {
+   "id": "goods_bread",
+   "sheet": "sheet05_structures",
+   "kind": "sprite",
+   "group": "goods",
+   "rect": [
+    464,
+    746,
+    544,
+    802
+   ],
+   "scale": 0.3,
+   "size": [
+    24,
+    17
+   ],
+   "colours": 349,
+   "opaque": 0.858,
+   "sourceBox": "0,0,80,56",
+   "srcSize": [
+    80,
+    56
+   ]
+  },
+  {
+   "id": "goods_pots",
+   "sheet": "sheet05_structures",
+   "kind": "sprite",
+   "group": "goods",
+   "rect": [
+    675,
+    749,
+    779,
+    802
+   ],
+   "scale": 0.28,
+   "size": [
+    29,
+    15
+   ],
+   "colours": 363,
+   "opaque": 0.839,
+   "sourceBox": "0,0,104,53",
+   "srcSize": [
+    104,
+    53
+   ]
+  },
+  {
+   "id": "goods_cloth",
+   "sheet": "sheet05_structures",
+   "kind": "sprite",
+   "group": "goods",
+   "rect": [
+    811,
+    750,
+    928,
+    802
+   ],
+   "scale": 0.26,
+   "size": [
+    30,
+    14
+   ],
+   "colours": 376,
+   "opaque": 0.9,
+   "sourceBox": "0,0,117,52",
+   "srcSize": [
+    117,
+    52
+   ]
+  },
+  {
+   "id": "goods_potions",
+   "sheet": "sheet05_structures",
+   "kind": "sprite",
+   "group": "goods",
+   "rect": [
+    1104,
+    749,
+    1212,
+    802
+   ],
+   "scale": 0.28,
+   "size": [
+    30,
+    15
+   ],
+   "colours": 362,
+   "opaque": 0.807,
+   "sourceBox": "0,0,108,53",
+   "srcSize": [
+    108,
+    53
+   ]
+  },
+  {
+   "id": "sack_flour",
+   "sheet": "sheet05_structures",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    846,
+    307,
+    895,
+    366
+   ],
+   "scale": 0.34,
+   "size": [
+    17,
+    20
+   ],
+   "colours": 246,
+   "opaque": 0.735,
+   "sourceBox": "0,0,49,59",
+   "srcSize": [
+    49,
+    59
+   ]
+  },
+  {
+   "id": "sack_grain",
+   "sheet": "sheet05_structures",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    899,
+    323,
+    958,
+    371
+   ],
+   "scale": 0.34,
+   "size": [
+    20,
+    16
+   ],
+   "colours": 226,
+   "opaque": 0.706,
+   "sourceBox": "0,0,59,48",
+   "srcSize": [
+    59,
+    48
+   ]
+  },
+  {
+   "id": "grain_crate",
+   "sheet": "sheet05_structures",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    982,
+    314,
+    1029,
+    367
+   ],
+   "scale": 0.34,
+   "size": [
+    16,
+    18
+   ],
+   "colours": 259,
+   "opaque": 0.913,
+   "sourceBox": "0,0,47,53",
+   "srcSize": [
+    47,
+    53
+   ]
+  },
+  {
+   "id": "grain_barrel",
+   "sheet": "sheet05_structures",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    1049,
+    302,
+    1102,
+    368
+   ],
+   "scale": 0.34,
+   "size": [
+    18,
+    22
+   ],
+   "colours": 346,
+   "opaque": 0.876,
+   "sourceBox": "0,0,53,66",
+   "srcSize": [
+    53,
+    66
+   ]
+  },
+  {
+   "id": "hay_pile",
+   "sheet": "sheet05_structures",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    1206,
+    306,
+    1324,
+    365
+   ],
+   "scale": 0.3,
+   "size": [
+    35,
+    18
+   ],
+   "colours": 525,
+   "opaque": 0.844,
+   "sourceBox": "0,0,118,59",
+   "srcSize": [
+    118,
+    59
+   ]
+  },
+  {
+   "id": "stall_green",
+   "sheet": "sheet05_structures",
+   "kind": "sprite",
+   "group": "building",
+   "rect": [
+    503,
+    622,
+    632,
+    739
+   ],
+   "scale": 0.55,
+   "size": [
+    71,
+    64
+   ],
+   "colours": 3167,
+   "opaque": 0.747,
+   "sourceBox": "0,0,129,117",
+   "srcSize": [
+    129,
+    117
+   ]
+  },
+  {
+   "id": "stall_blue",
+   "sheet": "sheet05_structures",
+   "kind": "sprite",
+   "group": "building",
+   "rect": [
+    652,
+    622,
+    781,
+    739
+   ],
+   "scale": 0.55,
+   "size": [
+    71,
+    64
+   ],
+   "colours": 2987,
+   "opaque": 0.75,
+   "sourceBox": "0,0,129,117",
+   "srcSize": [
+    129,
+    117
+   ]
+  },
+  {
+   "id": "stall_cream",
+   "sheet": "sheet05_structures",
+   "kind": "sprite",
+   "group": "building",
+   "rect": [
+    197,
+    622,
+    326,
+    738
+   ],
+   "scale": 0.55,
+   "size": [
+    71,
+    64
+   ],
+   "colours": 2887,
+   "opaque": 0.759,
+   "sourceBox": "0,0,129,116",
+   "srcSize": [
+    129,
+    116
+   ]
+  },
+  {
+   "id": "fountain",
+   "sheet": "sheet05_structures",
+   "kind": "sprite",
+   "group": "building",
+   "rect": [
+    337,
+    862,
+    569,
+    1000
+   ],
+   "scale": 0.55,
+   "size": [
+    128,
+    76
+   ],
+   "colours": 6214,
+   "opaque": 0.653,
+   "sourceBox": "0,0,232,138",
+   "srcSize": [
+    232,
+    138
+   ]
+  },
+  {
+   "id": "shrine",
+   "sheet": "sheet05_structures",
+   "kind": "sprite",
+   "group": "building",
+   "rect": [
+    628,
+    826,
+    785,
+    997
+   ],
+   "scale": 0.4,
+   "size": [
+    63,
+    68
+   ],
+   "colours": 2721,
+   "opaque": 0.639,
+   "sourceBox": "0,0,157,171",
+   "srcSize": [
+    157,
+    171
+   ]
+  },
+  {
+   "id": "shelter",
+   "sheet": "sheet05_structures",
+   "kind": "sprite",
+   "group": "building",
+   "rect": [
+    856,
+    842,
+    1074,
+    1002
+   ],
+   "scale": 0.4,
+   "size": [
+    87,
+    64
+   ],
+   "colours": 3814,
+   "opaque": 0.714,
+   "sourceBox": "0,0,218,160",
+   "srcSize": [
+    218,
+    160
+   ]
+  },
+  {
+   "id": "planter_white",
+   "sheet": "sheet02_architecture",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    102,
+    872,
+    163,
+    930
+   ],
+   "scale": 0.34,
+   "size": [
+    21,
+    20
+   ],
+   "colours": 352,
+   "opaque": 0.845,
+   "sourceBox": "0,0,61,58",
+   "srcSize": [
+    61,
+    58
+   ]
+  },
+  {
+   "id": "planter_yellow",
+   "sheet": "sheet02_architecture",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    176,
+    869,
+    238,
+    928
+   ],
+   "scale": 0.34,
+   "size": [
+    21,
+    20
+   ],
+   "colours": 345,
+   "opaque": 0.824,
+   "sourceBox": "0,0,62,59",
+   "srcSize": [
+    62,
+    59
+   ]
+  },
+  {
+   "id": "barrel_violet",
+   "sheet": "sheet02_architecture",
+   "kind": "sprite",
+   "group": "prop",
+   "rect": [
+    219,
+    961,
+    274,
+    1045
+   ],
+   "scale": 0.34,
+   "size": [
+    19,
+    29
+   ],
+   "colours": 454,
+   "opaque": 0.824,
+   "sourceBox": "0,0,55,84",
+   "srcSize": [
+    55,
+    84
+   ]
+  },
+  {
+   "id": "splash_0",
+   "sheet": "sheet05_structures",
+   "kind": "sprite",
+   "group": "anim",
+   "rect": [
+    519,
+    329,
+    593,
+    363
+   ],
+   "scale": 0.5,
+   "size": [
+    31,
+    11
+   ],
+   "colours": 189,
+   "opaque": 0.572,
+   "sourceBox": "6,6,68,28",
+   "srcSize": [
+    62,
+    22
+   ]
+  },
+  {
+   "id": "splash_1",
+   "sheet": "sheet05_structures",
+   "kind": "sprite",
+   "group": "anim",
+   "rect": [
+    603,
+    317,
+    689,
+    363
+   ],
+   "scale": 0.5,
+   "size": [
+    37,
+    18
+   ],
+   "colours": 295,
+   "opaque": 0.464,
+   "sourceBox": "6,5,80,40",
+   "srcSize": [
+    74,
+    35
+   ]
+  },
+  {
+   "id": "splash_2",
+   "sheet": "sheet05_structures",
+   "kind": "sprite",
+   "group": "anim",
+   "rect": [
+    699,
+    304,
+    789,
+    363
+   ],
+   "scale": 0.5,
+   "size": [
+    39,
+    24
+   ],
+   "colours": 319,
+   "opaque": 0.368,
+   "sourceBox": "6,6,83,54",
+   "srcSize": [
+    77,
+    48
+   ]
+  },
+  {
    "id": "hero_s_stepA",
    "sheet": "sheet06_character",
    "kind": "frame",
@@ -2109,6 +3573,153 @@
     7,
     11
    ]
+  },
+  {
+   "id": "wheel_rot_1",
+   "sheet": "derived",
+   "kind": "sprite",
+   "group": "study",
+   "rect": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "scale": 1,
+   "size": [
+    73,
+    73
+   ],
+   "colours": 3947,
+   "opaque": 0.799,
+   "derivedFrom": "mill_wheel_0",
+   "angle": 5.625
+  },
+  {
+   "id": "wheel_rot_2",
+   "sheet": "derived",
+   "kind": "sprite",
+   "group": "study",
+   "rect": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "scale": 1,
+   "size": [
+    73,
+    73
+   ],
+   "colours": 3935,
+   "opaque": 0.799,
+   "derivedFrom": "mill_wheel_0",
+   "angle": 11.25
+  },
+  {
+   "id": "wheel_rot_3",
+   "sheet": "derived",
+   "kind": "sprite",
+   "group": "study",
+   "rect": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "scale": 1,
+   "size": [
+    73,
+    73
+   ],
+   "colours": 3882,
+   "opaque": 0.799,
+   "derivedFrom": "mill_wheel_0",
+   "angle": 16.875
+  },
+  {
+   "id": "wheel_rot_4",
+   "sheet": "derived",
+   "kind": "sprite",
+   "group": "study",
+   "rect": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "scale": 1,
+   "size": [
+    73,
+    73
+   ],
+   "colours": 3838,
+   "opaque": 0.799,
+   "derivedFrom": "mill_wheel_0",
+   "angle": 22.5
+  },
+  {
+   "id": "wheel_rot_5",
+   "sheet": "derived",
+   "kind": "sprite",
+   "group": "study",
+   "rect": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "scale": 1,
+   "size": [
+    73,
+    73
+   ],
+   "colours": 3807,
+   "opaque": 0.799,
+   "derivedFrom": "mill_wheel_0",
+   "angle": 28.125
+  },
+  {
+   "id": "wheel_rot_6",
+   "sheet": "derived",
+   "kind": "sprite",
+   "group": "study",
+   "rect": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "scale": 1,
+   "size": [
+    73,
+    73
+   ],
+   "colours": 3785,
+   "opaque": 0.799,
+   "derivedFrom": "mill_wheel_0",
+   "angle": 33.75
+  },
+  {
+   "id": "wheel_rot_7",
+   "sheet": "derived",
+   "kind": "sprite",
+   "group": "study",
+   "rect": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "scale": 1,
+   "size": [
+    73,
+    73
+   ],
+   "colours": 3754,
+   "opaque": 0.799,
+   "derivedFrom": "mill_wheel_0",
+   "angle": 39.375
   }
  ]
 }

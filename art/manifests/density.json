@@ -1,0 +1,236 @@
+{
+ "grass_plain": {
+  "sheet": "sheet01_terrain",
+  "scale": 0.22695035460992907,
+  "effective_source_px": 1.14,
+  "rendered_px_per_source_block": 0.26,
+  "rendered_size": [
+   32,
+   32
+  ]
+ },
+ "dirt": {
+  "sheet": "sheet01_terrain",
+  "scale": 0.22695035460992907,
+  "effective_source_px": 1.21,
+  "rendered_px_per_source_block": 0.27,
+  "rendered_size": [
+   32,
+   32
+  ]
+ },
+ "cobble": {
+  "sheet": "sheet01_terrain",
+  "scale": 0.22695035460992907,
+  "effective_source_px": 1.43,
+  "rendered_px_per_source_block": 0.33,
+  "rendered_size": [
+   32,
+   32
+  ]
+ },
+ "water": {
+  "sheet": "sheet01_terrain",
+  "scale": 0.22695035460992907,
+  "effective_source_px": 1.57,
+  "rendered_px_per_source_block": 0.36,
+  "rendered_size": [
+   32,
+   32
+  ]
+ },
+ "inn": {
+  "sheet": "sheet02_architecture",
+  "scale": 0.58,
+  "effective_source_px": 1.55,
+  "rendered_px_per_source_block": 0.9,
+  "rendered_size": [
+   184,
+   188
+  ]
+ },
+ "cottage": {
+  "sheet": "sheet02_architecture",
+  "scale": 0.6,
+  "effective_source_px": 1.52,
+  "rendered_px_per_source_block": 0.91,
+  "rendered_size": [
+   141,
+   149
+  ]
+ },
+ "mill": {
+  "sheet": "sheet05_structures",
+  "scale": 0.58,
+  "effective_source_px": 1.38,
+  "rendered_px_per_source_block": 0.8,
+  "rendered_size": [
+   150,
+   183
+  ]
+ },
+ "tree_oak": {
+  "sheet": "sheet03_vegetation",
+  "scale": 0.36,
+  "effective_source_px": 2.54,
+  "rendered_px_per_source_block": 0.91,
+  "rendered_size": [
+   73,
+   88
+  ]
+ },
+ "tree_birch": {
+  "sheet": "sheet03_vegetation",
+  "scale": 0.4,
+  "effective_source_px": 1.8,
+  "rendered_px_per_source_block": 0.72,
+  "rendered_size": [
+   35,
+   69
+  ]
+ },
+ "bush_large": {
+  "sheet": "sheet03_vegetation",
+  "scale": 0.3,
+  "effective_source_px": 2.54,
+  "rendered_px_per_source_block": 0.76,
+  "rendered_size": [
+   62,
+   47
+  ]
+ },
+ "bench": {
+  "sheet": "sheet04_objects",
+  "scale": 0.34,
+  "effective_source_px": 1.55,
+  "rendered_px_per_source_block": 0.53,
+  "rendered_size": [
+   39,
+   28
+  ]
+ },
+ "well": {
+  "sheet": "sheet04_objects",
+  "scale": 0.34,
+  "effective_source_px": 1.43,
+  "rendered_px_per_source_block": 0.49,
+  "rendered_size": [
+   37,
+   46
+  ]
+ },
+ "fence_a": {
+  "sheet": "sheet04_objects",
+  "scale": 0.21,
+  "effective_source_px": 1.43,
+  "rendered_px_per_source_block": 0.3,
+  "rendered_size": [
+   30,
+   13
+  ]
+ },
+ "barrel": {
+  "sheet": "sheet04_objects",
+  "scale": 0.3,
+  "effective_source_px": 1.5,
+  "rendered_px_per_source_block": 0.45,
+  "rendered_size": [
+   18,
+   23
+  ]
+ },
+ "signpost": {
+  "sheet": "sheet04_objects",
+  "scale": 0.3,
+  "effective_source_px": 1.48,
+  "rendered_px_per_source_block": 0.44,
+  "rendered_size": [
+   26,
+   34
+  ]
+ },
+ "stall": {
+  "sheet": "sheet05_structures",
+  "scale": 0.55,
+  "effective_source_px": 1.27,
+  "rendered_px_per_source_block": 0.7,
+  "rendered_size": [
+   73,
+   64
+  ]
+ },
+ "hero_s_idle": {
+  "sheet": "sheet06_character",
+  "scale": 0.124,
+  "effective_source_px": 2.25,
+  "rendered_px_per_source_block": 0.28,
+  "rendered_size": [
+   19,
+   36
+  ]
+ },
+ "hero_w_idle": {
+  "sheet": "sheet06_character",
+  "scale": 0.124,
+  "effective_source_px": 2.75,
+  "rendered_px_per_source_block": 0.34,
+  "rendered_size": [
+   18,
+   37
+  ]
+ },
+ "_outline": {
+  "inn": {
+   "source_px": 1,
+   "rendered_px": 0.58
+  },
+  "cottage": {
+   "source_px": 1,
+   "rendered_px": 0.6
+  },
+  "mill": {
+   "source_px": 1,
+   "rendered_px": 0.58
+  },
+  "tree_oak": {
+   "source_px": 7,
+   "rendered_px": 2.52
+  },
+  "tree_birch": {
+   "source_px": 1,
+   "rendered_px": 0.4
+  },
+  "bush_large": {
+   "source_px": 9,
+   "rendered_px": 2.7
+  },
+  "bench": {
+   "source_px": 2,
+   "rendered_px": 0.68
+  },
+  "well": {
+   "source_px": 2,
+   "rendered_px": 0.68
+  },
+  "barrel": {
+   "source_px": 2,
+   "rendered_px": 0.6
+  },
+  "signpost": {
+   "source_px": 1,
+   "rendered_px": 0.3
+  },
+  "stall": {
+   "source_px": 1,
+   "rendered_px": 0.55
+  },
+  "hero_s_idle": {
+   "source_px": 10,
+   "rendered_px": 1.24
+  },
+  "hero_w_idle": {
+   "source_px": 13,
+   "rendered_px": 1.61
+  }
+ }
+}

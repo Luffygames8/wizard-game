@@ -20,7 +20,7 @@ export const ENV_DOC = envJson as unknown as AtlasDoc;
 export const HERO_DOC = heroJson as unknown as AtlasDoc;
 export const TILE_PX = ENV_DOC.tilePx;
 export const HERO_ANIMS = (HERO_DOC.anims as { walk: Record<string, string[]>; idle: Record<string, string[]> });
-export const ENV_ANIMS = (ENV_DOC.anims as { mill_wheel: string[]; water: string[] });
+export const ENV_ANIMS = (ENV_DOC.anims as { mill_wheel: string[]; splash: string[]; water: string[] });
 
 function load(url: string): Promise<HTMLImageElement> {
   return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error(`image failed: ${url}`)); i.src = url; });

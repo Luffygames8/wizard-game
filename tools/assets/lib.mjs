@@ -31,7 +31,7 @@ export function alphaBox(img, t = 128) {
  * Area-average resize. With `mask` true the result is a cut-out sprite: shape = coverage of pixels with alpha >= shapeT (hard edge, no soft alpha),
  * colour = average over only the CONFIDENT pixels (alpha >= colourT) in each box, so the generator's pink/red matte fringe never leaks into edge pixels.
  */
-export function resizeArea(img, ow, oh, { mask = false, shapeT = 128, colourT = 224, cover = 0.5 } = {}) {
+export function resizeArea(img, ow, oh, { mask = false, shapeT = 128, colourT = 224, cover = 0.5, median = false } = {}) {
   const o = blank(ow, oh); const sx = img.w / ow, sy = img.h / oh;
   for (let oy = 0; oy < oh; oy++) for (let ox = 0; ox < ow; ox++) {
     const x0 = ox * sx, x1 = (ox + 1) * sx, y0 = oy * sy, y1 = (oy + 1) * sy;
@@ -46,6 +46,7 @@ export function resizeArea(img, ow, oh, { mask = false, shapeT = 128, colourT = 
       }
     }
     const j = (oy * ow + ox) * 4;
+    if (median) { const xs = [], ys = [], zs = []; for (let y = Math.floor(y0); y < Math.min(img.h, Math.ceil(y1)); y++) for (let x = Math.floor(x0); x < Math.min(img.w, Math.ceil(x1)); x++) { const i = (y * img.w + x) * 4; if (img.d[i + 3] >= colourT || !mask) { xs.push(img.d[i]); ys.push(img.d[i + 1]); zs.push(img.d[i + 2]); } } if (xs.length) { const m = a => (a.sort((p, q) => p - q), a[a.length >> 1]); r = m(xs); g = m(ys); b = m(zs); cw = 1; ar = r; ag = g; ab = b; wsum = 1; } }
     if (!mask) { o.d[j] = ar / wsum; o.d[j + 1] = ag / wsum; o.d[j + 2] = ab / wsum; o.d[j + 3] = 255; continue; }
     if (shape / wsum >= cover && cw > 0) { o.d[j] = r / cw; o.d[j + 1] = g / cw; o.d[j + 2] = b / cw; o.d[j + 3] = 255; }
   }

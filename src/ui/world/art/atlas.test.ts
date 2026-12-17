@@ -47,8 +47,9 @@ describe('atlases', () => {
   it('every manifest asset is in exactly one atlas and nothing else is', () => {
     const ids = new Set([...Object.keys(ENV_DOC.frames), ...Object.keys(HERO_DOC.frames)]);
     expect(ids.size).toBe(Object.keys(ENV_DOC.frames).length + Object.keys(HERO_DOC.frames).length);
-    expect([...ids].sort()).toEqual(assets.map(a => a.id).sort());
-    for (const a of assets) expect(a.id.startsWith('hero_') ? HERO_DOC.frames[a.id] : ENV_DOC.frames[a.id], a.id).toBeTruthy();
+    const packed = assets.filter(a => (a as { group?: string }).group !== 'study');
+    expect([...ids].sort()).toEqual(packed.map(a => a.id).sort());
+    for (const a of packed) expect(a.id.startsWith('hero_') ? HERO_DOC.frames[a.id] : ENV_DOC.frames[a.id], a.id).toBeTruthy();
   });
   it('the packed pixels are the processed assets (alpha shape identical frame by frame)', async () => {
     for (const [name, doc, file] of docs) {
@@ -115,10 +116,21 @@ describe('hero sprite sheet', () => {
 });
 
 describe('animated environment', () => {
-  it('the eight mill wheel frames exist, are consistent in size (within 4 px) and share a centre anchor', () => {
-    expect(ENV_ANIMS.mill_wheel).toHaveLength(8);
-    const f = ENV_ANIMS.mill_wheel.map(id => ENV_DOC.frames[id]);
-    for (const x of f) { expect(Math.abs(x.w - f[0].w)).toBeLessThanOrEqual(4); expect(Math.abs(x.h - f[0].h)).toBeLessThanOrEqual(4); expect(Math.abs(x.ax - x.w / 2)).toBeLessThanOrEqual(1); }
+  it('the waterwheel is one registered frame (static rim and hub) with a three-frame splash at its foot', () => {
+    expect(ENV_ANIMS.mill_wheel).toEqual(['mill_wheel_0']); expect(ENV_ANIMS.splash).toHaveLength(3);
+    for (const id of [...ENV_ANIMS.mill_wheel, ...ENV_ANIMS.splash]) expect(ENV_DOC.frames[id], id).toBeTruthy();
+    expect(Math.abs(ENV_DOC.frames.mill_wheel_0.ax - ENV_DOC.frames.mill_wheel_0.w / 2)).toBeLessThanOrEqual(1);
+  });
+  it('the experimental rotated-spoke frames keep rim, paddles and hub pixel-identical (nothing wobbles) while the spokes turn', async () => {
+    const base = await raw('art/processed/mill_wheel_0.png'); let spokesMoved = 0;
+    for (let i = 1; i < 8; i++) {
+      const f = await raw(`art/processed/wheel_rot_${i}.png`); expect([f.w, f.h]).toEqual([base.w, base.h]);
+      for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) {
+        const r = Math.hypot((x - 41) / 0.92, y - 36); const o = (y * f.w + x) * 4; const same = [0, 1, 2, 3].every(k => f.d[o + k] === base.d[o + k]);
+        if (r > 24.5 || r < 6) expect(same, `frame ${i} changed outside the spoke disc at ${x},${y}`).toBe(true); else if (!same) spokesMoved++;
+      }
+    }
+    expect(spokesMoved).toBeGreaterThan(500);
   });
   it('two water frames of tile size', () => { for (const id of ENV_ANIMS.water) expect([ENV_DOC.frames[id].w, ENV_DOC.frames[id].h]).toEqual([32, 32]); });
 });

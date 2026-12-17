@@ -62,11 +62,13 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
   const L = useRef({ p, panel, toast });
   L.current = { p, panel, toast };
   // a place-name banner shows briefly on arrival and goes away; it is never permanent
-  const placeLabel = view.map.name !== view.placeName ? `${view.placeName}: ${view.map.name}` : view.placeName;
-  const [banner, setBanner] = useState<{ text: string; n: number } | null>(null);
+  // compact arrival notice: the map's own name as the title, the settlement as a small line only when the title does not already say it
+  const placeLabel = view.map.name;
+  const placeSub = view.map.name.toLowerCase().includes(view.placeName.toLowerCase()) ? '' : view.placeName;
+  const [banner, setBanner] = useState<{ text: string; sub: string; n: number } | null>(null);
   useEffect(() => {
-    setBanner(b => ({ text: placeLabel, n: (b?.n ?? 0) + 1 }));
-    const t = setTimeout(() => setBanner(null), 2600);
+    setBanner(b => ({ text: placeLabel, sub: placeSub, n: (b?.n ?? 0) + 1 }));
+    const t = setTimeout(() => setBanner(null), 2800);
     return () => clearTimeout(t);
   }, [view.map.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const setPanel = (x: Panel) => { L.current.panel = x; setPanelState(x); };
@@ -202,7 +204,7 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
   return (
     <div className="world-screen" ref={rootRef}>
       <div className="world-stage" ref={stageRef} />
-      {banner && <div key={banner.n} className="world-banner" aria-live="polite">{banner.text}</div>}
+      {banner && <div key={banner.n} className="world-arrival" aria-live="polite"><b>{banner.text}</b>{banner.sub && <small>{banner.sub}</small>}</div>}
       {prompt && <div className="world-prompt">{prompt}</div>}
       <Controls
         settings={p.settings.controls}

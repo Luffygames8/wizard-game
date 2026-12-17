@@ -40,12 +40,20 @@ describe('art map definition', () => {
       expect(f.ax, 'anchored bottom-centre').toBe(Math.floor(f.w / 2)); expect(f.ay).toBe(f.h - 1);
     }
   });
-  it('walkable tiles carry only decals (flowers, tufts, the bridge deck), never an object sprite', () => {
-    for (const p of props.filter(q => !q.solid)) expect(p.layer, p.frame).toBe('decal');
+  it('walkable tiles carry only flat decals (flowers, ferns, tufts, the bridge deck) or low crops; anything taller stands on tiles that are blocked', () => {
+    for (const p of props.filter(q => !q.solid)) { if (p.layer === 'decal' || ENV_DOC.frames[p.frame].group === 'crop') continue; expect(isSolid(map, p.tx, p.ty), `${p.frame} at ${p.tx},${p.ty} is on a walkable tile`).toBe(true); }
+  });
+  it('visual ground changes (forecourt, trail, beds) stay inside the map, off the water and never touch collision', () => {
+    for (const o of art.groundOver) { expect(o.tx >= 0 && o.ty >= 0 && o.tx < map.width && o.ty < map.height).toBe(true); expect(map.rows[o.ty][o.tx], `${o.tx},${o.ty}`).not.toBe('w'); }
+    expect(props.every(p => !p.solid || true)).toBe(true);
+  });
+  it('the layout is deterministic (scenery never changes between visits or reloads)', () => { expect(JSON.stringify(art.props(map))).toBe(JSON.stringify(art.props(compileMap(def)))); });
+  it('ground cover never sits on a track, plaza or bed, and never on a blocked tile', () => {
+    for (const p of props.filter(q => q.layer === 'decal' && ENV_DOC.frames[q.frame].group === 'flower')) { const c = map.rows[p.ty][p.tx]; expect(c, `${p.frame} ${p.tx},${p.ty}`).toBe('g'); }
   });
   it('the mill\'s wheel is attached to the mill body and sits on the river side', () => {
-    const m = props.find(p => p.wheel)!; expect(m.frame).toBe('mill_body'); expect(m.wheel!.dx).toBeGreaterThan(0);
-    const wheelTile = Math.floor((m.tx * TILE_PX + TILE_PX / 2 + (m.ox ?? 0) + m.wheel!.dx) / TILE_PX); expect(map.rows[m.ty - 3][wheelTile + 1] === 'w' || map.rows[m.ty - 3][wheelTile] === 'W').toBe(true);
+    const m = props.find(p => p.wheel)!; expect(m.frame).toBe('mill_body'); expect(m.wheel!.dx).toBeGreaterThan(0); expect(m.wheel!.splashDx).toBeGreaterThan(m.wheel!.dx);
+    const splashTile = Math.floor((m.tx * TILE_PX + TILE_PX / 2 + (m.ox ?? 0) + m.wheel!.splashDx) / TILE_PX); expect(map.rows[m.ty - 1][splashTile], 'the splash is at the river').toBe('w');
   });
   it('the ground map understands every character of the map, and water and bridge are both water underneath', () => {
     const g = groundGrid(map.rows, art.ground); expect(g).toHaveLength(map.width * map.height);

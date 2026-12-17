@@ -113,11 +113,11 @@ try {
     await openPrototype(page);
     let sn = await hooks.snap(page);
     check('prototype entry lands in Millbrook, full-screen, no tab bar', sn.location === 'millbrook' && sn.view?.map === 'millbrook' && (await page.locator('.tabs').count()) === 0, `${sn.view?.placeName} @ ${sn.view?.clock}`);
-    check('the place name appears briefly on arrival', (await page.locator('.world-banner').innerText()) === 'Millbrook');
+    check('the place name appears briefly on arrival', (await page.locator('.world-arrival').innerText()) === 'Millbrook');
     await shot(page, '0-arrival-banner');
     let lay = await layoutChecks(page, '390x664');
     check('only the banner is standing text at arrival, and it goes away by itself', /^Millbrook\b/.test(lay.text) || lay.text === '');
-    await page.waitForFunction(() => !document.querySelector('.world-banner'), null, { timeout: 5000 });
+    await page.waitForFunction(() => !document.querySelector('.world-arrival'), null, { timeout: 5000 });
     lay = await page.evaluate(() => document.querySelector('.world-screen').innerText.replace(/\s+/g, ' ').trim());
     check('after the banner fades the only text on screen is the Start button label', lay === 'Start' || lay === 'Start ▲ ◀ ▶ ▼ B A' || /^Start\b/.test(lay), JSON.stringify(lay));
     check('at least 11 tiles are visible across the shorter side at integer scale', sn.canvas.scale >= 1 && sn.canvas.logicalW / 16 >= 11 && Number.isInteger(sn.canvas.scale), JSON.stringify(sn.canvas));
