@@ -58,3 +58,12 @@ describe('the mill quarter map', () => {
     const s = hero(); expect(Object.keys(spatial(s)!).sort()).toEqual(['facing', 'loc', 'map', 'v', 'x', 'y']);
   });
 });
+
+describe('standalone validation', () => {
+  it('a standalone map is still checked: an unreachable mark on it is reported', async () => {
+    const { registerContent } = await import('../../core');
+    registerContent('map', [{ id: 'solo_test', name: 'Solo', location: 'millbrook', tileset: 'outdoor_art', standalone: true, entry: false, menuOnly: [],
+      rows: ['tttttt', 'tPgtMt', 'tttttt'], marks: { P: { type: 'spawn', id: 'spawn' }, M: { type: 'facility', id: 'stall', facility: 'market' } } }] as never, 'test');
+    expect(validateSpatial().some(p => p.includes('solo_test') && p.includes('cannot be reached'))).toBe(true);
+  });
+});

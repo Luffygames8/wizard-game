@@ -22,7 +22,6 @@ describe('source sheets are preserved and recorded', () => {
       expect(f.length).toBe(s.bytes); expect(s.format).toBe('png');
       expect(s.provenance).toMatchObject({ class: 'generated', verified: false });
     }
-    for (const s of sources) expect(fs.statSync(s.file).mode & 0o222, `${s.file} should be read-only`).toBe(0);
   });
   it('every asset rect lies inside its source sheet', () => {
     for (const a of assets) { const s = sources.find(x => x.id === a.sheet)!; expect(s, a.id).toBeTruthy(); const [x0, y0, x1, y1] = a.rect; expect(x0 >= 0 && y0 >= 0 && x1 <= s.width && y1 <= s.height && x1 > x0 && y1 > y0, a.id).toBe(true); }

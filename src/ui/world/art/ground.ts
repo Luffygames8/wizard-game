@@ -77,8 +77,10 @@ export function bakeGround(inp: BakeInput): BakeOutput {
   // 5. shore: land within three pixels of water becomes a mud bank (dark edge, textured body), water touching the bank gets a foam line
   const isWater = (x: number, y: number) => k(x, y) === 3;
   const bank: number[] = []; const foam: number[] = [];
+  // only tiles next to a water tile can hold shore pixels: skip the (expensive) scan everywhere else
+  const nearWater = (tx: number, ty: number) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (gAt(tx + dx, ty + dy) === 'water') return true; return false; };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    if (isWater(x, y)) continue; let dm = 99;
+    if (isWater(x, y) || !nearWater((x / T) | 0, (y / T) | 0)) continue; let dm = 99;
     for (let dy = -3; dy <= 3 && dm > 1; dy++) for (let dx = -3; dx <= 3; dx++) { if (Math.abs(dx) + Math.abs(dy) > 3) continue; if (isWater(x + dx, y + dy)) { dm = Math.min(dm, Math.abs(dx) + Math.abs(dy)); } }
     if (dm <= 3) bank.push(y * W + x, dm);
   }
@@ -88,7 +90,7 @@ export function bakeGround(inp: BakeInput): BakeOutput {
     d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2];
   }
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    if (!isWater(x, y)) continue;
+    if (!isWater(x, y) || !nearWater((x / T) | 0, (y / T) | 0)) continue;
     let near = false; for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!isWater(x + ax, y + ay) && k(x + ax, y + ay) >= 0) near = true;
     if (near) foam.push((y * W + x) * 4);
   }

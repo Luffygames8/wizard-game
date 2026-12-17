@@ -64,7 +64,7 @@ export default function App() {
       advanceMinutes(run, 10 * 60); // start at 10:00 so the town is awake (a new life begins at midnight)
       if (!run.discovered.includes('millbrook')) run.discovered.push('millbrook');
       if (kit) applyTestKit(run);
-      if (artTest) enterMap(run, 'millbrook_mill');   // the artwork integration test area (a standalone map of Millbrook)                    // development scenario only: the normal start is untouched
+      if (artTest) enterMap(run, 'millbrook_mill');   // the artwork integration test area (a standalone map of Millbrook); a refusal leaves the ordinary start
       setActiveSlot('auto'); autosave(run); go({ id: 'play', run });
       if (!storagePersistent) toast('Saving is unavailable on this page: progress lasts only until you close or reload it.', 'bad');
     } catch (e) { toast(`Could not start the prototype: ${(e as Error).message}`, 'bad'); }

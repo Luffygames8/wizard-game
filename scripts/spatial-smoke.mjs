@@ -661,7 +661,7 @@ try {
     // collision stays with the map: walking into the mill, the river and a tree is refused
     await page.evaluate(() => window.__arcane.tapTile(18, 10)); await sleep(1500);
     const blocked = await page.evaluate(() => [window.__arcane.step('n'), window.__arcane.step('e')]);
-    sn = await hooks.snap(page); check('the mill (n) and the river bank are solid whatever the artwork looks like', JSON.stringify(blocked) === JSON.stringify(['blocked', 'moved']) || sn.spatial.y === 10, JSON.stringify(blocked));
+    sn = await hooks.snap(page); check('the mill (n) and the river bank are solid whatever the artwork looks like', blocked[0] === 'blocked', JSON.stringify(blocked));
     await shot(page, 'art-mill');
     // contextual interaction: the market stall
     await page.evaluate(() => window.__arcane.tapTile(12, 14)); await sleep(3500);
