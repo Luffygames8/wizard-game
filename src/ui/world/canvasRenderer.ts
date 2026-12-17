@@ -138,7 +138,7 @@ export class CanvasRenderer implements WorldRenderer {
 
   stats(): RenderStats {
     const t = now(); const fps = this.stamps.filter(s => t - s < 1000).length;
-    const sc = this.lastScene; return { fps, art: sc ? { bakeMs: +sc.bakeMs.toFixed(1), chunks: sc.bakedChunks, totalChunks: sc.totalChunks, shadowMs: +sc.shadowMs.toFixed(1), setupMs: +sc.setupMs.toFixed(1), live: sc.liveChunks, evicted: sc.evictedChunks, maxChunks: sc.maxChunks, estBytes: sc.estimatedBytes } : undefined, drawMs: this.drawMs.slice(), intervals: this.intervals.slice(), cam: { x: this.cam.x, y: this.cam.y }, tilePx: this.cfg.tilePx, scale: this.sc.k, cssW: this.sc.cssW, cssH: this.sc.cssH, logicalW: this.lw, logicalH: this.lh };
+    const sc = this.lastScene; return { fps, art: sc ? { bakeMs: +sc.bakeMs.toFixed(1), chunks: sc.bakedChunks, totalChunks: sc.totalChunks, shadowMs: +sc.shadowMs.toFixed(1), setupMs: +sc.setupMs.toFixed(1), viewReady: sc.viewReady, live: sc.liveChunks, evicted: sc.evictedChunks, maxChunks: sc.maxChunks, estBytes: sc.estimatedBytes } : undefined, drawMs: this.drawMs.slice(), intervals: this.intervals.slice(), cam: { x: this.cam.x, y: this.cam.y }, tilePx: this.cfg.tilePx, scale: this.sc.k, cssW: this.sc.cssW, cssH: this.sc.cssH, logicalW: this.lw, logicalH: this.lh };
   }
 
   // ------------------------------------------------------------------ loop
@@ -203,7 +203,7 @@ export class CanvasRenderer implements WorldRenderer {
     this.cam = { x: Math.round(this.camF.x), y: Math.round(this.camF.y) };
     const cx = this.cam.x, cy = this.cam.y;
 
-    const scene = this.sceneFor(v); this.lastScene = scene;
+    const scene = this.sceneFor(v); if (this.lastScene && this.lastScene !== scene) this.lastScene.stopWorker(); this.lastScene = scene;   // a scene we have left releases its bake workers
     if (scene) { this.drawArt(ctx as Ctx_, scene, v, cx, cy, l, t); } else {
     let layer = layers.get(v.map);
     if (!layer) { layer = renderMapLayer(v.map, makeCanvas); layers.set(v.map, layer); }

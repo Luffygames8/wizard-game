@@ -12,7 +12,7 @@ export interface RenderStats {
   /** intervals between recent drawn frames in ms (newest last) */
   intervals: number[];
   /** art scene cost, when an art map is showing (ms and counts) */
-  art?: { bakeMs: number; chunks: number; totalChunks: number; shadowMs: number; setupMs: number; live?: number; evicted?: number; maxChunks?: number; estBytes?: number };
+  art?: { bakeMs: number; chunks: number; totalChunks: number; shadowMs: number; setupMs: number; viewReady?: boolean; live?: number; evicted?: number; maxChunks?: number; estBytes?: number };
   scale: number; cssW: number; cssH: number; logicalW: number; logicalH: number;
 }
 

@@ -71,7 +71,7 @@ export class ArtScene {
   /** stand-ins for chunks still being baked (a few ms each, dropped when the real chunk arrives) */
   private coarse = new Map<number, Canvas>(); private tick = 0;
   /** most baked chunks kept at once; beyond it the least recently used chunks outside the current view are released and rebaked (identically) if needed again */
-  readonly maxChunks: number; evictedChunks = 0; private readonly fingerprint: boolean;
+  readonly maxChunks: number; evictedChunks = 0; viewReady = false; private readonly fingerprint: boolean;
   /** cumulative time spent baking ground (ms) and the number of chunks baked, for the performance report */
   bakeMs = 0; shadowMs = 0; setupMs = 0; bakedChunks = 0; readonly chunkCols: number; readonly chunkRows: number;
   constructor(readonly map: CompiledMap, private pack: ArtPack, art?: ArtMap, lighting: Lighting = DEFAULT_LIGHT, opts: { maxChunks?: number; fingerprint?: boolean } = {}) {
@@ -83,6 +83,8 @@ export class ArtScene {
   get totalChunks() { return this.chunkCols * this.chunkRows; }
   /** test and tool helpers: is a chunk baked, and a fingerprint of its ground picture (hash of the pixels put into it; null when not baked) */
   hasChunk(cx: number, cy: number) { return this.chunks.has(cy * this.chunkCols + cx); }
+  /** the chunk's final composited picture (tests inspect what was drawn into it) */
+  chunkPicture(cx: number, cy: number) { return this.chunks.get(cy * this.chunkCols + cx)?.cv ?? null; }
   chunkFingerprint(cx: number, cy: number): string | null { return this.chunks.get(cy * this.chunkCols + cx)?.print ?? null; }
   /** chunks currently held, and the rough bytes they cost (ground canvas, plus mask and surface for water chunks) */
   get liveChunks() { return this.chunks.size; }
@@ -177,13 +179,14 @@ export class ArtScene {
   /** Request the chunks the view needs, nearest the middle of the view first (the one under the hero is baked first), and, within `budgetMs` (or in the worker's spare capacity), the ring around them.
    *  Nothing is baked on the main thread while a worker is starting or running: chunks still on their way show a cheap stand-in (see `draw`). */
   prepare(cx: number, cy: number, w: number, h: number, budgetMs = 6) {
-    const T = this.art.tilePx, S = CHUNK * T; this.tick++;
+    const T = this.art.tilePx, S = CHUNK * T; this.tick++; this.viewReady = false;
     const x0 = Math.max(0, Math.floor(cx / S)), x1 = Math.min(this.chunkCols - 1, Math.floor((cx + w - 1) / S)), y0 = Math.max(0, Math.floor(cy / S)), y1 = Math.min(this.chunkRows - 1, Math.floor((cy + h - 1) / S));
     const mx = (cx + w / 2) / S - 0.5, my = (cy + h / 2) / S - 0.5; const want: [number, number][] = [];
     for (let y = Math.max(0, y0 - 1); y <= Math.min(this.chunkRows - 1, y1 + 1); y++) for (let x = Math.max(0, x0 - 1); x <= Math.min(this.chunkCols - 1, x1 + 1); x++) { const c = this.chunks.get(y * this.chunkCols + x); if (c) c.used = this.tick; want.push([x, y]); }
     want.sort((p, q) => Math.hypot(p[0] - mx, p[1] - my) - Math.hypot(q[0] - mx, q[1] - my));
     const inView = (p: [number, number]) => p[0] >= x0 && p[0] <= x1 && p[1] >= y0 && p[1] <= y1;
     for (const p of want) if (inView(p)) this.request(p[0], p[1]);
+    this.viewReady = want.every(p => !inView(p) || this.chunks.has(p[1] * this.chunkCols + p[0]));   // every chunk the view itself needs is baked (the ring may still be on its way)
     if (this.worker || this.starting) { if (this.worker) for (const p of want) { if (this.inflight.size >= this.pool.length + 1) break; if (!inView(p)) this.request(p[0], p[1]); } return this.complete(); }
     const t0 = performance.now();
     for (const p of want) { if (inView(p)) continue; if (performance.now() - t0 > budgetMs) return false; this.request(p[0], p[1]); }
@@ -249,8 +252,7 @@ export class ArtScene {
     const ts = performance.now(); let buf: Uint8ClampedArray | null = null;
     for (const it of this.shadowItems) {
       const gx = Math.round(it.d.x + it.d.f.ax), gy = Math.round(it.d.y + it.d.f.ay);
-      // cheap reject before building the mask: no shadow reaches further than 3 sprite sizes from its anchor
-      const reach = Math.max(it.d.f.w, it.d.f.h) * 3 + 32; if (gx + reach < cx0 || gx - reach >= cx0 + w || gy + reach < cy0 || gy - reach >= cy0 + h) continue;
+      // exact bounds from the (cached, once per frame id) mask: no assumption about the light's direction or length
       const m = this.maskFor(it.d, it.kind); if (gx + m.x + m.w <= cx0 || gx + m.x >= cx0 + w || gy + m.y + m.h <= cy0 || gy + m.y >= cy0 + h) continue;
       buf ??= new Uint8ClampedArray(w * h * 4); paintShadow(buf, w, h, m, gx - cx0, gy - cy0, this.lighting);
     }

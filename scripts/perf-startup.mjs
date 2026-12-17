@@ -2,7 +2,7 @@
 /**
  * Start-up performance of the art test under CPU throttling (headless Chromium, iPhone 13 profile):
  *   node scripts/perf-startup.mjs <out.json> [--no-build] [--runs 3]
- * Per throttle (1x, 4x, 6x) and orientation: time until art mode appears, time until the first view and its ring (6 chunks) are baked, main-thread long tasks, and the scene's own
+ * Per throttle (1x, 4x, 6x) and orientation: time until art mode appears, allChunksMs = time until the first 6 chunks are baked (the Phase 2 and 3 definition, kept for comparison; NOT necessarily every visible chunk), viewReadyMs = time until every chunk the first view itself needs is baked, main-thread long tasks, and the scene's own
  * counters (setup, shadow and bake milliseconds). Medians over --runs. Serves `vite preview` on :4182 and stops only that server.
  */
 import { createRequire } from 'node:module';
@@ -26,10 +26,11 @@ try {
       const t0 = Date.now(); await p.getByRole('button', { name: /Art integration test/ }).click();
       await p.waitForFunction(() => window.__arcane && window.__arcane.renderStats().logicalW > 330, null, { timeout: 30000 }); const tMode = Date.now() - t0;
       await p.waitForFunction(() => { const a = window.__arcane.renderStats().art; return a && a.chunks >= 6; }, null, { timeout: 90000 }); const tAll = Date.now() - t0;
+      await p.waitForFunction(() => { const a = window.__arcane.renderStats().art; return a && a.viewReady; }, null, { timeout: 90000 }); const tView = Date.now() - t0;
       const lt = await p.evaluate(() => ({ n: window.__lt.length, max: Math.max(0, ...window.__lt), sum: window.__lt.reduce((a, b) => a + b, 0), art: window.__arcane.renderStats().art }));
-      rs.push({ tMode, tAll, longest: Math.round(lt.max), blocked: Math.round(lt.sum), tasks: lt.n, art: lt.art }); await c.close();
+      rs.push({ tMode, tAll, tView, longest: Math.round(lt.max), blocked: Math.round(lt.sum), tasks: lt.n, art: lt.art }); await c.close();
     }
-    rows.push({ throttle: `${rate}x`, orient, runs, artModeMs: med(rs.map(x => x.tMode)), allChunksMs: med(rs.map(x => x.tAll)), longestBlockMs: med(rs.map(x => x.longest)), totalBlockedMs: med(rs.map(x => x.blocked)), longTasks: med(rs.map(x => x.tasks)), scene: rs[0].art });
+    rows.push({ throttle: `${rate}x`, orient, runs, artModeMs: med(rs.map(x => x.tMode)), allChunksMs: med(rs.map(x => x.tAll)), viewReadyMs: med(rs.map(x => x.tView)), longestBlockMs: med(rs.map(x => x.longest)), totalBlockedMs: med(rs.map(x => x.blocked)), longTasks: med(rs.map(x => x.tasks)), scene: rs[0].art });
   }
 } finally { await b.close(); srv.kill(); }
 writeFileSync(out, JSON.stringify({ when: new Date().toISOString(), profile: 'iPhone 13 emulation, headless Chromium', rows }, null, 1) + '\n'); console.table(rows.map(({ scene, ...r }) => r)); console.log('wrote', out);

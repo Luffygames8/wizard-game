@@ -46,4 +46,6 @@ try {
   }, { sync });
   result.pageErrors = errors; console.log(JSON.stringify(result, null, 1)); if (out) writeFileSync(out, JSON.stringify(result, null, 1) + '\n');
 } finally { await b.close(); srv.kill(); }
-process.exit(result && !result.pageErrors.length && result.chunkAtOriginIdenticalAfterEviction && result.peakLiveChunks <= result.maxChunks + 12 ? 0 : 1);
+// A4 memory is an ESTIMATE: JS heap (measured) plus chunk canvas bytes (estimated from sizes; canvas pixel memory is not visible to the JS heap)
+const estTotalMB = result ? result.jsHeapPeakMB + result.peakChunkMB : 1e9; if (result) console.log(`estimated peak memory ${estTotalMB.toFixed(0)} MB (target under 150)`);
+process.exit(result && !result.pageErrors.length && result.chunkAtOriginIdenticalAfterEviction && result.peakLiveChunks <= result.maxChunks + 12 && estTotalMB < 150 ? 0 : 1);
