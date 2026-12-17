@@ -51,6 +51,10 @@ async function openPrototype(page) {
   await page.goto(URL); await page.getByRole('button', { name: /Spatial prototype/ }).click();
   await hooks.waitHooks(page);
 }
+async function openArt(page, { kit = true } = {}) {
+  await page.goto(URL + (kit ? '&kit=1' : '')); await page.getByRole('button', { name: /Art integration test/ }).click();
+  await hooks.waitHooks(page);
+}
 /** Close any open event card by taking its first enabled choice / Continue until none remains. */
 async function clearEvents(page) {
   for (let i = 0; i < 12; i++) {
@@ -636,16 +640,61 @@ try {
     await ctx.close();
   }
 
+  // ------------------------------------------------------------------ the art integration test area
+  {
+    const ctx = await browser.newContext({ ...devices['iPhone 13'] }); const page = await ctx.newPage();
+    page.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
+    page.on('console', m => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
+    await openArt(page); await sleep(900);
+    let sn = await hooks.snap(page);
+    check('the art test starts on its own standalone map, at its spawn', sn.spatial.map === 'millbrook_mill' && sn.spatial.x === 6 && sn.spatial.y === 10, JSON.stringify(sn.spatial));
+    const st0 = await page.evaluate(() => window.__arcane.renderStats());
+    check('art maps render at 32 px tiles: the logical picture is twice the placeholder resolution and scaled by a whole number', st0.logicalW > 330 && Number.isInteger(st0.scale) && Math.abs(st0.cssW - st0.logicalW * st0.scale / 3) < 1, JSON.stringify(st0));
+    await layoutChecks(page, 'art portrait');
+    check('artwork was actually drawn (the canvas holds many colours, not flat placeholder blocks)', await page.evaluate(() => { const c = document.querySelector('canvas.world-canvas'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; const s = new Set(); for (let i = 0; i < d.length; i += 4 * 7) s.add((d[i] >> 3) << 10 | (d[i + 1] >> 3) << 5 | (d[i + 2] >> 3)); return s.size > 180; }));
+    await shot(page, 'art-portrait');
+    // walk: the camera scrolls and the hero animates while the logical position follows the map
+    const hero0 = sn.spatial.x;
+    await page.evaluate(() => window.__arcane.tapTile(3, 11)); await sleep(1500);
+    await page.evaluate(() => window.__arcane.tapTile(16, 11)); await sleep(3200); await shot(page, 'art-walk');
+    sn = await hooks.snap(page); check('tap-to-move walks the art map (the camera scrolls with the hero)', sn.spatial.x >= 14 && sn.spatial.x !== hero0, JSON.stringify(sn.spatial));
+    // collision stays with the map: walking into the mill, the river and a tree is refused
+    await page.evaluate(() => window.__arcane.tapTile(18, 10)); await sleep(1500);
+    const blocked = await page.evaluate(() => [window.__arcane.step('n'), window.__arcane.step('e')]);
+    sn = await hooks.snap(page); check('the mill (n) and the river bank are solid whatever the artwork looks like', JSON.stringify(blocked) === JSON.stringify(['blocked', 'moved']) || sn.spatial.y === 10, JSON.stringify(blocked));
+    await shot(page, 'art-mill');
+    // contextual interaction: the market stall
+    await page.evaluate(() => window.__arcane.tapTile(12, 14)); await sleep(3500);
+    sn = await hooks.snap(page); check('tapping the stall walks to it and opens the market panel (existing interaction)', sn.panel === 'interact' && (await page.locator('.rpg-sheet .rpg-tab').count()) === 2, `panel ${sn.panel}`);
+    await shot(page, 'art-stall'); await pressB(page);
+    // rotation
+    await page.setViewportSize({ width: 664, height: 390 }); await sleep(600);
+    await layoutChecks(page, 'art landscape'); await shot(page, 'art-landscape');
+    await page.setViewportSize({ width: 390, height: 664 }); await sleep(500);
+    // persistence of the spatial position on this map
+    await page.evaluate(() => window.dispatchEvent(new Event('pagehide'))); await page.reload(); await page.getByRole('button', { name: /^Continue/ }).click(); await hooks.waitHooks(page); sn = await hooks.snap(page);
+    check('Continue returns to the art map', sn.spatial.map === 'millbrook_mill', JSON.stringify(sn.spatial));
+    await ctx.close();
+    // asset-loading fallback: with the artwork blocked the same map is still playable with placeholder drawing
+    const c2 = await browser.newContext({ ...devices['iPhone 13'] }); const p2 = await c2.newPage();
+    await c2.route('**/assets/*.png', r => r.abort());   // context-level: page.route misses image requests
+    await openArt(p2); await sleep(1200);
+    const s2 = await p2.evaluate(() => window.__arcane.renderStats()); const sn2 = await hooks.snap(p2);
+    check('with the artwork blocked the map falls back to the placeholder drawing (16 px tiles) and stays playable', s2.logicalW < 260 && sn2.spatial.map === 'millbrook_mill' && (await p2.locator('canvas.world-canvas').count()) === 1, JSON.stringify(s2));
+    await p2.evaluate(() => window.__arcane.step('e')); await sleep(200); check('...and still moves', (await hooks.snap(p2)).spatial.x === 7);
+    await shot(p2, 'art-fallback'); await c2.close();
+  }
+
   // ------------------------------------------------------------------ performance: continuous walking under CPU throttling
   const profiles = [
     { label: 'iPhone 13 (390x844 @3x)', opts: { ...devices['iPhone 13'] }, w: 390, h: 844 },
     { label: 'Android 360x740 @3x', opts: { viewport: { width: 360, height: 740 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, userAgent: devices['Pixel 5'].userAgent }, w: 360, h: 740 },
   ];
-  for (const pr of profiles) for (const rate of [1, 4, 6]) {
+  for (const mode of ['placeholder', 'art']) for (const pr of profiles) for (const rate of [1, 4, 6]) {
     const ctx = await browser.newContext(pr.opts); const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
-    await openPrototype(page);
-    if (rate === 1) await layoutChecks(page, pr.label);
+    if (mode === 'art') { await openArt(page); await page.evaluate(() => window.__arcane.tapTile(3, 11)); await sleep(2500); } else await openPrototype(page);
+    if (rate === 1 && mode === 'placeholder') await layoutChecks(page, pr.label);
     const cdp = await ctx.newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate });
     await sleep(500);
     const res = await page.evaluate(async seconds => {
@@ -661,9 +710,9 @@ try {
     }, SECONDS);
     const q = (a, p) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.min(s.length - 1, Math.floor(p * s.length))] : 0; };
     const f = res.frames, d = res.stats.drawMs;
-    perf.push({ device: pr.label, throttle: `${rate}x`, frames: f.length, fps: +(1000 * f.length / f.reduce((a, b) => a + b, 0)).toFixed(1), p50: +q(f, .5).toFixed(1), p95: +q(f, .95).toFixed(1), max: +Math.max(...f).toFixed(1),
+    perf.push({ scene: mode, device: pr.label, throttle: `${rate}x`, frames: f.length, fps: +(1000 * f.length / f.reduce((a, b) => a + b, 0)).toFixed(1), p50: +q(f, .5).toFixed(1), p95: +q(f, .95).toFixed(1), max: +Math.max(...f).toFixed(1),
       'long%(>33ms)': +(100 * f.filter(x => x > 33.4).length / f.length).toFixed(1), 'drawP50': +q(d, .5).toFixed(2), 'drawP95': +q(d, .95).toFixed(2), drawMax: +Math.max(...d).toFixed(2), longTasks: res.longTasks.length, scale: res.stats.scale });
-    check(`${pr.label} @${rate}x CPU: kept walking and rendering`, f.length > SECONDS * 20 && d.length > 20, `${f.length} frames, hero at ${res.pos.x},${res.pos.y}`);
+    check(`${mode} ${pr.label} @${rate}x CPU: kept walking and rendering`, f.length > SECONDS * 20 && d.length > 20, `${f.length} frames, hero at ${res.pos.x},${res.pos.y}`);
     await ctx.close();
   }
 

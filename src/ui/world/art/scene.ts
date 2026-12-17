@@ -14,6 +14,21 @@ type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 const make = (w: number, h: number): Canvas => { if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h); const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 
 export const WHEEL_MS = 150, WATER_MS = 650;
+
+/** Which hero frame to show: standing = the neutral pose; walking = a step frame in the first half of each tile step and the neutral pose in the second,
+ *  with the step foot alternating every tile, so the cycle is idle, step A, idle, step B. */
+export function heroFrameId(facing: string, walk: { f: number; step: number } | null): string {
+  const set = HERO_ANIMS.walk[facing] ?? HERO_ANIMS.walk.s;
+  return !walk ? set[0] : walk.f < 0.5 ? (walk.step % 2 ? set[3] : set[1]) : set[0];
+}
+/** Drawing order: objects and actors merged by the y of their feet; at equal y an actor is drawn after the object. */
+export function drawOrder<O extends { sortY: number }, A extends { sortY: number }>(objects: O[], actors: A[]): ({ kind: 'object'; item: O } | { kind: 'actor'; item: A })[] {
+  const out: ({ kind: 'object'; item: O } | { kind: 'actor'; item: A })[] = []; let i = 0;
+  const objs = [...objects].sort((a, b) => a.sortY - b.sortY); const acts = [...actors].sort((a, b) => a.sortY - b.sortY);
+  for (const a of acts) { while (i < objs.length && objs[i].sortY <= a.sortY) out.push({ kind: 'object', item: objs[i++] }); out.push({ kind: 'actor', item: a }); }
+  while (i < objs.length) out.push({ kind: 'object', item: objs[i++] });
+  return out;
+}
 export interface Actor { sortY: number; draw: (c: Ctx) => void }
 interface Drawable { f: Frame; x: number; y: number; sortY: number; layer: string; wheel?: { f: Frame[]; x: number; y: number } }
 
@@ -61,21 +76,17 @@ export class ArtScene {
     const vis = (d: Drawable) => d.x + d.f.w > cx && d.x < cx + w && d.y + d.f.h > cy && d.y < cy + h;
     const blit = (d: Drawable) => { c.drawImage(img, d.f.x, d.f.y, d.f.w, d.f.h, d.x - cx, d.y - cy, d.f.w, d.f.h); };
     for (const d of this.decals) if (vis(d)) blit(d);
-    // objects and actors merged by the y of their feet; at equal y an actor is drawn after the object
-    const list = this.objects.filter(vis); let i = 0;
-    const acts = [...actors].sort((a, b) => a.sortY - b.sortY);
-    const drawObj = (d: Drawable) => {
-      blit(d);
+    const list = this.objects.filter(vis);
+    for (const e of drawOrder(list, actors)) {
+      if (e.kind === 'actor') { e.item.draw(c); continue; }
+      const d = e.item; blit(d);
       if (d.wheel) { const wf = d.wheel.f[Math.floor(t / WHEEL_MS) % d.wheel.f.length]; c.drawImage(img, wf.x, wf.y, wf.w, wf.h, d.wheel.x - wf.ax - cx, d.wheel.y - wf.ay - cy, wf.w, wf.h); }
-    };
-    for (const a of acts) { while (i < list.length && list[i].sortY <= a.sortY) drawObj(list[i++]); a.draw(c); }
-    while (i < list.length) drawObj(list[i++]);
+    }
     for (const d of this.overhead) if (vis(d)) blit(d);
   }
   /** Draw the hero at the foot point (px, py) in map pixels. `walk` is the progress through the current tile step (0..1) or null when standing. */
   drawHero(c: Ctx, cx: number, cy: number, px: number, py: number, facing: string, walk: { f: number; step: number } | null) {
-    const set = HERO_ANIMS.walk[facing] ?? HERO_ANIMS.walk.s;
-    const id = !walk ? set[0] : walk.f < 0.5 ? (walk.step % 2 ? set[3] : set[1]) : set[0];
+    const id = heroFrameId(facing, walk);
     const f = this.pack.hero.doc.frames[id]; if (!f) return;
     c.drawImage(this.pack.hero.img, f.x, f.y, f.w, f.h, Math.round(px - f.ax - cx), Math.round(py - f.ay - cy), f.w, f.h);
   }

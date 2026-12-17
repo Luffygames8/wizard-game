@@ -1,0 +1,55 @@
+/**
+ * The art layer against the real map: collision stays with the map's characters; every sprite stands on a footprint that really is blocked; nothing
+ * is blocked without a sprite on it (no invisible walls) or walkable under a building; every sprite exists; sizes fit their footprints.
+ */
+import { describe, it, expect } from 'vitest';
+import { boot } from '../../../core/boot';
+import { all } from '../../../core';
+import { compileMap, isSolid, markAt } from '../../../systems/spatial/maps';
+import { artMapFor, ART_MAPS } from './artMaps';
+import { ENV_DOC, TILE_PX } from './atlas';
+import { groundGrid } from './ground';
+
+boot();
+const def = all('map').find(m => m.id === 'millbrook_mill')!; const map = compileMap(def); const art = artMapFor('millbrook_mill')!; const props = art.props(map);
+const spans = (p: (typeof props)[number]) => { const w = p.solid!.w, h = p.solid!.h, x0 = p.tx - Math.floor((w - 1) / 2); return { x0, x1: x0 + w - 1, y0: p.ty - h + 1, y1: p.ty }; };
+
+describe('art map definition', () => {
+  it('is registered for a map that exists, at the tile size of the atlas', () => { expect(def).toBeTruthy(); expect(art.tilePx).toBe(TILE_PX); expect(Object.keys(ART_MAPS)).toContain(map.id); });
+  it('every prop names a real frame and lies inside the map', () => {
+    for (const p of props) { expect(ENV_DOC.frames[p.frame], p.frame).toBeTruthy(); expect(p.tx >= 0 && p.ty >= 0 && p.tx < map.width && p.ty < map.height, `${p.frame} ${p.tx},${p.ty}`).toBe(true); }
+  });
+  it('every solid footprint is really blocked in the map (doors excepted) and ends on the sprite\'s base row', () => {
+    for (const p of props.filter(q => q.solid)) {
+      const s = spans(p);
+      for (let y = s.y0; y <= s.y1; y++) for (let x = s.x0; x <= s.x1; x++) {
+        const mk = markAt(map, x, y); if (mk?.def.type === 'door') continue;
+        expect(isSolid(map, x, y), `${p.frame} footprint tile ${x},${y} (${map.rows[y]?.[x]})`).toBe(true);
+      }
+    }
+  });
+  it('there are no invisible walls: every blocked tile that is not water is under some sprite footprint', () => {
+    const covered = new Set<string>(); for (const p of props.filter(q => q.solid)) { const s = spans(p); for (let y = s.y0; y <= s.y1; y++) for (let x = s.x0; x <= s.x1; x++) covered.add(`${x},${y}`); }
+    const bare: string[] = []; for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (isSolid(map, x, y) && map.rows[y][x] !== 'w' && !covered.has(`${x},${y}`)) bare.push(`${x},${y}:${map.rows[y][x]}`);
+    expect(bare).toEqual([]);
+  });
+  it('sprites fit their footprints: no wider than the footprint plus a one-tile overhang, and a building base sits on its footprint\'s bottom edge', () => {
+    for (const p of props.filter(q => q.solid && ENV_DOC.frames[q.frame].group === 'building')) {
+      const f = ENV_DOC.frames[p.frame]; const s = spans(p); const w = (s.x1 - s.x0 + 1) * TILE_PX;
+      expect(f.w, `${p.frame} width`).toBeLessThanOrEqual(w + TILE_PX); expect(f.w, `${p.frame} not tiny`).toBeGreaterThanOrEqual(w * 0.55);
+      expect(f.ax, 'anchored bottom-centre').toBe(Math.floor(f.w / 2)); expect(f.ay).toBe(f.h - 1);
+    }
+  });
+  it('walkable tiles carry only decals (flowers, tufts, the bridge deck), never an object sprite', () => {
+    for (const p of props.filter(q => !q.solid)) expect(p.layer, p.frame).toBe('decal');
+  });
+  it('the mill\'s wheel is attached to the mill body and sits on the river side', () => {
+    const m = props.find(p => p.wheel)!; expect(m.frame).toBe('mill_body'); expect(m.wheel!.dx).toBeGreaterThan(0);
+    const wheelTile = Math.floor((m.tx * TILE_PX + TILE_PX / 2 + (m.ox ?? 0) + m.wheel!.dx) / TILE_PX); expect(map.rows[m.ty - 3][wheelTile + 1] === 'w' || map.rows[m.ty - 3][wheelTile] === 'W').toBe(true);
+  });
+  it('the ground map understands every character of the map, and water and bridge are both water underneath', () => {
+    const g = groundGrid(map.rows, art.ground); expect(g).toHaveLength(map.width * map.height);
+    for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) { const c = map.rows[y][x]; if (c === 'w' || c === 'b') expect(g[y * map.width + x], `${x},${y}`).toBe('water'); if (c === 'p') expect(g[y * map.width + x]).toBe('path'); }
+  });
+  it('the map is tall enough for a portrait phone (24 rows) and wide enough to scroll', () => { expect(map.height).toBeGreaterThanOrEqual(24); expect(map.width).toBeGreaterThanOrEqual(28); });
+});
