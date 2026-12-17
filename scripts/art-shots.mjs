@@ -1,6 +1,7 @@
 /**
  * Identical-camera screenshots of the art test area, for before/after comparisons:
- *   node scripts/art-shots.mjs <out-dir> [--no-build]
+ *   node scripts/art-shots.mjs <out-dir> [--no-build] [--reduced]
+ * --reduced emulates prefers-reduced-motion, which freezes water, reflections and the camera glide so two runs are pixel-comparable (used by the 4A baseline).
  * Each shot stands the hero on a fixed tile (the camera follows the hero) in portrait (390x664) and landscape (664x390).
  */
 import { createRequire } from 'node:module';
@@ -19,7 +20,7 @@ const POS = { spawn: [6, 10], mill: [18, 10], stall: [12, 15], garden: [19, 13],
 const b = await chromium.launch();
 try {
   for (const [orient, vp] of [['portrait', { width: 390, height: 664 }], ['landscape', { width: 664, height: 390 }]]) {
-    const ctx = await b.newContext({ ...devices['iPhone 13'], viewport: vp }); const page = await ctx.newPage();
+    const ctx = await b.newContext({ ...devices['iPhone 13'], viewport: vp, reducedMotion: process.argv.includes('--reduced') ? 'reduce' : 'no-preference' }); const page = await ctx.newPage();
     await page.goto(`http://localhost:${PORT}/?test=1&kit=1`); await page.getByRole('button', { name: /Art integration test/ }).click();
     await page.waitForFunction(() => window.__arcane?.ready !== undefined); await sleep(2500);
     for (const [name, [x, y]] of Object.entries(POS)) {

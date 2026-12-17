@@ -1,0 +1,9 @@
+{
+  "stage": "4A-0 baseline, captured at commit 3ddd681 (code identical to Phase 3 head 82dbfc7) before any Stage 4A change",
+  "camera": { "source": "src/ui/world/config.ts + viewport.ts", "DEFAULT_CONFIG": { "viewTilesW": 20, "viewTilesH": 15, "tilePx": 16, "fit": "window", "minTilesShort": 11 }, "artMapTilePx": 32, "scale": "integer k = floor(shortSideDevicePx / (32 x 11)), capped at 12; camera = whole window / k", "heroVisiblePx": "36-37 (cell 32x48)" },
+  "screenshots": "art/baseline_4a0/*.png: six fixed hero positions, portrait 390x664 and landscape 664x390, iPhone 13 emulation, prefers-reduced-motion emulated so frames are pixel-reproducible (two runs compared byte-identical)",
+  "terrainHashes": "art/manifests/baseline_terrain_hashes.json (sha256 per 8x8-tile chunk: ground pixels and shoreline dressing; `npx vite-node scripts/terrain-hashes.ts --check art/manifests/baseline_terrain_hashes.json`)",
+  "performance": "art/manifests/baseline_4a0_perf.json (this code) and art/manifests/baseline_phase2_same_machine_perf.json (Phase 2 commit fe5df69 built and measured with the same script on the same machine in the same session). Median of 3 runs; headless Chromium, iPhone 13 emulation, CPU throttle 1x/4x/6x. `node scripts/perf-startup.mjs <out.json>`",
+  "tests": { "vitest": "977/977 at 82dbfc7", "smoke": "206/206 at 82dbfc7 (scripts/spatial-smoke.mjs)", "typecheck": "clean" },
+  "finding": "Measured today on this machine, Phase 2 and Phase 3 start-up are within run-to-run noise of each other (art mode appears 275/995/1752 ms vs 290/1297/1628 ms at 1x/4x/6x portrait). The absolute Phase 2 figures recorded in earlier reports (190/630/970 ms) were taken when the machine was faster, so absolute targets derived from them are not reproducible here today; see the Stage 4A report."
+}

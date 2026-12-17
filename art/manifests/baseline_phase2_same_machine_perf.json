@@ -1,0 +1,108 @@
+{
+ "when": "2026-12-17T16:14:43.594Z",
+ "profile": "iPhone 13 emulation, headless Chromium",
+ "rows": [
+  {
+   "throttle": "1x",
+   "orient": "portrait",
+   "runs": 3,
+   "artModeMs": 275,
+   "allChunksMs": 797,
+   "longestBlockMs": 125,
+   "totalBlockedMs": 125,
+   "longTasks": 1,
+   "scene": {
+    "bakeMs": 112.3,
+    "chunks": 6,
+    "totalChunks": 12,
+    "shadowMs": 12,
+    "setupMs": 3
+   }
+  },
+  {
+   "throttle": "1x",
+   "orient": "landscape",
+   "runs": 3,
+   "artModeMs": 287,
+   "allChunksMs": 827,
+   "longestBlockMs": 123,
+   "totalBlockedMs": 123,
+   "longTasks": 1,
+   "scene": {
+    "bakeMs": 106.2,
+    "chunks": 6,
+    "totalChunks": 12,
+    "shadowMs": 12.8,
+    "setupMs": 2
+   }
+  },
+  {
+   "throttle": "4x",
+   "orient": "portrait",
+   "runs": 3,
+   "artModeMs": 995,
+   "allChunksMs": 1464,
+   "longestBlockMs": 434,
+   "totalBlockedMs": 716,
+   "longTasks": 3,
+   "scene": {
+    "bakeMs": 417.6,
+    "chunks": 6,
+    "totalChunks": 12,
+    "shadowMs": 35.9,
+    "setupMs": 11.5
+   }
+  },
+  {
+   "throttle": "4x",
+   "orient": "landscape",
+   "runs": 3,
+   "artModeMs": 971,
+   "allChunksMs": 1619,
+   "longestBlockMs": 380,
+   "totalBlockedMs": 718,
+   "longTasks": 3,
+   "scene": {
+    "bakeMs": 379.3,
+    "chunks": 6,
+    "totalChunks": 12,
+    "shadowMs": 54.2,
+    "setupMs": 9.1
+   }
+  },
+  {
+   "throttle": "6x",
+   "orient": "portrait",
+   "runs": 3,
+   "artModeMs": 1752,
+   "allChunksMs": 2254,
+   "longestBlockMs": 700,
+   "totalBlockedMs": 1335,
+   "longTasks": 4,
+   "scene": {
+    "bakeMs": 982.4,
+    "chunks": 6,
+    "totalChunks": 12,
+    "shadowMs": 106.6,
+    "setupMs": 24
+   }
+  },
+  {
+   "throttle": "6x",
+   "orient": "landscape",
+   "runs": 3,
+   "artModeMs": 1630,
+   "allChunksMs": 2183,
+   "longestBlockMs": 683,
+   "totalBlockedMs": 1241,
+   "longTasks": 4,
+   "scene": {
+    "bakeMs": 603.6,
+    "chunks": 6,
+    "totalChunks": 12,
+    "shadowMs": 92,
+    "setupMs": 14.7
+   }
+  }
+ ]
+}

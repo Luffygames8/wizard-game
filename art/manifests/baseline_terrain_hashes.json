@@ -1,0 +1,68 @@
+{
+ "map": "millbrook_mill",
+ "chunk": 8,
+ "tile": 32,
+ "note": "terrain-only hashes (no shadows, decals or sprites); shade spots from the env atlas tree frames",
+ "chunks": {
+  "0,0": {
+   "ground": "0b04e6d78ce34c84ce0cc2c476f303f7dc92e4068e3022f6a1cd47637cac153d",
+   "decor": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "spots": 0
+  },
+  "1,0": {
+   "ground": "408a66e939d391ca54ba6bda74081e6281bfb346456b06f5c514a2ccba8eeedd",
+   "decor": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "spots": 0
+  },
+  "2,0": {
+   "ground": "0513b8e2f8db96c556d83775bcb92ecef101f46b705175cfac90204af545153f",
+   "decor": "f27958d9b480f6d79aa45db031f507c975aba064633bb07fc52cfb6697e95bb9",
+   "spots": 11
+  },
+  "3,0": {
+   "ground": "38b77abbb7a4060068aa799190c3e40e9ea7bb86f8781ff66a5dc9b5d8fb8c6a",
+   "decor": "8f5726a443cb7337156d5abeef1e971334b4b308c1130718dd4482dd63286586",
+   "spots": 15
+  },
+  "0,1": {
+   "ground": "d15acbaad642ed060696e6d9dd7cf0745b61e385a37e7c77a48efd08f85e0f07",
+   "decor": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "spots": 0
+  },
+  "1,1": {
+   "ground": "7a7f7c0cc134e89388612c618c8419c7f96dd67d3d886c337ec90ffe9c46c37d",
+   "decor": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "spots": 0
+  },
+  "2,1": {
+   "ground": "c68b28ccf19c872c263dad3fde525828fc8169967d0c2e6b654385e7c7fe0e45",
+   "decor": "b1e410f3b58559e09dc78e64498067907d2c7e5a767c6a2d9d1ed7d5c60f6c11",
+   "spots": 8
+  },
+  "3,1": {
+   "ground": "6c1a391c16a3fba8763311980ef3ce91c2138bc952cfa8947e45e84e2f9586e6",
+   "decor": "e86b93637d8634739383b877b139234d8c4e2c632ac36f87d950f6d10691dd90",
+   "spots": 11
+  },
+  "0,2": {
+   "ground": "03ec3237ce4c4e67788da97e21f9204644ed4124a4fef232afcc13aae227eb2a",
+   "decor": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "spots": 0
+  },
+  "1,2": {
+   "ground": "88cc1ce2cfd43864a366db6175b8df424950cc0432b63c02a8df6ba88b3a0447",
+   "decor": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "spots": 0
+  },
+  "2,2": {
+   "ground": "7d9b9f40b7d603477278a75cfe0c35cd4387b2011053b4822666edd6e50762b7",
+   "decor": "0ad540ff59ae72f4c1cf08e27d8b83fca1453c99992e3622e72713a6c02d28be",
+   "spots": 14
+  },
+  "3,2": {
+   "ground": "a82753fcd9ab804e5ba595f757307c0b713f986aee07793654f15bd9b25aab31",
+   "decor": "417452d903a75cac952a8a1b8162348075e8397fbc03072fe23b0c53c102c9c9",
+   "spots": 36
+  }
+ }
+}

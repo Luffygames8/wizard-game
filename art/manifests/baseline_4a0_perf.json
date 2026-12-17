@@ -1,0 +1,108 @@
+{
+ "when": "2026-12-17T16:13:39.484Z",
+ "profile": "iPhone 13 emulation, headless Chromium",
+ "rows": [
+  {
+   "throttle": "1x",
+   "orient": "portrait",
+   "runs": 3,
+   "artModeMs": 290,
+   "allChunksMs": 756,
+   "longestBlockMs": 130,
+   "totalBlockedMs": 130,
+   "longTasks": 1,
+   "scene": {
+    "bakeMs": 125.7,
+    "chunks": 6,
+    "totalChunks": 12,
+    "shadowMs": 12,
+    "setupMs": 1.8
+   }
+  },
+  {
+   "throttle": "1x",
+   "orient": "landscape",
+   "runs": 3,
+   "artModeMs": 255,
+   "allChunksMs": 803,
+   "longestBlockMs": 104,
+   "totalBlockedMs": 104,
+   "longTasks": 1,
+   "scene": {
+    "bakeMs": 106.8,
+    "chunks": 6,
+    "totalChunks": 12,
+    "shadowMs": 14,
+    "setupMs": 1.9
+   }
+  },
+  {
+   "throttle": "4x",
+   "orient": "portrait",
+   "runs": 3,
+   "artModeMs": 1297,
+   "allChunksMs": 1773,
+   "longestBlockMs": 677,
+   "totalBlockedMs": 1020,
+   "longTasks": 4,
+   "scene": {
+    "bakeMs": 427.2,
+    "chunks": 6,
+    "totalChunks": 12,
+    "shadowMs": 54.9,
+    "setupMs": 11.4
+   }
+  },
+  {
+   "throttle": "4x",
+   "orient": "landscape",
+   "runs": 3,
+   "artModeMs": 983,
+   "allChunksMs": 1590,
+   "longestBlockMs": 377,
+   "totalBlockedMs": 752,
+   "longTasks": 3,
+   "scene": {
+    "bakeMs": 380.7,
+    "chunks": 6,
+    "totalChunks": 12,
+    "shadowMs": 64.9,
+    "setupMs": 9.3
+   }
+  },
+  {
+   "throttle": "6x",
+   "orient": "portrait",
+   "runs": 3,
+   "artModeMs": 1628,
+   "allChunksMs": 2080,
+   "longestBlockMs": 630,
+   "totalBlockedMs": 1269,
+   "longTasks": 4,
+   "scene": {
+    "bakeMs": 602.7,
+    "chunks": 6,
+    "totalChunks": 12,
+    "shadowMs": 77.9,
+    "setupMs": 13.9
+   }
+  },
+  {
+   "throttle": "6x",
+   "orient": "landscape",
+   "runs": 3,
+   "artModeMs": 1368,
+   "allChunksMs": 1915,
+   "longestBlockMs": 552,
+   "totalBlockedMs": 1028,
+   "longTasks": 3,
+   "scene": {
+    "bakeMs": 535.8,
+    "chunks": 6,
+    "totalChunks": 12,
+    "shadowMs": 100.3,
+    "setupMs": 18.5
+   }
+  }
+ ]
+}
