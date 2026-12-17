@@ -30,6 +30,12 @@ describe('ground baking', () => {
       for (let y = 0; y < part.h; y += 1) for (let x = 0; x < part.w; x += 1) { const a = px(part, x, y), b = px(whole, tx * 32 + x, ty * 32 + y); if (a.join() !== b.join()) throw new Error(`chunk ${tx},${ty} differs at ${x},${y}`); }
     }
   });
+  it('exact at any offset: a meandering river with shade spots and variants bakes identically in regions at unaligned tile offsets', () => {
+    const rv = ['gggggggggggggggggggg', 'gggggwwwggggggggpppp', 'ggggggwwwgggsssgpppp', 'gggggggwwwwgsssggccg', 'gggggggggwwwwgggggcc', 'ggggggggggwwwwggggg', 'gggggggggggwwwggggg', 'gggggggggggggggggggg', 'gggggggggggggggggggg'];
+    const base = inp(rv); const variant = new Uint8Array(base.cols * base.rows); variant[2 * 20 + 12] = 1; variant[3 * 20 + 18] = 1;
+    const I = { ...base, variant, shade: [{ x: 70, y: 120, r: 26 }, { x: 300, y: 200, r: 28 }] }; const whole = bakeGround(I);
+    for (const [tx, ty, tw, th] of [[3, 1, 5, 5], [7, 0, 6, 6], [11, 2, 4, 6]]) { const part = bakeRegion(I, tx, ty, tw, th); for (let y = 0; y < part.h; y++) for (let x = 0; x < part.w; x++) { const A = px(part, x, y), B = px(whole, tx * 32 + x, ty * 32 + y); if (A.join() !== B.join()) throw new Error(`region ${tx},${ty} differs at ${x},${y}`); } }
+  });
   it('open grass is continuous across tile borders (no seams): the border step is no larger than the step inside a tile', () => {
     const smooth = (() => { const d = new Uint8ClampedArray(4096); for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const v = 8 * Math.sin(2 * Math.PI * x / 32 + 0.9) * Math.cos(2 * Math.PI * y / 32) + 4 * Math.sin(6 * Math.PI * y / 32); const i = (y * 32 + x) * 4; d[i] = 90 + v; d[i + 1] = 150 + v; d[i + 2] = 60 + v; d[i + 3] = 255; } return { w: 32, h: 32, d }; })();
     const g = ['gggggg', 'gggggg', 'gggggg', 'gggggg']; const a = bakeGround({ ...inp(g), tex: { ...TEX, grass: [smooth], meadow: [], shade: [] } }); let across = 0, within = 0, nA = 0, nW = 0;
@@ -57,22 +63,20 @@ describe('ground baking', () => {
   it('stone families: a tile marked flagstone is painted from the flagstone texture, the others from the cobble texture', () => {
     const rows2 = ['ssssss', 'ssssss', 'ssssss']; const variant = new Uint8Array(18); for (const i of [7, 8, 9, 10]) variant[i] = 1;
     const a = bakeGround({ ...inp(rows2), variant }); const mean = (x0: number, y0: number) => { let s = 0; for (let y = y0; y < y0 + 20; y++) for (let x = x0; x < x0 + 20; x++) s += px(a, x, y)[0]; return s / 400; };
-    expect(mean(1 * 32 + 22, 32 + 22)).toBeGreaterThan(mean(4 * 32 + 6, 2 * 32 + 6) - 1000); // sanity: both finite
     expect(Math.abs(mean(2 * 32 + 6, 32 + 6) - 170)).toBeLessThan(14); expect(Math.abs(mean(5 * 32 + 6, 2 * 32 + 6) - 150)).toBeLessThan(14);
   });
   it('soil furrows follow the tile variant: east-west rows or north-south columns, continuous across tile borders', () => {
     const run = (v: number) => bakeGround({ ...inp(['cccc', 'cccc', 'cccc', 'cccc']), variant: new Uint8Array(16).fill(v) });
     const lineDir = (a: ReturnType<typeof run>) => { let dx = 0, dy = 0; for (let y = 40; y < 90; y++) for (let x = 40; x < 90; x++) { dx += Math.abs(px(a, x, y)[0] - px(a, x - 1, y)[0]); dy += Math.abs(px(a, x, y)[0] - px(a, x, y - 1)[0]); } return dy > dx ? 'rows' : 'columns'; };
     expect(lineDir(run(1))).toBe('rows'); expect(lineDir(run(2))).toBe('columns');
-    const a = run(1); let across = 0, within = 0; for (let x = 40; x < 90; x++) for (let y = 40; y < 90; y++) { const dd = Math.abs(px(a, x, y)[0] - px(a, x, y - 1)[0]); if (y % 32 === 0) across += dd; else within += dd; }
-    expect(across / 50 / 2).toBeLessThanOrEqual((within / 50 / 48) * 3);   // the border rows carry no more furrow contrast than any other row
+    const a = run(1); let across = 0, within = 0, na = 0, nw = 0;   // vertical steps at the tile borders (rows 64 and 96) versus everywhere else
+    for (let x = 40; x < 90; x++) for (let y = 40; y < 100; y++) { const dd = Math.abs(px(a, x, y)[0] - px(a, x, y - 1)[0]); if (y % 32 === 0) { across += dd; na++; } else if (y % 8 === 0) { within += dd; nw++; } }   // compare like with like: rows where a furrow line starts
+    expect(across / na).toBeLessThanOrEqual((within / nw) * 1.2);
   });
   it('wheel ruts appear only along a straight road, in the road\'s own direction, never on a plaza or a junction', () => {
-    const ruts = (rows2: string[], x0: number, y0: number, x1: number, y1: number) => { const a = bakeGround(inp(rows2)); const lit: number[] = []; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) lit.push(px(a, x, y)[0]); return Math.min(...lit); };
-    const hor = bakeGround(inp(['gggggggg', 'pppppppp', 'gggggggg'])); const base: number[] = []; for (let x = 70; x < 190; x++) base.push(px(hor, x, 32 + 16)[0]);   // road centre line between the lanes
-    let darkRows = 0; for (let y = 32 + 4; y < 32 + 28; y++) { let s = 0; for (let x = 70; x < 190; x++) s += px(hor, x, y)[0]; if (y >= 32 + 9 && y <= 32 + 10 || y >= 32 + 21 && y <= 32 + 22) darkRows += s; else darkRows -= s * 0; }
+    const hor = bakeGround(inp(['gggggggg', 'pppppppp', 'gggggggg']));
     const lane = (y: number) => { let s = 0; for (let x = 70; x < 190; x++) s += px(hor, x, y)[0]; return s / 120; };
-    expect(lane(32 + 9)).toBeLessThan(lane(32 + 15)); expect(lane(32 + 22)).toBeLessThan(lane(32 + 15)); void darkRows; void base; void ruts;
+    expect(lane(32 + 9)).toBeLessThan(lane(32 + 15)); expect(lane(32 + 22)).toBeLessThan(lane(32 + 15));
     // vertical road: the dark lines are columns, not rows
     const ver = bakeGround(inp(['gpg', 'gpg', 'gpg', 'gpg', 'gpg', 'gpg'])); const col = (x: number) => { let s = 0; for (let y = 70; y < 150; y++) s += px(ver, x, y)[0]; return s / 80; };
     expect(col(32 + 9)).toBeLessThan(col(32 + 15));

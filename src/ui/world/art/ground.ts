@@ -96,8 +96,8 @@ export function bakeRegion(inp: BakeInput, tx0: number, ty0: number, tw: number,
   tw = Math.min(tw, cols - tx0); th = Math.min(th, rows - ty0);
   const tcl = (tx: number, ty: number) => Math.min(rows - 1, Math.max(0, ty)) * cols + Math.min(cols - 1, Math.max(0, tx));
   const gAt = (tx: number, ty: number): Ground => inp.ground[tcl(tx, ty)];
-  // work on a window one tile larger on every side, so distances and patches near the region's edge agree with the neighbouring region
-  const M = 1, ww = (tw + 2 * M) * T, wh = (th + 2 * M) * T, ox = (tx0 - M) * T, oy = (ty0 - M) * T, N = ww * wh;
+  // work on a window two tiles larger on every side, so distances and patches near the region's edge agree with the neighbouring region
+  const M = 2, ww = (tw + 2 * M) * T, wh = (th + 2 * M) * T, ox = (tx0 - M) * T, oy = (ty0 - M) * T, N = ww * wh;
   const gp = new Int8Array(N); const present = [false, false, false, false, false];
   for (let ty = 0; ty < th + 2 * M; ty++) for (let tx = 0; tx < tw + 2 * M; tx++) {
     const pr = PRIO[gAt(tx0 - M + tx, ty0 - M + ty)]; present[pr] = true;
@@ -117,7 +117,7 @@ export function bakeRegion(inp: BakeInput, tx0: number, ty0: number, tw: number,
   }
   if (present[4]) {
     // water: the signed distance to the water tiles is clamped and blurred (rounds every corner and turns a one-tile step into a bend), then thresholded with
-    // low-frequency noise so the banks meander instead of following the tile grid. Clamp (16) + blur radius (16) reach exactly the 1-tile (32 px) window margin, so chunks agree.
+    // low-frequency noise so the banks meander instead of following the tile grid. The distance passes that follow (depth to 26 px, bank band to ~14 px) read the water mask, so the 2-tile (64 px) margin must hold clamp + blur + those reaches: chunks then agree exactly (tested at unaligned offsets).
     const mem = new Uint8Array(N); for (let i = 0; i < N; i++) mem[i] = gp[i] === 4 ? 1 : 0; const sd = sdOf(mem); for (let i = 0; i < N; i++) sd[i] = Math.max(-16, Math.min(16, sd[i]));
     // the blur runs on a half-resolution copy (radius 8 there = 16 px here): a quarter of the work, and a smooth field loses nothing to it
     const hw = ww >> 1, hh = wh >> 1, half = new Float32Array(hw * hh); for (let y = 0; y < hh; y++) for (let x = 0; x < hw; x++) { const i = 2 * y * ww + 2 * x; half[y * hw + x] = (sd[i] + sd[i + 1] + sd[i + ww] + sd[i + ww + 1]) * 0.25; }

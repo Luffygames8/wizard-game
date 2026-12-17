@@ -82,7 +82,7 @@ for (const sh of SHEETS) {
       tryC(seamRamp(o, 5), 'ramp');
       if (bq < 1.0) for (const ord of ['xy', 'yx']) tryC(seamRamp(makeSeamlessCut(o, ord, [0.38, 0.44]), 5), `ramp+cut-${ord}`);
       o = best;
-      entry = { sheet: sh.short, row: r, col: c, mode: 'tile', n: fit.n, blockPx: +(cw / fit.n).toFixed(2), varianceScore: +fit0.score.toFixed(1), seamRaw: rawSeam, seam: seamScore(o), seamCorrected: how !== 'as-extracted', seamMethod: how, seamWorstAxis: bq, size: [o.w, o.h], colours: stats(o).colours };
+      entry = { sheet: sh.short, row: r, col: c, mode: 'tile', n: fit.n, blockPx: +(cw / fit.n).toFixed(2), varianceScore: +fit0.score.toFixed(1), nFitted: fit0.n, seamRaw: rawSeam, seam: seamScore(o), seamCorrected: how !== 'as-extracted', seamMethod: how, seamWorstAxis: bq, size: [o.w, o.h], colours: stats(o).colours };
       let m = [0, 0, 0]; for (let i = 0; i < o.d.length; i += 4) { m[0] += o.d[i]; m[1] += o.d[i + 1]; m[2] += o.d[i + 2]; } const N = o.d.length / 4; entry.mean = m.map(q => Math.round(q / N));
       if (sh.grade) o = grade(o, sh.grade);
       await writePng(o, `art/processed/t/${sh.short}_${r}_${c}.png`); report.push(entry); continue;

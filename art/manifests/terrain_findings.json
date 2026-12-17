@@ -14,16 +14,20 @@
    181
   ],
   "integerCells": true,
-  "fittedArtPixelsPerCell": [
+  "artPixelsPerCellUsed": [
    30,
    30
+  ],
+  "artPixelsPerCellBestFitSearch": [
+   30,
+   33
   ],
   "blockPx": 6.03,
   "tiles": 16,
   "seamlessAsSupplied": 1,
   "seamCorrected": 15,
   "meanSeamRaw": 0.717,
-  "meanSeamAfter": 4730819.009,
+  "meanSeamWorstAxis": 1.17,
   "decals": 8,
   "transparency": "opaque RGB, magenta key for decal cells"
  },
@@ -42,16 +46,20 @@
    295.67
   ],
   "integerCells": false,
-  "fittedArtPixelsPerCell": [
+  "artPixelsPerCellUsed": [
    48,
    48
+  ],
+  "artPixelsPerCellBestFitSearch": [
+   45,
+   49
   ],
   "blockPx": 6.16,
   "tiles": 12,
   "seamlessAsSupplied": 0,
   "seamCorrected": 12,
   "meanSeamRaw": 0.769,
-  "meanSeamAfter": 5639122.833,
+  "meanSeamWorstAxis": 1.154,
   "decals": 6,
   "transparency": "opaque RGB, magenta key for decal cells"
  },
@@ -70,16 +78,20 @@
    295.67
   ],
   "integerCells": false,
-  "fittedArtPixelsPerCell": [
+  "artPixelsPerCellUsed": [
    94,
    94
+  ],
+  "artPixelsPerCellBestFitSearch": [
+   94,
+   99
   ],
   "blockPx": 3.15,
   "tiles": 12,
   "seamlessAsSupplied": 0,
   "seamCorrected": 12,
   "meanSeamRaw": 0.615,
-  "meanSeamAfter": 10072177.101,
+  "meanSeamWorstAxis": 1.565,
   "decals": 6,
   "transparency": "opaque RGB, magenta key for decal cells"
  },
@@ -98,16 +110,20 @@
    362
   ],
   "integerCells": true,
-  "fittedArtPixelsPerCell": [
+  "artPixelsPerCellUsed": [
    60,
    60
+  ],
+  "artPixelsPerCellBestFitSearch": [
+   61,
+   63
   ],
   "blockPx": 6.03,
   "tiles": 12,
   "seamlessAsSupplied": 4,
   "seamCorrected": 12,
   "meanSeamRaw": 0.963,
-  "meanSeamAfter": 7691384.181,
+  "meanSeamWorstAxis": 1.11,
   "decals": 0,
   "transparency": "opaque RGB, magenta key for decal cells"
  },
@@ -126,16 +142,20 @@
    221.75
   ],
   "integerCells": false,
-  "fittedArtPixelsPerCell": [
+  "artPixelsPerCellUsed": [
    18,
    18
+  ],
+  "artPixelsPerCellBestFitSearch": [
+   17,
+   21
   ],
   "blockPx": 12.32,
   "tiles": 8,
   "seamlessAsSupplied": 2,
   "seamCorrected": 8,
   "meanSeamRaw": 0.612,
-  "meanSeamAfter": 2966911.765,
+  "meanSeamWorstAxis": 1.131,
   "decals": 13,
   "transparency": "opaque RGB, magenta key for decal cells"
  },
@@ -154,13 +174,14 @@
    177.4
   ],
   "integerCells": false,
-  "fittedArtPixelsPerCell": null,
+  "artPixelsPerCellUsed": null,
+  "artPixelsPerCellBestFitSearch": null,
   "blockPx": null,
   "tiles": 0,
   "seamlessAsSupplied": 0,
   "seamCorrected": 0,
   "meanSeamRaw": null,
-  "meanSeamAfter": null,
+  "meanSeamWorstAxis": null,
   "decals": 0,
   "transparency": "genuine alpha"
  }

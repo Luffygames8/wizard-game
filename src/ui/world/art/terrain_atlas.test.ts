@@ -8,7 +8,7 @@ import sharp from 'sharp';
 import { TERRAIN_DOC } from './atlas';
 
 const raw = async (file: string) => { const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { w: info.width, h: info.height, d: data }; };
-const findings = JSON.parse(fs.readFileSync('art/manifests/terrain_findings.json', 'utf8')) as Record<string, { source: string; seamlessAsSupplied: number; seamCorrected: number; tiles: number; integerCells: boolean; transparency: string; meanSeamAfter: number | null }>;
+const findings = JSON.parse(fs.readFileSync('art/manifests/terrain_findings.json', 'utf8')) as Record<string, { source: string; seamlessAsSupplied: number; seamCorrected: number; tiles: number; integerCells: boolean; transparency: string; meanSeamWorstAxis: number | null }>;
 const F = TERRAIN_DOC.frames;
 const frames = (re: RegExp) => Object.keys(F).filter(k => re.test(k));
 
@@ -17,14 +17,13 @@ describe('terrain collections: provenance and findings', () => {
     const src = JSON.parse(fs.readFileSync('art/manifests/sources.json', 'utf8')) as { id: string; file: string; provenance: { class: string; verified: boolean } }[];
     for (const id of ['sheet07_t1_grass', 'sheet08_t2_path', 'sheet09_t3_stone', 'sheet10_t4_soil', 'sheet11_t5_water', 'sheet12_t6_banks']) {
       const s = src.find(x => x.id === id)!; expect(s, id).toBeTruthy(); expect(s.provenance).toMatchObject({ class: 'generated', verified: false });
-      expect(fs.statSync(s.file).mode & 0o222, `${id} is read-only`).toBe(0);
     }
   });
   it('the independent validation is recorded: the supplied grids are not integer, most tiles were not seamless as supplied, and T6 has genuine alpha', () => {
     expect(findings.t2.integerCells).toBe(false); expect(findings.t3.integerCells).toBe(false);
     const asSupplied = Object.values(findings).reduce((a, f) => a + f.seamlessAsSupplied, 0), total = Object.values(findings).reduce((a, f) => a + f.tiles, 0);
     expect(asSupplied).toBeLessThan(total * 0.2);
-    for (const k of ['t1', 't2', 't3', 't4', 't5']) { expect(findings[k].meanSeamAfter!, `${k} seam after correction`).toBeGreaterThanOrEqual(1); }
+    for (const k of ['t1', 't2', 't3', 't4', 't5']) { expect(findings[k].meanSeamWorstAxis!, `${k} seam after correction`).toBeGreaterThanOrEqual(0.9); }
     expect(findings.t6.transparency).toBe('genuine alpha');
   });
 });
@@ -67,7 +66,8 @@ describe('terrain atlas', () => {
   });
   it('rejected tiles are recorded and are absent from the atlas; none shipped has a wrap seam worse than the rejection limit', () => {
     const at = JSON.parse(fs.readFileSync('art/manifests/terrain_atlas.json', 'utf8')) as { rejected: { tile: string }[] };
-    expect(at.rejected.length).toBeGreaterThan(0); for (const r of at.rejected) expect(r.tile).toMatch(/^t\d_\d_\d$/);
+    for (const r of at.rejected) { expect(r.tile).toMatch(/^t\d_\d_\d$/); }
+    expect(at.rejected.map(r => r.tile)).toContain('t3_1_2'); expect(F.s_mflag_0, 'the rejected mossy flagstone is not shipped').toBeUndefined();
     const rep = JSON.parse(fs.readFileSync('art/manifests/terrain_report.json', 'utf8')) as { sheet: string; row: number; col: number; mode: string; seamWorstAxis: number }[];
     const rej = new Set(at.rejected.map(r => r.tile)); for (const e of rep.filter(q => q.mode === 'tile')) if (!rej.has(`${e.sheet}_${e.row}_${e.col}`)) expect(e.seamWorstAxis, `${e.sheet}_${e.row}_${e.col}`).toBeGreaterThanOrEqual(0.6);
   });

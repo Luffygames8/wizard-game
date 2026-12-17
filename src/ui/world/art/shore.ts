@@ -14,6 +14,9 @@ export type SpotKind = 'tall' | 'flat' | 'glint';
 export interface DecorSpot { id: string; x: number; y: number; kind: SpotKind; ph?: number }
 const WATER = GROUNDS.indexOf('water');
 const pickOf = <T,>(a: T[], h: number) => a[Math.min(a.length - 1, Math.floor(h * a.length))];
+/** Flat sprites and glints are painted into one chunk's picture, so those whose box would cross a chunk-grid line (every 8 tiles) are not placed: deterministic and independent of the region asked for. */
+const GRID = 256;
+const crosses = (x: number, y: number, f: { w: number; h: number }) => Math.floor((x - (f.w >> 1)) / GRID) !== Math.floor((x - (f.w >> 1) + f.w - 1) / GRID) || Math.floor((y - f.h + 1) / GRID) !== Math.floor(y / GRID);
 export const GLINTS = ['wg_1', 'wg_5', 'wg_7', 'wr_1', 'wr_3', 'wr_5', 'wr_7'];
 
 export function shoreDecor(out: BakeOutput, inp: BakeInput, tx0: number, ty0: number): DecorSpot[] {
@@ -40,5 +43,5 @@ export function shoreDecor(out: BakeOutput, inp: BakeInput, tx0: number, ty0: nu
       else if (h < 0.2) spots.push({ id: 'rock_tiny', x: wx, y: wy, kind: 'flat' });
     }
   }
-  return spots;
+  return spots.filter(p => p.kind === 'tall' || !crosses(p.x, p.y, { w: 40, h: 40 }));   // 40 px bounds every flat sprite and glint
 }

@@ -201,8 +201,10 @@ export class ArtScene {
         const s = (Math.floor(t / GLINT_MS) + g.ph) % 8, a = s === 1 || s === 2 ? 1 : s === 0 || s === 3 ? 0.5 : 0; if (!a) continue;
         c.globalAlpha = a; c.drawImage(timg, g.f.x, g.f.y, g.f.w, g.f.h, Math.round(g.x - cx), Math.round(g.y - cy), g.f.w, g.f.h);
       }
-      c.globalAlpha = 1; tall.push(...ch.tall);
+      c.globalAlpha = 1;
     }
+    // tall dressing is collected from a ring one chunk wider than the view (the ring is already baked), so a reed anchored just outside still shows its top
+    for (let y = Math.max(0, y0 - 1); y <= Math.min(this.chunkRows - 1, y1 + 1); y++) for (let x = Math.max(0, x0 - 1); x <= Math.min(this.chunkCols - 1, x1 + 1); x++) { const ch = this.chunks.get(y * this.chunkCols + x); if (ch) tall.push(...ch.tall); }
     const vis = (d: Drawable) => d.x + d.f.w > cx && d.x < cx + w && d.y + d.f.h > cy && d.y < cy + h;
     const blit = (d: Drawable) => { c.drawImage((d.atlas ?? this.pack.env).img, d.f.x, d.f.y, d.f.w, d.f.h, d.x - cx, d.y - cy, d.f.w, d.f.h); };
     for (const d of this.decks) if (vis(d)) blit(d);   // the bridge deck lies over the water, under everything that stands

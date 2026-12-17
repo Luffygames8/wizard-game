@@ -28,7 +28,7 @@ for (let c = 0; c < 6; c++) { const t = await load('t3', 2, c); if (t && alphaBo
 // furrow direction is measured, not assumed: lines running east-west change brightness vertically
 const orient = im => { let dx = 0, dy = 0; for (let y = 1; y < im.h; y++) for (let x = 1; x < im.w; x++) { const i = (y * im.w + x) * 4; dx += Math.abs(im.d[i + 1] - im.d[i - 3]); dy += Math.abs(im.d[i + 1] - im.d[i - im.w * 4 + 1]); } return dy > dx ? 'h' : 'v'; };
 const fc = { h: 0, v: 0 };
-for (let c = 0; c < 6; c++) { const f = await load('t4', 0, c); const o = orient(f); add(`f_furrow_${o}_${fc[o]++}`, f); add(`f_plain_${c}`, await load('t4', 1, c)); }
+for (let c = 0; c < 6; c++) { const f = await load('t4', 0, c); if (!f) { add(`f_plain_${c}`, await load('t4', 1, c)); continue; } const o = orient(f); add(`f_furrow_${o}_${fc[o]++}`, f); add(`f_plain_${c}`, await load('t4', 1, c)); }
 for (let c = 0; c < 4; c++) { add(`w_deep_${c}`, await load('t5', 0, c)); add(`w_shallow_${c}`, await load('t5', 0, c + 4)); }
 for (let r = 1; r <= 2; r++) for (let c = 0; c < 8; c++) { const t = await load('t5', r, c); if (t && alphaBox(t)) add(r === 1 ? `wg_${c}` : `wr_${c}`, t); }
 
@@ -75,8 +75,8 @@ for (const [short, [cols, rows]] of Object.entries(LAY)) {
   const s = srcs.find(x => x.id.startsWith(`sheet${{ t1: '07', t2: '08', t3: '09', t4: '10', t5: '11', t6: '12' }[short]}`)); const cells = rep.filter(e => e.sheet === short && e.mode === 'tile');
   const avg = a => a.length ? +(a.reduce((p, q) => p + q, 0) / a.length).toFixed(3) : null;
   findings[short] = { source: s.id, size: [s.width, s.height], grid: [cols, rows], cellPx: [+(s.width / cols).toFixed(2), +(s.height / rows).toFixed(2)], integerCells: Number.isInteger(s.width / cols) && Number.isInteger(s.height / rows),
-    fittedArtPixelsPerCell: cells.length ? [Math.min(...cells.map(c => c.n)), Math.max(...cells.map(c => c.n))] : null, blockPx: cells.length ? avg(cells.map(c => c.blockPx)) : null,
-    tiles: cells.length, seamlessAsSupplied: cells.filter(c => c.seamRaw >= 0.98).length, seamCorrected: cells.filter(c => c.seamCorrected).length, meanSeamRaw: avg(cells.map(c => c.seamRaw)), meanSeamAfter: avg(cells.map(c => c.seam)),
+    artPixelsPerCellUsed: cells.length ? [Math.min(...cells.map(c => c.n)), Math.max(...cells.map(c => c.n))] : null, artPixelsPerCellBestFitSearch: cells.length ? [Math.min(...cells.map(c => c.nFitted)), Math.max(...cells.map(c => c.nFitted))] : null, blockPx: cells.length ? avg(cells.map(c => c.blockPx)) : null,
+    tiles: cells.length, seamlessAsSupplied: cells.filter(c => c.seamRaw >= 0.98).length, seamCorrected: cells.filter(c => c.seamCorrected).length, meanSeamRaw: avg(cells.map(c => c.seamRaw)), meanSeamWorstAxis: avg(cells.map(c => c.seamWorstAxis)),
     decals: rep.filter(e => e.sheet === short && e.mode === 'decal').length, transparency: short === 't6' ? 'genuine alpha' : 'opaque RGB, magenta key for decal cells' };
 }
 fs.writeFileSync('art/manifests/terrain_findings.json', JSON.stringify(findings, null, 1) + '\n'); console.log(JSON.stringify(findings, null, 0).slice(0, 1800));
