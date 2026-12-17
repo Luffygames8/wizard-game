@@ -1490,7 +1490,7 @@
    207,
    893
   ],
-  "scale": 0.46,
+  "scale": 0.26,
   "kind": "sprite",
   "layer": "object",
   "group": "crop"
@@ -1504,7 +1504,7 @@
    429,
    896
   ],
-  "scale": 0.46,
+  "scale": 0.26,
   "kind": "sprite",
   "layer": "object",
   "group": "crop"
@@ -1518,7 +1518,7 @@
    654,
    896
   ],
-  "scale": 0.46,
+  "scale": 0.26,
   "kind": "sprite",
   "layer": "object",
   "group": "crop"
@@ -1532,7 +1532,7 @@
    858,
    897
   ],
-  "scale": 0.46,
+  "scale": 0.26,
   "kind": "sprite",
   "layer": "object",
   "group": "crop"
@@ -1546,7 +1546,7 @@
    1082,
    896
   ],
-  "scale": 0.46,
+  "scale": 0.26,
   "kind": "sprite",
   "layer": "object",
   "group": "crop"
@@ -1560,7 +1560,7 @@
    1305,
    894
   ],
-  "scale": 0.46,
+  "scale": 0.26,
   "kind": "sprite",
   "layer": "object",
   "group": "crop"

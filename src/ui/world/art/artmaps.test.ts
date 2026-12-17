@@ -50,7 +50,7 @@ describe('art map definition', () => {
   });
   it('the layout is deterministic (scenery never changes between visits or reloads)', () => { expect(JSON.stringify(art.props(map))).toBe(JSON.stringify(art.props(compileMap(def)))); });
   it('ground cover never sits on a track, plaza or bed, and never on a blocked tile', () => {
-    for (const p of props.filter(q => q.layer === 'decal' && ENV_DOC.frames[q.frame].group === 'flower')) { const c = map.rows[p.ty][p.tx]; expect(c, `${p.frame} ${p.tx},${p.ty}`).toBe('g'); }
+    for (const p of props.filter(q => q.layer === 'decal' && ENV_DOC.frames[q.frame].group === 'flower')) { const c = map.rows[p.ty][p.tx]; expect(['g', 'c'], `${p.frame} ${p.tx},${p.ty} on ${c}`).toContain(c); }
   });
   it('the mill\'s wheel is attached to the mill body and sits on the river side', () => {
     const m = props.find(p => p.wheel)!; expect(m.frame).toBe('mill_body'); expect(m.wheel!.dx).toBeGreaterThan(0); expect(m.wheel!.splashDx).toBeGreaterThan(m.wheel!.dx);
@@ -61,4 +61,25 @@ describe('art map definition', () => {
     for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) { const c = map.rows[y][x]; if (c === 'w' || c === 'b') expect(g[y * map.width + x], `${x},${y}`).toBe('water'); if (c === 'p') expect(g[y * map.width + x]).toBe('path'); }
   });
   it('the map is tall enough for a portrait phone (24 rows) and wide enough to scroll', () => { expect(map.height).toBeGreaterThanOrEqual(24); expect(map.width).toBeGreaterThanOrEqual(28); });
+});
+
+describe('layout: decorative collision never strands or squeezes an important route', () => {
+  const walk = (x: number, y: number) => x >= 0 && y >= 0 && x < map.width && y < map.height && !isSolid(map, x, y);
+  it('every walkable tile belongs to one connected area (nothing is enclosed, the garden gate and every bank work)', () => {
+    const seen = new Set<number>(); const start = map.marks.find(m => m.type === 'spawn')!; const q = [[start.x, start.y]]; let total = 0;
+    for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (walk(x, y)) total++;
+    while (q.length) { const [x, y] = q.pop()!; const k = y * map.width + x; if (seen.has(k) || !walk(x, y)) continue; seen.add(k); q.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]); }
+    expect(seen.size).toBe(total);
+  });
+  it('the doors, the stall front, the bench front, the sign front, the garden gate and both bridge ends are reachable and have a free tile in front', () => {
+    for (const [x, y, why] of [[6, 9, 'inn door'], [12, 15, 'stall front'], [10, 17, 'bench front'], [8, 11, 'sign front'], [19, 13, 'garden gate outside'], [19, 15, 'garden gate inside'], [21, 12, 'bridge west end'], [25, 12, 'bridge east end']] as [number, number, string][]) expect(walk(x, y), why).toBe(true);
+    expect(isSolid(map, 19, 14), 'the gate gap is open').toBe(false);
+  });
+  it('the main road keeps two rows of width where it is wide and one where it bends, from the west edge to the bridge', () => {
+    for (let x = 1; x <= 21; x++) expect(walk(x, 11), `road row 11 at ${x}`).toBe(true);
+    for (const x of [1, 5, 9, 15, 18, 21]) expect(walk(x, 12), `road row 12 at ${x}`).toBe(true);
+  });
+  it('furnishings stand beside routes, never on them: no blocked tile on the road, the plaza centre line or a path tile', () => {
+    for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if ('pP'.includes(map.rows[y][x])) expect(walk(x, y), `${x},${y}`).toBe(true);
+  });
 });

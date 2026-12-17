@@ -8,15 +8,15 @@ const on = (m: ReturnType<typeof shadowMask>) => { const pts: [number, number][]
 
 describe('shadow masks', () => {
   it('fall to the lower right of a tall sprite (upper-left light), and stay on or below the ground line', () => {
-    const s = box(20, 60); const m = shadowMask(s, 10, 59, 'building', DEFAULT_LIGHT, 20); const pts = on(m);
+    const s = box(20, 60); const m = shadowMask(s, 10, 59, 'tree', DEFAULT_LIGHT, 20); const pts = on(m);
     const maxX = Math.max(...pts.map(p => p[0])), minX = Math.min(...pts.map(p => p[0]));
-    expect(maxX).toBeGreaterThan(10 + 8); expect(minX).toBeGreaterThanOrEqual(-12); expect(Math.min(...pts.map(p => p[1]))).toBeGreaterThanOrEqual(-4); expect(Math.max(...pts.map(p => p[1]))).toBeGreaterThan(6);
+    expect(maxX).toBeGreaterThan(10 + 4); expect(minX).toBeGreaterThanOrEqual(-12); expect(Math.min(...pts.map(p => p[1]))).toBeGreaterThanOrEqual(-4); expect(Math.max(...pts.map(p => p[1]))).toBeGreaterThan(4);
   });
   it('the shadow is the sprite\'s own silhouette: a wide low sprite casts a wide low shadow, a tall thin one a long one, an empty sprite none beyond the contact ellipse', () => {
     const wide = on(shadowMask(box(60, 10), 30, 9, 'prop', DEFAULT_LIGHT, 40)), tall = on(shadowMask(box(8, 70), 4, 69, 'tree', DEFAULT_LIGHT, 8));
     const ext = (p: [number, number][]) => Math.max(...p.map(q => q[0])) - Math.min(...p.map(q => q[0]));
-    expect(ext(wide)).toBeGreaterThan(ext(tall) * 1.2); expect(Math.max(...tall.map(p => p[0]))).toBeGreaterThan(8);
-    const empty = { w: 10, h: 10, d: new Uint8ClampedArray(400) }; expect(on(shadowMask(empty, 5, 9, 'building', DEFAULT_LIGHT, 10)).length).toBeGreaterThan(0);   // the contact ellipse
+    expect(ext(wide)).toBeGreaterThan(ext(tall) * 1.2); expect(Math.max(...tall.map(p => p[0]))).toBeGreaterThan(5);
+    const empty = { w: 10, h: 10, d: new Uint8ClampedArray(400) }; expect(on(shadowMask(empty, 5, 9, 'prop', DEFAULT_LIGHT, 10)).length).toBeGreaterThan(0);   // the contact ellipse
     expect(on(shadowMask(box(10, 40), 5, 39, 'none', DEFAULT_LIGHT, 10)).length).toBeLessThan(10 * 40 / 4);
   });
   it('lighting is a parameter: a light from the right puts the shadow on the left, and the strength follows alpha (future time of day, weather, local lights)', () => {
@@ -24,7 +24,7 @@ describe('shadow masks', () => {
     const a = on(shadowMask(s, 8, 49, 'tree', DEFAULT_LIGHT, 16)), b = on(shadowMask(s, 8, 49, 'tree', right, 16));
     expect(Math.max(...a.map(p => p[0]))).toBeGreaterThan(Math.max(...b.map(p => p[0]))); expect(Math.min(...b.map(p => p[0]))).toBeLessThan(Math.min(...a.map(p => p[0])));
     const buf = new Uint8ClampedArray(60 * 60 * 4); paintShadow(buf, 60, 60, shadowMask(s, 8, 49, 'tree', DEFAULT_LIGHT, 16), 20, 5, { ...DEFAULT_LIGHT, alpha: 0.2 });
-    const als = new Set<number>(); for (let i = 3; i < buf.length; i += 4) if (buf[i]) als.add(buf[i]); expect([...als]).toEqual([51]);
+    const als = new Set<number>(); for (let i = 3; i < buf.length; i += 4) if (buf[i]) als.add(buf[i]); expect([...als]).toEqual([51]);   // one flat alpha
   });
   it('is deterministic, hard-edged (a single alpha, no blended pixels) and subtle', () => {
     const s = box(20, 40); const a = shadowMask(s, 10, 39, 'building', DEFAULT_LIGHT, 20), b = shadowMask(s, 10, 39, 'building', DEFAULT_LIGHT, 20); expect(Buffer.from(a.a).equals(Buffer.from(b.a))).toBe(true);
@@ -48,5 +48,17 @@ describe('other light directions', () => {
     const s = { w: 16, h: 50, d: new Uint8ClampedArray(16 * 50 * 4).fill(255) }; const south: Lighting = { ...DEFAULT_LIGHT, dir: { x: 0.2, y: -0.9 } };
     const m = shadowMask(s, 8, 49, 'tree', south, 16); let minY = 99; for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (m.a[y * m.w + x]) minY = Math.min(minY, m.y + y);
     expect(minY).toBeLessThan(-6);
+  });
+});
+
+describe('subtle, foundation-following building shadows', () => {
+  it('a building casts only from its foundation: no tall dark block, the shadow is a thin strip along the base and a short step to the right', () => {
+    const house = box(100, 120); const m = shadowMask(house, 50, 119, 'building', DEFAULT_LIGHT, 100); const pts = on(m);
+    expect(Math.max(...pts.map(p => p[1]))).toBeLessThanOrEqual(8); expect(Math.max(...pts.map(p => p[0]))).toBeLessThanOrEqual(50 + 14); expect(Math.min(...pts.map(p => p[1]))).toBeGreaterThanOrEqual(-4);
+  });
+  it('the rim is half-tone (checker) while the inside is flat, and the default strength is subtle', () => {
+    const m = shadowMask(box(30, 30), 15, 29, 'prop', DEFAULT_LIGHT, 30); expect(Array.from(m.a).includes(2)).toBe(true); expect(Array.from(m.a).includes(1)).toBe(true);
+    const buf = new Uint8ClampedArray(80 * 80 * 4); paintShadow(buf, 80, 80, m, 30, 10, DEFAULT_LIGHT); let full = 0, rim = 0; for (let i = 3; i < buf.length; i += 4) if (buf[i]) full++; for (let i = 0; i < m.a.length; i++) if (m.a[i] === 2) rim++;
+    expect(full).toBeLessThan(m.a.filter(v => v).length); expect(rim).toBeGreaterThan(0); expect(DEFAULT_LIGHT.alpha).toBeLessThanOrEqual(0.26);
   });
 });

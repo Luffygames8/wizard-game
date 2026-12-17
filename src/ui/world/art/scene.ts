@@ -170,7 +170,7 @@ export class ArtScene {
   }
   /** Contact shadow of a moving actor at its foot point, in the current lighting. */
   drawActorShadow(c: Ctx, cx: number, cy: number, px: number, py: number) {
-    const m = this.actorMask, l = this.lighting; c.fillStyle = `rgba(${l.color[0]},${l.color[1]},${l.color[2]},${l.alpha})`;
+    const m = this.actorMask, l = this.lighting; c.fillStyle = `rgba(${l.color[0]},${l.color[1]},${l.color[2]},${l.alpha * 0.85})`;
     for (let y = 0; y < m.h; y++) { let x = 0; while (x < m.w) { if (!m.a[y * m.w + x]) { x++; continue; } let e = x; while (e < m.w && m.a[y * m.w + e]) e++; c.fillRect(Math.round(px + m.x + x - cx + l.dir.x * 1.5), Math.round(py + m.y + y - cy + 1), e - x, 1); x = e; } }
   }
   /** Draw the hero at the foot point (px, py) in map pixels. `walk` is the progress through the current tile step (0..1) or null when standing. */

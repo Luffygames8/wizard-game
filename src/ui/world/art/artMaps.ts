@@ -33,7 +33,14 @@ const EDGE_TREES = ['tree_conifer', 'tree_oak', 'tree_birch', 'tree_medium', 'tr
 const INNER_TREES = ['tree_oak', 'tree_medium', 'tree_birch', 'tree_apple', 'tree_yellow', 'tree_sapling'];
 const BUSHES = ['hedge', 'bush_large', 'bush_yellow', 'bush_flowering_white', 'bush_flowering_pink', 'bush_flowering_red', 'bush_medium'];
 const FLOWERS = ['flowers_white', 'flowers_yellow', 'flowers_blue', 'flowers_lavender'];
+/** crops by garden tile: two small plants per tile, one crop type per tile, so the plot reads as rows */
 const GARDEN = [[18, 15, 'crop_wheat'], [19, 15, 'crop_carrot'], [20, 15, 'crop_cabbage'], [18, 16, 'crop_tomato'], [20, 16, 'crop_pumpkin']] as const;
+/** furnishings and working objects on the blocked 'o' tiles of this map (the map's characters decide collision; this only says what stands there) */
+const FURNISH: Record<string, string> = {
+  '4,9': 'lamp_post', '8,9': 'lamp_post', '9,13': 'lamp_post', '15,13': 'lamp_post', '14,16': 'planter_yellow', '16,16': 'planter_white',
+  '17,10': 'barrel_water', '21,10': 'sack_grain', '16,3': 'woodshed', '15,9': 'cart',
+  '21,3': 'rocks_mossy', '25,4': 'rocks_big', '25,8': 'rocks', '25,16': 'rocks_mossy', '25,20': 'rocks',
+};
 
 function millProps(m: CompiledMap): ArtProp[] {
   const P: ArtProp[] = [
@@ -50,11 +57,12 @@ function millProps(m: CompiledMap): ArtProp[] {
     { frame: 'scarecrow', tx: 19, ty: 16, layer: 'object', solid: { w: 1, h: 1 } },
     { frame: 'bridge_wood', tx: 23, ty: 12, ox: 0, oy: 0, layer: 'decal' },
   ];
-  for (const [x, y, f] of GARDEN) P.push({ frame: f, tx: x, ty: y, layer: 'object' });
+  for (const [x, y, f] of GARDEN) P.push({ frame: f, tx: x, ty: y, ox: -8, oy: -3, layer: 'object' }, { frame: f, tx: x, ty: y, ox: 8, oy: -3, layer: 'object' });
   const isPath = (x: number, y: number) => 'pDPsMJ'.includes(m.rows[y]?.[x] ?? 'x');
   const open = (x: number, y: number) => m.rows[y]?.[x] === 'g';
   for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) {
-    const c = m.rows[y][x]; const edge = x === 0 || y === 0 || x === m.width - 1 || y === m.height - 1; const r = hash(x, y, 2), r2 = hash(x, y, 3);
+    const c = m.rows[y][x]; const fur = FURNISH[`${x},${y}`]; if (fur && c === 'o') P.push({ frame: fur, tx: x, ty: y, layer: 'object', solid: { w: 1, h: 1 } });
+    const edge = x === 0 || y === 0 || x === m.width - 1 || y === m.height - 1; const r = hash(x, y, 2), r2 = hash(x, y, 3);
     if (c === 't') {
       let f = edge ? EDGE_TREES[Math.floor(r * EDGE_TREES.length)] : INNER_TREES[Math.floor(r * INNER_TREES.length)];
       if (!edge && r2 < 0.14) f = 'tree_ancient'; else if (r2 > 0.9) f = edge ? 'tree_dead' : (r < 0.5 ? 'stump' : 'log');
@@ -62,7 +70,8 @@ function millProps(m: CompiledMap): ArtProp[] {
     } else if (c === 'h') P.push({ frame: BUSHES[Math.floor(r * BUSHES.length)], tx: x, ty: y, layer: 'object', solid: { w: 1, h: 1 } });
     else if (c === 'f') {
       const horiz = m.rows[y][x - 1] === 'f' || m.rows[y][x + 1] === 'f', vert = m.rows[y - 1]?.[x] === 'f' || m.rows[y + 1]?.[x] === 'f';
-      P.push({ frame: horiz && !vert ? 'fence_a' : vert && !horiz ? 'fence_side' : 'fence_post', tx: x, ty: y, layer: 'object', solid: { w: 1, h: 1 } });
+      const gatePost = m.rows[y][x - 1] === 'g' && m.rows[y][x + 1] === 'f' || m.rows[y][x + 1] === 'g' && m.rows[y][x - 1] === 'f';   // the posts either side of a gap are gate posts
+      P.push({ frame: gatePost ? 'fence_post' : horiz && !vert ? 'fence_a' : vert && !horiz ? 'fence_side' : 'fence_post', tx: x, ty: y, layer: 'object', solid: { w: 1, h: 1 } });
     }
   }
   // ground cover in meadow clusters: flowers beside buildings and paths' outer edge, ferns and mushrooms under trees, tufts everywhere else; never on tracks
@@ -83,14 +92,11 @@ function millProps(m: CompiledMap): ArtProp[] {
 export const ART_MAPS: Record<string, ArtMap> = {
   millbrook_mill: {
     mapId: 'millbrook_mill', tilePx: 32,
-    ground: { g: 'grass', p: 'path', s: 'stone', w: 'water', b: 'water', c: 'soil', D: 'path', P: 'path', M: 'stone', J: 'stone', N: 'grass' },
+    ground: { g: 'grass', p: 'path', s: 'stone', w: 'water', b: 'water', c: 'soil', D: 'path', P: 'path', M: 'stone', J: 'stone', N: 'grass' },   // o, W, f, h, t take the ground around them
     overrides: [{ tx: 12, ty: 15, frame: 'cobble_diamond' }],
     groundOver: [
-      // cobbled forecourt in front of the inn, a trodden trail to the mill, a wider plaza edge, soil beds along the cottage front
-      { tx: 5, ty: 9, ground: 'stone' }, { tx: 6, ty: 9, ground: 'stone' }, { tx: 6, ty: 10, ground: 'stone' }, { tx: 7, ty: 9, ground: 'stone' }, { tx: 5, ty: 10, ground: 'stone' }, { tx: 7, ty: 10, ground: 'stone' },
-      { tx: 18, ty: 10, ground: 'path' }, { tx: 19, ty: 10, ground: 'path' },
-      { tx: 8, ty: 14, ground: 'stone' }, { tx: 8, ty: 15, ground: 'stone' }, { tx: 16, ty: 14, ground: 'stone' }, { tx: 16, ty: 15, ground: 'stone' }, { tx: 12, ty: 17, ground: 'stone' }, { tx: 13, ty: 17, ground: 'stone' },
-      { tx: 11, ty: 7, ground: 'soil' }, { tx: 12, ty: 7, ground: 'soil' }, { tx: 14, ty: 7, ground: 'soil' }, { tx: 15, ty: 7, ground: 'soil' },
+      // cobbled forecourt in front of the inn (visual only: it never changes what is walkable)
+      { tx: 5, ty: 9, ground: 'stone' }, { tx: 6, ty: 9, ground: 'stone' }, { tx: 7, ty: 9, ground: 'stone' }, { tx: 5, ty: 10, ground: 'stone' }, { tx: 6, ty: 10, ground: 'stone' }, { tx: 7, ty: 10, ground: 'stone' },
     ],
     props: millProps,
   },

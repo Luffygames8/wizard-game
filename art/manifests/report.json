@@ -4,7 +4,7 @@
  "atlases": {
   "env": {
    "w": 512,
-   "h": 680,
+   "h": 669,
    "colours": 128,
    "frames": 130
   },
@@ -1773,13 +1773,13 @@
     207,
     893
    ],
-   "scale": 0.46,
+   "scale": 0.26,
    "size": [
-    30,
-    35
+    17,
+    20
    ],
-   "colours": 670,
-   "opaque": 0.643,
+   "colours": 225,
+   "opaque": 0.665,
    "sourceBox": "0,0,66,77",
    "srcSize": [
     66,
@@ -1797,13 +1797,13 @@
     429,
     896
    ],
-   "scale": 0.46,
+   "scale": 0.26,
    "size": [
-    33,
-    38
+    19,
+    21
    ],
-   "colours": 814,
-   "opaque": 0.653,
+   "colours": 261,
+   "opaque": 0.657,
    "sourceBox": "0,0,72,82",
    "srcSize": [
     72,
@@ -1821,13 +1821,13 @@
     654,
     896
    ],
-   "scale": 0.46,
+   "scale": 0.26,
    "size": [
-    36,
-    34
+    20,
+    19
    ],
-   "colours": 942,
-   "opaque": 0.779,
+   "colours": 294,
+   "opaque": 0.776,
    "sourceBox": "0,0,78,73",
    "srcSize": [
     78,
@@ -1845,13 +1845,13 @@
     858,
     897
    ],
-   "scale": 0.46,
+   "scale": 0.26,
    "size": [
-    32,
-    41
+    18,
+    23
    ],
-   "colours": 882,
-   "opaque": 0.681,
+   "colours": 292,
+   "opaque": 0.705,
    "sourceBox": "0,0,69,89",
    "srcSize": [
     69,
@@ -1869,13 +1869,13 @@
     1082,
     896
    ],
-   "scale": 0.46,
+   "scale": 0.26,
    "size": [
-    30,
-    38
+    17,
+    21
    ],
-   "colours": 797,
-   "opaque": 0.702,
+   "colours": 252,
+   "opaque": 0.711,
    "sourceBox": "0,0,66,82",
    "srcSize": [
     66,
@@ -1893,12 +1893,12 @@
     1305,
     894
    ],
-   "scale": 0.46,
+   "scale": 0.26,
    "size": [
-    34,
-    34
+    19,
+    19
    ],
-   "colours": 869,
+   "colours": 271,
    "opaque": 0.753,
    "sourceBox": "0,0,74,73",
    "srcSize": [
