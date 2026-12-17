@@ -63,6 +63,11 @@ function surfacePattern(): Canvas[] {
   return [mk(40, 11, 'rgba(190,225,240,0.20)', 26), mk(52, 23, 'rgba(10,40,70,0.16)', 24)];
 }
 
+/** What the scene needs of a bake worker (a real `Worker` satisfies it; tests inject fakes). */
+export interface WorkerLike { postMessage(m: unknown): void; terminate(): void; onmessage: ((e: { data: never }) => void) | null; onerror: (() => void) | null }
+export type WorkerCtor = new () => WorkerLike;
+const defaultWorkerCtor = async (): Promise<WorkerCtor> => (await import('./bake.worker?worker&inline')).default as unknown as WorkerCtor;
+
 export class ArtScene {
   readonly art: ArtMap; private lighting: Lighting;
   private decals: Drawable[] = []; private objects: Drawable[] = []; private overhead: Drawable[] = [];
@@ -74,7 +79,7 @@ export class ArtScene {
   readonly maxChunks: number; evictedChunks = 0; viewReady = false; private readonly fingerprint: boolean;
   /** cumulative time spent baking ground (ms) and the number of chunks baked, for the performance report */
   bakeMs = 0; shadowMs = 0; setupMs = 0; bakedChunks = 0; readonly chunkCols: number; readonly chunkRows: number;
-  constructor(readonly map: CompiledMap, private pack: ArtPack, art?: ArtMap, lighting: Lighting = DEFAULT_LIGHT, opts: { maxChunks?: number; fingerprint?: boolean } = {}) {
+  constructor(readonly map: CompiledMap, private pack: ArtPack, art?: ArtMap, lighting: Lighting = DEFAULT_LIGHT, private opts: { maxChunks?: number; fingerprint?: boolean; workerCtor?: () => Promise<WorkerCtor>; workers?: number } = {}) {
     this.maxChunks = opts.maxChunks ?? 48; this.fingerprint = !!opts.fingerprint;
     const a = art ?? artMapFor(map.id); if (!a) throw new Error(`no art for map ${map.id}`); this.art = a; this.lighting = lighting;
     this.chunkCols = Math.ceil(map.width / CHUNK); this.chunkRows = Math.ceil(map.height / CHUNK);
@@ -106,32 +111,40 @@ export class ArtScene {
   private groundWithOverrides() { const g = groundGrid(this.map.rows, this.art.ground); for (const o of this.art.groundOver) g[o.ty * this.map.width + o.tx] = o.ground; return g; }
   // ---- background baking: a worker bakes chunks while the world is already playable; without one (or if it fails) chunks bake synchronously
   /** one worker per spare core (at most 2): chunks are independent, so two bake the first view in about half the time */
-  private pool: Worker[] = []; private owner = new Map<number, Worker>(); private get worker(): Worker | null { return this.pool[0] ?? null; } private starting = false; private queued: [number, number][] = []; private inflight = new Set<number>(); private flat: string = '#5a8f3e';
+  private pool: WorkerLike[] = []; private owner = new Map<number, WorkerLike>(); private get worker(): WorkerLike | null { return this.pool[0] ?? null; } private get canWork() { return !!this.opts.workerCtor || typeof Worker !== 'undefined'; } private starting = false; private queued: [number, number][] = []; private inflight = new Set<number>(); private flat: string = '#5a8f3e';
   /** called when a chunk arrives from the worker (the renderer redraws) */
   onChunk: (() => void) | null = null;
   /** call before the first draw so requests wait for the worker instead of baking on the main thread */
-  markStarting() { if (typeof Worker !== 'undefined' && !this.worker && !this.workerFailed) this.starting = true; }
+  markStarting() { if (this.canWork && !this.worker && !this.workerFailed) this.starting = true; }
   private startP: Promise<void> | null = null; private workerFailed = false;
+  /** bumped by every stopWorker(): a start that finds the number changed after its await was cancelled and creates nothing */
+  private epoch = 0;
   startWorker(): Promise<void> {
-    if (this.worker || this.workerFailed || typeof Worker === 'undefined') return Promise.resolve();
-    return (this.startP ??= (async () => {
+    if (this.worker || this.workerFailed || !this.canWork) return Promise.resolve();
+    if (this.startP) return this.startP;
+    const epoch = this.epoch;
+    const p: Promise<void> = (async () => {
       this.starting = true;
       try {
-        const mod = await import('./bake.worker?worker&inline'); const n = typeof navigator !== 'undefined' && (navigator.hardwareConcurrency ?? 2) >= 4 ? 2 : 1; const input = this.input();
+        const Ctor = await (this.opts.workerCtor ?? defaultWorkerCtor)();
+        if (epoch !== this.epoch) return;   // the scene was left while the worker module was loading: create nothing (a new start, if any, owns the state)
+        const n = this.opts.workers ?? (typeof navigator !== 'undefined' && (navigator.hardwareConcurrency ?? 2) >= 4 ? 2 : 1); const input = this.input();
         for (let i = 0; i < n; i++) {
-          const w: Worker = new mod.default(); w.onmessage = e => this.receive(e.data);
+          const w: WorkerLike = new Ctor(); w.onmessage = e => this.receive(e.data as never);
           w.onerror = () => {   // a failed worker is dropped; the chunks it held are baked here, and if none is left the scene bakes synchronously from now on
             w.terminate(); this.pool = this.pool.filter(x => x !== w); if (!this.pool.length) this.workerFailed = true;
             const lost = [...this.owner.entries()].filter(([, o]) => o === w).map(([k]) => k); for (const k of lost) { this.owner.delete(k); this.inflight.delete(k); } for (const k of lost) this.request(k % this.chunkCols, Math.floor(k / this.chunkCols)); this.onChunk?.();
           };
           w.postMessage({ type: 'init', input }); this.pool.push(w);
         }
-      } catch { for (const w of this.pool) w.terminate(); this.pool = []; this.workerFailed = true; }
+      } catch { if (epoch !== this.epoch) return; for (const w of this.pool) w.terminate(); this.pool = []; this.workerFailed = true; }
+      if (epoch !== this.epoch) return;
       this.starting = false;
       const q = this.queued; this.queued = []; for (const [x, y] of q) this.request(x, y); if (!this.worker) this.onChunk?.();   // a failed start bakes what was waiting, synchronously
-    })().finally(() => { this.startP = null; }));
+    })().finally(() => { if (this.startP === p) this.startP = null; });
+    this.startP = p; return p;
   }
-  stopWorker() { for (const w of this.pool) w.terminate(); this.pool = []; this.owner.clear(); this.inflight.clear(); this.onChunk = null; }
+  stopWorker() { this.epoch++; this.startP = null; this.starting = false; for (const w of this.pool) w.terminate(); this.pool = []; this.owner.clear(); this.inflight.clear(); this.onChunk = null; }
   private receive(m: { cx: number; cy: number; w: number; h: number; d: Uint8ClampedArray; kind: Uint8Array; spots: DecorSpot[] }) {
     const key = m.cy * this.chunkCols + m.cx; this.inflight.delete(key); this.owner.delete(key); if (this.chunks.has(key)) return; const t0 = performance.now();
     this.chunks.set(key, this.toChunk(m.cx, m.cy, m.w, m.h, m.d, m.kind, m.spots)); this.bakedChunks++; this.dropCoarse(key); this.trim(); this.bakeMs += performance.now() - t0; this.onChunk?.();

@@ -3,37 +3,10 @@
  * stand-ins, deterministic output. Runs headless with a recording stand-in for OffscreenCanvas; the worker path is covered by the browser smoke and stress scripts.
  */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { createHash } from 'node:crypto';
-import { ArtScene, CHUNK } from './scene';
-import type { ArtMap } from './artMaps';
-import type { ArtPack, Atlas, AtlasDoc } from './atlas';
-import type { Tex } from './ground';
-import type { CompiledMap } from '../../../systems/spatial';
+import { CHUNK, type ArtScene } from './scene';
+import { FakeCanvas, installFakes, removeFakes, rec, sceneOf, view } from './testkit';
 
-const g = globalThis as Record<string, unknown>;
-const saved: Record<string, unknown> = {};
-interface Rec { canvases: FakeCanvas[]; big: number[] }
-const rec: Rec = { canvases: [], big: [] };
-class FakeCtx { constructor(private c: FakeCanvas) {} putImageData(d: { data: Uint8ClampedArray }) { this.c.puts.push(createHash('sha256').update(d.data).digest('hex')); } drawImage() { this.c.draws++; } fillRect() { /* */ } clearRect() { /* */ } createPattern() { return { setTransform() { /* */ } }; } set fillStyle(_: unknown) { /* */ } set globalAlpha(_: number) { /* */ } set globalCompositeOperation(_: string) { /* */ } }
-class FakeCanvas { puts: string[] = []; draws = 0; private _w: number; private _h: number; constructor(w: number, h: number) { this._w = w; this._h = h; rec.canvases.push(this); rec.big.push(w * h); } get width() { return this._w; } set width(v: number) { this._w = v; } get height() { return this._h; } set height(v: number) { this._h = v; } getContext() { return new FakeCtx(this); } }
-beforeAll(() => { for (const k of ['OffscreenCanvas', 'ImageData', 'DOMMatrix']) saved[k] = g[k]; g.OffscreenCanvas = FakeCanvas; g.ImageData = class { constructor(public data: Uint8ClampedArray, public width: number, public height: number) {} }; delete g.DOMMatrix; });
-afterAll(() => { for (const k of Object.keys(saved)) { if (saved[k] === undefined) delete g[k]; else g[k] = saved[k]; } });
-
-const tex = (v: number, n = 16): Tex => { const d = new Uint8ClampedArray(n * n * 4); for (let i = 0; i < n * n; i++) { d[i * 4] = v + (i % 7); d[i * 4 + 1] = 90 + (i % 5); d[i * 4 + 2] = 60; d[i * 4 + 3] = 255; } return { w: n, h: n, d }; };
-const frames: AtlasDoc['frames'] = {}; for (const id of ['g_plain_0', 'g_meadow_0', 'g_shade_0', 'p_dirt_0', 'p_worn_0', 's_cob_0', 's_flag_0', 's_orn_0', 'f_plain_0', 'f_furrow_h_0', 'f_furrow_v_0', 'w_deep_0', 'w_shallow_0', 'p_trample_1']) frames[id] = { x: 0, y: 0, w: 16, h: 16, ax: 8, ay: 15 };
-frames.tree_a = { x: 0, y: 0, w: 40, h: 56, ax: 20, ay: 55, group: 'tree' }; frames.house = { x: 0, y: 0, w: 96, h: 96, ax: 48, ay: 95, group: 'building' };
-const atlas = (): Atlas => ({ doc: { image: '', width: 64, height: 64, tilePx: 32, frames } as AtlasDoc, img: {} as CanvasImageSource, pixels: id => { const f = frames[id]; return tex(id.length * 13, f.w) as Tex & { w: number; h: number }; } });
-const pack = (): ArtPack => ({ env: atlas(), hero: atlas(), terrain: atlas() });
-/** a W x H map: grass, a river column, a road row, a few trees and houses */
-function world(W: number, H: number) {
-  const rows: string[] = []; for (let y = 0; y < H; y++) { let r = ''; for (let x = 0; x < W; x++) r += x > 3 && x < 7 ? 'w' : y === 5 ? 'p' : 'g'; rows.push(r); }
-  const map = { id: 'stress', width: W, height: H, rows, solid: new Uint8Array(W * H) } as unknown as CompiledMap;
-  const art: ArtMap = { mapId: 'stress', tilePx: 32, ground: { g: 'grass', p: 'path', w: 'water' }, overrides: [], groundOver: [], variants: [], reserve: [], ripples: [],
-    props: () => { const P = []; for (let y = 2; y < H; y += 6) for (let x = 9; x < W; x += 7) P.push({ frame: (x + y) % 2 ? 'tree_a' : 'house', tx: x, ty: y, layer: 'object' as const }); return P; } };
-  return { map, art };
-}
-const sceneOf = (W: number, H: number, max: number) => { const w = world(W, H); return new ArtScene(w.map, pack(), w.art, undefined, { maxChunks: max, fingerprint: true }); };
-const view = (tx: number, ty: number) => [tx * 32, ty * 32, 12 * 32, 20 * 32] as const;   // a phone-sized window starting at a tile
+beforeAll(installFakes); afterAll(removeFakes);
 
 describe('chunk retention', () => {
   it('a small map keeps every chunk (nothing is evicted when it all fits)', () => {
