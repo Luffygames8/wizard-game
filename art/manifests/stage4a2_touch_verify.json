@@ -1,0 +1,347 @@
+{
+ "when": "2026-12-17T18:49:28.519Z",
+ "passed": 68,
+ "total": 68,
+ "results": [
+  {
+   "name": "[portrait] inn door panel approaches and enters",
+   "ok": true,
+   "detail": "tap hit canvas, map millbrook_mill_inn"
+  },
+  {
+   "name": "[portrait] inn door arch top approaches and enters",
+   "ok": true,
+   "detail": "tap hit canvas, map millbrook_mill_inn"
+  },
+  {
+   "name": "[portrait] inn entrance steps approaches and enters",
+   "ok": true,
+   "detail": "tap hit canvas, map millbrook_mill_inn"
+  },
+  {
+   "name": "[portrait] inn step edge approaches and enters",
+   "ok": true,
+   "detail": "tap hit canvas, map millbrook_mill_inn"
+  },
+  {
+   "name": "[portrait] inn roof does NOT enter and does not move the hero",
+   "ok": true,
+   "detail": "map millbrook_mill, hero 6,10, notice null"
+  },
+  {
+   "name": "[portrait] inn chimney does NOT enter and does not move the hero",
+   "ok": true,
+   "detail": "map millbrook_mill, hero 6,10, notice null"
+  },
+  {
+   "name": "[portrait] inn left window does NOT enter and does not move the hero",
+   "ok": true,
+   "detail": "map millbrook_mill, hero 6,10, notice null"
+  },
+  {
+   "name": "[portrait] inn right window does NOT enter and does not move the hero",
+   "ok": true,
+   "detail": "map millbrook_mill, hero 6,10, notice null"
+  },
+  {
+   "name": "[portrait] inn sign board does NOT enter and does not move the hero",
+   "ok": true,
+   "detail": "map millbrook_mill, hero 6,10, notice null"
+  },
+  {
+   "name": "[portrait] inn left flower box does NOT enter and does not move the hero",
+   "ok": true,
+   "detail": "map millbrook_mill, hero 6,10, notice null"
+  },
+  {
+   "name": "[portrait] inn wall left of the door does NOT enter and does not move the hero",
+   "ok": true,
+   "detail": "map millbrook_mill, hero 6,10, notice null"
+  },
+  {
+   "name": "[portrait] inn wall right of the door does NOT enter and does not move the hero",
+   "ok": true,
+   "detail": "map millbrook_mill, hero 6,10, notice null"
+  },
+  {
+   "name": "[portrait] stall canopy: approaches and opens the shop",
+   "ok": true,
+   "detail": "panel interact, hero 12,13 facing s"
+  },
+  {
+   "name": "[portrait] stall canopy edge: approaches and opens the shop",
+   "ok": true,
+   "detail": "panel interact, hero 12,13 facing s"
+  },
+  {
+   "name": "[portrait] stall counter front: approaches and opens the shop",
+   "ok": true,
+   "detail": "panel interact, hero 12,13 facing s"
+  },
+  {
+   "name": "[portrait] stall counter right end: approaches and opens the shop",
+   "ok": true,
+   "detail": "panel interact, hero 12,13 facing s"
+  },
+  {
+   "name": "[portrait] stall merchandise (apples): approaches and opens the shop",
+   "ok": true,
+   "detail": "panel interact, hero 12,13"
+  },
+  {
+   "name": "[portrait] stall merchandise (bread): approaches and opens the shop",
+   "ok": true,
+   "detail": "panel interact, hero 12,13"
+  },
+  {
+   "name": "[portrait] stall transparent corner is not the stall: it is ordinary ground (a plain walk, no shop)",
+   "ok": true,
+   "detail": "panel null, hero 11,13"
+  },
+  {
+   "name": "[portrait] bench: approaches and interacts",
+   "ok": true,
+   "detail": "panel interact, hero 10,15"
+  },
+  {
+   "name": "[portrait] sign: approaches and interacts",
+   "ok": true,
+   "detail": "panel interact, hero 9,10"
+  },
+  {
+   "name": "[portrait] well: inert (no panel, no walk, no text)",
+   "ok": true,
+   "detail": "panel null, hero 14,12"
+  },
+  {
+   "name": "[portrait] crates: inert (no panel, no walk, no text)",
+   "ok": true,
+   "detail": "panel null, hero 10,12"
+  },
+  {
+   "name": "[portrait] scarecrow: inert (no panel, no walk, no text)",
+   "ok": true,
+   "detail": "panel null, hero 18,12"
+  },
+  {
+   "name": "[portrait] mill: inert (no panel, no walk, no text)",
+   "ok": true,
+   "detail": "panel null, hero 18,12"
+  },
+  {
+   "name": "[portrait] cottage: inert (no panel, no walk, no text)",
+   "ok": true,
+   "detail": "panel null, hero 12,12"
+  },
+  {
+   "name": "[portrait] river: inert (no panel, no walk, no text)",
+   "ok": true,
+   "detail": "panel null, hero 22,12"
+  },
+  {
+   "name": "[landscape] inn door panel approaches and enters",
+   "ok": true,
+   "detail": "tap hit canvas, map millbrook_mill_inn"
+  },
+  {
+   "name": "[landscape] inn door arch top approaches and enters",
+   "ok": true,
+   "detail": "tap hit canvas, map millbrook_mill_inn"
+  },
+  {
+   "name": "[landscape] inn entrance steps approaches and enters",
+   "ok": true,
+   "detail": "tap hit canvas, map millbrook_mill_inn"
+  },
+  {
+   "name": "[landscape] inn step edge approaches and enters",
+   "ok": true,
+   "detail": "tap hit canvas, map millbrook_mill_inn"
+  },
+  {
+   "name": "[landscape] inn roof does NOT enter and does not move the hero",
+   "ok": true,
+   "detail": "map millbrook_mill, hero 6,10, notice null"
+  },
+  {
+   "name": "[landscape] inn chimney does NOT enter and does not move the hero",
+   "ok": true,
+   "detail": "map millbrook_mill, hero 6,10, notice null"
+  },
+  {
+   "name": "[landscape] inn left window does NOT enter and does not move the hero",
+   "ok": true,
+   "detail": "map millbrook_mill, hero 6,10, notice null"
+  },
+  {
+   "name": "[landscape] inn right window does NOT enter and does not move the hero",
+   "ok": true,
+   "detail": "map millbrook_mill, hero 6,10, notice null"
+  },
+  {
+   "name": "[landscape] inn sign board does NOT enter and does not move the hero",
+   "ok": true,
+   "detail": "map millbrook_mill, hero 6,10, notice null"
+  },
+  {
+   "name": "[landscape] inn left flower box does NOT enter and does not move the hero",
+   "ok": true,
+   "detail": "map millbrook_mill, hero 6,10, notice null"
+  },
+  {
+   "name": "[landscape] inn wall left of the door does NOT enter and does not move the hero",
+   "ok": true,
+   "detail": "map millbrook_mill, hero 6,10, notice null"
+  },
+  {
+   "name": "[landscape] inn wall right of the door does NOT enter and does not move the hero",
+   "ok": true,
+   "detail": "map millbrook_mill, hero 6,10, notice null"
+  },
+  {
+   "name": "[landscape] stall canopy: approaches and opens the shop",
+   "ok": true,
+   "detail": "panel interact, hero 12,13 facing s"
+  },
+  {
+   "name": "[landscape] stall canopy edge: approaches and opens the shop",
+   "ok": true,
+   "detail": "panel interact, hero 12,13 facing s"
+  },
+  {
+   "name": "[landscape] stall counter front: approaches and opens the shop",
+   "ok": true,
+   "detail": "panel interact, hero 12,13 facing s"
+  },
+  {
+   "name": "[landscape] stall counter right end: approaches and opens the shop",
+   "ok": true,
+   "detail": "panel interact, hero 12,13 facing s"
+  },
+  {
+   "name": "[landscape] stall merchandise (apples): approaches and opens the shop",
+   "ok": true,
+   "detail": "panel interact, hero 12,13"
+  },
+  {
+   "name": "[landscape] stall merchandise (bread): approaches and opens the shop",
+   "ok": true,
+   "detail": "panel interact, hero 12,13"
+  },
+  {
+   "name": "[landscape] stall transparent corner is not the stall: it is ordinary ground (a plain walk, no shop)",
+   "ok": true,
+   "detail": "panel null, hero 11,13"
+  },
+  {
+   "name": "[landscape] bench: approaches and interacts",
+   "ok": true,
+   "detail": "panel interact, hero 10,15"
+  },
+  {
+   "name": "[landscape] sign: approaches and interacts",
+   "ok": true,
+   "detail": "panel interact, hero 9,10"
+  },
+  {
+   "name": "[landscape] well: inert (no panel, no walk, no text)",
+   "ok": true,
+   "detail": "panel null, hero 14,12"
+  },
+  {
+   "name": "[landscape] crates: inert (no panel, no walk, no text)",
+   "ok": true,
+   "detail": "panel null, hero 10,12"
+  },
+  {
+   "name": "[landscape] scarecrow: inert (no panel, no walk, no text)",
+   "ok": true,
+   "detail": "panel null, hero 18,12"
+  },
+  {
+   "name": "[landscape] mill: inert (no panel, no walk, no text)",
+   "ok": true,
+   "detail": "panel null, hero 18,12"
+  },
+  {
+   "name": "[landscape] cottage: inert (no panel, no walk, no text)",
+   "ok": true,
+   "detail": "panel null, hero 12,12"
+  },
+  {
+   "name": "[landscape] river: inert (no panel, no walk, no text)",
+   "ok": true,
+   "detail": "panel null, hero 22,12"
+  },
+  {
+   "name": "D-pad: the four empty corner cells and the centre reach the world; the four buttons stay buttons",
+   "ok": true,
+   "detail": "{\"corners\":[\"canvas\",\"canvas\",\"canvas\",\"canvas\"],\"centre\":\"canvas\",\"north\":\"pad-btn pad-n\",\"west\":\"pad-btn pad-w\"}"
+  },
+  {
+   "name": "real touches in the four empty D-pad cells each reach the world (four world taps)",
+   "ok": true,
+   "detail": "world taps 4"
+  },
+  {
+   "name": "tapping a D-pad button moves the hero and sends NO tap to the world",
+   "ok": true,
+   "detail": "world taps 0, hero 4 to 4"
+  },
+  {
+   "name": "tapping A, B and Start never sends a tap to the world (and Start opens the menu)",
+   "ok": true,
+   "detail": "world taps 0"
+  },
+  {
+   "name": "camera scrolled (hero moved east): the stall still opens from a touch on its counter",
+   "ok": true,
+   "detail": "cam {\"x\":170,\"y\":166}, hero 12,13, panel interact"
+  },
+  {
+   "name": "a touch at the far screen edge (outside or at the edge of the map) never throws, opens nothing and gives no message",
+   "ok": true,
+   "detail": "{\"margin\":{\"left\":false,\"cam\":{\"x\":0,\"y\":166}},\"hero\":[6,10]}"
+  },
+  {
+   "name": "a D-pad press during an approach to the inn cancels it: the hero does not enter",
+   "ok": true,
+   "detail": "map millbrook_mill, hero 15,11"
+  },
+  {
+   "name": "a new destination replaces the old one: the walk to the inn becomes a walk to the bench and only the bench opens",
+   "ok": true,
+   "detail": "map millbrook_mill, hero 11,16, panel interact"
+  },
+  {
+   "name": "a key press during an approach to the stall cancels it (no shop opens)",
+   "ok": true,
+   "detail": "hero 16,12, panel null"
+  },
+  {
+   "name": "rotating in the middle of an approach to the stall: the approach still ends at the shop",
+   "ok": true,
+   "detail": "hero 12,13, panel interact"
+  },
+  {
+   "name": "[portrait] a person (hl_miller_odo): a touch on the body approaches and starts the conversation",
+   "ok": true,
+   "detail": "panel interact, hero 15,10, npc 15,9"
+  },
+  {
+   "name": "[portrait] a person (hl_miller_odo): a touch on the head approaches and starts the conversation",
+   "ok": true,
+   "detail": "panel interact, hero 15,10, npc 15,9"
+  },
+  {
+   "name": "[landscape] a person (hl_miller_odo): a touch on the body approaches and starts the conversation",
+   "ok": true,
+   "detail": "panel interact, hero 15,10, npc 15,9"
+  },
+  {
+   "name": "[landscape] a person (hl_miller_odo): a touch on the head approaches and starts the conversation",
+   "ok": true,
+   "detail": "panel interact, hero 15,10, npc 15,9"
+  }
+ ]
+}

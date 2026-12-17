@@ -246,3 +246,55 @@ describe('camera policy (Stage 4A.1)', () => {
     const c = configFromSearch('?camera=legacy'); for (const [, w, h, d] of STANDARD) for (const [aw, ah] of [[w, h], [h, w]]) { const r = fitViewport({ availW: aw, availH: ah, dpr: d, tilePx: 32, minTilesShort: c.minTilesShort, policy: c.cameraPolicy }); expect(r).toEqual({ ...leg(aw, ah, d) }); }
   });
 });
+
+describe('move driver: targets, feedback, cancellation and revalidation (Stage 4A.2)', () => {
+  type Fb = import('./driver').DriverFeedback;
+  function rig(over: Partial<DriverDeps> = {}) {
+    const log: string[] = []; let t = 0; const fb: Fb[] = [];
+    const deps: DriverDeps = { step: d => { log.push(`step:${d}`); return { kind: 'moved' }; }, plan: () => ({ path: ['e'], then: 'n' }), face: d => { log.push(`face:${d}`); }, blocked: () => false, interact: () => { log.push('interact'); }, feedback: e => fb.push(e), stepMs: 100, now: () => t, ...over };
+    return { log, fb, deps, drv: new MoveDriver(deps), advance: (ms: number) => { t += ms; vi.advanceTimersByTime(ms); } };
+  }
+  it('a tap that cannot be planned gives the right feedback and no walk: wall/decoration is "blocked" (no reason claimed), a boxed-in or cut-off place is "unreachable", off the map says nothing', () => {
+    for (const [why, want] of [['inert', 'blocked'], ['boxed', 'unreachable'], ['unreachable', 'unreachable']] as const) {
+      const r = rig({ plan: () => null, why: () => why }); expect(r.drv.tap(3, 4)).toBe(false); expect(r.fb).toEqual([{ kind: want, x: 3, y: 4 }]); expect(r.drv.busy).toBe(false);
+    }
+    const off = rig({ plan: () => null, why: () => 'invalid' }); off.drv.tap(0, 0); expect(off.fb).toEqual([]);
+    const none = rig({ plan: () => null }); none.drv.tap(0, 0); expect(none.fb).toEqual([]);
+  });
+  it('a successful tap gives no negative feedback; arrival revalidates the target and interacts when it is still there', () => {
+    vi.useFakeTimers(); const seen: unknown[] = []; const r = rig({ validate: (i, f) => { seen.push([i, f]); return { ok: true }; } });
+    expect(r.drv.tap(1, 1, { kind: 'mark', id: 'stall' })).toBe(true); r.advance(1); r.advance(100); r.advance(100);
+    expect(r.log).toEqual(['step:e', 'face:n', 'interact']); expect(seen).toEqual([[{ kind: 'mark', id: 'stall' }, 'n']]); expect(r.fb).toEqual([]); vi.useRealTimers();
+  });
+  it('a person who walked off is followed: the walk is re-planned to where they are now, at most twice, then it ends with "gone" and no interaction', () => {
+    vi.useFakeTimers(); let calls = 0; const plans: [number, number][] = [];
+    const r = rig({ plan: (x, y) => { plans.push([x, y]); return { path: ['e'], then: 'n' }; }, validate: () => { calls++; return { ok: false, reason: 'moved', replan: { x: 20 + calls, y: 9 } }; } });
+    r.drv.tap(5, 5, { kind: 'npc', id: 'odo' }); for (let i = 0; i < 12; i++) r.advance(100);
+    expect(plans).toEqual([[5, 5], [21, 9], [22, 9]]); expect(r.log.filter(l => l === 'interact')).toEqual([]); expect(r.fb).toEqual([{ kind: 'gone' }]); expect(r.drv.busy).toBe(false); vi.useRealTimers();
+  });
+  it('a person who has left the map ends the walk with "gone" immediately, and nothing is interacted with', () => {
+    vi.useFakeTimers(); const r = rig({ validate: () => ({ ok: false, reason: 'gone' }) }); r.drv.tap(5, 5, { kind: 'npc', id: 'odo' }); for (let i = 0; i < 5; i++) r.advance(100);
+    expect(r.fb).toEqual([{ kind: 'gone' }]); expect(r.log).toEqual(['step:e']); vi.useRealTimers();
+  });
+  it('a replan that finds no way ends with "gone", not an endless retry', () => {
+    vi.useFakeTimers(); let n = 0; const r = rig({ plan: () => (n++ === 0 ? { path: ['e'], then: 'n' } : null), validate: () => ({ ok: false, reason: 'moved', replan: { x: 9, y: 9 } }) });
+    r.drv.tap(5, 5, { kind: 'npc', id: 'odo' }); for (let i = 0; i < 6; i++) r.advance(100); expect(r.fb).toEqual([{ kind: 'gone' }]); vi.useRealTimers();
+  });
+  it('held movement, a new tap, the A button and cancel() each drop a pending interaction: nothing is validated or interacted with afterwards', () => {
+    vi.useFakeTimers();
+    for (const interrupt of [(r: ReturnType<typeof rig>) => r.drv.hold('s'), (r: ReturnType<typeof rig>) => r.drv.cancel(), (r: ReturnType<typeof rig>) => r.drv.tap(9, 9)]) {
+      let validated = 0; const r = rig({ plan: () => ({ path: ['e', 'e'], then: 'n' }), validate: () => { validated++; return { ok: true }; } });
+      r.drv.tap(1, 1, { kind: 'mark', id: 'stall' }); r.advance(1); r.advance(100); interrupt(r); r.deps.plan = () => ({ path: [] });
+      for (let i = 0; i < 5; i++) r.advance(100); r.drv.hold(null);
+      expect(r.log.filter(l => l === 'interact' && validated > 0)).toEqual([]); expect(validated).toBe(0);
+    }
+    vi.useRealTimers();
+  });
+  it('a modal opening mid-walk cancels the walk and the pending interaction', () => {
+    vi.useFakeTimers(); let blocked = false; let validated = 0; const r = rig({ blocked: () => blocked, plan: () => ({ path: ['e', 'e'], then: 'n' }), validate: () => { validated++; return { ok: true }; } });
+    r.drv.tap(1, 1, { kind: 'npc', id: 'a' }); r.advance(1); blocked = true; r.advance(300); expect(validated).toBe(0); expect(r.log).toEqual(['step:e']); vi.useRealTimers();
+  });
+  it('without an intent (an ordinary tap on a tile) nothing is validated and a walk to a thing still interacts as before', () => {
+    vi.useFakeTimers(); let validated = 0; const r = rig({ validate: () => { validated++; return { ok: true }; } }); r.drv.tap(1, 1); r.advance(1); r.advance(100); r.advance(100); expect(validated).toBe(0); expect(r.log).toEqual(['step:e', 'face:n', 'interact']); vi.useRealTimers();
+  });
+});

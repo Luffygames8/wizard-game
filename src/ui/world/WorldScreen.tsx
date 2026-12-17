@@ -5,13 +5,14 @@
  */
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { applyEffects, find, type ActionMenuEntry, type RunState } from '../../core';
-import { face, interact, planTap, step, worldView, type Facing, type StepResult, type WorldView } from '../../systems/spatial';
+import { DIRS, explainTap, face, interact, planTap, step, worldView, type Facing, type StepResult, type WorldView } from '../../systems/spatial';
 import { autosave } from '../game/engine';
 import { useToast } from '../game/App';
 import { CanvasRenderer } from './canvasRenderer';
 import { configFromSearch } from './config';
 import Controls from './Controls';
-import { MoveDriver } from './driver';
+import { MoveDriver, type DriverFeedback } from './driver';
+import { resolveTap } from './tapResolve';
 import { livePanel, safeInteractAt, type Panel } from './panelState';
 import { InteractPanel, NoMapPanel, TravelPanel } from './Panels';
 import { installTestHooks } from './testHooks';
@@ -72,6 +73,14 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
     return () => clearTimeout(t);
   }, [view.map.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const setPanel = (x: Panel) => { L.current.panel = x; setPanelState(x); };
+  // one brief line for a destination that cannot be reached or a target that is gone; the same line is not repeated within 1.5 s, and it never appears for a successful tap
+  const [notice, setNotice] = useState<{ text: string; n: number } | null>(null);
+  const lastSaid = useRef({ text: '', at: -1e9 });
+  const say = (text: string) => {
+    const now = Date.now(); if (lastSaid.current.text === text && now - lastSaid.current.at < 1500) return; lastSaid.current = { text, at: now };
+    setNotice(x => ({ text, n: (x?.n ?? 0) + 1 })); setTimeout(() => setNotice(x => (x && x.text === text ? null : x)), 1700);
+  };
+  const sayRef = useRef(say); sayRef.current = say;
 
   // keep the renderer's view in step with RunState after any re-render (an action may have moved time or NPCs)
   useEffect(() => { rend.current?.setView(view); });
@@ -98,8 +107,23 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
       setPanel(i.kind === 'gate' ? { kind: 'gate', to: i.to } : { kind: 'interact' });
       return i.kind;
     };
+    const feedback = (e: DriverFeedback) => {
+      if (e.kind === 'blocked') r.ping(e.x, e.y, 'blocked');             // a wall, water or decoration: a faint mark, no reason claimed
+      else if (e.kind === 'unreachable') { r.ping(e.x, e.y, 'blocked'); sayRef.current('No way there'); }
+      else sayRef.current('Not there any more');
+    };
     const d = new MoveDriver({
       step: doStep, plan: (x, y) => planTap(L.current.p.s, x, y), face: dir => { face(L.current.p.s, dir); r.setView(safeView(L.current.p.s)); },
+      why: (x, y) => { const e = explainTap(L.current.p.s, x, y); return 'fail' in e ? e.fail : null; },
+      // on arrival: is the person or thing the player tapped still the one in front of the hero?
+      validate: (intent, facing) => {
+        const v = safeView(L.current.p.s); if (!v || !facing) return { ok: true };
+        const fx = v.player.x + DIRS[facing].dx, fy = v.player.y + DIRS[facing].dy;
+        if (intent.kind === 'mark') { const m = v.map.byId.get(intent.id); return m && m.x === fx && m.y === fy ? { ok: true } : { ok: false, reason: 'gone' }; }
+        const n = v.npcs.find(q => q.id === intent.id); if (!n) return { ok: false, reason: 'gone' };
+        return n.x === fx && n.y === fy ? { ok: true } : { ok: false, reason: 'moved', replan: { x: n.x, y: n.y } };
+      },
+      feedback,
       blocked, interact: doInteract, onIdle: () => tick(), stepMs: cfg.stepMs,
     });
     drv.current = d;
@@ -116,10 +140,13 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
     const cv = stageRef.current!.querySelector('canvas')!;
     const onDown = (e: PointerEvent) => {
       e.preventDefault();
-      const t = r.pickTile(e.clientX, e.clientY); if (!t) return;
+      const pt = r.pickPoint(e.clientX, e.clientY); if (!pt) return;
       if (blocked()) return;
       if (!L.current.p.settings.controls.tapToMove) return;
-      if (d.tap(t.x, t.y)) r.ping(t.x, t.y);
+      // what the tap means: a person's figure, an artwork target (door, stall, bench, sign) or the tile under the finger
+      const v = safeView(L.current.p.s); if (!v) return;
+      const res = resolveTap({ px: pt.px, py: pt.py, tilePx: r.tilePx, npcs: v.npcs, targetAt: (x, y) => r.targetAt(x, y), markTile: id => { const m = v.map.byId.get(id); return m ? { x: m.x, y: m.y } : null; } });
+      if (d.tap(res.x, res.y, res.intent)) r.ping(res.x, res.y);
     };
     const stop = (e: Event) => e.preventDefault();
     cv.addEventListener('pointerdown', onDown, { passive: false });
@@ -206,6 +233,7 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
       <div className="world-stage" ref={stageRef} />
       {banner && <div key={banner.n} className="world-arrival" aria-live="polite"><b>{banner.text}</b>{banner.sub && <small>{banner.sub}</small>}</div>}
       {prompt && <div className="world-prompt">{prompt}</div>}
+      {notice && <div key={notice.n} className="world-notice" role="status" aria-live="polite">{notice.text}</div>}
       <Controls
         settings={p.settings.controls}
         // while a menu or page is open the same on-screen pad drives it (cursor, A, B, Start) instead of the hero

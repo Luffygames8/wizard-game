@@ -91,15 +91,18 @@ export function interact(s: RunState): Interaction {
  * Plan a tap on tile (x, y): a path of steps to it, or, if the tile holds an NPC or an object, to a free tile next to it
  * followed by facing it. Breadth-first over walkable tiles; doors and gates are never crossed on the way (only as the target).
  */
-export function planTap(s: RunState, x: number, y: number): TapPlan | null {
+export function planTap(s: RunState, x: number, y: number): TapPlan | null { const r = explainTap(s, x, y); return 'plan' in r ? r.plan : null; }
+/** Why a tap cannot be planned: `invalid` (off the map or this place has no map), `inert` (a solid tile that is not a person or a thing: a wall, water, decoration), `boxed` (a person or thing with no free tile beside it), `unreachable` (no walkable way there). */
+export type TapFailure = 'invalid' | 'inert' | 'boxed' | 'unreachable';
+export function explainTap(s: RunState, x: number, y: number): { plan: TapPlan } | { fail: TapFailure } {
   const st = ensureSpatial(s); const m = mapById(st.map);
-  if (!m || m.location !== s.location || !inBounds(m, x, y)) return null;
+  if (!m || m.location !== s.location || !inBounds(m, x, y)) return { fail: 'invalid' };
   const npcs = npcsOnMap(s, m.id);
   const occupied = (cx: number, cy: number) => isSolid(m, cx, cy) || !!npcAt(npcs, cx, cy);
   const mk = markAt(m, x, y);
   const targetIsThing = !!npcAt(npcs, x, y) || (isSolid(m, x, y) && !!mk);
   const isWarp = (cx: number, cy: number) => { const k = markAt(m, cx, cy); return k?.def.type === 'door' || k?.def.type === 'exit'; };
-  if (x === st.x && y === st.y) return { path: [] };
+  if (x === st.x && y === st.y) return { plan: { path: [] } };
   // goal tiles: the target itself, or (for a thing) each free neighbour with the direction to face from there
   const goals = new Map<string, Facing | undefined>();
   if (targetIsThing) {
@@ -108,7 +111,7 @@ export function planTap(s: RunState, x: number, y: number): TapPlan | null {
       if (inBounds(m, gx, gy) && !occupied(gx, gy) && !isWarp(gx, gy)) goals.set(`${gx},${gy}`, f);
     }
   } else if (!occupied(x, y)) goals.set(`${x},${y}`, undefined);
-  if (!goals.size) return null;
+  if (!goals.size) return { fail: targetIsThing ? 'boxed' : 'inert' };
   const prev = new Map<string, { from: string; dir: Facing } | null>([[`${st.x},${st.y}`, null]]);
   const q: [number, number][] = [[st.x, st.y]];
   while (q.length) {
@@ -116,7 +119,7 @@ export function planTap(s: RunState, x: number, y: number): TapPlan | null {
     if (goals.has(ck)) {
       const path: Facing[] = []; let k: string = ck;
       while (prev.get(k)) { const p = prev.get(k)!; path.unshift(p.dir); k = p.from; }
-      return { path, then: goals.get(ck) };
+      return { plan: { path, then: goals.get(ck) } };
     }
     for (const [f, d] of Object.entries(DIRS) as [Facing, { dx: number; dy: number }][]) {
       const nx = cx + d.dx, ny = cy + d.dy; const nk = `${nx},${ny}`;
@@ -125,7 +128,7 @@ export function planTap(s: RunState, x: number, y: number): TapPlan | null {
       prev.set(nk, { from: ck, dir: f }); q.push([nx, ny]);
     }
   }
-  return null;
+  return { fail: 'unreachable' };
 }
 
 export type { CompiledMap, Placement };

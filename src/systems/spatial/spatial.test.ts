@@ -8,7 +8,7 @@ import { advanceMinutes, totalMinutes } from '../../core/clock';
 import { choiceViews, choose, closeEvent } from '../../core/events';
 import { metaFor } from '../../sim/sim';
 import type { RunState } from '../../core/state';
-import { ensureSpatial, spatial, reconcile, worldView, step, interact, planTap, npcPlace, validateSpatial, mapById } from './index';
+import { ensureSpatial, spatial, reconcile, worldView, step, interact, planTap, explainTap, npcPlace, validateSpatial, mapById } from './index';
 import type { Facing } from './types';
 import { livePanel } from '../../ui/world/panelState';
 
@@ -197,6 +197,14 @@ describe('tap-to-move planning', () => {
     const i = interact(s); expect(i.kind).toBe('facility');
     const s2 = hero(12); const q = planTap(s2, 15, 9)!;                  // Odo
     walk(s2, q); step(s2, q.then!); expect(interact(s2).kind).toBe('talk');
+  });
+  it('explainTap says why a tap cannot be planned, and agrees with planTap everywhere (same plan when there is one, none when there is a reason)', () => {
+    const s = hero(); const roof = explainTap(s, 4, 3); expect(roof).toEqual({ fail: 'inert' });          // a roof: a solid tile that is not a person or a thing
+    expect(explainTap(s, -1, 4)).toEqual({ fail: 'invalid' }); expect(explainTap(s, 999, 4)).toEqual({ fail: 'invalid' });
+    const ok = explainTap(s, 20, 12); expect('plan' in ok && ok.plan.path.length > 0).toBe(true);
+    const m = mapById('millbrook')!; let checked = 0;
+    for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) { const e = explainTap(s, x, y), p = planTap(s, x, y); expect('plan' in e ? e.plan : null, `${x},${y}`).toEqual(p); checked++; }
+    expect(checked).toBe(m.width * m.height);
   });
   it('refuses walls, and reaches a door without crossing others on the way', () => {
     const s = hero(); expect(planTap(s, 4, 3)).toBeNull();               // a roof

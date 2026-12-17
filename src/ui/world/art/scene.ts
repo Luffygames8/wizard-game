@@ -10,6 +10,7 @@ import { artMapFor, hash, type ArtMap, type ArtProp } from './artMaps';
 import { ENV_ANIMS, HERO_ANIMS, TILE_PX, type Atlas, type ArtPack, type Frame } from './atlas';
 import { GROUNDS, bakeRegion, coarseRegion, groundGrid, type BakeInput, type Tex } from './ground';
 import { shoreDecor, type DecorSpot } from './shore';
+import { targetAt as findTarget, type ArtTarget } from './targets';
 import { DEFAULT_LIGHT, actorShadow, paintShadow, shadowMask, type Lighting, type ShadowKind, type ShadowMask } from './shadow';
 
 type Canvas = HTMLCanvasElement | OffscreenCanvas;
@@ -86,6 +87,15 @@ export class ArtScene {
     const t0 = performance.now(); this.layout(); this.setupMs = performance.now() - t0; this.collectShadowItems();
   }
   get totalChunks() { return this.chunkCols * this.chunkRows; }
+  private alphaCache = new Map<string, Tex>();
+  /** The artwork target region under a map-pixel point (see targets.ts), or null. Uses the sprites' own opaque pixels, read once per sprite. */
+  targetAt(px: number, py: number): ArtTarget | null {
+    if (!this.art.targets.length) return null; const T = this.art.tilePx;
+    return findTarget(this.art.targets, {
+      tilePx: T, frame: (id, atlas) => (atlas === 'terrain' ? this.pack.terrain : this.pack.env).doc.frames[id],
+      alpha: (id, atlas, x, y) => { const k = `${atlas ?? 'env'}:${id}`; let t = this.alphaCache.get(k); if (!t) { t = (atlas === 'terrain' ? this.pack.terrain : this.pack.env).pixels(id); this.alphaCache.set(k, t); } return x < 0 || y < 0 || x >= t.w || y >= t.h ? 0 : t.d[(y * t.w + x) * 4 + 3]; },
+    }, px, py);
+  }
   /** test and tool helpers: is a chunk baked, and a fingerprint of its ground picture (hash of the pixels put into it; null when not baked) */
   hasChunk(cx: number, cy: number) { return this.chunks.has(cy * this.chunkCols + cx); }
   /** the chunk's final composited picture (tests inspect what was drawn into it) */

@@ -139,6 +139,13 @@
 /* overlay controls: no panel behind them; --ctl-alpha is a device preference, --ctl-scale reserved for the size setting */
 .world-controls { position: absolute; inset: 0; pointer-events: none; touch-action: none; z-index: 4; --u: calc(56px * var(--ctl-scale, 1)); }
 .world-controls > * { pointer-events: auto; }
+/* only the visible buttons take touches: the D-pad's empty cells let taps through to the world (the container ignores pointer events, its four buttons do not) */
+.world-controls > .dpad { pointer-events: none; }
+.world-controls > .dpad .pad-btn { pointer-events: auto; }
+/* a brief one-line notice for an unreachable or vanished target: small, low, never covers the hero's usual position */
+.world-notice { position: absolute; left: 50%; bottom: calc(max(env(safe-area-inset-bottom), 10px) + 190px); transform: translateX(-50%); max-width: 70%; padding: 4px 12px; border-radius: 6px; background: #14231ccc; border: 1px solid #c9a64a88; color: #efe3b8; font: 600 13px/1.2 'Atkinson Hyperlegible', system-ui, sans-serif; pointer-events: none; z-index: 5; animation: world-notice-in .12s ease-out; }
+@keyframes world-notice-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .world-notice { animation: none; } }
 /* very narrow screens (320-359 css px): slightly smaller buttons (still at least 44 css px) so the action buttons never overlap the D-pad */
 @media (max-width: 359px) { .world-controls { --u: calc(48px * var(--ctl-scale, 1)); } }
 .ctl { opacity: var(--ctl-alpha, .6); transition: opacity .12s; }

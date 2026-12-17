@@ -8,7 +8,7 @@ import type { RenderStats, WorldRenderer } from './renderer';
 import { drawActor, paletteFor, PLAYER_PAL } from './sprites';
 import { drawMark, drawWater, renderMapLayer, type Ctx as Ctx_ } from './tiles';
 import { tintCss, tintFor } from './tint';
-import { cameraFor, computeScale, fitViewport, pointerToTile, type ScaleResult } from './viewport';
+import { cameraFor, computeScale, fitViewport, pointerToPoint, pointerToTile, type ScaleResult } from './viewport';
 import { artMapFor } from './art/artMaps';
 import { loadArt, type ArtPack } from './art/atlas';
 import { ArtScene, rowKey, type Actor } from './art/scene';
@@ -45,7 +45,7 @@ export class CanvasRenderer implements WorldRenderer {
   private walk: { fx: number; fy: number; tx: number; ty: number; t0: number } | null = null;
   private lastMap = ''; private stepCount = 0;
   private cam = { x: 0, y: 0 }; private camF = { x: 0, y: 0 }; private camInit = false;
-  private fadeAt = -1; private pingT: { x: number; y: number; t0: number } | null = null;
+  private fadeAt = -1; private pingT: { x: number; y: number; t0: number; kind: 'accepted' | 'blocked' } | null = null;
   // loop
   private raf = 0; private timer: ReturnType<typeof setTimeout> | null = null; private running = false; private dirty = true;
   private lastDraw = 0; private lastFrameT = 0;
@@ -137,7 +137,16 @@ export class CanvasRenderer implements WorldRenderer {
   }
 
   fade() { if (!this.cfg.reducedMotion) { this.fadeAt = now(); this.wake(); } }
-  ping(x: number, y: number) { if (!this.cfg.reducedMotion) { this.pingT = { x, y, t0: now() }; this.wake(); } }
+  /** A brief mark on a tapped tile: 'accepted' is a gold ring that closes in (not shown with reduced motion); 'blocked' is a faint, still grey square (also shown with reduced motion: it moves nothing). */
+  ping(x: number, y: number, kind: 'accepted' | 'blocked' = 'accepted') { if (kind === 'accepted' && this.cfg.reducedMotion) return; this.pingT = { x, y, t0: now(), kind }; this.wake(); }
+  /** the map-pixel point under a pointer (art or placeholder maps alike) */
+  pickPoint(clientX: number, clientY: number) {
+    if (!this.canvas) return null;
+    return pointerToPoint({ clientX, clientY, rect: this.canvas.getBoundingClientRect(), logicalW: this.lw, logicalH: this.lh, tilePx: this.cfg.tilePx, cam: this.cam });
+  }
+  /** the artwork target region under a map-pixel point, when an art scene is showing */
+  targetAt(px: number, py: number) { return this.lastScene && this.art ? this.lastScene.targetAt(px, py) : null; }
+  get tilePx() { return this.cfg.tilePx; }
 
   stats(): RenderStats {
     const t = now(); const fps = this.stamps.filter(s => t - s < 1000).length;
@@ -176,7 +185,7 @@ export class CanvasRenderer implements WorldRenderer {
   private animating(t: number) {
     if (this.walk) return true;
     if (this.fadeAt >= 0 && t - this.fadeAt < this.cfg.fadeMs) return true;
-    if (this.pingT && t - this.pingT.t0 < 400) return true;
+    if (this.pingT && t - this.pingT.t0 < (this.pingT.kind === 'blocked' ? 260 : 400)) return true;
     if (Math.abs(this.camF.x - this.camTarget().x) > 0.5 || Math.abs(this.camF.y - this.camTarget().y) > 0.5) return true;
     return false;
   }
@@ -229,8 +238,9 @@ export class CanvasRenderer implements WorldRenderer {
     ctx.restore();
     }
     if (this.pingT) {
-      const f = (t - this.pingT.t0) / 400;
+      const blocked = this.pingT.kind === 'blocked'; const f = (t - this.pingT.t0) / (blocked ? 260 : 400);
       if (f >= 1) this.pingT = null;
+      else if (blocked) { const g = Math.round(3 * (T / 16)); ctx.save(); ctx.translate(-cx, -cy); ctx.strokeStyle = `rgba(190,190,200,${(0.7 * (1 - f)).toFixed(2)})`; ctx.lineWidth = 1; ctx.strokeRect(this.pingT.x * T + T / 2 - g, this.pingT.y * T + T / 2 - g, g * 2, g * 2); ctx.beginPath(); ctx.moveTo(this.pingT.x * T + T / 2 - g, this.pingT.y * T + T / 2 - g); ctx.lineTo(this.pingT.x * T + T / 2 + g, this.pingT.y * T + T / 2 + g); ctx.stroke(); ctx.restore(); }
       else { const g = Math.round(2 + f * 4) * (T / 16); ctx.save(); ctx.translate(-cx, -cy); ctx.strokeStyle = `rgba(255,240,150,${(1 - f).toFixed(2)})`; ctx.lineWidth = 1; ctx.strokeRect(this.pingT.x * T + T / 2 - g, this.pingT.y * T + T / 2 - g, g * 2, g * 2); ctx.restore(); }
     }
     // day/night tint, then the warp fade

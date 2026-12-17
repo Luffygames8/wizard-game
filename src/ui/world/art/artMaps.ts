@@ -4,6 +4,7 @@
  */
 import type { CompiledMap } from '../../../systems/spatial';
 import type { Layer } from './atlas';
+import type { ArtTarget } from './targets';
 
 export type Ground = 'grass' | 'soil' | 'path' | 'stone' | 'water';
 export interface ArtProp {
@@ -25,6 +26,8 @@ export interface ArtMap {
   variants: { tx: number; ty: number; variant: number }[];
   /** tile rectangles (inclusive) kept free of shoreline dressing: bridge crossings, the mill wheel's pool */
   reserve: { x0: number; y0: number; x1: number; y1: number }[];
+  /** touch target regions (see targets.ts): which part of which sprite means which existing interaction */
+  targets: ArtTarget[];
   /** standing ripples where water meets built things (bridge supports, the mill's footing), in map pixels */
   ripples: { x: number; y: number; id: string; ph: number }[];
   props: (m: CompiledMap) => ArtProp[];
@@ -116,6 +119,17 @@ export const ART_MAPS: Record<string, ArtMap> = {
       ...[18, 19, 20].flatMap(x => [15, 16].map(y => ({ tx: x, ty: y, variant: 1 }))),                   // the garden's furrows run east-west, the way the crops are planted
     ],
     reserve: [{ x0: 21, y0: 10, x1: 25, y1: 13 }, { x0: 21, y0: 5, x1: 23, y1: 10 }],
+    targets: [
+      // the inn's doorway and entrance steps only (sprite pixels of the 184 x 188 inn): never the roof, walls, windows or flower boxes
+      { id: 'inn-door', mark: 'inn_door', prop: { frame: 'inn', tx: 6, ty: 8 }, region: { x0: 74, y0: 126, x1: 114, y1: 188 } },
+      // the whole stall: canopy, counter and merchandise (opaque pixels only)
+      { id: 'stall', mark: 'stall', prop: { frame: 'stall', tx: 12, ty: 14, ox: 16 }, region: 'all' },
+      // the merchandise on the counter is separate artwork standing in the stall's open front: it is part of the stall
+      { id: 'stall-apples', mark: 'stall', prop: { frame: 'goods_apples', tx: 12, ty: 14, ox: 4, oy: -9 }, region: 'all' },
+      { id: 'stall-bread', mark: 'stall', prop: { frame: 'goods_bread', tx: 12, ty: 14, ox: 32, oy: -9 }, region: 'all' },
+      { id: 'bench', mark: 'bench', prop: { frame: 'bench', tx: 10, ty: 16 }, region: 'all' },
+      { id: 'sign', mark: 'sign', prop: { frame: 'signpost', tx: 8, ty: 10 }, region: 'all' },
+    ],
     ripples: [
       { x: 22 * 32 + 6, y: 11 * 32 + 30, id: 'wr_5', ph: 0 }, { x: 25 * 32 - 5, y: 11 * 32 + 30, id: 'wr_5', ph: 3 }, { x: 22 * 32 + 6, y: 13 * 32 + 6, id: 'wr_1', ph: 5 }, { x: 25 * 32 - 5, y: 13 * 32 + 6, id: 'wr_1', ph: 1 },
       { x: 22 * 32 + 5, y: 9 * 32 + 26, id: 'wr_7', ph: 2 }, { x: 22 * 32 + 18, y: 9 * 32 + 30, id: 'wr_3', ph: 6 },

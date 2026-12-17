@@ -86,3 +86,11 @@ export function pointerToTile(p: PointerInput): { x: number; y: number } | null 
   const wx = Math.floor(fx * p.logicalW) + p.cam.x, wy = Math.floor(fy * p.logicalH) + p.cam.y;
   return { x: Math.floor(wx / p.tilePx), y: Math.floor(wy / p.tilePx) };
 }
+
+/** The map-pixel point under a pointer (fractional), or null outside the canvas. `pointerToTile` is this point divided by the tile size. */
+export function pointerToPoint(p: PointerInput): { px: number; py: number } | null {
+  if (p.rect.width <= 0 || p.rect.height <= 0) return null;
+  const fx = (p.clientX - p.rect.left) / p.rect.width, fy = (p.clientY - p.rect.top) / p.rect.height;
+  if (fx < 0 || fy < 0 || fx >= 1 || fy >= 1) return null;
+  return { px: fx * p.logicalW + p.cam.x, py: fy * p.logicalH + p.cam.y };
+}
