@@ -64,3 +64,13 @@ Items the owner has decided or flagged, collected so they are not lost. Nothing 
 39. **Lighting-related terrain rebakes.** Decals and shadows are composited into terrain chunks, so `setLighting` clears and rebakes terrain. A time-of-day or weather system needs shadows (and local lights) as a separate composited layer, not baked into the terrain.
 40. **Initial rendering delay.** Terrain bakes in a worker; the first picture shows flat grass in chunks still on their way (except the one under the hero). Consider shipping pre-baked chunks for authored maps, a lower-cost first pass, or prioritising the worker queue for visible chunks.
 41. **Per-map authoring.** Props and overrides are authored per map; a placement tool or rules per settlement type will be needed beyond the mill quarter.
+
+## Phase 3 follow-ups and master-direction prerequisites (reconciled after the master environmental reference)
+42. **Start-up cost of art mode** (extends 40): about +40-70% versus Phase 2 (art mode 0.25/0.85/1.3 s at native/4x/6x; longest block 99-115/334-391/510-598 ms). Options: bake the first chunk in the worker behind a flat placeholder; cache baked chunks; lower-resolution noise fields; skip the 2-tile margin for chunks without water. Reproduce and profile first.
+43. **Shoreline art/collision discrepancy:** water drawn on a few walkable tiles and land on a few solid water tiles at rounded corners (examples (23,22), (22,2)). Collision stays authoritative. Constrain mask displacement, or give rivers a one-tile bank margin in the map.
+44. **Residual terrain seams:** a few tiles keep a faint seam (ramp + narrow cut); one tile rejected. Regeneration with a seamlessness spec is the real fix.
+45. **Inconsistent source texture density** (30/48/94/60/18 art px per tile-equivalent). Needs a single-density generation spec.
+46. **Bridge deck is a separate layer** and receives no static shadows (none currently fall on it). Revisit if lighting becomes dynamic (with 39).
+47. **Shoreline flat sprites and glints** are not placed where their box would cross a chunk-grid line (every 8 tiles), a deliberate trade-off; a post-chunk pass would remove it.
+48. **Item 38 update:** chunks no longer hold four water phases; water chunks hold a mask and a surface canvas instead. Eviction is still needed for large maps.
+49. **Master direction prerequisites:** asset integrity gate (ART_STANDARDS section 7), terrain shape primitive for ring roads and circular plazas, camera configuration matrix; see `docs/VISUAL_REFINEMENT_ASSESSMENT.md` part 2.

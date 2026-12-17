@@ -63,7 +63,7 @@ Final figures after the audit fixes (2-tile margin): art mode appears 0.25-0.27 
 
 ## 5. Tests and audit
 
-976 vitest tests pass (67 files); smoke 206/206; typecheck clean. New/replaced tests: ground baking (stone families, furrow direction and continuity, ruts, riverbank curvature, graded stationary depth, land-distance map), shoreline dressing (determinism, region independence, placement rules, reserved tiles), terrain atlas (truecolor, family completeness, binary alpha and fringe, seams, tone matching, rejected tiles, overlap), art maps (terrain atlas frames, variants, reservations). **Replaced** (design removed the behaviour): the "path is a muted tan" test (grading now happens in the pipeline) and the "flow phases change open water only" test (phases removed). Independent audit: see section 7.
+976 vitest tests passed (67 files) at the implementation commit; the audit-fix commit added one chunk-identity test, so the current count is 977 (reconciled in VISUAL_REFINEMENT_ASSESSMENT.md part 2, D); smoke 206/206; typecheck clean. New/replaced tests: ground baking (stone families, furrow direction and continuity, ruts, riverbank curvature, graded stationary depth, land-distance map), shoreline dressing (determinism, region independence, placement rules, reserved tiles), terrain atlas (truecolor, family completeness, binary alpha and fringe, seams, tone matching, rejected tiles, overlap), art maps (terrain atlas frames, variants, reservations). **Replaced** (design removed the behaviour): the "path is a muted tan" test (grading now happens in the pipeline) and the "flow phases change open water only" test (phases removed). Independent audit: see section 7.
 
 ## 6. Deliverables
 

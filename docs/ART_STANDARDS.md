@@ -40,3 +40,19 @@ Status: **evaluation and proposal only; no art has been produced.** The owner ap
 
 ## 6. Master visual reference (owner, after Step 5)
 Two reference images are now part of the repository (`docs/reference/`): the master visual development sheet and the revised Millbrook concept. Their consequences for this document: the 32x32 terrain, 32x48 sprite and 32x32 icon standards are confirmed by the sheet's own asset strip; portraits stay for important recurring characters; the references are style targets, not specifications (no party, generic level, inventory capacity or illustrative names); and generated sheets are raw material that must be cropped, re-gridded, palette-quantised and cleaned before use. The full direction, the Millbrook rules and the asset pipeline design are in `docs/ART_DIRECTION.md`.
+
+## 7. Permanent asset integrity standards (owner-approved, apply to every asset and map from now on)
+
+Every item is a requirement for acceptance, and each needs an automated or visual check named in the production roadmap before artwork is mass-produced. Never trade visual quality for easier automation: an asset that fails a check is classed for correction, not silently accepted or silently dropped.
+1. **Native pixel-grid registration.** An asset's art pixels land on whole logical pixels; no sub-pixel placement, rotation or non-integer scaling at runtime. Source sheets that do not sit on an integer grid are re-registered in the pipeline (block-median extraction, as in Phase 3), never resampled with smoothing.
+2. **Consistent pixel density and perspective.** One art pixel equals one logical pixel for terrain, objects and characters, and all share the camera angle in `docs/ART_DIRECTION.md` section 9. A collection that arrives at a different density is regenerated or reconciled before use; mixed density is a recorded defect.
+3. **Individual asset readability.** Each object is recognisable on its own at gameplay scale on a phone.
+4. **No unintended stretching or distortion.** Scale factors are recorded in the manifest and are integer or deliberately chosen per asset; no non-uniform scaling.
+5. **Transparency and edge quality.** Binary alpha for sprites, no matte fringe or halo, clean one-pixel outlines.
+6. **Animation registration and stability.** Frames share an anchor and a pivot; a loop does not jitter, drift or change silhouette without intent.
+7. **Object anchoring and depth sorting.** Bottom-centre anchor on the base row; sort by tile row of the base; tall things never hide a character standing beside them.
+8. **Collision footprint independence.** Collision comes from the map's characters, never from art; tests assert every footprint is blocked and no blocked tile is bare.
+9. **Modular connectivity.** Road, plaza, bank and wall pieces connect at every junction, corner and end without gaps, overlaps or width changes.
+10. **Terrain seamlessness.** Every repeating texture passes the seam metric and the repeat sheet; transitions are generated, never abrupt.
+11. **Visual regression at actual gameplay scale.** Identical-camera screenshots (portrait and landscape, fixed positions) before and after every art change, reviewed at the real device scale, not only zoomed.
+Static composite sprites (a building with its decor baked in, a stall with goods) are acceptable when deliberately constructed and individually validated against 1-11.

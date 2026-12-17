@@ -84,3 +84,30 @@ Reading it against the images: **16 colours visibly destroys water, foliage and 
 - **Fonts:** Pixelify Sans and Atkinson Hyperlegible are OFL (see `THIRD_PARTY_NOTICES.md`).
 - **Dependencies:** the image-processing library's licence goes into the notices file when added.
 - **Reference images in `docs/reference/`** are kept as internal aesthetic references and must not ship in the build.
+
+## 9. Master environmental art direction (owner-approved; documentation only, not implemented)
+
+The owner approved `docs/reference/millbrook_master_composition.png` as the **master settlement composition reference for Millbrook and the foundational environmental direction for the Heartlands.** It is a visual reference. It does **not** establish exact map dimensions, camera zoom, collision footprints or the extent of Millbrook. Where this section and sections 1-8 differ, this section wins.
+
+### 9.1 Visual direction (requirements)
+- Elevated orthographic top-down RPG perspective.
+- Compact buildings with prominent rooftops and proportionally reduced visible facades.
+- Rich, detailed medieval fantasy pixel artwork.
+- Structured, interconnected, easily navigable roads; continuous paths leading directly to accessible entrances.
+- Natural environmental variation.
+- Consistent character, architectural and object proportions.
+- Individually recognisable environmental objects.
+- Regional artistic diversity within global visual standards.
+
+### 9.2 Millbrook-specific requirements
+- Circular cobblestone pedestrian plaza with a central stone fountain surrounded by flowers.
+- A continuous dirt road around the whole plaza circumference, of consistent width and with unobstructed circulation.
+- Market stalls positioned **outside** the circular dirt road.
+- Blue-roofed inn; riverside watermill with an appropriately oriented, nearly edge-on waterwheel.
+- Natural riverbanks and a wooden bridge; residential cottages, orchards, gardens and farmland; connected pedestrian routes.
+
+### 9.3 Standing rule
+The world is assembled from validated reusable sprites, intentional variants and modular terrain, to the integrity standards in `docs/ART_STANDARDS.md` section 7. Static composite sprites are acceptable when deliberately constructed and individually validated. Visual quality is never sacrificed solely to simplify automation. A complete generated image is never used as a map background (unchanged).
+
+### 9.4 Where the current build differs from the master reference (assessment; details in `docs/VISUAL_REFINEMENT_ASSESSMENT.md`, part 2)
+Buildings are drawn as near-frontal elevations with large facades (the reference shows roof-dominant, compact buildings); the waterwheel is face-on and large (the reference shows it nearly edge-on against the building's side); characters are 32x48 at about a quarter of a cottage's height (the reference characters are small and chunky relative to buildings and read at a similar density); stalls and trees are frontal; the plaza is a rectilinear stone area (the reference is a circle with a ring road); the river is blue with soft banks (the reference is turquoise with a continuous rock edge). None of this has been changed.
