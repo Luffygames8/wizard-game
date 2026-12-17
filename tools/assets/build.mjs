@@ -6,7 +6,7 @@
  */
 import fs from 'node:fs';
 import sharp from 'sharp';
-import { readImage, writePng, crop, alphaBox, resizeArea, sharpen, makeSeamless, seamScore, stats, blank, paste, scaleNearest, checker } from './lib.mjs';
+import { readImage, writePng, crop, alphaBox, resizeArea, sharpen, makeSeamless, seamScore, stats, blank, paste, scaleNearest, checker, quantize } from './lib.mjs';
 
 const arg = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i > 0 ? Number(process.argv[i + 1]) : d; };
 const COLOURS = arg('colours', 128), SHARP = arg('sharpen', 0.4);
@@ -83,8 +83,8 @@ async function atlas(name, ids, W) {
     frames[id] = { x, y, w: r.img.w, h: r.img.h, ax: anchor[0], ay: anchor[1], ...(r.a.layer ? { layer: r.a.layer } : {}), ...(r.a.footprint ? { footprint: r.a.footprint } : {}), ...(r.a.group ? { group: r.a.group } : {}) };
   }
   await writePng(img, `art/processed/_atlas_${name}_full.png`);
-  await sharp(Buffer.from(img.d.buffer), { raw: { width: W, height: H, channels: 4 } }).png({ palette: true, colors: COLOURS, dither: 0, effort: 10 }).toFile(`src/art/millbrook/${name}.png`);
-  return { frames, W, H };
+  const q = quantize(img, name === 'hero' ? Math.min(COLOURS, 96) : COLOURS); await writePng(q, `src/art/millbrook/${name}.png`, { palette: true, dither: 0, effort: 10 });
+  return { frames, W, H, colours: stats(q).colours };
 }
 const heroIds = Object.keys(results).filter(k => k.startsWith('hero_'));
 const envIds = Object.keys(results).filter(k => !k.startsWith('hero_'));
@@ -141,5 +141,5 @@ await compare('art/contact/compare_terrain.png', ['grass_plain', 'path_cross', '
 await compare('art/contact/compare_props.png', ['bench', 'fence_a', 'signpost', 'well', 'barrel'], 5);
 await compare('art/contact/compare_hero.png', ['hero_s_idle', 'hero_w_idle', 'hero_n_stepA'], 6);
 
-fs.writeFileSync('art/manifests/report.json', JSON.stringify({ colours: COLOURS, sharpen: SHARP, atlases: { env: { w: env.W, h: env.H, frames: Object.keys(env.frames).length }, hero: { w: hero.W, h: hero.H, frames: Object.keys(hero.frames).length } }, assets: report }, null, 1) + '\n');
+fs.writeFileSync('art/manifests/report.json', JSON.stringify({ colours: COLOURS, sharpen: SHARP, atlases: { env: { w: env.W, h: env.H, colours: env.colours, frames: Object.keys(env.frames).length }, hero: { w: hero.W, h: hero.H, colours: hero.colours, frames: Object.keys(hero.frames).length } }, assets: report }, null, 1) + '\n');
 console.log(`processed ${report.length} assets; env atlas ${env.W}x${env.H} (${Object.keys(env.frames).length} frames), hero atlas ${hero.W}x${hero.H}`);

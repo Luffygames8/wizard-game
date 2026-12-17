@@ -101,3 +101,27 @@ export function checker(img, a = [58, 58, 70], b = [74, 74, 88], cell = 8) {
   }
   return o;
 }
+
+/** Median-cut palette reduction of an RGBA image to at most n colours (alpha is kept as is: 0 or 255). No dithering: flat colours stay flat. Returns a new image. */
+export function quantize(img, n) {
+  const count = new Map();
+  for (let i = 0; i < img.d.length; i += 4) if (img.d[i + 3]) { const k = (img.d[i] << 16) | (img.d[i + 1] << 8) | img.d[i + 2]; count.set(k, (count.get(k) ?? 0) + 1); }
+  let boxes = [{ cols: [...count.entries()].map(([k, c]) => [k >> 16, (k >> 8) & 255, k & 255, c]) }];
+  const range = b => { const r = [255, 255, 255], x = [0, 0, 0]; for (const c of b.cols) for (let j = 0; j < 3; j++) { if (c[j] < r[j]) r[j] = c[j]; if (c[j] > x[j]) x[j] = c[j]; } return [x[0] - r[0], x[1] - r[1], x[2] - r[2]]; };
+  while (boxes.length < n) {
+    let bi = -1, bs = 0, bc = 0;
+    boxes.forEach((b, i) => { if (b.cols.length < 2) return; const r = range(b); const m = Math.max(...r); const s = m * Math.log2(2 + b.cols.reduce((s, c) => s + c[3], 0)); if (s > bs) { bs = s; bi = i; bc = r.indexOf(m); } });
+    if (bi < 0) break;
+    const b = boxes[bi]; b.cols.sort((p, q) => p[bc] - q[bc]); const total = b.cols.reduce((s, c) => s + c[3], 0); let acc = 0, cut = 1;
+    for (let i = 0; i < b.cols.length - 1; i++) { acc += b.cols[i][3]; if (acc >= total / 2) { cut = i + 1; break; } }
+    boxes.splice(bi, 1, { cols: b.cols.slice(0, cut) }, { cols: b.cols.slice(cut) });
+  }
+  const pal = boxes.map(b => { let w = 0, r = 0, g = 0, bl = 0; for (const c of b.cols) { w += c[3]; r += c[0] * c[3]; g += c[1] * c[3]; bl += c[2] * c[3]; } return [Math.round(r / w), Math.round(g / w), Math.round(bl / w)]; });
+  const cache = new Map(); const o = { w: img.w, h: img.h, d: new Uint8ClampedArray(img.d.length) };
+  for (let i = 0; i < img.d.length; i += 4) {
+    if (!img.d[i + 3]) continue; const k = (img.d[i] << 16) | (img.d[i + 1] << 8) | img.d[i + 2]; let p = cache.get(k);
+    if (!p) { let bd = 1e9; for (const c of pal) { const d = (c[0] - img.d[i]) ** 2 * 0.3 + (c[1] - img.d[i + 1]) ** 2 * 0.59 + (c[2] - img.d[i + 2]) ** 2 * 0.11; if (d < bd) { bd = d; p = c; } } cache.set(k, p); }
+    o.d[i] = p[0]; o.d[i + 1] = p[1]; o.d[i + 2] = p[2]; o.d[i + 3] = 255;
+  }
+  return o;
+}

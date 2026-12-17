@@ -4,12 +4,14 @@
  "atlases": {
   "env": {
    "w": 512,
-   "h": 553,
+   "h": 561,
+   "colours": 128,
    "frames": 76
   },
   "hero": {
    "w": 128,
    "h": 197,
+   "colours": 96,
    "frames": 12
   }
  },
@@ -883,13 +885,13 @@
     480,
     739
    ],
-   "scale": 0.42,
+   "scale": 0.55,
    "size": [
-    55,
-    49
+    73,
+    64
    ],
-   "colours": 1967,
-   "opaque": 0.763,
+   "colours": 3259,
+   "opaque": 0.752,
    "sourceBox": "0,0,132,117",
    "srcSize": [
     132,
@@ -931,13 +933,13 @@
     404,
     501
    ],
-   "scale": 0.4,
+   "scale": 0.5,
    "size": [
-    80,
-    42
+    100,
+    52
    ],
-   "colours": 2291,
-   "opaque": 0.718,
+   "colours": 3486,
+   "opaque": 0.716,
    "sourceBox": "2,2,201,106",
    "srcSize": [
     199,
@@ -1387,13 +1389,13 @@
     128,
     404
    ],
-   "scale": 0.3,
+   "scale": 0.34,
    "size": [
-    35,
-    24
+    39,
+    28
    ],
-   "colours": 653,
-   "opaque": 0.788,
+   "colours": 835,
+   "opaque": 0.784,
    "sourceBox": "2,2,118,83",
    "srcSize": [
     116,
@@ -1483,13 +1485,13 @@
     728,
     420
    ],
-   "scale": 0.3,
+   "scale": 0.34,
    "size": [
-    32,
-    40
+    37,
+    46
    ],
-   "colours": 917,
-   "opaque": 0.721,
+   "colours": 1211,
+   "opaque": 0.717,
    "sourceBox": "2,2,110,136",
    "srcSize": [
     108,
@@ -1555,13 +1557,13 @@
     597,
     557
    ],
-   "scale": 0.3,
+   "scale": 0.34,
    "size": [
-    56,
-    27
+    64,
+    31
    ],
-   "colours": 964,
-   "opaque": 0.646,
+   "colours": 1263,
+   "opaque": 0.648,
    "sourceBox": "2,2,190,92",
    "srcSize": [
     188,
@@ -1579,13 +1581,13 @@
     397,
     553
    ],
-   "scale": 0.3,
+   "scale": 0.34,
    "size": [
-    17,
-    20
+    19,
+    23
    ],
-   "colours": 329,
-   "opaque": 0.976,
+   "colours": 419,
+   "opaque": 0.977,
    "sourceBox": "2,2,57,69",
    "srcSize": [
     55,
@@ -1627,12 +1629,12 @@
     551,
     718
    ],
-   "scale": 0.3,
+   "scale": 0.34,
    "size": [
-    30,
-    37
+    34,
+    41
    ],
-   "colours": 453,
+   "colours": 570,
    "opaque": 0.41,
    "sourceBox": "2,2,102,124",
    "srcSize": [

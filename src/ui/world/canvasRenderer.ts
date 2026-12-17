@@ -6,10 +6,14 @@ import type { Facing, ViewNpc, WorldView } from '../../systems/spatial';
 import { DEFAULT_CONFIG, logicalSize, type WorldConfig } from './config';
 import type { RenderStats, WorldRenderer } from './renderer';
 import { drawActor, paletteFor, PLAYER_PAL } from './sprites';
-import { drawMark, drawWater, renderMapLayer, type Ctx } from './tiles';
+import { drawMark, drawWater, renderMapLayer, type Ctx as Ctx_ } from './tiles';
 import { tintCss, tintFor } from './tint';
 import { cameraFor, computeScale, fitViewport, pointerToTile, type ScaleResult } from './viewport';
+import { artMapFor } from './art/artMaps';
+import { loadArt, type ArtPack } from './art/atlas';
+import { ArtScene, type Actor } from './art/scene';
 
+type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 type Layer = { canvas: HTMLCanvasElement | OffscreenCanvas; water: [number, number][] };
 const layers = new WeakMap<object, Layer>(); // per compiled map, shared by every renderer instance
 const makeCanvas = (w: number, h: number): HTMLCanvasElement | OffscreenCanvas => {
@@ -20,6 +24,9 @@ const now = () => performance.now();
 
 export class CanvasRenderer implements WorldRenderer {
   private cfg: WorldConfig;
+  /** tile size of the placeholder drawing; art maps use their own (32) while their artwork is loaded */
+  private baseTilePx: number;
+  private art: ArtPack | null = null; private artAsked = false; private scenes = new WeakMap<object, ArtScene | null>();
   private canvas: HTMLCanvasElement | null = null;
   private ctx: CanvasRenderingContext2D | null = null;
   private view: WorldView | null = null;
@@ -45,7 +52,7 @@ export class CanvasRenderer implements WorldRenderer {
   private resolveReady!: () => void; ready: Promise<void> = new Promise(r => { this.resolveReady = r; });
   private onVis = () => { if (document.visibilityState === 'visible') { this.lastFrameT = 0; this.wake(); } };
 
-  constructor(cfg: WorldConfig = DEFAULT_CONFIG) { this.cfg = { ...cfg }; }
+  constructor(cfg: WorldConfig = DEFAULT_CONFIG) { this.cfg = { ...cfg }; this.baseTilePx = cfg.tilePx; }
 
   mount(el: HTMLElement) {
     const c = document.createElement('canvas');
@@ -101,7 +108,22 @@ export class CanvasRenderer implements WorldRenderer {
         if (adjacent) { this.walk = { fx: from.x, fy: from.y, tx: p.x, ty: p.y, t0: t }; this.stepCount++; } else { this.vis = { x: p.x, y: p.y }; this.walk = null; }
       }
     }
+    this.refreshArtMode();
     this.dirty = true; this.wake();
+  }
+
+  /** Art maps draw at their own tile size once their artwork has loaded; until then (or if it never loads) the placeholder drawing is used. */
+  private refreshArtMode() {
+    const v = this.view; const am = v ? artMapFor(v.map.id) : undefined;
+    if (am && !this.art && !this.artAsked) { this.artAsked = true; void loadArt().then(p => { this.art = p; this.refreshArtMode(); this.dirty = true; this.wake(); }); }
+    const want = am && this.art && this.sceneFor(v!) ? am.tilePx : this.baseTilePx;
+    if (want !== this.cfg.tilePx) { this.cfg.tilePx = want; this.camInit = false; this.layout(); }
+  }
+  private sceneFor(v: WorldView): ArtScene | null {
+    if (!this.art) return null; const hit = this.scenes.get(v.map); if (hit !== undefined) return hit;
+    let s: ArtScene | null = null;
+    if (artMapFor(v.map.id)) { try { s = new ArtScene(v.map, this.art); } catch (e) { console.warn('art scene failed, using placeholders:', e); } }
+    this.scenes.set(v.map, s); return s;
   }
 
   pickTile(clientX: number, clientY: number) {
@@ -179,6 +201,8 @@ export class CanvasRenderer implements WorldRenderer {
     this.cam = { x: Math.round(this.camF.x), y: Math.round(this.camF.y) };
     const cx = this.cam.x, cy = this.cam.y;
 
+    const scene = this.sceneFor(v);
+    if (scene) { this.drawArt(ctx as Ctx_, scene, v, cx, cy, l, t); } else {
     let layer = layers.get(v.map);
     if (!layer) { layer = renderMapLayer(v.map, makeCanvas); layers.set(v.map, layer); }
     ctx.drawImage(layer.canvas as CanvasImageSource, -cx, -cy);
@@ -186,23 +210,24 @@ export class CanvasRenderer implements WorldRenderer {
     // water shimmer (visible tiles only)
     const x0 = Math.floor(cx / T) - 1, x1 = Math.ceil((cx + l.w) / T) + 1, y0 = Math.floor(cy / T) - 1, y1 = Math.ceil((cy + l.h) / T) + 1;
     let water = 0;
-    if (!this.cfg.reducedMotion) for (const [wx, wy] of layer.water) if (wx >= x0 && wx <= x1 && wy >= y0 && wy <= y1) { drawWater(ctx as Ctx, wx, wy, t); water++; }
+    if (!this.cfg.reducedMotion) for (const [wx, wy] of layer.water) if (wx >= x0 && wx <= x1 && wy >= y0 && wy <= y1) { drawWater(ctx as Ctx_, wx, wy, t); water++; }
     this.shimmer = water > 0;
-    for (const m of v.marks) if (m.x >= x0 && m.x <= x1 && m.y >= y0 && m.y <= y1) drawMark(ctx as Ctx, m, t);
+    for (const m of v.marks) if (m.x >= x0 && m.x <= x1 && m.y >= y0 && m.y <= y1) drawMark(ctx as Ctx_, m, t);
     // actors, back to front
     const walking = !!this.walk; const frame = walking ? this.stepCount % 2 : 0;
     type Actor = { y: number; draw: () => void };
     const actors: Actor[] = v.npcs.map((n: ViewNpc) => ({
-      y: n.y, draw: () => drawActor(ctx as Ctx, n.x * T, n.y * T, this.npcFacing(n, v), 0, paletteFor(n.role), false),
+      y: n.y, draw: () => drawActor(ctx as Ctx_, n.x * T, n.y * T, this.npcFacing(n, v), 0, paletteFor(n.role), false),
     }));
-    actors.push({ y: this.vis.y, draw: () => drawActor(ctx as Ctx, Math.round(this.vis.x * T), Math.round(this.vis.y * T), v.player.facing as Facing, frame, PLAYER_PAL, true) });
+    actors.push({ y: this.vis.y, draw: () => drawActor(ctx as Ctx_, Math.round(this.vis.x * T), Math.round(this.vis.y * T), v.player.facing as Facing, frame, PLAYER_PAL, true) });
     actors.sort((a, b) => a.y - b.y).forEach(a => a.draw());
+    ctx.restore();
+    }
     if (this.pingT) {
       const f = (t - this.pingT.t0) / 400;
       if (f >= 1) this.pingT = null;
-      else { const g = Math.round(2 + f * 4); ctx.strokeStyle = `rgba(255,240,150,${(1 - f).toFixed(2)})`; ctx.lineWidth = 1; ctx.strokeRect(this.pingT.x * T + 8 - g, this.pingT.y * T + 8 - g, g * 2, g * 2); }
+      else { const g = Math.round(2 + f * 4) * (T / 16); ctx.save(); ctx.translate(-cx, -cy); ctx.strokeStyle = `rgba(255,240,150,${(1 - f).toFixed(2)})`; ctx.lineWidth = 1; ctx.strokeRect(this.pingT.x * T + T / 2 - g, this.pingT.y * T + T / 2 - g, g * 2, g * 2); ctx.restore(); }
     }
-    ctx.restore();
     // day/night tint, then the warp fade
     const tint = tintFor(v.hour, v.map.kind === 'interior');
     if (tint.a > 0.004) { ctx.fillStyle = tintCss(tint); ctx.fillRect(0, 0, l.w, l.h); }
@@ -210,6 +235,19 @@ export class CanvasRenderer implements WorldRenderer {
       const f = (t - this.fadeAt) / this.cfg.fadeMs;
       if (f >= 1) this.fadeAt = -1; else { ctx.fillStyle = `rgba(0,0,0,${(1 - f).toFixed(2)})`; ctx.fillRect(0, 0, l.w, l.h); }
     }
+  }
+
+  /** The art-dressed scene: ground, sprites sorted with the hero by their feet, animated water and mill wheel. */
+  private drawArt(ctx: Ctx, scene: ArtScene, v: WorldView, cx: number, cy: number, l: { w: number; h: number }, t: number) {
+    const T = this.cfg.tilePx; this.shimmer = true;
+    const walk = this.walk ? { f: Math.min(1, (t - this.walk.t0) / this.cfg.stepMs), step: this.stepCount } : null;
+    const foot = { x: this.vis.x * T + T / 2, y: this.vis.y * T + T - 3 };
+    const actors: Actor[] = v.npcs.map(n => ({
+      sortY: n.y * T + T - 3,
+      draw: (c: Ctx) => { c.save(); c.translate(n.x * T - cx, n.y * T - cy); c.scale(2, 2); drawActor(c as unknown as Ctx_, 0, 0, this.npcFacing(n, v), 0, paletteFor(n.role), false); c.restore(); },
+    }));
+    actors.push({ sortY: foot.y, draw: (c: Ctx) => scene.drawHero(c, cx, cy, foot.x, foot.y, v.player.facing, walk) });
+    scene.draw(ctx, cx, cy, l.w, l.h, t, actors);
   }
 
   private npcFacing(n: ViewNpc, v: WorldView): Facing {

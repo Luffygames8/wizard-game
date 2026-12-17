@@ -53,9 +53,13 @@ export function validateSpatial(): string[] {
     }
     // breadth-first reachability of every interactable and anchor, through doors, from the entry spawn
     const reach = reachable(entries[0], here);
+    // standalone maps (art or development test areas) are checked from their own spawn instead
+    const reachSolo = new Map<string, Set<string>>();
+    for (const root of here.filter(m => m.def.standalone && m.marks.some(k => k.type === 'spawn')))
+      for (const [id, set] of reachable(root, here)) reachSolo.set(id, new Set([...(reachSolo.get(id) ?? []), ...set]));
     for (const m of here) for (const k of m.marks) {
       if (k.type === 'spawn') continue;
-      const set = reach.get(m.id);
+      const set = (m.def.standalone ? reachSolo : reach).get(m.id);
       const ok = k.type === 'door' || k.type === 'exit' || k.type === 'anchor'
         ? set?.has(`${k.x},${k.y}`)
         : Object.values(DIRS).some(d => set?.has(`${k.x + d.dx},${k.y + d.dy}`));

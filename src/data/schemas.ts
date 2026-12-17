@@ -765,6 +765,8 @@ export const GameMap = z.object({
   entry: z.boolean().default(false),
   /** location services deliberately left to the menu for now (e.g. a temple that is decoration so far) */
   menuOnly: z.array(z.string()).default([]),
+  /** reached only by a dedicated entry (a development or art-test start), not by walking from the town: validated from its own spawn */
+  standalone: z.boolean().optional(),
   rows: z.array(z.string()).optional(), marks: z.record(Ch, MapMark).optional(),
   /** build this map from a template: facilities fill the template's slots, `exitTo` is where its exit door leads */
   template: Id.optional(),

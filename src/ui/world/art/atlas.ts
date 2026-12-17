@@ -1,0 +1,48 @@
+/**
+ * The processed artwork: two palette atlases (environment, hero) and their frame tables, produced by tools/assets/build.mjs.
+ * Loading can fail or be skipped (a blocked image, a test run without a DOM); every consumer treats a missing pack as "draw the placeholder".
+ */
+import envUrl from '../../../art/millbrook/env.png';
+import heroUrl from '../../../art/millbrook/hero.png';
+import envJson from '../../../art/millbrook/env.json';
+import heroJson from '../../../art/millbrook/hero.json';
+
+export type Layer = 'decal' | 'object' | 'overhead';
+export interface Frame { x: number; y: number; w: number; h: number; ax: number; ay: number; layer?: Layer; footprint?: [number, number]; group?: string }
+export interface AtlasDoc {
+  image: string; width: number; height: number; tilePx: number; heroCell?: [number, number]; walkFrameMs?: number;
+  frames: Record<string, Frame>; anims?: Record<string, unknown>;
+}
+export interface Atlas { doc: AtlasDoc; img: CanvasImageSource; pixels(id: string): { w: number; h: number; d: Uint8ClampedArray } }
+export interface ArtPack { env: Atlas; hero: Atlas }
+
+export const ENV_DOC = envJson as unknown as AtlasDoc;
+export const HERO_DOC = heroJson as unknown as AtlasDoc;
+export const TILE_PX = ENV_DOC.tilePx;
+export const HERO_ANIMS = (HERO_DOC.anims as { walk: Record<string, string[]>; idle: Record<string, string[]> });
+export const ENV_ANIMS = (ENV_DOC.anims as { mill_wheel: string[]; water: string[] });
+
+function load(url: string): Promise<HTMLImageElement> {
+  return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error(`image failed: ${url}`)); i.src = url; });
+}
+function makeAtlas(doc: AtlasDoc, img: HTMLImageElement): Atlas {
+  let ctx: CanvasRenderingContext2D | null = null;
+  return {
+    doc, img,
+    pixels(id) {
+      const f = doc.frames[id]; if (!f) throw new Error(`no frame ${id}`);
+      if (!ctx) { const c = document.createElement('canvas'); c.width = doc.width; c.height = doc.height; ctx = c.getContext('2d', { willReadFrequently: true })!; ctx.drawImage(img, 0, 0); }
+      const d = ctx.getImageData(f.x, f.y, f.w, f.h); return { w: f.w, h: f.h, d: d.data };
+    },
+  };
+}
+let pack: Promise<ArtPack | null> | null = null; let ready: ArtPack | null = null;
+/** Starts loading once; resolves to null (never rejects) when the artwork cannot be loaded. */
+export function loadArt(urls: { env: string; hero: string } = { env: envUrl, hero: heroUrl }): Promise<ArtPack | null> {
+  if (typeof Image === 'undefined' || typeof document === 'undefined') return Promise.resolve(null);
+  pack ??= Promise.all([load(urls.env), load(urls.hero)]).then(([e, h]) => (ready = { env: makeAtlas(ENV_DOC, e), hero: makeAtlas(HERO_DOC, h) })).catch(err => { console.warn('art unavailable, using placeholders:', err); return null; });
+  return pack;
+}
+export const artIfReady = () => ready;
+/** Forget a failed or test load (tests only). */
+export function resetArt() { pack = null; ready = null; }

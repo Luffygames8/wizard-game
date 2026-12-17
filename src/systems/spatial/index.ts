@@ -12,7 +12,7 @@ export * from './types';
 export { compileMap, mapById, mapDef, entryMapFor, hasMap } from './maps';
 export { npcPlace, npcsOnMap, bark } from './presence';
 export { worldView, step, face, interact, planTap } from './world';
-export { ensureSpatial, spatial, reconcile } from './state';
+export { ensureSpatial, spatial, reconcile, enterMap } from './state';
 export { minutesUntilHour } from '../../core';
 export { SLEEP, sleepFacilityAhead } from './sleep';
 

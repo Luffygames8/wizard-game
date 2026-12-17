@@ -43,6 +43,15 @@ export function reconcile(s: RunState) {
   place(st, entry, gate ? arrivalAt(entry, gate) : spawnOf(entry));
 }
 
+/**
+ * Put the hero at the spawn of a named map of the current location (a dedicated test or demo entry). Refuses a map of another place.
+ * The ordinary arrival rules are untouched: the next ordinary travel reconciles as usual.
+ */
+export function enterMap(s: RunState, mapId: string): boolean {
+  const def = mapDef(mapId); if (!def || def.location !== s.location) return false;
+  const st = ensureSpatial(s); place(st, compileMap(def), spawnOf(compileMap(def))); st.loc = s.location; return true;
+}
+
 /** Create the spatial state from `s.location` if it is missing (older saves, a first visit), then reconcile. */
 export function ensureSpatial(s: RunState): SpatialState {
   if (!sane(spatial(s))) fresh(s);
