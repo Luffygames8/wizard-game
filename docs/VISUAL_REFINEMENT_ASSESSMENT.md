@@ -94,7 +94,7 @@ Preserved: every original sheet remains in `art/source/` read-only; nothing was 
 ## B. Camera and scale assessment (no renderer change)
 Current behaviour, from `fitViewport` and `computeScale` with the art-map tile of 32 logical px: the camera fills the window, scaled by the largest **integer** k such that at least 11 tiles show across the shorter side; extra window area shows more world. Reproduced arithmetic (device px = css px x dpr; visible tiles = device px / (32 k)):
 
-| Device (css, dpr) | k | Tile (css px) | Visible tiles (portrait) | Hero height (css px) |
+| Device (css, dpr) | k | Tile (css px) | Visible tiles (portrait) | Hero cell height (css px; NOT the visible figure, see part 3) |
 |---|---|---|---|---|
 | iPhone SE 375x667 @2 | 2 | 32 | 11.7 x 20.8 | 48 |
 | iPhone 13 390x844 @3 | 3 | 32 | 12.2 x 26.4 (20.8 tall in the 664 px test viewport) | 48 |
@@ -136,3 +136,62 @@ Distinction: steps 1 and 2 are foundational; step 3 is a representative benchmar
 
 ## F. Proposed next phase (needs explicit authorisation)
 "Foundation before art": roadmap step 1 only: asset integrity gate, start-up fix, ring-road/circle terrain primitive, camera configuration matrix, with acceptance criteria as listed. No artwork changes, no new art, no gameplay.
+
+
+---
+
+# Part 3: Owner decisions on the assessment, corrections, sequence review and Stage 4A criteria (documentation and planning only)
+
+Decisions are recorded in `docs/ART_DIRECTION.md` section 10 and `docs/ART_STANDARDS.md` section 8. Nothing was implemented.
+
+## Correction to part 2
+Part 2's camera table gave "hero height" as the 48 px cell height times k / dpr. **That was the sprite cell, not the visible figure.** Measured from `src/art/millbrook/hero.png` (alpha bounding box of all 12 frames): cell 32x48, **visible height 36 px (37 in `hero_w_idle`, `hero_w_stepB`, `hero_e_idle`), width 18-19 px, 11 px of transparent margin above the head, feet on row 46 (the anchor is (16,46))**. The earlier reports' "about 36 px" was right. Visible hero heights on screen are therefore 0.75 of the values in the part 2 table: 36 css px on iPhone 13 / SE / Android at k/dpr = 1, 27 on a 24.4 css-px-tile device, 18 on a 320x568 @2 device. The 41 px and 47 px candidates correspond to the per-asset scale ladder in `art/contact/character_scale.png` (x1.15 and x1.3 of the source scale, resampled in the pipeline, not at runtime). The preferred evaluation candidate is 41; it is not approved.
+
+## Small-screen scaling discontinuity (investigated by arithmetic; no code run on devices)
+`fitViewport` picks `k = floor(shortSideDevicePx / (32 x 11))`, so k, and with it tile size, changes in jumps. Computed from the formula (visible tiles across the short side; "hero" = visible 36 px figure):
+
+| short side css, dpr | k | tile css px | tiles across | hero css px |
+|---|---|---|---|---|
+| 320 @2 (320x568) | 1 | 16.0 | 20.0 | 18 |
+| 351 @2 | 1 | 16.0 | 21.9 | 18 |
+| 352 @2 | 2 | 32.0 | 11.0 | 36 |
+| 375 @2 | 2 | 32.0 | 11.7 | 36 |
+| 320 @3 | 2 | 21.3 | 15.0 | 24 |
+| 351 @3 | 2 | 21.3 | 16.5 | 24 |
+| 352 @3 | 3 | 32.0 | 11.0 | 36 |
+| 375 @2.625 | 2 | 24.4 | 15.4 | 27 |
+| 412 @2.625 | 3 | 36.6 | 11.3 | 41 |
+
+Findings: (1) at dpr 2 the tile **doubles** between a 351 and a 352 css-px short side (16 to 32 css px, 22 tiles to 11): a 320x568 phone gets a world drawn at half the size of a 375x667 phone, with a 18 css px hero, which is below a comfortable touch and readability size; (2) at dpr 3 the jump is 21.3 to 32 (x1.5); (3) at 2.625 devices sit between, with tiles 24.4 or 36.6 css px; (4) the table assumes the full window is available, but real viewports lose browser chrome, safe areas and the control overlay, which moves a device across a threshold unpredictably; (5) the 11-tile rule counts the *short* side, so in landscape the vertical count decides. Candidate remedies to evaluate in Stage 4A (none chosen): a lower `minTilesShort` for very small screens (k=2 at 10 tiles on 320 @2 gives exactly 10.0 x 17.8 tiles and a 36 css px hero), subtracting safe areas and control obstruction before choosing k, accepting a documented per-class set of k values, or later an optional zoom setting (preserved as a possibility, not designed).
+
+## Review of the proposed sequence 4A, 4B, 4C
+**Technically appropriate overall**, with these dependency adjustments:
+1. **4B's regression infrastructure must exist before 4A changes rendering**, otherwise 4A has nothing independent to prove "no visible change". Resolution: put a small **4A-0 baseline step first** inside 4A: freeze the Phase 3 identical-camera screenshots and per-chunk pixel hashes (`millbrook_mill`, 6 positions, portrait and landscape) as the reference, plus the existing smoke and perf scripts. The full 4B tooling (integrity gate, diffing, dashboard of checks) remains a separate stage.
+2. **4C depends on 4A only partly**: the circular primitive is pure terrain geometry (SDF system, `ground.ts`) and its walkability validation is a map/collision matter, independent of camera and startup work. It depends on **4B's** modular-connectivity and regression checks to be verifiable (constant road width, continuity), and on owner decision 3 (density) for its texture inputs. It does not depend on the camera test matrix.
+3. **Shadow scalability and chunk management (backlog 37, 38) come before the primitive** only if the benchmark map will be larger than the mill quarter; they are not needed for the primitive itself. Keep them in 4A as owner specified.
+4. The **camera test matrix** is largely independent and cheap; it can run first and may change `minTilesShort`, which affects what every later screenshot baseline means. So the camera decision (provisional B) should be fixed *before* the 4A-0 baseline is frozen, or the baseline must record the camera configuration it was taken at.
+5. **Character sizing** (36/41/47) must not be applied during 4A-4C; it changes every sprite-to-terrain relation and would invalidate baselines. It stays an evaluation in the artwork stage.
+Recommended order: 4A-0 baseline (recording camera configuration) then 4A, with 4B and 4C in parallel only if their file sets are disjoint (4B: `tools/assets`, tests, scripts; 4C: `src/ui/world/art/ground.ts` and map content), otherwise 4A, 4B, 4C in sequence. Delegation: `world-ui-developer` is suitable for 4C map work and `testing-specialist` for 4B tests; `game-architect` is justified for the 4C terrain-primitive API because it is a reusable cross-map design; `code-auditor` after each stage.
+
+## Proposed acceptance criteria for Stage 4A (rendering foundation, start-up, shadows, chunks, camera matrix)
+Scope: `src/ui/world` renderer and art-scene performance and configuration only. No artwork, no gameplay, no save-state change, no change to `millbrook_mill` layout or collision, no character resize, no camera zoom feature.
+
+**What the owner can check on a phone or in the preview:**
+- A1. The Phase 3 mill quarter looks the same as today (identical-camera before/after screenshots show no visible difference except where a criterion says otherwise), in portrait and landscape.
+- A2. Entering the art test appears and fills with terrain no slower than Phase 2: art mode appears within 0.2 s native, 0.65 s at 4x CPU and 1.0 s at 6x CPU, and every visible chunk is painted within 0.45 / 0.95 / 1.3 s (Phase 2 figures plus 10 percent); the longest main-thread block is at most 80 ms native and 300 ms at 6x CPU (targets; to be confirmed after profiling, see A9).
+- A3. Walking never drops below 58 fps on the iPhone 13 and Android profiles at 1x and 4x CPU.
+- A4. A map of about 150 x 150 tiles (a synthetic test map, not content) can be entered and walked across without a canvas-size failure, and memory stays under a stated budget (target: under 150 MB total for the art scene).
+- A5. Walking away from a region and back leaves memory bounded (distant chunks are released) and the terrain returns identical.
+- A6. Camera matrix: a table and screenshots for at least: 320x568 @2, 360x740 @3, 375x667 @2, 390x844 @3, 412x915 @2.625, 768x1024 @2, each portrait and landscape, with actual available viewport (browser chrome excluded), safe-area insets, control-overlay obstruction, and the visible 36 px hero, stating tiles visible and unobstructed. A recommended `minTilesShort`/k rule with the small-screen discontinuity either removed or consciously documented; provisional configuration B is unchanged unless the owner approves a change.
+
+**Edge cases that must hold:**
+- A7. Reduced motion shows a still water surface and no camera glide; with the worker unavailable (blocked) the world still renders via the synchronous path; with the atlas missing the placeholder renderer still works; a window resize or orientation change mid-walk keeps the hero centred and chunk drawing correct; a save/load in the art test returns the hero to the same tile; first entry on a fresh run with no meta progress works; the ordinary (non-art) Millbrook map, menus and simulator are untouched (their tests pass).
+- A8. Determinism: a reload never changes terrain, decor or glints; chunked bakes remain pixel-identical to the whole-map bake at unaligned offsets (existing test) including after any new margin, shadow or eviction logic.
+
+**Verification method (stated in advance):**
+- A9. Reproduce-before-fix: profile start-up first (Chromium performance trace; bake time per phase) and record which cost dominates before any change; record each change's measured effect; no change kept that does not help. Targets in A2 may be revised only by owner decision after profiling.
+- A10. Checks to run and report: typecheck; full vitest; smoke script (206 checks); the frozen baseline screenshots and perf script (4A-0); the large-map synthetic test; an independent `code-auditor` review; the four core regression scenarios (normal run, death with meta carryover, save/load mid-run, fresh first run) re-checked because 4A touches the shared renderer path. The report must separate what unit tests and headless Chromium showed from what needs a real phone.
+- A11. Not verifiable without a physical device (to be flagged, not claimed): real touch ergonomics, thermal and battery behaviour, true device pixel ratios and safe areas on hardware, perceived smoothness.
+
+## Open questions that affect Stage 4A
+Q1. Are the A2/A3/A4 targets right (they are Phase 2 figures plus ten percent, a 58 fps floor and a 150 MB budget I chose, not owner numbers)? Q2. May the camera matrix propose lowering `minTilesShort` for very small screens, or is B frozen until after the phone review? Q3. Should 4A-0 baseline freezing wait for the owner's Phase 3 phone review, in case it changes the camera or terrain?

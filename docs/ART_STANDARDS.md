@@ -56,3 +56,11 @@ Every item is a requirement for acceptance, and each needs an automated or visua
 10. **Terrain seamlessness.** Every repeating texture passes the seam metric and the repeat sheet; transitions are generated, never abrupt.
 11. **Visual regression at actual gameplay scale.** Identical-camera screenshots (portrait and landscape, fixed positions) before and after every art change, reviewed at the real device scale, not only zoomed.
 Static composite sprites (a building with its decor baked in, a stall with goods) are acceptable when deliberately constructed and individually validated against 1-11.
+
+## 8. Technical and artistic acceptance are separate (owner decision)
+
+**Technical acceptance (automated, measurable; a failure blocks the asset):** native-grid registration and integer density (1 art pixel = 1 logical pixel, 32x32 logical tiles); dimensions within the allowed set and recorded scale; binary alpha, no matte fringe or stray pixels; anchor and pivot present and bottom-centre; animation frames registered to one pivot with a stable bounding box; seam and wrap metrics for repeating textures; modular connectivity of road, plaza, bank and wall pieces; collision footprint independent of art and matching the map; palette and tone-family checks; identical-camera regression diffs at gameplay scale within the allowed difference.
+
+**Artistic acceptance (human, by the owner; automation cannot grant it):** object identity (it reads as what it is), mechanical coherence (a wheel, door, stall or bridge looks like it works), perspective against the global standard, artistic and regional consistency, proportions between character, architecture and objects, and malformed or incoherent details.
+
+**Rule:** an asset is *technically passed* when the checks are green and *approved* only after the owner's visual review. Reports must say which of the two is meant, and never describe a technically passed asset as approved.

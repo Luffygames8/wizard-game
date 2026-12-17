@@ -74,3 +74,9 @@ Items the owner has decided or flagged, collected so they are not lost. Nothing 
 47. **Shoreline flat sprites and glints** are not placed where their box would cross a chunk-grid line (every 8 tiles), a deliberate trade-off; a post-chunk pass would remove it.
 48. **Item 38 update:** chunks no longer hold four water phases; water chunks hold a mask and a surface canvas instead. Eviction is still needed for large maps.
 49. **Master direction prerequisites:** asset integrity gate (ART_STANDARDS section 7), terrain shape primitive for ring roads and circular plazas, camera configuration matrix; see `docs/VISUAL_REFINEMENT_ASSESSMENT.md` part 2.
+
+## Owner decisions after the master environmental assessment
+50. **Small-screen scaling discontinuity** (320x568 @2: k=1, 20 tiles across, 18 css px hero; 352 css and up at dpr 2: k=2, 11 tiles, 36 px). Investigate in Stage 4A with the camera test matrix (portrait and landscape, available viewport, dpr, safe areas, control obstruction, readability). Optional future camera zoom is preserved as a possibility only.
+51. **Character visible size**: the 32x48 cell holds a 36 px figure (verified); 36, 41 (preferred, not approved) and 47 are comparison candidates; no resize until approved; NPCs follow the same proportions with intentional variation.
+52. **Circular terrain primitive** (Stage 4C): independently configurable fountain, flowerbed, plaza and ring-road dimensions; constant road width; continuous walkability; reusable by other maps; no unrelated features.
+53. **Stages 4A (rendering foundation, with a 4A-0 baseline), 4B (asset integrity and visual regression), 4C (circular plaza and road)** are planned, each separately authorised; see `docs/VISUAL_REFINEMENT_ASSESSMENT.md` part 3.
