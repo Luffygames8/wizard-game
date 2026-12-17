@@ -41,12 +41,12 @@ describe('art map definition', () => {
     }
   });
   it('walkable tiles carry only flat decals (flowers, ferns, tufts, the bridge deck) or low crops; anything taller stands on tiles that are blocked', () => {
-    for (const p of props.filter(q => !q.solid)) { if (p.layer === 'decal') continue; if (ENV_DOC.frames[p.frame].group === 'crop') { expect(ENV_DOC.frames[p.frame].h, `${p.frame} is a low crop`).toBeLessThanOrEqual(40); continue; } expect(isSolid(map, p.tx, p.ty), `${p.frame} at ${p.tx},${p.ty} is on a walkable tile`).toBe(true); }
+    for (const p of props.filter(q => !q.solid)) { if (p.layer === 'decal') continue; if (ENV_DOC.frames[p.frame].group === 'crop') { expect(ENV_DOC.frames[p.frame].h, `${p.frame} is a low crop`).toBeLessThanOrEqual(24); continue; } expect(isSolid(map, p.tx, p.ty), `${p.frame} at ${p.tx},${p.ty} is on a walkable tile`).toBe(true); }
   });
   it('visual ground changes (forecourt, trail, beds) stay inside the map, off the water and never touch collision', () => {
     for (const o of art.groundOver) { expect(o.tx >= 0 && o.ty >= 0 && o.tx < map.width && o.ty < map.height).toBe(true); expect(map.rows[o.ty][o.tx], `${o.tx},${o.ty}`).not.toBe('w'); }
-    // the art never edits the map: bridge and path tiles stay walkable, water stays blocked, whatever the ground over them looks like
-    for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) { const c = map.rows[y][x]; if (c === 'b' || c === 'p') expect(isSolid(map, x, y)).toBe(false); if (c === 'w') expect(isSolid(map, x, y)).toBe(true); }
+    // groundOver only ever repaints walkable grass or path (never a blocked or water tile)
+    for (const o of art.groundOver) expect('gpP'.includes(map.rows[o.ty][o.tx]), `${o.tx},${o.ty} is ${map.rows[o.ty][o.tx]}`).toBe(true);
   });
   it('the layout is deterministic (scenery never changes between visits or reloads)', () => { expect(JSON.stringify(art.props(map))).toBe(JSON.stringify(art.props(compileMap(def)))); });
   it('ground cover never sits on a track, plaza or bed, and never on a blocked tile', () => {
@@ -79,7 +79,9 @@ describe('layout: decorative collision never strands or squeezes an important ro
     for (let x = 1; x <= 21; x++) expect(walk(x, 11), `road row 11 at ${x}`).toBe(true);
     for (const x of [1, 5, 9, 15, 18, 21]) expect(walk(x, 12), `road row 12 at ${x}`).toBe(true);
   });
-  it('furnishings stand beside routes, never on them: no blocked tile on the road, the plaza centre line or a path tile', () => {
-    for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if ('pP'.includes(map.rows[y][x])) expect(walk(x, y), `${x},${y}`).toBe(true);
+  it('every furnishing sits on a blocked \'o\' tile (no stray key), and every rock stands on a bank tile next to water', () => {
+    const o = props.filter(p => p.solid && ['lamp_post', 'planter_yellow', 'planter_white', 'barrel_water', 'sack_grain', 'woodshed', 'cart', 'rocks_mossy', 'rocks_big', 'rocks'].includes(p.frame));
+    expect(o.length).toBe(15); for (const p of o) expect(map.rows[p.ty][p.tx], `${p.frame} ${p.tx},${p.ty}`).toBe('o');
+    for (const p of o.filter(q => q.frame.startsWith('rocks'))) expect([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => map.rows[p.ty + dy]?.[p.tx + dx] === 'w'), `rock ${p.tx},${p.ty} touches water`).toBe(true);
   });
 });

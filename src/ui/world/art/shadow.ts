@@ -26,7 +26,8 @@ export function shadowMask(sprite: { w: number; h: number; d: Uint8ClampedArray 
   const k = KIND[kind]; const len = Math.hypot(light.dir.x, light.dir.y) || 1; const dx = light.dir.x / len, dy = light.dir.y / len;
   const reach = k.reach, vy = k.squash;
   // extent
-  let minX = -Math.ceil(footW / 2) - 2, maxX = Math.ceil(footW / 2) + 2, minY = -3, maxY = 4;
+  const ery = Math.max(2, Math.round(Math.max(3, Math.round(footW / 2 * k.contact)) * 0.3));
+  let minX = -Math.ceil(footW / 2) - 2, maxX = Math.ceil(footW / 2) + 2, minY = -ery - 1, maxY = Math.max(4, ery + 1);
   const pts: number[] = [];
   if (reach > 0) for (let y = 0; y < sprite.h; y++) { const h = Math.max(0, ay - y); if (h > k.maxH) continue; for (let x = 0; x < sprite.w; x++) if (sprite.d[(y * sprite.w + x) * 4 + 3]) {
     const px = Math.round(x - ax + h * reach * dx * 1.6), py = Math.round(h * reach * (light.dir.y / Math.max(Math.abs(light.dir.x), 0.3)) * 1.5 * (0.6 + vy));

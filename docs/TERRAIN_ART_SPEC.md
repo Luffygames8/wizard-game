@@ -47,7 +47,7 @@ The generated edge works for flat banks; rocky and stepped banks need authored p
 - A rock-bank strip, 1 tile high, in 6 variants that join end to end (left end, middle x3, right end, inner corner), mossy stones above a waterline.
 - 6 mid-stream rocks (16-32 px) with a white water ring (static) on transparent.
 - 4 reed/cattail clumps (16x24) and 4 lily-pad groups (16-24 px) on transparent.
-- Optional waterfall (only if a future map has a real level change): 32x48 column, 4-frame loop, plus splash pool tile, plus 2 cliff-face tiles 32x48 (rock, moss). Not needed for the mill quarter.
+- Optional waterfall (only if a future map has a real level change; deliver as its own separate sheet with 160x240 source cells, i.e. 32x48 processed): column in a 4-frame loop, a splash pool, and 2 cliff-face tiles (rock, moss). Not needed for the mill quarter.
 Delivery notes for the transparent pieces: true alpha, fully opaque or fully transparent pixels only, a 1 px dark outline where the piece meets the viewer, no glow.
 
 ## What the pipeline will do with them
