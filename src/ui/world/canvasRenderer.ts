@@ -28,7 +28,7 @@ export class CanvasRenderer implements WorldRenderer {
   private cfg: WorldConfig;
   /** tile size of the placeholder drawing; art maps use their own (32) while their artwork is loaded */
   private baseTilePx: number;
-  private art: ArtPack | null = null; private artAsked = false; 
+  private lastScene: ArtScene | null = null; private art: ArtPack | null = null; private artAsked = false; 
   private canvas: HTMLCanvasElement | null = null;
   private ctx: CanvasRenderingContext2D | null = null;
   private view: WorldView | null = null;
@@ -67,7 +67,7 @@ export class CanvasRenderer implements WorldRenderer {
   }
 
   destroy() {
-    this.running = false;
+    this.running = false; this.lastScene?.stopWorker();
     if (this.raf) cancelAnimationFrame(this.raf); this.raf = 0;
     if (this.timer) clearTimeout(this.timer); this.timer = null;
     document.removeEventListener('visibilitychange', this.onVis);
@@ -122,9 +122,9 @@ export class CanvasRenderer implements WorldRenderer {
     if (want !== this.cfg.tilePx) { this.cfg.tilePx = want; this.camInit = false; this.layout(); }
   }
   private sceneFor(v: WorldView): ArtScene | null {
-    if (!this.art) return null; const hit = artScenes.get(v.map); if (hit !== undefined) return hit;
+    if (!this.art) return null; const hit = artScenes.get(v.map); if (hit !== undefined) { if (hit && !hit.complete()) { hit.onChunk = () => { this.dirty = true; this.wake(); }; void hit.startWorker(); } return hit; }
     let s: ArtScene | null = null;
-    if (artMapFor(v.map.id)) { try { s = new ArtScene(v.map, this.art); } catch (e) { console.warn('art scene failed, using placeholders:', e); } }
+    if (artMapFor(v.map.id)) { try { s = new ArtScene(v.map, this.art); s.onChunk = () => { this.dirty = true; this.wake(); }; s.markStarting(); void s.startWorker(); } catch (e) { console.warn('art scene failed, using placeholders:', e); } }
     artScenes.set(v.map, s); return s;
   }
 
@@ -138,7 +138,7 @@ export class CanvasRenderer implements WorldRenderer {
 
   stats(): RenderStats {
     const t = now(); const fps = this.stamps.filter(s => t - s < 1000).length;
-    return { fps, drawMs: this.drawMs.slice(), intervals: this.intervals.slice(), scale: this.sc.k, cssW: this.sc.cssW, cssH: this.sc.cssH, logicalW: this.lw, logicalH: this.lh };
+    const sc = this.lastScene; return { fps, art: sc ? { bakeMs: +sc.bakeMs.toFixed(1), chunks: sc.bakedChunks, totalChunks: sc.totalChunks, shadowMs: +sc.shadowMs.toFixed(1), setupMs: +sc.setupMs.toFixed(1) } : undefined, drawMs: this.drawMs.slice(), intervals: this.intervals.slice(), scale: this.sc.k, cssW: this.sc.cssW, cssH: this.sc.cssH, logicalW: this.lw, logicalH: this.lh };
   }
 
   // ------------------------------------------------------------------ loop
@@ -203,7 +203,7 @@ export class CanvasRenderer implements WorldRenderer {
     this.cam = { x: Math.round(this.camF.x), y: Math.round(this.camF.y) };
     const cx = this.cam.x, cy = this.cam.y;
 
-    const scene = this.sceneFor(v);
+    const scene = this.sceneFor(v); this.lastScene = scene;
     if (scene) { this.drawArt(ctx as Ctx_, scene, v, cx, cy, l, t); } else {
     let layer = layers.get(v.map);
     if (!layer) { layer = renderMapLayer(v.map, makeCanvas); layers.set(v.map, layer); }

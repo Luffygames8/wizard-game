@@ -8,7 +8,7 @@
  * (a region bake is pixel-identical to the same region of a full bake, which the tests assert).
  */
 import type { Ground } from './artMaps';
-import { hash } from './artMaps';
+import { hash } from './hash';
 
 export interface Tex { w: number; h: number; d: Uint8ClampedArray }
 export interface TerrainTex { grass: Tex; path: Tex; stone: Tex; water: Tex; glint: Tex; shallow: Tex; patches: Tex[] }
@@ -55,7 +55,17 @@ function chamfer(set: Uint8Array, w: number, h: number): Float32Array {
 
 const lum = (r: number, g: number, b: number) => 0.3 * r + 0.59 * g + 0.11 * b;
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-export const BANK = [0x8b, 0x5a, 0x2b], BANK_DARK = [0x4f, 0x30, 0x18], FOAM = [0xe8, 0xf6, 0xff];
+export const BANK = [0x8b, 0x5a, 0x2b], BANK_MID = [0x74, 0x4a, 0x24], BANK_DARK = [0x4f, 0x30, 0x18], FOAM = [0xe8, 0xf6, 0xff], PEBBLE = [0x8c, 0x88, 0x80];
+
+/** Value noise sampled on a lattice once per region (cell px), so per-pixel noise costs two lookups instead of four hashes. Returns a function of window pixel coordinates. */
+function noiseGrid(ox: number, oy: number, w: number, h: number, cell: number, n: number) {
+  const gx0 = Math.floor(ox / cell), gy0 = Math.floor(oy / cell), gw = Math.ceil(w / cell) + 2, gh = Math.ceil(h / cell) + 2; const g = new Float32Array(gw * gh);
+  for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) g[y * gw + x] = hash(gx0 + x, gy0 + y, n);
+  return (x: number, y: number) => {
+    const fx = (ox + x) / cell - gx0, fy = (oy + y) / cell - gy0, ix = Math.floor(fx), iy = Math.floor(fy), u = fx - ix, v = fy - iy, su = u * u * (3 - 2 * u), sv = v * v * (3 - 2 * v); const i = iy * gw + ix;
+    return (g[i] * (1 - su) + g[i + 1] * su) * (1 - sv) + (g[i + gw] * (1 - su) + g[i + gw + 1] * su) * sv;
+  };
+}
 
 /** Bake the tiles [tx0, tx0+tw) x [ty0, ty0+th) (clamped to the map) for one water flow phase. The result covers exactly those tiles. */
 export function bakeRegion(inp: BakeInput, tx0: number, ty0: number, tw: number, th: number, phase = 0): BakeOutput {
@@ -63,84 +73,85 @@ export function bakeRegion(inp: BakeInput, tx0: number, ty0: number, tw: number,
   tw = Math.min(tw, cols - tx0); th = Math.min(th, rows - ty0);
   const gAt = (tx: number, ty: number): Ground => inp.ground[Math.min(rows - 1, Math.max(0, ty)) * cols + Math.min(cols - 1, Math.max(0, tx))];
   // work on a window one tile larger on every side, so distances and patches near the region's edge agree with the neighbouring region
-  const M = 1, ww = (tw + 2 * M) * T, wh = (th + 2 * M) * T, ox = (tx0 - M) * T, oy = (ty0 - M) * T;
-  const tileG = (x: number, y: number) => gAt(Math.floor((ox + x) / T), Math.floor((oy + y) / T));
-  // 1. nested land masks (prio >= p, water excluded) and the water mask, as signed distances
-  const sdOf = (member: Uint8Array) => { const out = chamfer(member, ww, wh); const inv = new Uint8Array(member.length); for (let i = 0; i < inv.length; i++) inv[i] = member[i] ? 0 : 1; const ins = chamfer(inv, ww, wh); for (let i = 0; i < out.length; i++) if (member[i]) out[i] = -ins[i]; return out; };
-  const gp = new Int8Array(ww * wh);
-  for (let y = 0; y < wh; y++) for (let x = 0; x < ww; x++) gp[y * ww + x] = PRIO[tileG(x, y)];
-  const nz = new Float32Array(ww * wh);
-  for (let y = 0; y < wh; y++) for (let x = 0; x < ww; x++) nz[y * ww + x] = 2 * (0.6 * vn(ox + x, oy + y, 7, seed) + 0.4 * vn(ox + x, oy + y, 3, seed + 1)) - 1;
-  const kind = new Uint8Array(ww * wh);
+  const M = 1, ww = (tw + 2 * M) * T, wh = (th + 2 * M) * T, ox = (tx0 - M) * T, oy = (ty0 - M) * T, N = ww * wh;
+  const gp = new Int8Array(N); const present = [false, false, false, false, false];
+  for (let ty = 0; ty < th + 2 * M; ty++) for (let tx = 0; tx < tw + 2 * M; tx++) {
+    const pr = PRIO[gAt(tx0 - M + tx, ty0 - M + ty)]; present[pr] = true;
+    for (let y = ty * T; y < (ty + 1) * T; y++) gp.fill(pr, y * ww + tx * T, y * ww + (tx + 1) * T);
+  }
+  const sdOf = (member: Uint8Array) => { const out = chamfer(member, ww, wh); const inv = new Uint8Array(N); for (let i = 0; i < N; i++) inv[i] = member[i] ? 0 : 1; const ins = chamfer(inv, ww, wh); for (let i = 0; i < N; i++) if (member[i]) out[i] = -ins[i]; return out; };
+  const n7 = noiseGrid(ox, oy, ww, wh, 7, seed), n3 = noiseGrid(ox, oy, ww, wh, 3, seed + 1);
+  const nz = new Float32Array(N); for (let y = 0; y < wh; y++) for (let x = 0; x < ww; x++) nz[y * ww + x] = 2 * (0.6 * n7(x, y) + 0.4 * n3(x, y)) - 1;
+  const kind = new Uint8Array(N);
+  // 1. nested land masks (prio >= p, water excluded) and the water mask; a level is skipped when the window holds none of that ground
   for (const p of [1, 2, 3]) {
-    const mem = new Uint8Array(ww * wh); for (let i = 0; i < mem.length; i++) mem[i] = gp[i] >= p && gp[i] < 4 ? 1 : 0;
-    const sd = sdOf(mem);
-    for (let i = 0; i < kind.length; i++) if (sd[i] < 1.0 + 4.6 * nz[i]) kind[i] = Math.max(kind[i], p);   // shared bias/amplitude: nested boundaries coincide, no halos
+    if (!present.slice(p, 4).some(Boolean)) continue;
+    const mem = new Uint8Array(N); for (let i = 0; i < N; i++) mem[i] = gp[i] >= p && gp[i] < 4 ? 1 : 0;
+    const sd = sdOf(mem); for (let i = 0; i < N; i++) if (sd[i] < 1.0 + 4.6 * nz[i]) kind[i] = Math.max(kind[i], p);   // shared bias/amplitude: nested boundaries coincide, no halos
   }
-  { // water: its own, rougher shoreline
-    const mem = new Uint8Array(ww * wh); for (let i = 0; i < mem.length; i++) mem[i] = gp[i] === 4 ? 1 : 0; const sd = sdOf(mem);
-    for (let i = 0; i < kind.length; i++) if (sd[i] < 0.4 + 3.4 * nz[i]) kind[i] = WATER;
-  }
-  // 2. one majority pass removes single-pixel speckle
-  const sm = new Uint8Array(kind); const cnt = new Uint8Array(GROUNDS.length);
-  for (let y = 1; y < wh - 1; y++) for (let x = 1; x < ww - 1; x++) {
-    cnt.fill(0); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) cnt[kind[(y + dy) * ww + x + dx]]++;
-    let best = kind[y * ww + x]; for (let k = 0; k < cnt.length; k++) if (cnt[k] >= 6 && cnt[k] > cnt[best]) best = k; sm[y * ww + x] = best;
-  }
-  // 3. distances used by the edge treatments, measured on the final kinds
-  const isW = new Uint8Array(ww * wh), notW = new Uint8Array(ww * wh); for (let i = 0; i < sm.length; i++) { isW[i] = sm[i] === WATER ? 1 : 0; notW[i] = 1 - isW[i]; }
-  const toWater = chamfer(isW, ww, wh), shore = chamfer(notW, ww, wh);
-  const edgeOf = (k: number) => { const m = new Uint8Array(ww * wh); for (let i = 0; i < m.length; i++) m[i] = sm[i] !== k ? 1 : 0; return chamfer(m, ww, wh); };   // depth inside ground k
-  const inPath = edgeOf(K('path')), inStone = edgeOf(K('stone')), inSoil = edgeOf(K('soil'));
-  // 4. paint
-  const W = tw * T, H = th * T; const d = new Uint8ClampedArray(W * H * 4); const okind = new Uint8Array(W * H); const depth = new Float32Array(W * H); const foam = new Uint8Array(W * H);
-  const smp = (t: Tex, wx: number, wy: number) => { const i = ((((wy % t.h) + t.h) % t.h) * t.w + (((wx % t.w) + t.w) % t.w)) * 4; return [t.d[i], t.d[i + 1], t.d[i + 2]]; };
-  const put = (o: number, c: number[]) => { d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255; };
-  const mix = (a: number[], b: number[], t: number) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-  const patchAt = (wx: number, wy: number): number[] | null => {
-    if (!tex.patches.length) return null; const tx = Math.floor(wx / T), ty = Math.floor(wy / T);
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-      const x = tx + dx, y = ty + dy; if (x < 0 || y < 0 || x >= cols || y >= rows || gAt(x, y) !== 'grass' || hash(x, y, seed + 9) > 0.34) continue;
-      const cx = x * T + T / 2 + (hash(x, y, seed + 11) - 0.5) * 12, cy = y * T + T / 2 + (hash(x, y, seed + 12) - 0.5) * 12;
-      if (Math.hypot(wx - cx, wy - cy) > 11 + 6 * vn(wx, wy, 5, seed + 13)) continue;
-      return smp(tex.patches[Math.floor(hash(x, y, seed + 10) * tex.patches.length)], wx, wy);
+  if (present[4]) { const mem = new Uint8Array(N); for (let i = 0; i < N; i++) mem[i] = gp[i] === 4 ? 1 : 0; const sd = sdOf(mem); for (let i = 0; i < N; i++) if (sd[i] < 0.4 + 3.4 * nz[i]) kind[i] = WATER; }
+  // 2. one majority pass removes single-pixel speckle (only where something other than grass exists)
+  let sm = kind;
+  if (present.slice(1).some(Boolean)) {
+    sm = new Uint8Array(kind); const cnt = new Uint8Array(GROUNDS.length);
+    for (let y = 1; y < wh - 1; y++) for (let x = 1; x < ww - 1; x++) {
+      const k0 = kind[y * ww + x]; cnt.fill(0); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) cnt[kind[(y + dy) * ww + x + dx]]++;
+      if (cnt[k0] >= 6) continue; let best = k0; for (let k = 0; k < cnt.length; k++) if (cnt[k] >= 6 && cnt[k] > cnt[best]) best = k; sm[y * ww + x] = best;
     }
-    return null;
-  };
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const wi = (y + M * T) * ww + x + M * T; const wx = tx0 * T + x, wy = ty0 * T + y; const k = sm[wi]; const o = (y * W + x) * 4; const g = GROUNDS[k];
-    okind[y * W + x] = k; const lf = vn(wx, wy, 24, seed + 20), h = hash(wx, wy, seed + 30);
-    let c: number[];
-    if (g === 'grass') {
-      c = patchAt(wx, wy) ?? smp(tex.grass, wx, wy);
-      const v = 0.95 + 0.1 * lf; c = [c[0] * v, c[1] * v, c[2] * v];
-      const dl = Math.min(toWater[wi], 99); if (dl > 3.4 && dl < 6.5 && h > 0.88) c = mix(c, [0x3f, 0x7a, 0x34], 0.6);   // reeds and darker turf at the bank
-    } else if (g === 'path') {
-      const t0 = smp(tex.path, wx, wy); const l = lum(t0[0], t0[1], t0[2]); const tan = [l * 1.14, l * 1.0, l * 0.76];
-      c = mix(t0, tan, 0.58); const v = 0.86 + 0.2 * lf; c = [c[0] * v, c[1] * v, c[2] * v];
-      if (h > 0.993) c = [128, 118, 104]; else if (h > 0.985) c = [c[0] * 0.78, c[1] * 0.78, c[2] * 0.78]; else if (h < 0.006) c = [c[0] * 1.12, c[1] * 1.1, c[2] * 1.05];
-      const di = inPath[wi]; if (di < 1.2) c = [c[0] * 0.7, c[1] * 0.72, c[2] * 0.6]; else if (di < 3.2 && h > 0.45) c = [c[0] * 0.9, c[1] * 0.93, c[2] * 0.82];
-    } else if (g === 'stone') {
-      c = smp(tex.stone, wx, wy); const di = inStone[wi];
-      if (di < 1.2) c = [c[0] * 0.68, c[1] * 0.68, c[2] * 0.66]; else if (di < 3.5 && h > 0.72) c = mix(c, [0x5a, 0x8a, 0x3c], 0.45);
-    } else if (g === 'soil') {
-      const t0 = smp(tex.path, wx, wy); const l = lum(t0[0], t0[1], t0[2]); c = [l * 0.78, l * 0.54, l * 0.35];
-      const row = ((wy % 8) + 8) % 8; if (row < 2 && hash(Math.floor(wx / 6), Math.floor(wy / 8), seed + 40) > 0.2) c = [c[0] * 0.72, c[1] * 0.72, c[2] * 0.72]; else if (row === 3) c = [c[0] * 1.18, c[1] * 1.15, c[2] * 1.1];
-      const di = inSoil[wi]; if (di < 1.2) c = [c[0] * 0.7, c[1] * 0.7, c[2] * 0.7];
-    } else { c = [0, 0, 0]; }
-    if (g === 'water') { depth[y * W + x] = Math.min(26, Math.max(1, shore[wi])); }   // capped: farther than the window margin cannot be measured exactly
-    else {
-      const dw = toWater[wi];
-      if (dw <= 4.6) { // bank: mud band with a dark rim at the waterline and tufts of turf on the outer edge
-        c = dw < 1.4 ? BANK_DARK : (hash(wx, wy, seed + 50) > 0.72 ? [0x74, 0x4a, 0x24] : BANK);
-        if (dw > 3.2 && h > 0.5) c = smp(tex.grass, wx, wy);
-        if (dw < 2.2 && hash(wx >> 1, wy >> 1, seed + 60) > 0.93) c = [0x8c, 0x88, 0x80];   // pebbles on the shore
+  }
+  // 3. distances used by the edge treatments, measured on the final kinds (skipped for grounds that are absent)
+  const FAR: Float32Array = new Float32Array(N).fill(99);
+  let toWater: Float32Array = FAR, shore: Float32Array = FAR;
+  if (present[4]) { const isW = new Uint8Array(N), notW = new Uint8Array(N); for (let i = 0; i < N; i++) { isW[i] = sm[i] === WATER ? 1 : 0; notW[i] = 1 - isW[i]; } toWater = chamfer(isW, ww, wh); shore = chamfer(notW, ww, wh); }
+  const edgeOf = (k: number, on: boolean): Float32Array => { if (!on) return FAR; const m = new Uint8Array(N); for (let i = 0; i < N; i++) m[i] = sm[i] !== k ? 1 : 0; return chamfer(m, ww, wh); };   // depth inside ground k
+  const inPath = edgeOf(2, present[2]), inStone = edgeOf(3, present[3]), inSoil = edgeOf(1, present[1]);
+  // 4. grass patches (soft blobs of the other grass textures): precomputed per blob, looked up per pixel
+  const W = tw * T, H = th * T; const patchId = new Int16Array(W * H).fill(-1);
+  if (tex.patches.length) {
+    const n5 = noiseGrid(tx0 * T, ty0 * T, W, H, 5, seed + 13);
+    for (let ty = ty0 - 1; ty <= ty0 + th; ty++) for (let tx = tx0 - 1; tx <= tx0 + tw; tx++) {
+      if (tx < 0 || ty < 0 || tx >= cols || ty >= rows || gAt(tx, ty) !== 'grass' || hash(tx, ty, seed + 9) > 0.34) continue;
+      const cx = tx * T + T / 2 + (hash(tx, ty, seed + 11) - 0.5) * 12, cy = ty * T + T / 2 + (hash(tx, ty, seed + 12) - 0.5) * 12, id = Math.floor(hash(tx, ty, seed + 10) * tex.patches.length);
+      for (let y = Math.max(ty0 * T, Math.floor(cy - 17)); y < Math.min((ty0 + th) * T, Math.ceil(cy + 17)); y++) for (let x = Math.max(tx0 * T, Math.floor(cx - 17)); x < Math.min((tx0 + tw) * T, Math.ceil(cx + 17)); x++) {
+        if (Math.hypot(x - cx, y - cy) <= 11 + 6 * n5(x - tx0 * T, y - ty0 * T)) patchId[(y - ty0 * T) * W + x - tx0 * T] = id;
       }
     }
-    if (g !== 'water') put(o, c); else { put(o, [0, 0, 0]); }
+  }
+  // 5. paint (scalar colour maths: no per-pixel allocations)
+  const nlf = noiseGrid(tx0 * T, ty0 * T, W, H, 24, seed + 20);
+  const d = new Uint8ClampedArray(W * H * 4); const okind = new Uint8Array(W * H); const depth = new Float32Array(W * H); const foam = new Uint8Array(W * H);
+  const off = (t: Tex, wx: number, wy: number) => ((((wy % t.h) + t.h) % t.h) * t.w + (((wx % t.w) + t.w) % t.w)) * 4;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const wi = (y + M * T) * ww + x + M * T; const wx = tx0 * T + x, wy = ty0 * T + y; const k = sm[wi]; const p = y * W + x, o = p * 4; okind[p] = k;
+    const h = hash(wx, wy, seed + 30); let r = 0, g = 0, b = 0;
+    const dw = toWater[wi];
+    if (k === WATER) { depth[p] = Math.min(26, Math.max(1, shore[wi])); if (shore[wi] <= 1.3) foam[p] = 1; d[o + 3] = 255; continue; }
+    if (dw <= 4.6) {   // bank: mud band, dark rim at the waterline, turf on the outer edge, pebbles
+      let c0 = dw < 1.4 ? BANK_DARK : (hash(wx, wy, seed + 50) > 0.72 ? BANK_MID : BANK);
+      if (dw > 3.2 && h > 0.5) { const i = off(tex.grass, wx, wy); c0 = [tex.grass.d[i], tex.grass.d[i + 1], tex.grass.d[i + 2]]; }
+      if (dw < 2.2 && hash(wx >> 1, wy >> 1, seed + 60) > 0.93) c0 = PEBBLE;
+      d[o] = c0[0]; d[o + 1] = c0[1]; d[o + 2] = c0[2]; d[o + 3] = 255; continue;
+    }
+    const lf = nlf(x, y);
+    if (k === 0) {
+      const pid = patchId[p]; const t = pid >= 0 ? tex.patches[pid] : tex.grass; const i = off(t, wx, wy); const v = 0.95 + 0.1 * lf; r = t.d[i] * v; g = t.d[i + 1] * v; b = t.d[i + 2] * v;
+      if (dw > 4.6 && dw < 6.5 && h > 0.88) { r = r * 0.4 + 0x3f * 0.6; g = g * 0.4 + 0x7a * 0.6; b = b * 0.4 + 0x34 * 0.6; }   // reeds and darker turf at the bank
+    } else if (k === 2) {
+      const i = off(tex.path, wx, wy); const l = lum(tex.path.d[i], tex.path.d[i + 1], tex.path.d[i + 2]);
+      r = tex.path.d[i] * 0.42 + l * 1.14 * 0.58; g = tex.path.d[i + 1] * 0.42 + l * 0.58; b = tex.path.d[i + 2] * 0.42 + l * 0.76 * 0.58; const v = 0.86 + 0.2 * lf; r *= v; g *= v; b *= v;
+      if (h > 0.993) { r = 128; g = 118; b = 104; } else if (h > 0.985) { r *= 0.78; g *= 0.78; b *= 0.78; } else if (h < 0.006) { r *= 1.12; g *= 1.1; b *= 1.05; }
+      const di = inPath[wi]; if (di < 1.2) { r *= 0.7; g *= 0.72; b *= 0.6; } else if (di < 3.2 && h > 0.45) { r *= 0.9; g *= 0.93; b *= 0.82; }
+    } else if (k === 3) {
+      const i = off(tex.stone, wx, wy); r = tex.stone.d[i]; g = tex.stone.d[i + 1]; b = tex.stone.d[i + 2]; const di = inStone[wi];
+      if (di < 1.2) { r *= 0.68; g *= 0.68; b *= 0.66; } else if (di < 3.5 && h > 0.72) { r = r * 0.55 + 0x5a * 0.45; g = g * 0.55 + 0x8a * 0.45; b = b * 0.55 + 0x3c * 0.45; }
+    } else {
+      const i = off(tex.path, wx, wy); const l = lum(tex.path.d[i], tex.path.d[i + 1], tex.path.d[i + 2]); r = l * 0.78; g = l * 0.54; b = l * 0.35;
+      const row = ((wy % 8) + 8) % 8; if (row < 2 && hash(Math.floor(wx / 6), Math.floor(wy / 8), seed + 40) > 0.2) { r *= 0.72; g *= 0.72; b *= 0.72; } else if (row === 3) { r *= 1.18; g *= 1.15; b *= 1.1; }
+      if (inSoil[wi] < 1.2) { r *= 0.7; g *= 0.7; b *= 0.7; }
+    }
+    d[o] = r; d[o + 1] = g; d[o + 2] = b; d[o + 3] = 255;
   }
   const out: BakeOutput = { w: W, h: H, d, kind: okind, depth, foam };
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (okind[y * W + x] === WATER) { const wi = (y + M * T) * ww + x + M * T; if (shore[wi] <= 1.3) foam[y * W + x] = 1; }
   repaintWater(out, inp, tx0, ty0, phase);
   return out;
 }

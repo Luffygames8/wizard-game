@@ -44,12 +44,13 @@ export class ArtScene {
   private chunks = new Map<number, Canvas[]>(); private pending: number[] = []; private bakeInput: BakeInput | null = null;
   private shadows: Canvas | null = null; private actorMask = actorShadow(7, 3);
   /** cumulative time spent baking ground (ms) and the number of chunks baked, for the performance report */
-  bakeMs = 0; bakedChunks = 0; readonly chunkCols: number; readonly chunkRows: number;
+  bakeMs = 0; shadowMs = 0; setupMs = 0; bakedChunks = 0; readonly chunkCols: number; readonly chunkRows: number;
   constructor(readonly map: CompiledMap, private pack: ArtPack, art?: ArtMap, lighting: Lighting = DEFAULT_LIGHT) {
     const a = art ?? artMapFor(map.id); if (!a) throw new Error(`no art for map ${map.id}`); this.art = a; this.lighting = lighting;
     this.chunkCols = Math.ceil(map.width / CHUNK); this.chunkRows = Math.ceil(map.height / CHUNK);
-    this.layout(); this.buildShadows();
+    const t0 = performance.now(); this.layout(); this.setupMs = performance.now() - t0; this.buildShadows();
   }
+  get totalChunks() { return this.chunkCols * this.chunkRows; }
   private tex(id: string): Tex { return this.pack.env.pixels(id); }
   private input(): BakeInput {
     if (this.bakeInput) return this.bakeInput;
@@ -58,31 +59,68 @@ export class ArtScene {
         patches: ['grass_a', 'grass_b', 'grass_c', 'grass_flowers_white', 'grass_flowers_yellow'].map(id => this.tex(id)) } });
   }
   private groundWithOverrides() { const g = groundGrid(this.map.rows, this.art.ground); for (const o of this.art.groundOver) g[o.ty * this.map.width + o.tx] = o.ground; return g; }
-  /** Bake one chunk (all flow phases when it holds water). */
+  // ---- background baking: a worker bakes chunks while the world is already playable; without one (or if it fails) chunks bake synchronously
+  private worker: Worker | null = null; private starting = false; private queued: [number, number][] = []; private inflight = new Set<number>(); private flat: string = '#5a8f3e';
+  /** called when a chunk arrives from the worker (the renderer redraws) */
+  onChunk: (() => void) | null = null;
+  /** call before the first draw so requests wait for the worker instead of baking on the main thread */
+  markStarting() { if (typeof Worker !== 'undefined' && !this.worker) this.starting = true; }
+  async startWorker() {
+    if (this.worker || typeof Worker === 'undefined') return;
+    this.starting = true;
+    try {
+      const mod = await import('./bake.worker?worker&inline'); const w: Worker = new mod.default(); w.onmessage = e => this.receive(e.data);
+      w.onerror = () => { this.worker = null; const lost = [...this.inflight]; this.inflight.clear(); for (const k of lost) this.bakeChunk(k % this.chunkCols, Math.floor(k / this.chunkCols)); this.onChunk?.(); };
+      w.postMessage({ type: 'init', input: this.input() }); this.worker = w;
+    } catch { this.worker = null; }
+    this.starting = false;
+    const q = this.queued; this.queued = []; for (const [x, y] of q) this.request(x, y); if (!this.worker) this.onChunk?.();   // a failed start bakes what was waiting, synchronously
+  }
+  stopWorker() { this.worker?.terminate(); this.worker = null; this.inflight.clear(); }
+  private receive(m: { cx: number; cy: number; w: number; h: number; phases: Uint8ClampedArray[] }) {
+    const key = m.cy * this.chunkCols + m.cx; this.inflight.delete(key); if (this.chunks.has(key)) return; const t0 = performance.now();
+    this.chunks.set(key, this.toCanvases(m.cx, m.cy, m.w, m.h, m.phases)); this.bakedChunks++; this.bakeMs += performance.now() - t0; this.onChunk?.();
+  }
+  private toCanvases(cx: number, cy: number, w: number, h: number, phases: Uint8ClampedArray[]): Canvas[] {
+    const T = this.art.tilePx, tx0 = cx * CHUNK, ty0 = cy * CHUNK; const canv: Canvas[] = [];
+    for (const d of phases) {
+      const c = make(w, h); const x = c.getContext('2d') as Ctx; x.putImageData(new ImageData(d as Uint8ClampedArray<ArrayBuffer>, w, h), 0, 0);
+      for (const o of this.art.overrides) if (o.tx >= tx0 && o.tx < tx0 + CHUNK && o.ty >= ty0 && o.ty < ty0 + CHUNK) { const f = this.pack.env.doc.frames[o.frame]; x.drawImage(this.pack.env.img, f.x, f.y, f.w, f.h, (o.tx - tx0) * T, (o.ty - ty0) * T, T, T); }
+      // the static layers that sit directly on the ground (decals, then shadows) are composited into the chunk once, so a frame draws one picture per chunk
+      const cx0 = tx0 * T, cy0 = ty0 * T;
+      for (const dd of this.decals) if (dd.x < cx0 + w && dd.x + dd.f.w > cx0 && dd.y < cy0 + h && dd.y + dd.f.h > cy0) x.drawImage(this.pack.env.img, dd.f.x, dd.f.y, dd.f.w, dd.f.h, dd.x - cx0, dd.y - cy0, dd.f.w, dd.f.h);
+      if (this.shadows) x.drawImage(this.shadows as CanvasImageSource, cx0, cy0, w, h, 0, 0, w, h);
+      canv.push(c);
+    }
+    return canv;
+  }
+  private request(cx: number, cy: number) {
+    const key = cy * this.chunkCols + cx; if (this.chunks.has(key) || this.inflight.has(key)) return;
+    if (!this.worker) { if (this.starting) { if (!this.queued.some(q => q[0] === cx && q[1] === cy)) this.queued.push([cx, cy]); return; } this.bakeChunk(cx, cy); return; }
+    this.inflight.add(key); this.worker.postMessage({ type: 'bake', cx, cy, tx0: cx * CHUNK, ty0: cy * CHUNK, size: CHUNK, phases: FLOW_PHASES });
+  }
+  /** Bake one chunk synchronously (all flow phases when it holds water). */
   private bakeChunk(cx: number, cy: number) {
     const key = cy * this.chunkCols + cx; if (this.chunks.has(key)) return; const t0 = performance.now();
     const inp = this.input(); const T = this.art.tilePx; const tx0 = cx * CHUNK, ty0 = cy * CHUNK;
     const base: BakeOutput = bakeRegion(inp, tx0, ty0, CHUNK, CHUNK, 0); const hasWater = base.kind.some(k => k === 4);
-    const canv: Canvas[] = [];
-    for (let p = 0; p < (hasWater ? FLOW_PHASES : 1); p++) {
-      if (p > 0) repaintWater(base, inp, tx0, ty0, p);
-      const c = make(base.w, base.h); (c.getContext('2d') as Ctx).putImageData(new ImageData(new Uint8ClampedArray(base.d) as Uint8ClampedArray<ArrayBuffer>, base.w, base.h), 0, 0);
-      for (const o of this.art.overrides) if (o.tx >= tx0 && o.tx < tx0 + CHUNK && o.ty >= ty0 && o.ty < ty0 + CHUNK) { const f = this.pack.env.doc.frames[o.frame]; (c.getContext('2d') as Ctx).drawImage(this.pack.env.img, f.x, f.y, f.w, f.h, (o.tx - tx0) * T, (o.ty - ty0) * T, T, T); }
-      canv.push(c);
-    }
+    const phases: Uint8ClampedArray[] = [base.d];
+    if (hasWater) for (let p = 1; p < FLOW_PHASES; p++) { const copy = { ...base, d: new Uint8ClampedArray(base.d) }; repaintWater(copy, inp, tx0, ty0, p); phases.push(copy.d); }
+    const canv = this.toCanvases(cx, cy, base.w, base.h, phases);
     this.chunks.set(key, canv); this.bakedChunks++; this.bakeMs += performance.now() - t0;
   }
   /** Make the chunks the view needs (synchronously: the picture is never half-painted) and, within `budgetMs`, the ring around them. */
   prepare(cx: number, cy: number, w: number, h: number, budgetMs = 6) {
     const T = this.art.tilePx, S = CHUNK * T;
     const x0 = Math.max(0, Math.floor(cx / S)), x1 = Math.min(this.chunkCols - 1, Math.floor((cx + w - 1) / S)), y0 = Math.max(0, Math.floor(cy / S)), y1 = Math.min(this.chunkRows - 1, Math.floor((cy + h - 1) / S));
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) this.bakeChunk(x, y);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) this.request(x, y);
+    if (this.worker || this.starting) { if (this.worker && this.inflight.size < 2) for (let y = Math.max(0, y0 - 1); y <= Math.min(this.chunkRows - 1, y1 + 1); y++) for (let x = Math.max(0, x0 - 1); x <= Math.min(this.chunkCols - 1, x1 + 1); x++) if (this.inflight.size < 2) this.request(x, y); return this.complete(); }
     const t0 = performance.now();
-    for (let y = Math.max(0, y0 - 1); y <= Math.min(this.chunkRows - 1, y1 + 1); y++) for (let x = Math.max(0, x0 - 1); x <= Math.min(this.chunkCols - 1, x1 + 1); x++) { if (performance.now() - t0 > budgetMs) return false; this.bakeChunk(x, y); }
+    for (let y = Math.max(0, y0 - 1); y <= Math.min(this.chunkRows - 1, y1 + 1); y++) for (let x = Math.max(0, x0 - 1); x <= Math.min(this.chunkCols - 1, x1 + 1); x++) { if (performance.now() - t0 > budgetMs) return false; this.request(x, y); }
     return this.chunks.size < this.chunkCols * this.chunkRows ? false : true;
   }
   /** Bake everything (tests and tools). */
-  prepareAll() { for (let y = 0; y < this.chunkRows; y++) for (let x = 0; x < this.chunkCols; x++) this.bakeChunk(x, y); }
+  prepareAll() { this.stopWorker(); for (let y = 0; y < this.chunkRows; y++) for (let x = 0; x < this.chunkCols; x++) this.bakeChunk(x, y); }
   complete() { return this.chunks.size === this.chunkCols * this.chunkRows; }
 
   private layout() {
@@ -97,29 +135,27 @@ export class ArtScene {
     this.objects.sort((a, b) => a.sortY - b.sortY || a.x - b.x);
   }
   /** Replace the lighting (a future time-of-day or weather system calls this) and rebuild the shadow layer. */
-  setLighting(l: Lighting) { this.lighting = l; this.buildShadows(); }
+  setLighting(l: Lighting) { this.lighting = l; this.buildShadows(); this.chunks.clear(); this.bakedChunks = 0; this.onChunk?.(); }
   getLighting() { return this.lighting; }
   private buildShadows() {
-    const T = this.art.tilePx; const W = this.map.width * T, H = this.map.height * T; const buf = new Uint8ClampedArray(W * H * 4); const cache = new Map<string, ReturnType<typeof shadowMask>>();
+    const ts = performance.now(); const T = this.art.tilePx; const W = this.map.width * T, H = this.map.height * T; const buf = new Uint8ClampedArray(W * H * 4); const cache = new Map<string, ReturnType<typeof shadowMask>>();
     for (const d of [...this.objects, ...this.decals]) {
       const kind: ShadowKind = d.layer === 'decal' ? 'none' : KIND_OF_GROUP[d.f.group ?? 'prop'] ?? 'prop'; if (kind === 'none') continue;
       let m = cache.get(d.id);
       if (!m) { const foot = d.f.footprint ? d.f.footprint[0] * T : Math.min(d.f.w, T * 2); const px = this.pack.env.pixels(d.id); m = shadowMask(px, d.f.ax, d.f.ay, kind, this.lighting, kind === 'building' ? Math.min(d.f.w * 0.9, foot) : Math.min(d.f.w * 0.8, foot)); cache.set(d.id, m); }
       paintShadow(buf, W, H, m, Math.round(d.x + d.f.ax), Math.round(d.y + d.f.ay), this.lighting);
     }
-    const c = make(W, H); (c.getContext('2d') as Ctx).putImageData(new ImageData(buf as Uint8ClampedArray<ArrayBuffer>, W, H), 0, 0); this.shadows = c;
+    const c = make(W, H); (c.getContext('2d') as Ctx).putImageData(new ImageData(buf as Uint8ClampedArray<ArrayBuffer>, W, H), 0, 0); this.shadows = c; this.shadowMs = performance.now() - ts;
   }
 
   draw(c: Ctx, cx: number, cy: number, w: number, h: number, t: number, actors: Actor[]) {
     const img = this.pack.env.img; const T = this.art.tilePx, S = CHUNK * T; this.prepare(cx, cy, w, h);
     const phase = Math.floor(t / WATER_MS) % FLOW_PHASES;
     for (let y = Math.max(0, Math.floor(cy / S)); y <= Math.min(this.chunkRows - 1, Math.floor((cy + h - 1) / S)); y++) for (let x = Math.max(0, Math.floor(cx / S)); x <= Math.min(this.chunkCols - 1, Math.floor((cx + w - 1) / S)); x++) {
-      const cv = this.chunks.get(y * this.chunkCols + x); if (cv) c.drawImage(cv[Math.min(phase, cv.length - 1)] as CanvasImageSource, x * S - cx, y * S - cy);
+      const cv = this.chunks.get(y * this.chunkCols + x); if (cv) c.drawImage(cv[Math.min(phase, cv.length - 1)] as CanvasImageSource, x * S - cx, y * S - cy); else { c.fillStyle = this.flat; c.fillRect(x * S - cx, y * S - cy, S, S); }
     }
     const vis = (d: Drawable) => d.x + d.f.w > cx && d.x < cx + w && d.y + d.f.h > cy && d.y < cy + h;
     const blit = (d: Drawable) => { c.drawImage(img, d.f.x, d.f.y, d.f.w, d.f.h, d.x - cx, d.y - cy, d.f.w, d.f.h); };
-    for (const d of this.decals) if (vis(d)) blit(d);
-    if (this.shadows) c.drawImage(this.shadows as CanvasImageSource, cx, cy, w, h, 0, 0, w, h);
     for (const e of drawOrder(this.objects.filter(vis), actors)) {
       if (e.kind === 'actor') { e.item.draw(c); continue; }
       const d = e.item; blit(d);

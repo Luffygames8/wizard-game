@@ -24,7 +24,8 @@ export interface ArtMap {
   props: (m: CompiledMap) => ArtProp[];
 }
 
-export const hash = (x: number, y: number, n = 0) => { let h = (x * 374761393 + y * 668265263 + n * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+export { hash } from './hash';
+import { hash } from './hash';
 
 /** Clustered noise in [0,1]: meadow patches rather than uniform scatter. */
 const cluster = (x: number, y: number, n: number) => { const g = (a: number, b: number) => hash(a, b, n); const fx = x / 4, fy = y / 4, ix = Math.floor(fx), iy = Math.floor(fy), u = fx - ix, v = fy - iy; return (g(ix, iy) * (1 - u) + g(ix + 1, iy) * u) * (1 - v) + (g(ix, iy + 1) * (1 - u) + g(ix + 1, iy + 1) * u) * v; };
