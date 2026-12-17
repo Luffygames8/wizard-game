@@ -24,18 +24,18 @@ export function shadowMask(sprite: { w: number; h: number; d: Uint8ClampedArray 
   const k = KIND[kind]; const len = Math.hypot(light.dir.x, light.dir.y) || 1; const dx = light.dir.x / len, dy = light.dir.y / len;
   const reach = k.reach, vy = k.squash;
   // extent
-  let minX = -Math.ceil(footW / 2) - 2, maxX = Math.ceil(footW / 2) + 2, maxY = 4;
+  let minX = -Math.ceil(footW / 2) - 2, maxX = Math.ceil(footW / 2) + 2, minY = -3, maxY = 4;
   const pts: number[] = [];
   if (reach > 0) for (let y = 0; y < sprite.h; y++) { const h = Math.max(0, ay - y); for (let x = 0; x < sprite.w; x++) if (sprite.d[(y * sprite.w + x) * 4 + 3]) {
     const px = Math.round(x - ax + h * reach * dx * 1.6), py = Math.round(h * reach * (light.dir.y / Math.max(Math.abs(light.dir.x), 0.3)) * 1.5 * (0.6 + vy));
-    pts.push(px, py); if (px < minX) minX = px; if (px > maxX) maxX = px; if (py > maxY) maxY = py;
+    pts.push(px, py); if (px < minX) minX = px; if (px > maxX) maxX = px; if (py > maxY) maxY = py; if (py < minY) minY = py;
   } }
-  const w = maxX - minX + 1, hh = maxY + 3; const a = new Uint8Array(w * hh);
-  for (let i = 0; i < pts.length; i += 2) { const px = pts[i] - minX, py = pts[i + 1] + 1; if (py >= 0 && py < hh) a[py * w + px] = 1; }
+  const w = maxX - minX + 1, hh = maxY - minY + 4; const a = new Uint8Array(w * hh), oy = -minY + 1;
+  for (let i = 0; i < pts.length; i += 2) { const px = pts[i] - minX, py = pts[i + 1] + oy; if (py >= 0 && py < hh) a[py * w + px] = 1; }
   // contact ellipse under the ground point
   if (k.contact) { const rx = Math.max(3, Math.round(footW / 2)), ry = Math.max(2, Math.round(rx * 0.32));
-    for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) if ((x * x) / (rx * rx) + (y * y) / (ry * ry) <= 1) { const px = x - minX, py = y + 1; if (px >= 0 && px < w && py >= 0 && py < hh) a[py * w + px] = 1; } }
-  return { x: minX, y: -1, w, h: hh, a };
+    for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) if ((x * x) / (rx * rx) + (y * y) / (ry * ry) <= 1) { const px = x - minX, py = y + oy; if (px >= 0 && px < w && py >= 0 && py < hh) a[py * w + px] = 1; } }
+  return { x: minX, y: -oy, w, h: hh, a };
 }
 /** Paint masks into an RGBA buffer with the lighting's colour and alpha (union, hard edges: no blended pixels, so the pixel-art look holds). */
 export function paintShadow(dst: Uint8ClampedArray, dw: number, dh: number, m: ShadowMask, gx: number, gy: number, light: Lighting) {

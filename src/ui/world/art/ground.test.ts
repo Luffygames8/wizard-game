@@ -18,7 +18,7 @@ describe('ground baking', () => {
     const I = inp(rows); const whole = bakeGround(I);
     for (const [tx, ty, tw, th] of [[0, 0, 8, 5], [8, 0, 8, 5], [4, 2, 8, 6], [0, 4, 16, 5]]) {
       const part = bakeRegion(I, tx, ty, tw, th);
-      for (let y = 0; y < part.h; y += 3) for (let x = 0; x < part.w; x += 3) { const a = px(part, x, y), b = px(whole, tx * 32 + x, ty * 32 + y); if (a.join() !== b.join()) throw new Error(`chunk ${tx},${ty} differs at ${x},${y}`); }
+      for (let y = 0; y < part.h; y += 1) for (let x = 0; x < part.w; x += 1) { const a = px(part, x, y), b = px(whole, tx * 32 + x, ty * 32 + y); if (a.join() !== b.join()) throw new Error(`chunk ${tx},${ty} differs at ${x},${y}`); }
     }
   });
   it('open grass is continuous across tile borders (no seams): the border step is no larger than the step inside a tile', () => {
@@ -33,7 +33,9 @@ describe('ground baking', () => {
     const top: number[] = []; for (let x = 60; x < 160; x++) { let t = 32; while (t > 0 && a.kind[(t - 1) * W + x] === GROUNDS.indexOf('path')) t--; let u = 32; while (u < 64 && a.kind[u * W + x] !== GROUNDS.indexOf('path')) u++; top.push(Math.min(t, u)); }
     expect(new Set(top).size).toBeGreaterThan(2); expect(Math.max(...top) - Math.min(...top)).toBeLessThanOrEqual(10);
     // convex corner of the path block (tile 1,1 top-left): the very corner pixel is rounded off, not path
-    expect(GROUNDS[a.kind[(32 - 0) * W + 32]]).not.toBe(undefined); expect(GROUNDS[a.kind[32 * W + 32]] === 'path' && GROUNDS[a.kind[33 * W + 33]] === 'path').toBe(true);
+    // the four outer corners of the path block (tiles 1..6 x 1..2): grass reaches into the corner pixels, so the block is rounded, not square
+    let grassInCorners = 0; for (const [cx, cy] of [[32, 32], [7 * 32 - 6, 32], [32, 3 * 32 - 6], [7 * 32 - 6, 3 * 32 - 6]]) for (let dy = 0; dy < 6; dy++) for (let dx = 0; dx < 6; dx++) if (GROUNDS[a.kind[(cy + dy) * W + cx + dx]] === 'grass') grassInCorners++;
+    expect(grassInCorners).toBeGreaterThan(4); expect(GROUNDS[a.kind[64 * W + 80]]).toBe('path');
   });
   it('any layout bakes (corner, 1-wide strip, isolated tile, junction, plaza against water) without error', () => {
     for (const r of [['gpg', 'ggg'], ['ggg', 'gpg', 'ggg'], ['pg', 'gg'], ['sps', 'ppp', 'sps'], ['wsw', 'wsw'], ['cgc', 'gcg']]) expect(() => bakeGround(inp(r))).not.toThrow();

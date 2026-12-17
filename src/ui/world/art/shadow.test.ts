@@ -42,3 +42,11 @@ describe('depth sorting by tile row (the wide-object fix)', () => {
     for (const [y, want] of [[8, 'actor'], [9, 'actor'], [9.9, 'actor'], [10, 'object'], [10.5, 'object'], [11, 'object']] as [number, string][]) expect(drawOrder([tree], [{ sortY: rowKey(y) }])[0].kind, `row ${y}`).toBe(want);
   });
 });
+
+describe('other light directions', () => {
+  it('a light from the south casts the shadow north of the ground point instead of dropping it', () => {
+    const s = { w: 16, h: 50, d: new Uint8ClampedArray(16 * 50 * 4).fill(255) }; const south: Lighting = { ...DEFAULT_LIGHT, dir: { x: 0.2, y: -0.9 } };
+    const m = shadowMask(s, 8, 49, 'tree', south, 16); let minY = 99; for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (m.a[y * m.w + x]) minY = Math.min(minY, m.y + y);
+    expect(minY).toBeLessThan(-6);
+  });
+});

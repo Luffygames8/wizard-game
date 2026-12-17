@@ -64,22 +64,26 @@ export class ArtScene {
   /** called when a chunk arrives from the worker (the renderer redraws) */
   onChunk: (() => void) | null = null;
   /** call before the first draw so requests wait for the worker instead of baking on the main thread */
-  markStarting() { if (typeof Worker !== 'undefined' && !this.worker) this.starting = true; }
-  async startWorker() {
-    if (this.worker || typeof Worker === 'undefined') return;
-    this.starting = true;
-    try {
-      const mod = await import('./bake.worker?worker&inline'); const w: Worker = new mod.default(); w.onmessage = e => this.receive(e.data);
-      w.onerror = () => { this.worker = null; const lost = [...this.inflight]; this.inflight.clear(); for (const k of lost) this.bakeChunk(k % this.chunkCols, Math.floor(k / this.chunkCols)); this.onChunk?.(); };
-      w.postMessage({ type: 'init', input: this.input() }); this.worker = w;
-    } catch { this.worker = null; }
-    this.starting = false;
-    const q = this.queued; this.queued = []; for (const [x, y] of q) this.request(x, y); if (!this.worker) this.onChunk?.();   // a failed start bakes what was waiting, synchronously
+  markStarting() { if (typeof Worker !== 'undefined' && !this.worker && !this.workerFailed) this.starting = true; }
+  private startP: Promise<void> | null = null; private workerFailed = false;
+  startWorker(): Promise<void> {
+    if (this.worker || this.workerFailed || typeof Worker === 'undefined') return Promise.resolve();
+    return (this.startP ??= (async () => {
+      this.starting = true;
+      try {
+        const mod = await import('./bake.worker?worker&inline'); const w: Worker = new mod.default(); w.onmessage = e => this.receive(e.data);
+        w.onerror = () => { w.terminate(); if (this.worker === w) this.worker = null; this.workerFailed = true; const lost = [...this.inflight]; this.inflight.clear(); for (const k of lost) this.bakeChunk(k % this.chunkCols, Math.floor(k / this.chunkCols)); this.onChunk?.(); };
+        w.postMessage({ type: 'init', input: this.input() }); this.worker = w;
+      } catch { this.worker = null; this.workerFailed = true; }
+      this.starting = false;
+      const q = this.queued; this.queued = []; for (const [x, y] of q) this.request(x, y); if (!this.worker) this.onChunk?.();   // a failed start bakes what was waiting, synchronously
+    })().finally(() => { this.startP = null; }));
   }
-  stopWorker() { this.worker?.terminate(); this.worker = null; this.inflight.clear(); }
+  stopWorker() { this.worker?.terminate(); this.worker = null; this.inflight.clear(); this.onChunk = null; }
   private receive(m: { cx: number; cy: number; w: number; h: number; phases: Uint8ClampedArray[] }) {
     const key = m.cy * this.chunkCols + m.cx; this.inflight.delete(key); if (this.chunks.has(key)) return; const t0 = performance.now();
     this.chunks.set(key, this.toCanvases(m.cx, m.cy, m.w, m.h, m.phases)); this.bakedChunks++; this.bakeMs += performance.now() - t0; this.onChunk?.();
+    if (this.complete()) { this.worker?.terminate(); this.worker = null; this.onChunk = null; }   // nothing left to bake: release the worker and the renderer reference
   }
   private toCanvases(cx: number, cy: number, w: number, h: number, phases: Uint8ClampedArray[]): Canvas[] {
     const T = this.art.tilePx, tx0 = cx * CHUNK, ty0 = cy * CHUNK; const canv: Canvas[] = [];
@@ -109,8 +113,9 @@ export class ArtScene {
     const canv = this.toCanvases(cx, cy, base.w, base.h, phases);
     this.chunks.set(key, canv); this.bakedChunks++; this.bakeMs += performance.now() - t0;
   }
-  /** Make the chunks the view needs (synchronously: the picture is never half-painted) and, within `budgetMs`, the ring around them. */
+  /** Make the chunks the view needs (with the worker the first picture may show flat grass in chunks still on their way, except the middle one, which is baked at once) and, within `budgetMs`, the ring around them. */
   prepare(cx: number, cy: number, w: number, h: number, budgetMs = 6) {
+    if (this.chunks.size === 0 && (this.worker || this.starting)) { const S0 = CHUNK * this.art.tilePx; this.bakeChunk(Math.min(this.chunkCols - 1, Math.floor((cx + w / 2) / S0)), Math.min(this.chunkRows - 1, Math.floor((cy + h / 2) / S0))); }   // the chunk under the middle of the first view is never flat
     const T = this.art.tilePx, S = CHUNK * T;
     const x0 = Math.max(0, Math.floor(cx / S)), x1 = Math.min(this.chunkCols - 1, Math.floor((cx + w - 1) / S)), y0 = Math.max(0, Math.floor(cy / S)), y1 = Math.min(this.chunkRows - 1, Math.floor((cy + h - 1) / S));
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) this.request(x, y);

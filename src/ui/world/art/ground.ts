@@ -87,7 +87,9 @@ export function bakeRegion(inp: BakeInput, tx0: number, ty0: number, tw: number,
   for (const p of [1, 2, 3]) {
     if (!present.slice(p, 4).some(Boolean)) continue;
     const mem = new Uint8Array(N); for (let i = 0; i < N; i++) mem[i] = gp[i] >= p && gp[i] < 4 ? 1 : 0;
-    const sd = sdOf(mem); for (let i = 0; i < N; i++) if (sd[i] < 1.0 + 4.6 * nz[i]) kind[i] = Math.max(kind[i], p);   // shared bias/amplitude: nested boundaries coincide, no halos
+    // opening: erode by R then dilate by R (+ bias and noise), which rounds convex corners with radius ~R and leaves concave ones; shared by all levels, so nested boundaries coincide (no halos)
+    const R = 5; const sd = sdOf(mem); const er = new Uint8Array(N); for (let i = 0; i < N; i++) er[i] = sd[i] < -R ? 1 : 0; const dE = chamfer(er, ww, wh);
+    for (let i = 0; i < N; i++) if (dE[i] < R + 1.0 + 4.6 * nz[i]) kind[i] = Math.max(kind[i], p);
   }
   if (present[4]) { const mem = new Uint8Array(N); for (let i = 0; i < N; i++) mem[i] = gp[i] === 4 ? 1 : 0; const sd = sdOf(mem); for (let i = 0; i < N; i++) if (sd[i] < 0.4 + 3.4 * nz[i]) kind[i] = WATER; }
   // 2. one majority pass removes single-pixel speckle (only where something other than grass exists)
