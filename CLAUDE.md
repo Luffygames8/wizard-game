@@ -53,6 +53,22 @@ two, those two win.
   simulator keep working. Renderer state is presentation only: `RunState` is authoritative for position, NPC state and time.
 - Foundational work comes before the vertical slice, and the slice before expansion. Distinguish them in plans and reports.
 
+## Collaboration with ChatGPT (owner-approved)
+
+The owner also works with ChatGPT, which reads this repository directly on GitHub. Claude Code remains the primary developer
+and owns implementation, testing, integration and development reports. ChatGPT assists with game design, development priorities,
+artwork direction, independent technical review and code auditing, and the separate Images chat produces artwork. ChatGPT does not
+commit code to this repository.
+
+- CLAUDE.md, docs/DIRECTION_PLAN.md, docs/STORY.md, owner-approved decisions and the project specifications remain authoritative.
+  Review findings from ChatGPT are proposals: they reach Claude Code only through the owner, and Claude Code verifies them against
+  the code before acting on them.
+- Keep committing reports, specifications and implementation details to the appropriate branch, as before. Keep maintaining the
+  existing documentation and phase reports. Do not add coordination documents; a short shared handoff file may be added later only
+  if the owner decides it is worth it.
+- This arrangement changes nothing about the current scope, branch structure or the model routing and delegation policy above.
+- The owner approves all major design decisions and development phases.
+
 ## Model routing policy (permanent)
 
 The goal is correct, maintainable work at efficient usage, not maximum agent activity. The main session is the
