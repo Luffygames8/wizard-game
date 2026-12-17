@@ -1,0 +1,199 @@
+/** Run saves: 3 slots + autosave, versioned, exportable as a text code. Meta lives elsewhere (meta.ts). */
+import { newCharacter, levelFromRanks } from './character';
+import type { RunState } from './state';
+import { all, find } from './db';
+import { WEAPON_GRADES } from '../data/schemas';
+
+export interface Storage { get(k: string): string | null; set(k: string, v: string): void; remove(k: string): void; keys(): string[] }
+
+export function memoryStorage(init: Record<string, string> = {}): Storage {
+  const m = new Map(Object.entries(init));
+  return { get: k => m.get(k) ?? null, set: (k, v) => void m.set(k, v), remove: k => void m.delete(k), keys: () => [...m.keys()] };
+}
+export function browserStorage(): Storage {
+  try {
+    const ls = globalThis.localStorage;
+    ls.setItem('__probe', '1'); ls.removeItem('__probe');
+    return { get: k => ls.getItem(k), set: (k, v) => ls.setItem(k, v), remove: k => ls.removeItem(k), keys: () => Object.keys(ls) };
+  } catch { return memoryStorage(); }
+}
+
+export const SAVE_VERSION = 11;
+export const SLOTS = ['auto', '1', '2', '3'] as const;
+export type Slot = (typeof SLOTS)[number];
+const key = (slot: Slot) => `arcane-life:run:v2:${slot}`;
+
+export interface SaveFile { format: 'arcane-life'; version: number; savedAt: number; summary: SaveSummary; run: RunState }
+export interface SaveSummary { name: string; class: string; race: string; turn: number; ageYears: number; status: RunState['status'] }
+
+/** Migrations from older save versions, keyed by the version they upgrade FROM. */
+const MIGRATIONS: Record<number, (f: any) => any> = {
+  /**
+   * v2 -> v3 (roadmap Phase 1): minute-precision calendar, stored game mode, story-pace doom clock.
+   * v2 runs were already under way with the doom clock running, so their Calamity counts as started.
+   */
+  2: (f: any) => {
+    const r = f.run;
+    r.version = 3;
+    r.clock.minute ??= 0;
+    r.gameMode ??= r.sys?.dungeons?.delve ? 'dungeon' : 'world';
+    r.calamity = { ...r.calamity, started: r.calamity?.started ?? !!r.calamity?.id, triggerAge: r.calamity?.triggerAge ?? Math.floor((r.hero?.ageSeasons ?? 64) / 4), pace: r.calamity?.pace ?? 0 };
+    return { ...f, version: 3, run: r };
+  },
+  /**
+   * v3 -> v4 (roadmap §5.5): character model (level, talent, affinities, traits, achievements, education) and the
+   * rename of the purchasable "talent" perks to Gifts. Adults from older saves get a level derived from their ranks.
+   */
+  3: (f: any) => {
+    const r = f.run;
+    r.version = 4;
+    if (r.hero.talent !== undefined && r.hero.gift === undefined) r.hero.gift = r.hero.talent;
+    delete r.hero.talent;
+    if (!r.hero.char) {
+      r.hero.char = newCharacter();
+      r.hero.char.level = levelFromRanks(r);
+    }
+    return { ...f, version: 4, run: r };
+  },
+  /**
+   * v4 -> v5 (roadmap Phase 5): guilds may have any number of ranks; the Adventurers' Guild's six badges
+   * (Copper..Platinum, Guildmaster) map onto its seven ranks F..S. A Guildmaster keeps the leadership at S.
+   */
+  4: (f: any) => {
+    const r = f.run;
+    r.version = 5;
+    const ranks = r.meters?.guild_rank;
+    if (ranks && typeof ranks === 'object' && ranks.adventurers_guild) ranks.adventurers_guild = ADVENTURER_BADGE_TO_RANK[ranks.adventurers_guild] ?? ranks.adventurers_guild;
+    return { ...f, version: 5, run: r };
+  },
+  /**
+   * v5 -> v6 (roadmap Phase 6): no beast needs food. Hunger and the hand-feeding turn are dropped. Bond levels and
+   * bond points are kept; beasts already past bond 2 are credited with the shared experiences that level needs now
+   * (at most 3 of each kind per step), so no companion is set back. Personality and affinities are rolled on first use.
+   */
+  5: (f: any) => {
+    const r = f.run;
+    r.version = 6;
+    const b = r.sys?.beasts;
+    if (b) {
+      delete b.fedTurn;
+      for (const inst of [...(b.party ?? []), ...(b.waiting ?? [])]) {
+        delete inst.hunger;
+        const n = 3 * Math.max(0, (inst.bond ?? 1) - 2);
+        inst.exp ??= { combat: n, habitat: n, element: n, trust: n, ritual: n, travel: n };
+      }
+    }
+    return { ...f, version: 6, run: r };
+  },
+  /**
+   * v6 -> v7 (roadmap Phase 7): fine and masterwork smithing patterns now need a learned blueprint. A smith is
+   * credited with every pattern their rank already let them forge, and with the pattern of every piece they own,
+   * so no one loses what they could make. New equipment slots start empty; items keep their identity.
+   */
+  6: (f: any) => {
+    const r = f.run;
+    r.version = 7;
+    const sm = r.sys?.smithing;
+    if (sm) {
+      const rank = r.sys?.progress?.smithing?.rank ?? 0;
+      const known = new Set<string>(sm.blueprints ?? []);
+      for (const t of [...all('weapon'), ...all('armor')]) {
+        const g = WEAPON_GRADES.indexOf(t.grade);
+        if (g >= 1 && g <= 2 && g + 1 <= rank) known.add(t.id);
+      }
+      for (const g of sm.gear ?? []) known.add(g.tpl);
+      sm.blueprints = [...known];
+    }
+    return { ...f, version: 7, run: r };
+  },
+  /**
+   * v7 -> v8 (roadmap Phase 8): an active delve resumes in dungeon mode, with its loot keyed per room from here on;
+   * the lore state starts empty and counts only explorations made after the upgrade.
+   */
+  7: (f: any) => {
+    const r = f.run;
+    r.version = 8;
+    const d = r.sys?.dungeons?.delve;
+    if (d) { d.lootN ??= {}; r.gameMode = 'dungeon'; }
+    r.sys ??= {}; r.sys.lore ??= { heard: [], step: {}, done: [], tries: {}, knowledge: [], combos: [], hiddenFound: [], explores: r.stats?.explores ?? 0 };
+    return { ...f, version: 8, run: r };
+  },
+  /** v8 -> v9 (roadmap Phase 9): the old apothecary and the founded institution become businesses. */
+  8: (f: any) => {
+    const r = f.run;
+    r.version = 9;
+    r.sys ??= {};
+    const b = r.sys.business ??= { list: [], npc: [], next: 1 };
+    const add = (type: string, location: string, name: string, founded: number) => {
+      if (b.list.some((x: any) => x.type === type)) return;
+      b.list.push({ id: `b${b.next++}`, type, name, location, founded, quality: 45, reputation: 25, staff: [], upgrades: [], price: 'normal', managed: r.clock.turn, unpaid: 0 });
+    };
+    const ap = r.sys.alchemy?.apothecary;
+    if (ap) add('apothecary', ap.location, `${ap.location} Apothecary`, ap.openedTurn ?? r.clock.turn);
+    const inst = r.sys.social?.institution;
+    if (inst) add('private_academy', inst.location, inst.name, inst.founded ?? r.clock.turn);
+    return { ...f, version: 9, run: r };
+  },
+  /** v9 -> v10 (roadmap Phase 10): traits carry what they are believed to be (divine, profane or neither). */
+  9: (f: any) => {
+    const r = f.run;
+    r.version = 10;
+    for (const tr of r.hero?.char?.traits ?? []) {
+      const d = find('innateTrait', tr.id);
+      tr.believed ??= d?.apparent ?? d?.truth ?? 'none';
+      if (d) tr.tier = d.tier;
+    }
+    return { ...f, version: 10, run: r };
+  },
+  // Phase 11: wins are secured rather than ending the life; existing saves carry no open victory
+  10: (f: any) => ({ ...f, version: 11, run: { ...f.run, version: 11 } }),
+};
+/** Old badge (1 Copper .. 6 Guildmaster) -> new rank (1 F .. 7 S). */
+export const ADVENTURER_BADGE_TO_RANK = [0, 1, 2, 3, 5, 6, 7];
+
+export function summarize(s: RunState): SaveSummary {
+  return { name: s.hero.name, class: s.hero.class, race: s.hero.race, turn: s.clock.turn, ageYears: Math.floor(s.hero.ageSeasons / 4), status: s.status };
+}
+export function serialize(s: RunState, now = Date.now()): string {
+  const f: SaveFile = { format: 'arcane-life', version: SAVE_VERSION, savedAt: now, summary: summarize(s), run: s };
+  return JSON.stringify(f);
+}
+export function deserialize(text: string): RunState {
+  let f = JSON.parse(text);
+  if (!f || f.format !== 'arcane-life') {
+    if (f && f.version === undefined && f.hero) throw new Error('This is a version 1 (classic) save. Load it from the Classic mode.');
+    throw new Error('Not an Arcane Life save.');
+  }
+  while (f.version < SAVE_VERSION) {
+    const m = MIGRATIONS[f.version];
+    if (!m) throw new Error(`Cannot upgrade save from version ${f.version}.`);
+    f = m(f);
+  }
+  if (f.version > SAVE_VERSION) throw new Error('This save comes from a newer version of the game.');
+  const r = f.run as RunState;
+  if (!r || r.version !== SAVE_VERSION || !r.hero || !r.clock) throw new Error('Save is damaged.');
+  return r;
+}
+export function saveRun(store: Storage, slot: Slot, s: RunState) { store.set(key(slot), serialize(s)); }
+export function loadRun(store: Storage, slot: Slot): RunState | null { const t = store.get(key(slot)); return t ? deserialize(t) : null; }
+export function deleteRun(store: Storage, slot: Slot) { store.remove(key(slot)); }
+export function listSlots(store: Storage): { slot: Slot; summary?: SaveSummary; savedAt?: number; error?: string }[] {
+  return SLOTS.map(slot => {
+    const t = store.get(key(slot));
+    if (!t) return { slot };
+    try { const f = JSON.parse(t) as SaveFile; return { slot, summary: f.summary, savedAt: f.savedAt }; } catch { return { slot, error: 'damaged' }; }
+  });
+}
+/** Portable text code (base64 of UTF-8 JSON). */
+export function exportCode(s: RunState): string {
+  const bytes = new TextEncoder().encode(serialize(s));
+  let bin = ''; bytes.forEach(b => (bin += String.fromCharCode(b)));
+  return btoa(bin);
+}
+export function importCode(code: string): RunState {
+  const trimmed = code.trim();
+  if (trimmed.startsWith('{')) return deserialize(trimmed);
+  const bin = atob(trimmed.replace(/\s+/g, ''));
+  const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+  return deserialize(new TextDecoder().decode(bytes));
+}

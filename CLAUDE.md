@@ -1,0 +1,107 @@
+# Arcane Life: project guide for Claude Code
+
+A mobile-first, text-driven fantasy life-sim roguelite. Vite + React 18 + TypeScript, zod-validated content, seeded RNG,
+registry-based engine, vitest, and a balance simulator. Design docs: `docs/GDD.md`, `docs/SPEC.md`, `docs/ACCEPTANCE.md`,
+per-phase reports `docs/PHASE*_REPORT.md`.
+
+## Commands (read `package.json` before assuming others)
+- `npm run typecheck` · `npm test` (or `npx vitest run <path>`) · `npm run build` (typecheck + production build)
+- Simulator: `npx vite-node src/sim/cli.ts -- --bot sensible_wizard --meta all --runs 12`, then delete the `sim-out/` folder it creates.
+- Content validation is part of `npx vitest run src/core/__tests__/boot.test.ts`.
+
+## Architecture rules
+- Systems live in `src/systems/<name>/index.ts` and export `install()`; they plug in only through `src/core/registry.ts`.
+  Private run state is plain JSON under `s.sys[<name>]`. Never import another system's folder.
+- Content is data in `src/data/**`, validated by zod, with types registered in `SCHEMAS` in `src/data/schemas.ts`.
+- All randomness uses the seeded RNG (`chance`, `pick`, `rint`, `withDerivedRng`, `fork`): a reload must never reroll an outcome.
+- Any change to saved state needs a `SAVE_VERSION` bump, a migration in `src/core/save.ts`, the version type in
+  `src/core/state.ts` and `src/core/run.ts`, and tests that load an older save. Meta state migrates separately (`src/core/meta.ts`).
+- Replace, never silently delete, a test whose behaviour the design removed; list each replacement in the phase report.
+- Binding owner decisions: every life begins at birth on one continuous calendar; the Calamity clock starts between ages
+  15 and 22 on story pace; no beast feeding; legacy is accomplishment-driven; victory is secured and the life continues;
+  unique items exist once per save/life; no sprites, portraits or illustrated maps; no romance, marriage or children.
+
+## Model routing policy (permanent)
+
+The goal is correct, maintainable work at efficient usage, not maximum agent activity. The main session is the
+coordinator and the default worker. Delegation is a tool, used only when it clearly pays for itself.
+
+| Model | Who | Role |
+|---|---|---|
+| Sonnet | main session (`model: sonnet` in `.claude/settings.json`) | ordinary development, coordination, integration, all shared-foundation edits |
+| Opus | `game-architect` | design consultant, read-only |
+| Opus | `code-auditor` | independent reviewer, read-only |
+| Sonnet | `world-ui-developer` | UI, layout, world content |
+| Sonnet | `gameplay-developer` | self-contained gameplay implementation |
+| Haiku | `testing-specialist` | routine tests, running checks, documentation |
+
+Definitions are in `.claude/agents/`. Each agent's `model:` is its permanent model.
+
+### What is routed automatically (main session decides, using these rules and the agents' descriptions)
+Routing is judgment, not a hard-wired hook, so the "worth it" test below always applies first.
+- Architectural question with real complexity (new major system, cross-system feature, save/migration design, a root cause
+  spanning core and several systems) → `game-architect`.
+- Substantial interface, layout, mobile-fit or world-content work → `world-ui-developer`.
+- Routine tests for existing behaviour, running the checks and summarising failures, documentation → `testing-specialist`.
+- Escalation (see below) → Opus.
+
+### What is used sparingly (only when its specialty gives a clear benefit)
+- `gameplay-developer`: a large, self-contained implementation of an approved design inside one or two system folders, or a
+  big batch of gameplay content. Not for ordinary features the main session can finish quickly.
+- `code-auditor`: after a major or risky change (new system, core/registry/mode/calendar/schema change, save-format change,
+  balance or economy change, integration of several agents' work). Not for routine changes and not a gate on every commit.
+
+### What needs explicit delegation (the user asks, or an `ESCALATE:` report triggers it)
+A user can force any agent: "use the game-architect to ...", or `@agent-code-auditor` in the prompt. Opus is used only for
+the architect, the auditor, and escalations; this file is the user's standing authorisation for those.
+
+### The worth-it test (apply before every delegation)
+Delegate only if all are true: the task is self-contained with clear inputs and outputs; it is big enough that handing it
+off (writing a brief, reviewing the result) costs less than doing it, or it needs an independent perspective, or it keeps
+bulky output out of the main context; and the files it will touch can be named up front. Otherwise do it in the main
+session. Never delegate a quick fix, a one- or two-file edit, a test the main session is already writing, or anything that
+depends on context only the main session holds. Prefer sequential work when tasks depend on each other.
+At the start of a major task, say in one or two sentences which agents (if any) will be used and why. Do not ask permission
+for ordinary delegation; do ask the user for a consequential architectural decision or conflicting requirements.
+
+### Briefing an agent
+Agents start with no memory of this conversation. Every brief states: the goal and why; exact files it MAY edit; files it
+must NOT edit; the existing APIs and conventions to follow (point at a neighbouring file); acceptance criteria; the
+commands to run to verify; and the report format.
+
+### Parallel work
+Run agents at the same time only when the tasks are genuinely independent, their editable file sets are disjoint and are
+named in the briefs, the results integrate without conflict, and parallelism saves real time. At most about three at once;
+never all five because they exist. Shared foundations (`src/core/**`, `src/data/schemas.ts`, `src/core/save.ts`, `package.json`,
+build config, `CLAUDE.md`, `.claude/**`) are edited only by the main session, one change at a time. If two tasks would touch
+the same file, run them one after the other, or give one of them `isolation: "worktree"`. Read-only agents (architect,
+auditor) may run alongside a writer. Path boundaries are instructions, not technical locks, so verify them in review.
+
+### Major new systems
+1. Consult `game-architect` when the complexity warrants it (not for every new feature).
+2. The main session reviews the design, resolves open questions (asking the user for consequential ones), and approves it.
+3. Implement it: the main session, or `gameplay-developer` / `world-ui-developer` for self-contained parts with disjoint files.
+4. `testing-specialist` writes and runs the routine tests and updates the docs; the main session writes the tricky tests.
+5. `code-auditor` reviews particularly significant changes only. Do not require Opus review for minor implementations.
+
+### Review before integrating (always)
+Delegated output is a proposal. The main session reads `git diff`, checks that only the permitted files changed, runs
+`npm run typecheck` and the relevant tests itself, and spot-checks behaviour. An agent saying "tests pass" is not evidence.
+Reject or redo work that strays outside its brief, weakens a test, or touches a shared foundation. Only the main session
+commits.
+
+### Escalation to Opus
+Subagents cannot call other agents, so they end their report with an `ESCALATE:` line and the main session routes it.
+Escalate instead of retrying when: a Sonnet or Haiku agent (or the main session) has failed twice at the same problem; the
+root cause spans several systems or the core; the work involves save/migration design or a core contract; or a test failure
+cannot be classified as a test mistake or a product bug. Route design and diagnosis to `game-architect`, review to
+`code-auditor`; when Opus must itself implement a hard fix, spawn `general-purpose` with `model: "opus"`. Give it the failing
+output and what was tried.
+
+## Verifying which model an agent really used
+- Configured model: `grep -H '^model:' .claude/agents/*.md`; interactively, `/agents` lists every agent with its model.
+- Actual model per run: `python3 .claude/scripts/agent-models.py` (newest session) reads Claude Code's transcripts, which
+  record the model on every API message. Ignore an agent's own claim about what model it is.
+- Agent files are read when a Claude Code session starts: a session that was already running does not see agents added to
+  disk afterwards (observed), so restart Claude Code after creating or editing them.
+- `CLAUDE_CODE_SUBAGENT_MODEL`, if set in the environment, overrides every agent's `model:`; it should stay unset.
