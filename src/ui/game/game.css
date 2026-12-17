@@ -139,6 +139,8 @@
 /* overlay controls: no panel behind them; --ctl-alpha is a device preference, --ctl-scale reserved for the size setting */
 .world-controls { position: absolute; inset: 0; pointer-events: none; touch-action: none; z-index: 4; --u: calc(56px * var(--ctl-scale, 1)); }
 .world-controls > * { pointer-events: auto; }
+/* very narrow screens (320-359 css px): slightly smaller buttons (still at least 44 css px) so the action buttons never overlap the D-pad */
+@media (max-width: 359px) { .world-controls { --u: calc(48px * var(--ctl-scale, 1)); } }
 .ctl { opacity: var(--ctl-alpha, .6); transition: opacity .12s; }
 .ctl:active, .ctl.down { opacity: 1; }
 .dpad { position: absolute; bottom: calc(14px + env(safe-area-inset-bottom)); left: calc(14px + env(safe-area-inset-left)); display: grid;

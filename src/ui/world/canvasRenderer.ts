@@ -24,6 +24,9 @@ const makeCanvas = (w: number, h: number): HTMLCanvasElement | OffscreenCanvas =
 };
 const now = () => performance.now();
 
+/** The device's physical short side in device px, when the browser says (it is the screen, not the window: it ignores browser bars). */
+function deviceShort(dpr: number): number | undefined { try { if (typeof screen === 'undefined' || !screen.width || !screen.height) return undefined; return Math.min(screen.width, screen.height) * dpr; } catch { return undefined; } }
+
 export class CanvasRenderer implements WorldRenderer {
   private cfg: WorldConfig;
   /** tile size of the placeholder drawing; art maps use their own (32) while their artwork is loaded */
@@ -33,7 +36,7 @@ export class CanvasRenderer implements WorldRenderer {
   private ctx: CanvasRenderingContext2D | null = null;
   private view: WorldView | null = null;
   private avail = { w: 320, h: 240 };
-  private sc: ScaleResult = computeScale({ availW: 320, availH: 240, dpr: 1, logicalW: 320, logicalH: 240 });
+  private rule = 'fixed'; private sc: ScaleResult = computeScale({ availW: 320, availH: 240, dpr: 1, logicalW: 320, logicalH: 240 });
   private dpr = 1;
   /** logical (source-pixel) size of the camera: the whole window in 'window' mode */
   private lw = 320; private lh = 240;
@@ -83,8 +86,8 @@ export class CanvasRenderer implements WorldRenderer {
     if (!this.canvas) return;
     this.dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
     if (this.cfg.fit === 'window') {
-      const f = fitViewport({ availW: this.avail.w, availH: this.avail.h, dpr: this.dpr, tilePx: this.cfg.tilePx, minTilesShort: this.cfg.minTilesShort });
-      this.sc = f; this.lw = f.logicalW; this.lh = f.logicalH;
+      const f = fitViewport({ availW: this.avail.w, availH: this.avail.h, dpr: this.dpr, tilePx: this.cfg.tilePx, minTilesShort: this.cfg.minTilesShort, policy: this.cfg.cameraPolicy, landscapeMinTiles: this.cfg.landscapeMinTiles, smallPortraitMinTiles: this.cfg.smallPortraitMinTiles, smallTileCss: this.cfg.smallTileCss, landscapeCap: this.cfg.landscapeCap, deviceShortPx: deviceShort(this.dpr) });
+      this.sc = f; this.rule = f.rule; this.lw = f.logicalW; this.lh = f.logicalH;
     } else {
       const l = logicalSize(this.cfg); this.lw = l.w; this.lh = l.h;
       this.sc = computeScale({ availW: this.avail.w, availH: this.avail.h, dpr: this.dpr, logicalW: l.w, logicalH: l.h });
@@ -138,7 +141,7 @@ export class CanvasRenderer implements WorldRenderer {
 
   stats(): RenderStats {
     const t = now(); const fps = this.stamps.filter(s => t - s < 1000).length;
-    const sc = this.lastScene; return { fps, art: sc ? { bakeMs: +sc.bakeMs.toFixed(1), chunks: sc.bakedChunks, totalChunks: sc.totalChunks, shadowMs: +sc.shadowMs.toFixed(1), setupMs: +sc.setupMs.toFixed(1), viewReady: sc.viewReady, live: sc.liveChunks, evicted: sc.evictedChunks, maxChunks: sc.maxChunks, estBytes: sc.estimatedBytes } : undefined, drawMs: this.drawMs.slice(), intervals: this.intervals.slice(), cam: { x: this.cam.x, y: this.cam.y }, tilePx: this.cfg.tilePx, scale: this.sc.k, cssW: this.sc.cssW, cssH: this.sc.cssH, logicalW: this.lw, logicalH: this.lh };
+    const sc = this.lastScene; return { fps, art: sc ? { bakeMs: +sc.bakeMs.toFixed(1), chunks: sc.bakedChunks, totalChunks: sc.totalChunks, shadowMs: +sc.shadowMs.toFixed(1), setupMs: +sc.setupMs.toFixed(1), viewReady: sc.viewReady, live: sc.liveChunks, evicted: sc.evictedChunks, maxChunks: sc.maxChunks, estBytes: sc.estimatedBytes } : undefined, drawMs: this.drawMs.slice(), intervals: this.intervals.slice(), cam: { x: this.cam.x, y: this.cam.y }, tilePx: this.cfg.tilePx, scale: this.sc.k, rule: this.rule, cssW: this.sc.cssW, cssH: this.sc.cssH, logicalW: this.lw, logicalH: this.lh };
   }
 
   // ------------------------------------------------------------------ loop

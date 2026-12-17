@@ -17,19 +17,45 @@ export function computeScale({ availW, availH, dpr, logicalW, logicalH }: ScaleI
   return { k, cssW: (logicalW * k) / d, cssH: (logicalH * k) / d, backW: Math.round(logicalW * k), backH: Math.round(logicalH * k) };
 }
 
-export interface FitInput { availW: number; availH: number; dpr: number; tilePx: number; minTilesShort: number; maxScale?: number }
-export interface FitResult extends ScaleResult { logicalW: number; logicalH: number }
+export interface FitInput {
+  availW: number; availH: number; dpr: number; tilePx: number;
+  /** tiles that must show across the shorter side (the portrait rule) */
+  minTilesShort: number; maxScale?: number;
+  /** Stage 4A.1 orientation policy (evaluation settings). Omitted = the legacy policy exactly: one rule for every orientation. */
+  policy?: 'legacy' | 'orientation';
+  /** landscape: tiles across the shorter side (the window's height) */
+  landscapeMinTiles?: number;
+  /** very small portrait screens: used only where the portrait rule would give a tile smaller than `smallTileCss` css px and this rule gives a larger integer scale */
+  smallPortraitMinTiles?: number; smallTileCss?: number;
+  /** landscape never zooms in beyond what the same device uses in portrait (needs the device's physical short side in device px; no cap when unknown) */
+  landscapeCap?: boolean; deviceShortPx?: number;
+}
+export type FitRule = 'legacy' | 'portrait' | 'small-portrait' | 'landscape' | 'landscape-capped';
+export interface FitResult extends ScaleResult { logicalW: number; logicalH: number; rule: FitRule }
 /**
- * Full-window viewport. The integer scale k is the largest that still shows at least `minTilesShort` tiles across the SHORTER
- * side of the window; the camera then covers the whole window (logical size = window / k), so extra screen shows more world
- * rather than a bigger or stretched picture. Edges that do not divide by k are under k device pixels.
+ * Full-window viewport. The integer scale k is the largest that still shows at least the rule's number of tiles across the SHORTER side
+ * of the window; the camera then covers the whole window (logical size = window / k), so extra screen shows more world rather than a
+ * bigger or stretched picture. Edges that do not divide by k are under k device pixels. Scale stays an integer (pixel-perfect).
+ * Legacy policy: one rule (`minTilesShort`) for every orientation. Orientation policy: portrait keeps that rule, very small portrait
+ * screens may use a lower one, and landscape uses its own (lower) rule, because there the short side is the HEIGHT left after browser bars.
  */
-export function fitViewport({ availW, availH, dpr, tilePx, minTilesShort, maxScale = 12 }: FitInput): FitResult {
+export function fitViewport({ availW, availH, dpr, tilePx, minTilesShort, maxScale = 12, policy = 'legacy', landscapeMinTiles = 9, smallPortraitMinTiles = 10, smallTileCss = 24, landscapeCap = true, deviceShortPx }: FitInput): FitResult {
   const d = dpr > 0 ? dpr : 1;
-  const devW = Math.max(1, availW * d), devH = Math.max(1, availH * d);
-  const k = Math.min(maxScale, Math.max(1, Math.floor(Math.min(devW, devH) / (tilePx * minTilesShort))));
+  const devW = Math.max(1, availW * d), devH = Math.max(1, availH * d), devShort = Math.min(devW, devH);
+  const kOf = (short: number, tiles: number) => Math.min(maxScale, Math.max(1, Math.floor(short / (tilePx * tiles))));
+  const portraitK = (short: number): { k: number; small: boolean } => {
+    let k = kOf(short, minTilesShort); let small = false;
+    if (policy === 'orientation' && (tilePx * k) / d < smallTileCss) { const k2 = kOf(short, smallPortraitMinTiles); if (k2 > k) { k = k2; small = true; } }
+    return { k, small };
+  };
+  let k: number; let rule: FitRule = 'legacy';
+  if (policy !== 'orientation') k = kOf(devShort, minTilesShort);
+  else if (devW > devH) {
+    k = kOf(devShort, landscapeMinTiles); rule = 'landscape';
+    if (landscapeCap && deviceShortPx && deviceShortPx > 0) { const ref = portraitK(deviceShortPx).k; if (k > ref) { k = ref; rule = 'landscape-capped'; } }
+  } else { const p = portraitK(devShort); k = p.k; rule = p.small ? 'small-portrait' : 'portrait'; }
   const logicalW = Math.max(tilePx * 4, Math.floor(devW / k)), logicalH = Math.max(tilePx * 4, Math.floor(devH / k));
-  return { k, logicalW, logicalH, backW: logicalW * k, backH: logicalH * k, cssW: (logicalW * k) / d, cssH: (logicalH * k) / d };
+  return { k, logicalW, logicalH, backW: logicalW * k, backH: logicalH * k, cssW: (logicalW * k) / d, cssH: (logicalH * k) / d, rule };
 }
 
 /** Camera top-left on one axis (logical pixels): follows `centre`, stays inside the map, and centres a map smaller than the view. */

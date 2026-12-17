@@ -6,7 +6,7 @@ export interface RenderStats {
   /** frames drawn in the last second */
   fps: number;
   /** camera top-left in logical pixels and the tile size in use (test and assessment tools map tiles to screen positions with these) */
-  cam?: { x: number; y: number }; tilePx?: number;
+  cam?: { x: number; y: number }; tilePx?: number; /** which camera rule chose the scale */ rule?: string;
   /** draw time of recent frames in ms (newest last) */
   drawMs: number[];
   /** intervals between recent drawn frames in ms (newest last) */

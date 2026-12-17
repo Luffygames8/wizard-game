@@ -696,6 +696,22 @@ try {
     await p4.evaluate(() => window.__arcane.tapTile(3, 11)); await sleep(300); await p4.setViewportSize({ width: 844, height: 340 }); await sleep(900); await p4.setViewportSize({ width: 390, height: 664 }); await sleep(2500);
     const s4 = await p4.evaluate(() => ({ st: window.__arcane.renderStats(), sn: window.__arcane.snapshot() })); check('a resize and rotation in mid-walk leave the walk finishing at the tapped tile with the scene intact', s4.sn.spatial.x === 3 && s4.st.art.live >= 4, JSON.stringify({ x: s4.sn.spatial.x, live: s4.st.art.live }));
     await c4.close();
+    // Stage 4A.1 camera policy: portrait unchanged, landscape and very small portrait follow the new rules, `?camera=legacy` restores the old one
+    const mk = async (vp, screen, dprv, q = '') => { const cx = await browser.newContext({ ...devices['iPhone 13'], viewport: vp, screen, deviceScaleFactor: dprv, reducedMotion: 'reduce' }); const pg = await cx.newPage(); await pg.goto(`http://localhost:${PORT}/?test=1&kit=1${q}`); await pg.getByRole('button', { name: /Art integration test/ }).click(); await hooks.waitHooks(pg); await sleep(1200); return [cx, pg]; };
+    const scaleOf = async pg => (await pg.evaluate(() => window.__arcane.renderStats())).scale; const ruleOf = async pg => (await pg.evaluate(() => window.__arcane.renderStats())).rule;
+    let [cx5, p5] = await mk({ width: 390, height: 664 }, { width: 390, height: 844 }, 3); check('portrait 390x664 @3 is unchanged: k=3, rule portrait', (await scaleOf(p5)) === 3 && (await ruleOf(p5)) === 'portrait'); await cx5.close();
+    [cx5, p5] = await mk({ width: 844, height: 340 }, { width: 390, height: 844 }, 3); check('landscape in a phone browser (844x340 @3) keeps the portrait scale: k=3 instead of 2', (await scaleOf(p5)) === 3 && (await ruleOf(p5)) === 'landscape', await ruleOf(p5)); await cx5.close();
+    [cx5, p5] = await mk({ width: 844, height: 340 }, { width: 390, height: 844 }, 3, '&camera=legacy'); check('?camera=legacy gives the old landscape scale (k=2)', (await scaleOf(p5)) === 2); await cx5.close();
+    [cx5, p5] = await mk({ width: 390, height: 664 }, { width: 664, height: 390 }, 3); await cx5.close();
+    [cx5, p5] = await mk({ width: 664, height: 390 }, { width: 390, height: 844 }, 3); check('landscape on a full-screen phone is capped to the portrait scale (k=3, not 4)', (await scaleOf(p5)) === 3 && (await ruleOf(p5)) === 'landscape-capped', await ruleOf(p5)); await cx5.close();
+    [cx5, p5] = await mk({ width: 320, height: 568 }, { width: 320, height: 568 }, 2); check('a 320x568 @2 phone uses the rule of 10 (k=2, hero 36 css px) instead of k=1', (await scaleOf(p5)) === 2 && (await ruleOf(p5)) === 'small-portrait'); await cx5.close();
+    // orientation change across a map transition and with a menu open
+    [cx5, p5] = await mk({ width: 390, height: 664 }, { width: 390, height: 844 }, 3); await p5.evaluate(() => window.__arcane.tapTile(6, 8)); await sleep(2200); let q5 = await hooks.snap(p5);
+    check('the inn door was entered (map transition)', q5.spatial.map === 'millbrook_mill_inn'); const pos0 = [q5.spatial.x, q5.spatial.y];
+    await p5.setViewportSize({ width: 844, height: 340 }); await sleep(900); q5 = await hooks.snap(p5); check('rotating inside the inn keeps the hero on its tile and the scale from the landscape rule', q5.spatial.x === pos0[0] && q5.spatial.y === pos0[1] && (await scaleOf(p5)) >= 3);
+    await p5.getByRole('button', { name: 'Start menu' }).click(); await sleep(500); await p5.setViewportSize({ width: 390, height: 664 }); await sleep(800); await p5.keyboard.press('Escape'); await sleep(600); q5 = await hooks.snap(p5);
+    check('rotating with the Start menu open, then closing it, leaves the world intact (same tile, portrait scale back: k=6 for the 16 px inn map)', q5.spatial.x === pos0[0] && q5.spatial.y === pos0[1] && (await scaleOf(p5)) === 6 && !q5.panel, JSON.stringify({ s: await scaleOf(p5), panel: q5.panel }));   // the inn interior is a 16 px placeholder map: portrait k = 6 at dpr 3
+    await cx5.close();
   }
 
   // ------------------------------------------------------------------ performance: continuous walking under CPU throttling

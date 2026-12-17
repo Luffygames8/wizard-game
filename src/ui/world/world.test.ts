@@ -211,3 +211,38 @@ describe('full-window viewport', () => {
     expect(DEFAULT_CONFIG.fit).toBe('window'); expect(configFromSearch('?view=16x24').fit).toBe('fixed');
   });
 });
+
+describe('camera policy (Stage 4A.1)', () => {
+  const fit = (w: number, h: number, dpr: number, extra: Record<string, unknown> = {}) => fitViewport({ availW: w, availH: h, dpr, tilePx: 32, minTilesShort: 11, policy: 'orientation', ...extra });
+  const leg = (w: number, h: number, dpr: number) => fitViewport({ availW: w, availH: h, dpr, tilePx: 32, minTilesShort: 11 });
+  const STANDARD: [string, number, number, number][] = [['iPhone SE', 375, 667, 2], ['iPhone 13 in browser', 390, 664, 3], ['iPhone 13 full', 390, 844, 3], ['Android', 360, 740, 3], ['Android in browser', 360, 640, 3], ['Pixel', 412, 915, 2.625], ['large 430x932', 430, 932, 3], ['iPad', 768, 1024, 2]];
+  it('C1: normal portrait is the legacy result exactly on standard, large and tablet portrait screens', () => {
+    for (const [n, w, h, d] of STANDARD) { const a = fit(w, h, d), b = leg(w, h, d); expect(a.k, n).toBe(b.k); expect([a.logicalW, a.logicalH, a.cssW, a.cssH], n).toEqual([b.logicalW, b.logicalH, b.cssW, b.cssH]); expect(a.rule, n).toBe('portrait'); }
+  });
+  it('C3: very small portrait screens use the rule of 10 only where the tile would otherwise be under 24 css px and the lower rule gives a larger integer scale', () => {
+    const a = fit(320, 568, 2); expect(a.rule).toBe('small-portrait'); expect(a.k).toBe(2); expect(leg(320, 568, 2).k).toBe(1); expect((a.logicalW / 32)).toBeCloseTo(10, 5);
+    expect(fit(320, 568, 3).k).toBe(3); expect(leg(320, 568, 3).k).toBe(2); expect(fit(351, 640, 2).k).toBe(2);
+    for (const [, w, h, d] of STANDARD) expect(fit(w, h, d).rule).not.toBe('small-portrait');   // no standard phone is touched
+    expect(fit(375, 667, 2.625).rule).toBe('portrait');   // a 24.4 css px tile is already comfortable
+  });
+  it('C2: landscape uses a rule of 9 on the window height, so a phone browser keeps portrait-size characters', () => {
+    const a = fit(844, 340, 3); expect(a.rule).toBe('landscape'); expect(a.k).toBe(3); expect(leg(844, 340, 3).k).toBe(2);
+    expect(fit(740, 320, 3).k).toBe(3); expect(leg(740, 320, 3).k).toBe(2); expect(fit(667, 310, 2).k).toBe(2); expect(leg(667, 310, 2).k).toBe(1);
+    expect(fit(664, 390, 3).k).toBe(4);   // uncapped: a full-screen phone would zoom in beyond its portrait scale (3)
+  });
+  it('C2 guard: with the device short side known, landscape never zooms in beyond what the same device uses in portrait', () => {
+    const a = fit(664, 390, 3, { deviceShortPx: 390 * 3 }); expect(a.k).toBe(3); expect(a.rule).toBe('landscape-capped');
+    expect(fit(1024, 768, 2, { deviceShortPx: 768 * 2 }).k).toBe(4); expect(fit(1024, 768, 2).k).toBe(5);   // tablet: portrait 4, uncapped 5
+    expect(fit(844, 340, 3, { deviceShortPx: 390 * 3 }).k).toBe(3);   // a browser window under the device short side still gets rule 9 (3), not less
+    expect(fit(664, 390, 3, { deviceShortPx: 390 * 3, landscapeCap: false }).k).toBe(4);
+  });
+  it('C4: the scale is always an integer, the picture is whole-window, and logical size times k fits the window', () => {
+    for (const [, w, h, d] of [...STANDARD, ['x', 320, 568, 2] as [string, number, number, number]]) for (const [aw, ah] of [[w, h], [h, w]]) {
+      const r = fit(aw, ah, d, { deviceShortPx: Math.min(w, h) * d }); expect(Number.isInteger(r.k)).toBe(true); expect(r.backW).toBe(r.logicalW * r.k); expect(r.cssW * d).toBeLessThanOrEqual(aw * d + 1e-6);
+    }
+  });
+  it('C4: `?camera=legacy` restores the old policy exactly, `?camera=uncapped` drops the guard, the default is the orientation policy', () => {
+    expect(configFromSearch('?x=1').cameraPolicy).toBe('orientation'); expect(configFromSearch('?camera=legacy').cameraPolicy).toBe('legacy'); expect(configFromSearch('?camera=uncapped')).toMatchObject({ cameraPolicy: 'orientation', landscapeCap: false });
+    const c = configFromSearch('?camera=legacy'); for (const [, w, h, d] of STANDARD) for (const [aw, ah] of [[w, h], [h, w]]) { const r = fitViewport({ availW: aw, availH: ah, dpr: d, tilePx: 32, minTilesShort: c.minTilesShort, policy: c.cameraPolicy }); expect(r).toEqual({ ...leg(aw, ah, d) }); }
+  });
+});
