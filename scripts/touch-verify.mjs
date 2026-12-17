@@ -25,10 +25,14 @@ const open = async (label, vp = { width: 390, height: 664 }, screen = { width: 3
 const snap = p => p.evaluate(() => window.__arcane.snapshot());
 const toScreen = (p, mx, my) => p.evaluate(([mx, my]) => { const st = window.__arcane.renderStats(); const cv = document.querySelector('canvas.world-canvas').getBoundingClientRect(); const k = cv.width / st.logicalW; return [cv.left + (mx - st.cam.x) * k, cv.top + (my - st.cam.y) * k]; }, [mx, my]);
 /** touch the map pixel; returns what element received it */
-const touch = async (p, mx, my) => { const [x, y] = await toScreen(p, mx, my); const hit = await p.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e ? (e.tagName === 'CANVAS' ? 'canvas' : (e.className || e.tagName).toString()) : null; }, [x, y]); await p.touchscreen.tap(x, y); return { x, y, hit }; };
+const touch = async (p, mx, my) => { const [x, y] = await toScreen(p, mx, my); const vpz = p.viewportSize(); const on = x >= 0 && y >= 0 && x < vpz.width && y < vpz.height; const hit = await p.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e ? (e.tagName === 'CANVAS' ? 'canvas' : (e.className || e.tagName).toString()) : null; }, [x, y]); await p.touchscreen.tap(x, y); return { x, y, hit, on }; };
 const where = async p => { const s = await snap(p); return { map: s.view.map, x: s.view.player.x, y: s.view.player.y, facing: s.view.player.facing, panel: s.panel }; };
 const notice = p => p.evaluate(() => document.querySelector('.world-notice')?.textContent ?? null);
 const adj = (w, tx, ty) => Math.abs(w.x - tx) + Math.abs(w.y - ty) === 1;
+/** hold a finger down for ms (a quick tap releases a D-pad button before its first step) */
+const press = async (p, x, y, ms = 260) => { const c = await p.context().newCDPSession(p); await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await sleep(ms); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await c.detach(); };
+/** walk the hero to the first candidate tile from which the map pixel is on screen AND not under a control, so a negative check really touches the world */
+const settle = async (p, mx, my, cands) => { for (const [x, y] of cands) { await near(p, x, y); await sleep(1200); const [sx, sy] = await toScreen(p, mx, my); const vz = p.viewportSize(); const hit = await p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName, [sx, sy]); if (sx >= 0 && sy >= 0 && sx < vz.width && sy < vz.height && hit === 'CANVAS') return true; } return false; };
 const near = async (p, x, y) => { await p.evaluate(([x, y]) => window.__arcane.tapTile(x, y), [x, y]); await sleep(300); };   // walk the hero to a tile so the sprite under test is on screen
 
 try {
@@ -37,11 +41,11 @@ try {
     // ---- the inn doorway: the door panel and the entrance steps enter; roof, walls, windows, sign board, flower boxes do not
     for (const [name, sx, sy] of [['door panel', 92, 150], ['door arch top', 92, 134], ['entrance steps', 92, 178], ['step edge', 80, 184]]) {
       const [ctx, p, errs] = await open(/Art integration test/, vp, screen); const [mx, my] = onSprite('inn', 6, 8, sx, sy); const t = await touch(p, mx, my); await sleep(2600); const w = await where(p);
-      check(`${O}inn ${name} approaches and enters`, w.map === 'millbrook_mill_inn' && t.hit === 'canvas' && !errs.length, `tap hit ${t.hit}, map ${w.map}`); await ctx.close();
+      check(`${O}inn ${name} approaches and enters`, w.map === 'millbrook_mill_inn' && t.on && t.hit === 'canvas' && !errs.length, `tap hit ${t.hit}, map ${w.map}`); await ctx.close();
     }
     for (const [name, sx, sy] of [['roof', 92, 50], ['chimney', 130, 30], ['left window', 45, 140], ['right window', 140, 140], ['sign board', 92, 105], ['left flower box', 50, 155], ['wall left of the door', 60, 150], ['wall right of the door', 125, 150]]) {
-      const [ctx, p] = await open(/Art integration test/, vp, screen); const before = await where(p); const [mx, my] = onSprite('inn', 6, 8, sx, sy); await touch(p, mx, my); await sleep(1800); const w = await where(p);
-      check(`${O}inn ${name} does NOT enter and does not move the hero`, w.map === 'millbrook_mill' && w.x === before.x && w.y === before.y && !w.panel && !(await notice(p)), `map ${w.map}, hero ${w.x},${w.y}, notice ${await notice(p)}`); await ctx.close();
+      const [ctx, p] = await open(/Art integration test/, vp, screen); const [mx, my] = onSprite('inn', 6, 8, sx, sy); await settle(p, mx, my, [[10, 6], [10, 3], [14, 7], [10, 9], [3, 9], [10, 11]]); const before = await where(p); const tt = await touch(p, mx, my); await sleep(1800); const w = await where(p);
+      check(`${O}inn ${name} does NOT enter and does not move the hero (the touch really landed on the world)`, tt.on && tt.hit === 'canvas' && w.map === 'millbrook_mill' && w.x === before.x && w.y === before.y && !w.panel && !(await notice(p)), `map ${w.map}, hero ${w.x},${w.y}, notice ${await notice(p)}`); await ctx.close();
     }
     // ---- the market stall: canopy, counter and merchandise all open the shop; a transparent corner of the sprite is just the ground behind it
     for (const [name, sx, sy] of [['canopy', 36, 8], ['canopy edge', 66, 14], ['counter front', 36, 54], ['counter right end', 66, 54]]) {
@@ -59,8 +63,8 @@ try {
     }
     // ---- inert decoration and buildings with no interaction stay inert (no panel, no move), with no text
     for (const [name, mx, my] of [['well', 15 * 32 + 16, 15 * 32 + 20], ['crates', 11 * 32 + 16, 14 * 32 + 16], ['scarecrow', 19 * 32 + 16, 16 * 32 + 12], ['mill', 19 * 32 + 16, 7 * 32 + 16], ['cottage', 13 * 32 + 16, 4 * 32 + 16], ['river', 23 * 32 + 16, 8 * 32 + 16]]) {
-      const [ctx, p] = await open(/Art integration test/, vp, screen); await near(p, Math.max(2, Math.round(mx / 32) - 2), 12); const before = await where(p); await touch(p, mx, my); await sleep(1500); const w = await where(p);
-      check(`${O}${name}: inert (no panel, no walk, no text)`, !w.panel && w.x === before.x && w.y === before.y && !(await notice(p)), `panel ${w.panel}, hero ${w.x},${w.y}`); await ctx.close();
+      const [ctx, p] = await open(/Art integration test/, vp, screen); await settle(p, mx, my, [[Math.max(2, Math.round(mx / 32) - 2), 12], [10, 6], [10, 3], [14, 9], [18, 10], [10, 11]]); const before = await where(p); const tt = await touch(p, mx, my); await sleep(1500); const w = await where(p);
+      check(`${O}${name}: inert (no panel, no walk, no text; the touch landed on the world)`, tt.on && tt.hit === 'canvas' && !w.panel && w.x === before.x && w.y === before.y && !(await notice(p)), `panel ${w.panel}, hero ${w.x},${w.y}`); await ctx.close();
     }
   }
   // ---- D-pad: the gaps let taps through, the buttons never also tap the world, A and Start do not either
@@ -73,11 +77,16 @@ try {
     check('real touches in the four empty D-pad cells each reach the world (four world taps)', (await p.evaluate(() => window.__gap)) === 4, `world taps ${await p.evaluate(() => window.__gap)}`);
     await p.evaluate(() => { window.__worldTaps = 0; document.querySelector('canvas.world-canvas').addEventListener('pointerdown', () => { window.__worldTaps++; }, true); });
     const rect = async sel => p.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel);
-    const before = await where(p); const [ex, ey] = await rect('.pad-e'); await p.touchscreen.tap(ex, ey); await sleep(500); const after = await where(p);
-    check('tapping a D-pad button moves the hero and sends NO tap to the world', (await p.evaluate(() => window.__worldTaps)) === 0 && after.x >= before.x, `world taps ${await p.evaluate(() => window.__worldTaps)}, hero ${before.x} to ${after.x}`);
+    const before = await where(p); const [ex, ey] = await rect('.pad-e'); await press(p, ex, ey, 300); await sleep(400); const after = await where(p);
+    check('tapping a D-pad button moves the hero and sends NO tap to the world', (await p.evaluate(() => window.__worldTaps)) === 0 && after.x > before.x, `world taps ${await p.evaluate(() => window.__worldTaps)}, hero ${before.x} to ${after.x}`);
     const [ax, ay] = await rect('.act-a'); await p.touchscreen.tap(ax, ay); await sleep(300); const [bx, by] = await rect('.act-b'); await p.touchscreen.tap(bx, by); await sleep(300); const [sx, sy] = await rect('.ctl-start'); await p.touchscreen.tap(sx, sy); await sleep(500);
     check('tapping A, B and Start never sends a tap to the world (and Start opens the menu)', (await p.evaluate(() => window.__worldTaps)) === 0 && (await p.locator('.rpg-start').count()) === 1, `world taps ${await p.evaluate(() => window.__worldTaps)}`);
     await ctx.close(); }
+  { const [ctx, p] = await open(/Art integration test/, { width: 390, height: 664 }, { width: 390, height: 844 });   // the same gap check in portrait
+    await p.evaluate(() => { window.__gap = 0; document.querySelector('canvas.world-canvas').addEventListener('pointerdown', () => { window.__gap++; }, true); });
+    const cells = await p.evaluate(() => { const box = document.querySelector('.dpad').getBoundingClientRect(); const c = box.width / 3; return [[0.5, 0.5], [2.5, 0.5], [0.5, 2.5], [2.5, 2.5]].map(([i, j]) => [box.left + c * i, box.top + c * j]); });
+    for (const [x, y] of cells) { await p.touchscreen.tap(x, y); await sleep(250); }
+    check('[portrait] real touches in the four empty D-pad cells each reach the world (four world taps)', (await p.evaluate(() => window.__gap)) === 4, `world taps ${await p.evaluate(() => window.__gap)}`); await ctx.close(); }
   // ---- camera scrolled: tap targets after the camera has moved (landscape shows about 26 tiles, so move to the east side first)
   { const [ctx, p] = await open(/Art integration test/, { width: 844, height: 340 }, { width: 390, height: 844 }); await p.evaluate(() => window.__arcane.tapTile(18, 10)); await sleep(3500);
     const cam = (await p.evaluate(() => window.__arcane.renderStats().cam)); const [mx, my] = onSprite('stall', 12, 14, 36, 54, 16); const t = await touch(p, mx, my); await sleep(3500); const w = await where(p);

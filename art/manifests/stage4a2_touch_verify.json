@@ -1,7 +1,7 @@
 {
- "when": "2026-12-17T18:49:28.519Z",
- "passed": 68,
- "total": 68,
+ "when": "2026-12-17T19:21:52.274Z",
+ "passed": 69,
+ "total": 69,
  "results": [
   {
    "name": "[portrait] inn door panel approaches and enters",
@@ -24,44 +24,44 @@
    "detail": "tap hit canvas, map millbrook_mill_inn"
   },
   {
-   "name": "[portrait] inn roof does NOT enter and does not move the hero",
+   "name": "[portrait] inn roof does NOT enter and does not move the hero (the touch really landed on the world)",
    "ok": true,
-   "detail": "map millbrook_mill, hero 6,10, notice null"
+   "detail": "map millbrook_mill, hero 10,6, notice null"
   },
   {
-   "name": "[portrait] inn chimney does NOT enter and does not move the hero",
+   "name": "[portrait] inn chimney does NOT enter and does not move the hero (the touch really landed on the world)",
    "ok": true,
-   "detail": "map millbrook_mill, hero 6,10, notice null"
+   "detail": "map millbrook_mill, hero 10,6, notice null"
   },
   {
-   "name": "[portrait] inn left window does NOT enter and does not move the hero",
+   "name": "[portrait] inn left window does NOT enter and does not move the hero (the touch really landed on the world)",
    "ok": true,
-   "detail": "map millbrook_mill, hero 6,10, notice null"
+   "detail": "map millbrook_mill, hero 10,6, notice null"
   },
   {
-   "name": "[portrait] inn right window does NOT enter and does not move the hero",
+   "name": "[portrait] inn right window does NOT enter and does not move the hero (the touch really landed on the world)",
    "ok": true,
-   "detail": "map millbrook_mill, hero 6,10, notice null"
+   "detail": "map millbrook_mill, hero 10,6, notice null"
   },
   {
-   "name": "[portrait] inn sign board does NOT enter and does not move the hero",
+   "name": "[portrait] inn sign board does NOT enter and does not move the hero (the touch really landed on the world)",
    "ok": true,
-   "detail": "map millbrook_mill, hero 6,10, notice null"
+   "detail": "map millbrook_mill, hero 10,6, notice null"
   },
   {
-   "name": "[portrait] inn left flower box does NOT enter and does not move the hero",
+   "name": "[portrait] inn left flower box does NOT enter and does not move the hero (the touch really landed on the world)",
    "ok": true,
-   "detail": "map millbrook_mill, hero 6,10, notice null"
+   "detail": "map millbrook_mill, hero 10,6, notice null"
   },
   {
-   "name": "[portrait] inn wall left of the door does NOT enter and does not move the hero",
+   "name": "[portrait] inn wall left of the door does NOT enter and does not move the hero (the touch really landed on the world)",
    "ok": true,
-   "detail": "map millbrook_mill, hero 6,10, notice null"
+   "detail": "map millbrook_mill, hero 10,6, notice null"
   },
   {
-   "name": "[portrait] inn wall right of the door does NOT enter and does not move the hero",
+   "name": "[portrait] inn wall right of the door does NOT enter and does not move the hero (the touch really landed on the world)",
    "ok": true,
-   "detail": "map millbrook_mill, hero 6,10, notice null"
+   "detail": "map millbrook_mill, hero 10,6, notice null"
   },
   {
    "name": "[portrait] stall canopy: approaches and opens the shop",
@@ -109,32 +109,32 @@
    "detail": "panel interact, hero 9,10"
   },
   {
-   "name": "[portrait] well: inert (no panel, no walk, no text)",
+   "name": "[portrait] well: inert (no panel, no walk, no text; the touch landed on the world)",
    "ok": true,
    "detail": "panel null, hero 14,12"
   },
   {
-   "name": "[portrait] crates: inert (no panel, no walk, no text)",
+   "name": "[portrait] crates: inert (no panel, no walk, no text; the touch landed on the world)",
    "ok": true,
    "detail": "panel null, hero 10,12"
   },
   {
-   "name": "[portrait] scarecrow: inert (no panel, no walk, no text)",
+   "name": "[portrait] scarecrow: inert (no panel, no walk, no text; the touch landed on the world)",
    "ok": true,
    "detail": "panel null, hero 18,12"
   },
   {
-   "name": "[portrait] mill: inert (no panel, no walk, no text)",
+   "name": "[portrait] mill: inert (no panel, no walk, no text; the touch landed on the world)",
    "ok": true,
    "detail": "panel null, hero 18,12"
   },
   {
-   "name": "[portrait] cottage: inert (no panel, no walk, no text)",
+   "name": "[portrait] cottage: inert (no panel, no walk, no text; the touch landed on the world)",
    "ok": true,
    "detail": "panel null, hero 12,12"
   },
   {
-   "name": "[portrait] river: inert (no panel, no walk, no text)",
+   "name": "[portrait] river: inert (no panel, no walk, no text; the touch landed on the world)",
    "ok": true,
    "detail": "panel null, hero 22,12"
   },
@@ -159,44 +159,44 @@
    "detail": "tap hit canvas, map millbrook_mill_inn"
   },
   {
-   "name": "[landscape] inn roof does NOT enter and does not move the hero",
+   "name": "[landscape] inn roof does NOT enter and does not move the hero (the touch really landed on the world)",
    "ok": true,
-   "detail": "map millbrook_mill, hero 6,10, notice null"
+   "detail": "map millbrook_mill, hero 10,6, notice null"
   },
   {
-   "name": "[landscape] inn chimney does NOT enter and does not move the hero",
+   "name": "[landscape] inn chimney does NOT enter and does not move the hero (the touch really landed on the world)",
    "ok": true,
-   "detail": "map millbrook_mill, hero 6,10, notice null"
+   "detail": "map millbrook_mill, hero 10,6, notice null"
   },
   {
-   "name": "[landscape] inn left window does NOT enter and does not move the hero",
+   "name": "[landscape] inn left window does NOT enter and does not move the hero (the touch really landed on the world)",
    "ok": true,
-   "detail": "map millbrook_mill, hero 6,10, notice null"
+   "detail": "map millbrook_mill, hero 10,6, notice null"
   },
   {
-   "name": "[landscape] inn right window does NOT enter and does not move the hero",
+   "name": "[landscape] inn right window does NOT enter and does not move the hero (the touch really landed on the world)",
    "ok": true,
-   "detail": "map millbrook_mill, hero 6,10, notice null"
+   "detail": "map millbrook_mill, hero 10,6, notice null"
   },
   {
-   "name": "[landscape] inn sign board does NOT enter and does not move the hero",
+   "name": "[landscape] inn sign board does NOT enter and does not move the hero (the touch really landed on the world)",
    "ok": true,
-   "detail": "map millbrook_mill, hero 6,10, notice null"
+   "detail": "map millbrook_mill, hero 10,6, notice null"
   },
   {
-   "name": "[landscape] inn left flower box does NOT enter and does not move the hero",
+   "name": "[landscape] inn left flower box does NOT enter and does not move the hero (the touch really landed on the world)",
    "ok": true,
-   "detail": "map millbrook_mill, hero 6,10, notice null"
+   "detail": "map millbrook_mill, hero 10,9, notice null"
   },
   {
-   "name": "[landscape] inn wall left of the door does NOT enter and does not move the hero",
+   "name": "[landscape] inn wall left of the door does NOT enter and does not move the hero (the touch really landed on the world)",
    "ok": true,
-   "detail": "map millbrook_mill, hero 6,10, notice null"
+   "detail": "map millbrook_mill, hero 14,7, notice null"
   },
   {
-   "name": "[landscape] inn wall right of the door does NOT enter and does not move the hero",
+   "name": "[landscape] inn wall right of the door does NOT enter and does not move the hero (the touch really landed on the world)",
    "ok": true,
-   "detail": "map millbrook_mill, hero 6,10, notice null"
+   "detail": "map millbrook_mill, hero 10,6, notice null"
   },
   {
    "name": "[landscape] stall canopy: approaches and opens the shop",
@@ -244,32 +244,32 @@
    "detail": "panel interact, hero 9,10"
   },
   {
-   "name": "[landscape] well: inert (no panel, no walk, no text)",
+   "name": "[landscape] well: inert (no panel, no walk, no text; the touch landed on the world)",
    "ok": true,
    "detail": "panel null, hero 14,12"
   },
   {
-   "name": "[landscape] crates: inert (no panel, no walk, no text)",
+   "name": "[landscape] crates: inert (no panel, no walk, no text; the touch landed on the world)",
    "ok": true,
    "detail": "panel null, hero 10,12"
   },
   {
-   "name": "[landscape] scarecrow: inert (no panel, no walk, no text)",
+   "name": "[landscape] scarecrow: inert (no panel, no walk, no text; the touch landed on the world)",
    "ok": true,
    "detail": "panel null, hero 18,12"
   },
   {
-   "name": "[landscape] mill: inert (no panel, no walk, no text)",
+   "name": "[landscape] mill: inert (no panel, no walk, no text; the touch landed on the world)",
    "ok": true,
    "detail": "panel null, hero 18,12"
   },
   {
-   "name": "[landscape] cottage: inert (no panel, no walk, no text)",
+   "name": "[landscape] cottage: inert (no panel, no walk, no text; the touch landed on the world)",
    "ok": true,
-   "detail": "panel null, hero 12,12"
+   "detail": "panel null, hero 10,6"
   },
   {
-   "name": "[landscape] river: inert (no panel, no walk, no text)",
+   "name": "[landscape] river: inert (no panel, no walk, no text; the touch landed on the world)",
    "ok": true,
    "detail": "panel null, hero 22,12"
   },
@@ -286,12 +286,17 @@
   {
    "name": "tapping a D-pad button moves the hero and sends NO tap to the world",
    "ok": true,
-   "detail": "world taps 0, hero 4 to 4"
+   "detail": "world taps 0, hero 4 to 6"
   },
   {
    "name": "tapping A, B and Start never sends a tap to the world (and Start opens the menu)",
    "ok": true,
    "detail": "world taps 0"
+  },
+  {
+   "name": "[portrait] real touches in the four empty D-pad cells each reach the world (four world taps)",
+   "ok": true,
+   "detail": "world taps 4"
   },
   {
    "name": "camera scrolled (hero moved east): the stall still opens from a touch on its counter",

@@ -52,7 +52,7 @@ export function fitViewport({ availW, availH, dpr, tilePx, minTilesShort, maxSca
   if (policy !== 'orientation') k = kOf(devShort, minTilesShort);
   else if (devW > devH) {
     k = kOf(devShort, landscapeMinTiles); rule = 'landscape';
-    if (landscapeCap && deviceShortPx && deviceShortPx > 0) { const ref = portraitK(deviceShortPx).k; if (k > ref) { k = ref; rule = 'landscape-capped'; } }
+    if (landscapeCap && deviceShortPx && deviceShortPx > 0) { const ref = portraitK(deviceShortPx).k; if (k > ref) { k = Math.max(ref, kOf(devShort, minTilesShort)); rule = 'landscape-capped'; } }   // never below what the legacy rule would give this window, even if `screen` under-reports
   } else { const p = portraitK(devShort); k = p.k; rule = p.small ? 'small-portrait' : 'portrait'; }
   const logicalW = Math.max(tilePx * 4, Math.floor(devW / k)), logicalH = Math.max(tilePx * 4, Math.floor(devH / k));
   return { k, logicalW, logicalH, backW: logicalW * k, backH: logicalH * k, cssW: (logicalW * k) / d, cssH: (logicalH * k) / d, rule };

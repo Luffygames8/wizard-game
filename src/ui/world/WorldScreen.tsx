@@ -78,8 +78,10 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
   const lastSaid = useRef({ text: '', at: -1e9 });
   const say = (text: string) => {
     const now = Date.now(); if (lastSaid.current.text === text && now - lastSaid.current.at < 1500) return; lastSaid.current = { text, at: now };
-    setNotice(x => ({ text, n: (x?.n ?? 0) + 1 })); setTimeout(() => setNotice(x => (x && x.text === text ? null : x)), 1700);
+    setNotice(x => ({ text, n: (x?.n ?? 0) + 1 })); if (noticeTimer.current) clearTimeout(noticeTimer.current); noticeTimer.current = setTimeout(() => { noticeTimer.current = null; setNotice(null); }, 1700);
   };
+  const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (noticeTimer.current) clearTimeout(noticeTimer.current); }, []);
   const sayRef = useRef(say); sayRef.current = say;
 
   // keep the renderer's view in step with RunState after any re-render (an action may have moved time or NPCs)

@@ -70,7 +70,7 @@ export class CanvasRenderer implements WorldRenderer {
   }
 
   destroy() {
-    this.running = false; this.lastScene?.stopWorker();
+    this.running = false; this.lastScene?.stopWorker(); this.viewScene?.stopWorker();
     if (this.raf) cancelAnimationFrame(this.raf); this.raf = 0;
     if (this.timer) clearTimeout(this.timer); this.timer = null;
     document.removeEventListener('visibilitychange', this.onVis);
@@ -124,7 +124,12 @@ export class CanvasRenderer implements WorldRenderer {
     const want = am && this.art && this.sceneFor(v!) ? am.tilePx : this.baseTilePx;
     if (want !== this.cfg.tilePx) { this.cfg.tilePx = want; this.camInit = false; this.layout(); }
   }
+  /** the scene `sceneFor` last handed out for the current view (it may not have been drawn yet); its workers are released when the view moves on or the renderer is destroyed */
+  private viewScene: ArtScene | null = null;
   private sceneFor(v: WorldView): ArtScene | null {
+    const s = this.sceneForInner(v); if (this.viewScene && this.viewScene !== s) this.viewScene.stopWorker(); this.viewScene = s; return s;
+  }
+  private sceneForInner(v: WorldView): ArtScene | null {
     if (!this.art) return null; const hit = artScenes.get(v.map); if (hit !== undefined) { if (hit && !hit.complete()) { hit.onChunk = () => { this.dirty = true; this.wake(); }; void hit.startWorker(); } return hit; }
     let s: ArtScene | null = null;
     if (artMapFor(v.map.id)) { try { s = new ArtScene(v.map, this.art); s.onChunk = () => { this.dirty = true; this.wake(); }; s.markStarting(); void s.startWorker(); } catch (e) { console.warn('art scene failed, using placeholders:', e); } }
@@ -145,7 +150,7 @@ export class CanvasRenderer implements WorldRenderer {
     return pointerToPoint({ clientX, clientY, rect: this.canvas.getBoundingClientRect(), logicalW: this.lw, logicalH: this.lh, tilePx: this.cfg.tilePx, cam: this.cam });
   }
   /** the artwork target region under a map-pixel point, when an art scene is showing */
-  targetAt(px: number, py: number) { return this.lastScene && this.art ? this.lastScene.targetAt(px, py) : null; }
+  targetAt(px: number, py: number) { return this.viewScene && this.art ? this.viewScene.targetAt(px, py) : null; }
   get tilePx() { return this.cfg.tilePx; }
 
   stats(): RenderStats {

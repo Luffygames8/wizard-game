@@ -235,6 +235,8 @@ describe('camera policy (Stage 4A.1)', () => {
     expect(fit(1024, 768, 2, { deviceShortPx: 768 * 2 }).k).toBe(4); expect(fit(1024, 768, 2).k).toBe(5);   // tablet: portrait 4, uncapped 5
     expect(fit(844, 340, 3, { deviceShortPx: 390 * 3 }).k).toBe(3);   // a browser window under the device short side still gets rule 9 (3), not less
     expect(fit(664, 390, 3, { deviceShortPx: 390 * 3, landscapeCap: false }).k).toBe(4);
+    // a screen that under-reports (smaller than the window) can never push landscape below what the legacy rule gives the same window
+    for (const [w, h, d] of [[844, 340, 3], [740, 320, 3], [1024, 768, 2], [667, 310, 2]] as const) for (const dev of [100, 200, 300, 500]) expect(fit(w, h, d, { deviceShortPx: dev * d }).k, `${w}x${h} screen ${dev}`).toBeGreaterThanOrEqual(leg(w, h, d).k);
   });
   it('C4: the scale is always an integer, the picture is whole-window, and logical size times k fits the window', () => {
     for (const [, w, h, d] of [...STANDARD, ['x', 320, 568, 2] as [string, number, number, number]]) for (const [aw, ah] of [[w, h], [h, w]]) {
@@ -286,7 +288,7 @@ describe('move driver: targets, feedback, cancellation and revalidation (Stage 4
       let validated = 0; const r = rig({ plan: () => ({ path: ['e', 'e'], then: 'n' }), validate: () => { validated++; return { ok: true }; } });
       r.drv.tap(1, 1, { kind: 'mark', id: 'stall' }); r.advance(1); r.advance(100); interrupt(r); r.deps.plan = () => ({ path: [] });
       for (let i = 0; i < 5; i++) r.advance(100); r.drv.hold(null);
-      expect(r.log.filter(l => l === 'interact' && validated > 0)).toEqual([]); expect(validated).toBe(0);
+      expect(validated).toBe(0);
     }
     vi.useRealTimers();
   });

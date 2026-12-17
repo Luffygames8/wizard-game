@@ -702,7 +702,6 @@ try {
     let [cx5, p5] = await mk({ width: 390, height: 664 }, { width: 390, height: 844 }, 3); check('portrait 390x664 @3 is unchanged: k=3, rule portrait', (await scaleOf(p5)) === 3 && (await ruleOf(p5)) === 'portrait'); await cx5.close();
     [cx5, p5] = await mk({ width: 844, height: 340 }, { width: 390, height: 844 }, 3); check('landscape in a phone browser (844x340 @3) keeps the portrait scale: k=3 instead of 2', (await scaleOf(p5)) === 3 && (await ruleOf(p5)) === 'landscape', await ruleOf(p5)); await cx5.close();
     [cx5, p5] = await mk({ width: 844, height: 340 }, { width: 390, height: 844 }, 3, '&camera=legacy'); check('?camera=legacy gives the old landscape scale (k=2)', (await scaleOf(p5)) === 2); await cx5.close();
-    [cx5, p5] = await mk({ width: 390, height: 664 }, { width: 664, height: 390 }, 3); await cx5.close();
     [cx5, p5] = await mk({ width: 664, height: 390 }, { width: 390, height: 844 }, 3); check('landscape on a full-screen phone is capped to the portrait scale (k=3, not 4)', (await scaleOf(p5)) === 3 && (await ruleOf(p5)) === 'landscape-capped', await ruleOf(p5)); await cx5.close();
     [cx5, p5] = await mk({ width: 320, height: 568 }, { width: 320, height: 568 }, 2); check('a 320x568 @2 phone uses the rule of 10 (k=2, hero 36 css px) instead of k=1', (await scaleOf(p5)) === 2 && (await ruleOf(p5)) === 'small-portrait'); await cx5.close();
     // orientation change across a map transition and with a menu open
