@@ -1,0 +1,167 @@
+{
+ "t1": {
+  "source": "sheet07_t1_grass",
+  "size": [
+   1448,
+   1086
+  ],
+  "grid": [
+   8,
+   6
+  ],
+  "cellPx": [
+   181,
+   181
+  ],
+  "integerCells": true,
+  "fittedArtPixelsPerCell": [
+   30,
+   30
+  ],
+  "blockPx": 6.03,
+  "tiles": 16,
+  "seamlessAsSupplied": 1,
+  "seamCorrected": 15,
+  "meanSeamRaw": 0.717,
+  "meanSeamAfter": 4730819.009,
+  "decals": 8,
+  "transparency": "opaque RGB, magenta key for decal cells"
+ },
+ "t2": {
+  "source": "sheet08_t2_path",
+  "size": [
+   1774,
+   887
+  ],
+  "grid": [
+   6,
+   3
+  ],
+  "cellPx": [
+   295.67,
+   295.67
+  ],
+  "integerCells": false,
+  "fittedArtPixelsPerCell": [
+   48,
+   48
+  ],
+  "blockPx": 6.16,
+  "tiles": 12,
+  "seamlessAsSupplied": 0,
+  "seamCorrected": 12,
+  "meanSeamRaw": 0.769,
+  "meanSeamAfter": 5639122.833,
+  "decals": 6,
+  "transparency": "opaque RGB, magenta key for decal cells"
+ },
+ "t3": {
+  "source": "sheet09_t3_stone",
+  "size": [
+   1774,
+   887
+  ],
+  "grid": [
+   6,
+   3
+  ],
+  "cellPx": [
+   295.67,
+   295.67
+  ],
+  "integerCells": false,
+  "fittedArtPixelsPerCell": [
+   94,
+   94
+  ],
+  "blockPx": 3.15,
+  "tiles": 12,
+  "seamlessAsSupplied": 0,
+  "seamCorrected": 12,
+  "meanSeamRaw": 0.615,
+  "meanSeamAfter": 10072177.101,
+  "decals": 6,
+  "transparency": "opaque RGB, magenta key for decal cells"
+ },
+ "t4": {
+  "source": "sheet10_t4_soil",
+  "size": [
+   2172,
+   724
+  ],
+  "grid": [
+   6,
+   2
+  ],
+  "cellPx": [
+   362,
+   362
+  ],
+  "integerCells": true,
+  "fittedArtPixelsPerCell": [
+   60,
+   60
+  ],
+  "blockPx": 6.03,
+  "tiles": 12,
+  "seamlessAsSupplied": 4,
+  "seamCorrected": 12,
+  "meanSeamRaw": 0.963,
+  "meanSeamAfter": 7691384.181,
+  "decals": 0,
+  "transparency": "opaque RGB, magenta key for decal cells"
+ },
+ "t5": {
+  "source": "sheet11_t5_water",
+  "size": [
+   1774,
+   887
+  ],
+  "grid": [
+   8,
+   4
+  ],
+  "cellPx": [
+   221.75,
+   221.75
+  ],
+  "integerCells": false,
+  "fittedArtPixelsPerCell": [
+   18,
+   18
+  ],
+  "blockPx": 12.32,
+  "tiles": 8,
+  "seamlessAsSupplied": 2,
+  "seamCorrected": 8,
+  "meanSeamRaw": 0.612,
+  "meanSeamAfter": 2966911.765,
+  "decals": 13,
+  "transparency": "opaque RGB, magenta key for decal cells"
+ },
+ "t6": {
+  "source": "sheet12_t6_banks",
+  "size": [
+   1774,
+   887
+  ],
+  "grid": [
+   10,
+   5
+  ],
+  "cellPx": [
+   177.4,
+   177.4
+  ],
+  "integerCells": false,
+  "fittedArtPixelsPerCell": null,
+  "blockPx": null,
+  "tiles": 0,
+  "seamlessAsSupplied": 0,
+  "seamCorrected": 0,
+  "meanSeamRaw": null,
+  "meanSeamAfter": null,
+  "decals": 0,
+  "transparency": "genuine alpha"
+ }
+}

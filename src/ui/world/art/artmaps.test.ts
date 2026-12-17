@@ -7,17 +7,18 @@ import { boot } from '../../../core/boot';
 import { all } from '../../../core';
 import { compileMap, isSolid, markAt } from '../../../systems/spatial/maps';
 import { artMapFor, ART_MAPS } from './artMaps';
-import { ENV_DOC, TILE_PX } from './atlas';
+import { ENV_DOC, TERRAIN_DOC, TILE_PX } from './atlas';
 import { groundGrid } from './ground';
 
 boot();
 const def = all('map').find(m => m.id === 'millbrook_mill')!; const map = compileMap(def); const art = artMapFor('millbrook_mill')!; const props = art.props(map);
+const frameOf = (p: { frame: string; atlas?: string }) => (p.atlas === 'terrain' ? TERRAIN_DOC : ENV_DOC).frames[p.frame];
 const spans = (p: (typeof props)[number]) => { const w = p.solid!.w, h = p.solid!.h, x0 = p.tx - Math.floor((w - 1) / 2); return { x0, x1: x0 + w - 1, y0: p.ty - h + 1, y1: p.ty }; };
 
 describe('art map definition', () => {
   it('is registered for a map that exists, at the tile size of the atlas', () => { expect(def).toBeTruthy(); expect(art.tilePx).toBe(TILE_PX); expect(Object.keys(ART_MAPS)).toContain(map.id); });
   it('every prop names a real frame and lies inside the map', () => {
-    for (const p of props) { expect(ENV_DOC.frames[p.frame], p.frame).toBeTruthy(); expect(p.tx >= 0 && p.ty >= 0 && p.tx < map.width && p.ty < map.height, `${p.frame} ${p.tx},${p.ty}`).toBe(true); }
+    for (const p of props) { expect(frameOf(p), p.frame).toBeTruthy(); expect(p.tx >= 0 && p.ty >= 0 && p.tx < map.width && p.ty < map.height, `${p.frame} ${p.tx},${p.ty}`).toBe(true); }
   });
   it('every solid footprint is really blocked in the map (doors excepted) and ends on the sprite\'s base row', () => {
     for (const p of props.filter(q => q.solid)) {
@@ -34,14 +35,20 @@ describe('art map definition', () => {
     expect(bare).toEqual([]);
   });
   it('sprites fit their footprints: no wider than the footprint plus a one-tile overhang, and a building base sits on its footprint\'s bottom edge', () => {
-    for (const p of props.filter(q => q.solid && ENV_DOC.frames[q.frame].group === 'building')) {
+    for (const p of props.filter(q => q.solid && ENV_DOC.frames[q.frame]?.group === 'building')) {
       const f = ENV_DOC.frames[p.frame]; const s = spans(p); const w = (s.x1 - s.x0 + 1) * TILE_PX;
       expect(f.w, `${p.frame} width`).toBeLessThanOrEqual(w + TILE_PX); expect(f.w, `${p.frame} not tiny`).toBeGreaterThanOrEqual(w * 0.55);
       expect(f.ax, 'anchored bottom-centre').toBe(Math.floor(f.w / 2)); expect(f.ay).toBe(f.h - 1);
     }
   });
   it('walkable tiles carry only flat decals (flowers, ferns, tufts, the bridge deck) or low crops; anything taller stands on tiles that are blocked', () => {
-    for (const p of props.filter(q => !q.solid)) { if (p.layer === 'decal') continue; if (ENV_DOC.frames[p.frame].group === 'crop') { expect(ENV_DOC.frames[p.frame].h, `${p.frame} is a low crop`).toBeLessThanOrEqual(24); continue; } expect(isSolid(map, p.tx, p.ty), `${p.frame} at ${p.tx},${p.ty} is on a walkable tile`).toBe(true); }
+    for (const p of props.filter(q => !q.solid)) { if (p.layer === 'decal' || p.layer === 'deck') continue; if (ENV_DOC.frames[p.frame]?.group === 'crop') { expect(ENV_DOC.frames[p.frame].h, `${p.frame} is a low crop`).toBeLessThanOrEqual(24); continue; } expect(isSolid(map, p.tx, p.ty), `${p.frame} at ${p.tx},${p.ty} is on a walkable tile`).toBe(true); }
+  });
+  it('terrain variants and shoreline reservations stay inside the map; flagstone only on stone, furrows only on soil', () => {
+    for (const v of art.variants) { expect(v.tx >= 0 && v.ty >= 0 && v.tx < map.width && v.ty < map.height).toBe(true); const g = groundGrid(map.rows, art.ground); const g2 = [...g]; for (const o of art.groundOver) g2[o.ty * map.width + o.tx] = o.ground; const gr = g2[v.ty * map.width + v.tx]; expect(gr === 'stone' || gr === 'soil', `${v.tx},${v.ty} is ${gr}`).toBe(true); if (gr === 'soil') expect([0, 1, 2]).toContain(v.variant); }
+    for (const r of art.reserve) { expect(r.x0 <= r.x1 && r.y0 <= r.y1 && r.x1 < map.width && r.y1 < map.height).toBe(true); }
+    // the bridge's tiles are reserved so no reed or rock grows through the deck
+    for (const [x, y] of [[22, 11], [23, 11], [24, 12]]) expect(art.reserve.some(r => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1), `${x},${y}`).toBe(true);
   });
   it('visual ground changes (forecourt, trail, beds) stay inside the map, off the water and never touch collision', () => {
     for (const o of art.groundOver) { expect(o.tx >= 0 && o.ty >= 0 && o.tx < map.width && o.ty < map.height).toBe(true); expect(map.rows[o.ty][o.tx], `${o.tx},${o.ty}`).not.toBe('w'); }
@@ -50,7 +57,7 @@ describe('art map definition', () => {
   });
   it('the layout is deterministic (scenery never changes between visits or reloads)', () => { expect(JSON.stringify(art.props(map))).toBe(JSON.stringify(art.props(compileMap(def)))); });
   it('ground cover never sits on a track, plaza or bed, and never on a blocked tile', () => {
-    for (const p of props.filter(q => q.layer === 'decal' && ENV_DOC.frames[q.frame].group === 'flower')) { const c = map.rows[p.ty][p.tx]; expect(['g', 'c'], `${p.frame} ${p.tx},${p.ty} on ${c}`).toContain(c); }
+    for (const p of props.filter(q => q.layer === 'decal' && !q.atlas && ENV_DOC.frames[q.frame].group === 'flower')) { const c = map.rows[p.ty][p.tx]; expect(['g', 'c'], `${p.frame} ${p.tx},${p.ty} on ${c}`).toContain(c); }
   });
   it('the mill\'s wheel is attached to the mill body and sits on the river side', () => {
     const m = props.find(p => p.wheel)!; expect(m.frame).toBe('mill_body'); expect(m.wheel!.dx).toBeGreaterThan(0); expect(m.wheel!.splashDx).toBeGreaterThan(m.wheel!.dx);

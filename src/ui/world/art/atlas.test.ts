@@ -15,8 +15,8 @@ const raw = async (file: string) => { const { data, info } = await sharp(file).e
 const docs: [string, AtlasDoc, string][] = [['env', ENV_DOC, 'src/art/millbrook/env.png'], ['hero', HERO_DOC, 'src/art/millbrook/hero.png']];
 
 describe('source sheets are preserved and recorded', () => {
-  it('the six originals exist unchanged (hash, dimensions, format) and are marked generated and unverified', () => {
-    expect(sources).toHaveLength(6);
+  it('the twelve originals (six earlier sheets, six terrain collections) exist unchanged (hash, dimensions, format) and are marked generated and unverified', () => {
+    expect(sources).toHaveLength(12);
     for (const s of sources) {
       const f = fs.readFileSync(s.file); expect(crypto.createHash('sha256').update(f).digest('hex'), s.id).toBe(s.sha256);
       expect(f.length).toBe(s.bytes); expect(s.format).toBe('png');

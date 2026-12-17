@@ -1,0 +1,616 @@
+{
+ "atlas": [
+  1024,
+  310
+ ],
+ "frames": 142,
+ "spriteScale": 0.25,
+ "rejected": [
+  {
+   "tile": "t3_1_2",
+   "reason": "wrap seam 0.56 < 0.6 after both correction orders"
+  }
+ ],
+ "t6": [
+  {
+   "id": "bank_str_a",
+   "src": [
+    159,
+    70
+   ],
+   "out": [
+    40,
+    17
+   ],
+   "colours": 440
+  },
+  {
+   "id": "bank_str_b",
+   "src": [
+    158,
+    56
+   ],
+   "out": [
+    40,
+    14
+   ],
+   "colours": 395
+  },
+  {
+   "id": "bank_v_a",
+   "src": [
+    87,
+    156
+   ],
+   "out": [
+    14,
+    38
+   ],
+   "colours": 431
+  },
+  {
+   "id": "bank_v_b",
+   "src": [
+    117,
+    156
+   ],
+   "out": [
+    29,
+    39
+   ],
+   "colours": 493
+  },
+  {
+   "id": "bank_c_nw",
+   "src": [
+    162,
+    149
+   ],
+   "out": [
+    41,
+    36
+   ],
+   "colours": 554
+  },
+  {
+   "id": "bank_c_ne",
+   "src": [
+    153,
+    149
+   ],
+   "out": [
+    37,
+    37
+   ],
+   "colours": 536
+  },
+  {
+   "id": "bank_c_sw",
+   "src": [
+    142,
+    117
+   ],
+   "out": [
+    35,
+    29
+   ],
+   "colours": 401
+  },
+  {
+   "id": "bank_c_se",
+   "src": [
+    141,
+    136
+   ],
+   "out": [
+    35,
+    34
+   ],
+   "colours": 428
+  },
+  {
+   "id": "bank_str_c",
+   "src": [
+    162,
+    92
+   ],
+   "out": [
+    39,
+    23
+   ],
+   "colours": 519
+  },
+  {
+   "id": "bank_str_d",
+   "src": [
+    155,
+    79
+   ],
+   "out": [
+    39,
+    20
+   ],
+   "colours": 383
+  },
+  {
+   "id": "bankr_str_a",
+   "src": [
+    159,
+    67
+   ],
+   "out": [
+    40,
+    17
+   ],
+   "colours": 491
+  },
+  {
+   "id": "bankr_str_b",
+   "src": [
+    158,
+    52
+   ],
+   "out": [
+    40,
+    13
+   ],
+   "colours": 363
+  },
+  {
+   "id": "bankr_v_a",
+   "src": [
+    60,
+    178
+   ],
+   "out": [
+    15,
+    45
+   ],
+   "colours": 406
+  },
+  {
+   "id": "bankr_v_b",
+   "src": [
+    104,
+    178
+   ],
+   "out": [
+    26,
+    45
+   ],
+   "colours": 415
+  },
+  {
+   "id": "bankr_c_nw",
+   "src": [
+    159,
+    142
+   ],
+   "out": [
+    39,
+    36
+   ],
+   "colours": 577
+  },
+  {
+   "id": "bankr_c_ne",
+   "src": [
+    146,
+    139
+   ],
+   "out": [
+    36,
+    35
+   ],
+   "colours": 534
+  },
+  {
+   "id": "bankr_c_sw",
+   "src": [
+    141,
+    178
+   ],
+   "out": [
+    34,
+    45
+   ],
+   "colours": 373
+  },
+  {
+   "id": "bankr_c_se",
+   "src": [
+    139,
+    178
+   ],
+   "out": [
+    35,
+    45
+   ],
+   "colours": 434
+  },
+  {
+   "id": "bankr_str_c",
+   "src": [
+    149,
+    68
+   ],
+   "out": [
+    37,
+    17
+   ],
+   "colours": 411
+  },
+  {
+   "id": "rocks_big",
+   "src": [
+    155,
+    105
+   ],
+   "out": [
+    39,
+    26
+   ],
+   "colours": 690
+  },
+  {
+   "id": "earth_a",
+   "src": [
+    147,
+    75
+   ],
+   "out": [
+    36,
+    19
+   ],
+   "colours": 445
+  },
+  {
+   "id": "gravel_a",
+   "src": [
+    138,
+    141
+   ],
+   "out": [
+    35,
+    35
+   ],
+   "colours": 229
+  },
+  {
+   "id": "earth_b",
+   "src": [
+    157,
+    146
+   ],
+   "out": [
+    39,
+    36
+   ],
+   "colours": 347
+  },
+  {
+   "id": "roots_a",
+   "src": [
+    153,
+    152
+   ],
+   "out": [
+    37,
+    37
+   ],
+   "colours": 520
+  },
+  {
+   "id": "roots_b",
+   "src": [
+    148,
+    80
+   ],
+   "out": [
+    37,
+    20
+   ],
+   "colours": 400
+  },
+  {
+   "id": "rocks_moss",
+   "src": [
+    146,
+    71
+   ],
+   "out": [
+    37,
+    18
+   ],
+   "colours": 443
+  },
+  {
+   "id": "gravel_b",
+   "src": [
+    155,
+    151
+   ],
+   "out": [
+    39,
+    38
+   ],
+   "colours": 445
+  },
+  {
+   "id": "earth_c",
+   "src": [
+    147,
+    155
+   ],
+   "out": [
+    36,
+    39
+   ],
+   "colours": 535
+  },
+  {
+   "id": "log_a",
+   "src": [
+    146,
+    93
+   ],
+   "out": [
+    37,
+    23
+   ],
+   "colours": 397
+  },
+  {
+   "id": "rocks_earth",
+   "src": [
+    160,
+    82
+   ],
+   "out": [
+    39,
+    21
+   ],
+   "colours": 582
+  },
+  {
+   "id": "reed_s",
+   "src": [
+    72,
+    62
+   ],
+   "out": [
+    17,
+    16
+   ],
+   "colours": 106
+  },
+  {
+   "id": "reed_m",
+   "src": [
+    117,
+    93
+   ],
+   "out": [
+    27,
+    23
+   ],
+   "colours": 265
+  },
+  {
+   "id": "reed_l",
+   "src": [
+    119,
+    133
+   ],
+   "out": [
+    29,
+    33
+   ],
+   "colours": 418
+  },
+  {
+   "id": "cattail_s",
+   "src": [
+    71,
+    94
+   ],
+   "out": [
+    14,
+    24
+   ],
+   "colours": 136
+  },
+  {
+   "id": "cattail_l",
+   "src": [
+    120,
+    128
+   ],
+   "out": [
+    26,
+    32
+   ],
+   "colours": 376
+  },
+  {
+   "id": "grass_tuft",
+   "src": [
+    101,
+    58
+   ],
+   "out": [
+    25,
+    15
+   ],
+   "colours": 206
+  },
+  {
+   "id": "plant_broad",
+   "src": [
+    119,
+    94
+   ],
+   "out": [
+    30,
+    24
+   ],
+   "colours": 411
+  },
+  {
+   "id": "lily_a",
+   "src": [
+    78,
+    50
+   ],
+   "out": [
+    20,
+    13
+   ],
+   "colours": 201
+  },
+  {
+   "id": "lily_b",
+   "src": [
+    126,
+    65
+   ],
+   "out": [
+    32,
+    16
+   ],
+   "colours": 296
+  },
+  {
+   "id": "lily_flower",
+   "src": [
+    132,
+    94
+   ],
+   "out": [
+    33,
+    24
+   ],
+   "colours": 451
+  },
+  {
+   "id": "rock_s",
+   "src": [
+    58,
+    36
+   ],
+   "out": [
+    15,
+    9
+   ],
+   "colours": 106
+  },
+  {
+   "id": "rock_m",
+   "src": [
+    93,
+    63
+   ],
+   "out": [
+    23,
+    16
+   ],
+   "colours": 282
+  },
+  {
+   "id": "rock_l",
+   "src": [
+    137,
+    90
+   ],
+   "out": [
+    34,
+    23
+   ],
+   "colours": 576
+  },
+  {
+   "id": "rocks_cluster",
+   "src": [
+    130,
+    60
+   ],
+   "out": [
+    33,
+    15
+   ],
+   "colours": 234
+  },
+  {
+   "id": "rock_moss",
+   "src": [
+    149,
+    89
+   ],
+   "out": [
+    37,
+    22
+   ],
+   "colours": 577
+  },
+  {
+   "id": "rocks_grass",
+   "src": [
+    142,
+    88
+   ],
+   "out": [
+    36,
+    22
+   ],
+   "colours": 557
+  },
+  {
+   "id": "rock_tiny",
+   "src": [
+    64,
+    38
+   ],
+   "out": [
+    16,
+    10
+   ],
+   "colours": 126
+  },
+  {
+   "id": "rock_pair",
+   "src": [
+    125,
+    57
+   ],
+   "out": [
+    31,
+    14
+   ],
+   "colours": 304
+  },
+  {
+   "id": "branch",
+   "src": [
+    150,
+    77
+   ],
+   "out": [
+    38,
+    19
+   ],
+   "colours": 220
+  },
+  {
+   "id": "stump",
+   "src": [
+    147,
+    89
+   ],
+   "out": [
+    37,
+    22
+   ],
+   "colours": 515
+  }
+ ]
+}

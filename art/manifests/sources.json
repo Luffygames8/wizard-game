@@ -12,6 +12,7 @@
     "channels": 4,
     "density": 72,
     "alpha": {
+      "hasAlphaChannel": true,
       "fullyTransparent": 82837,
       "fullyOpaque": 0,
       "partial": 1490027,
@@ -30,7 +31,7 @@
       "origin": "generated with ChatGPT Images from the approved Arcane Life visual references",
       "verified": false,
       "class": "generated",
-      "notes": "Production-oriented generated artwork, not verified engine-ready. No native pixel grid assumed or found (see grid analysis in docs/ART_INTEGRATION_TEST.md)."
+      "notes": "Production-oriented generated artwork, not verified engine-ready. No native pixel grid assumed or found (see grid analysis in docs/ART_INTEGRATION_TEST.md and, for the terrain sheets, docs/VISUAL_REFINEMENT_PHASE3.md)."
     },
     "history": [
       "received from the owner as supplied (PNG, RGBA)",
@@ -50,6 +51,7 @@
     "channels": 4,
     "density": 72,
     "alpha": {
+      "hasAlphaChannel": true,
       "fullyTransparent": 597770,
       "fullyOpaque": 1978,
       "partial": 972780,
@@ -68,7 +70,7 @@
       "origin": "generated with ChatGPT Images from the approved Arcane Life visual references",
       "verified": false,
       "class": "generated",
-      "notes": "Production-oriented generated artwork, not verified engine-ready. No native pixel grid assumed or found (see grid analysis in docs/ART_INTEGRATION_TEST.md)."
+      "notes": "Production-oriented generated artwork, not verified engine-ready. No native pixel grid assumed or found (see grid analysis in docs/ART_INTEGRATION_TEST.md and, for the terrain sheets, docs/VISUAL_REFINEMENT_PHASE3.md)."
     },
     "history": [
       "received from the owner as supplied (PNG, RGBA)",
@@ -88,6 +90,7 @@
     "channels": 4,
     "density": 72,
     "alpha": {
+      "hasAlphaChannel": true,
       "fullyTransparent": 648249,
       "fullyOpaque": 0,
       "partial": 924615,
@@ -106,7 +109,7 @@
       "origin": "generated with ChatGPT Images from the approved Arcane Life visual references",
       "verified": false,
       "class": "generated",
-      "notes": "Production-oriented generated artwork, not verified engine-ready. No native pixel grid assumed or found (see grid analysis in docs/ART_INTEGRATION_TEST.md)."
+      "notes": "Production-oriented generated artwork, not verified engine-ready. No native pixel grid assumed or found (see grid analysis in docs/ART_INTEGRATION_TEST.md and, for the terrain sheets, docs/VISUAL_REFINEMENT_PHASE3.md)."
     },
     "history": [
       "received from the owner as supplied (PNG, RGBA)",
@@ -126,6 +129,7 @@
     "channels": 4,
     "density": 72,
     "alpha": {
+      "hasAlphaChannel": true,
       "fullyTransparent": 809635,
       "fullyOpaque": 1231,
       "partial": 762672,
@@ -144,7 +148,7 @@
       "origin": "generated with ChatGPT Images from the approved Arcane Life visual references",
       "verified": false,
       "class": "generated",
-      "notes": "Production-oriented generated artwork, not verified engine-ready. No native pixel grid assumed or found (see grid analysis in docs/ART_INTEGRATION_TEST.md)."
+      "notes": "Production-oriented generated artwork, not verified engine-ready. No native pixel grid assumed or found (see grid analysis in docs/ART_INTEGRATION_TEST.md and, for the terrain sheets, docs/VISUAL_REFINEMENT_PHASE3.md)."
     },
     "history": [
       "received from the owner as supplied (PNG, RGBA)",
@@ -164,6 +168,7 @@
     "channels": 4,
     "density": 72,
     "alpha": {
+      "hasAlphaChannel": true,
       "fullyTransparent": 664043,
       "fullyOpaque": 0,
       "partial": 908821,
@@ -182,7 +187,7 @@
       "origin": "generated with ChatGPT Images from the approved Arcane Life visual references",
       "verified": false,
       "class": "generated",
-      "notes": "Production-oriented generated artwork, not verified engine-ready. No native pixel grid assumed or found (see grid analysis in docs/ART_INTEGRATION_TEST.md)."
+      "notes": "Production-oriented generated artwork, not verified engine-ready. No native pixel grid assumed or found (see grid analysis in docs/ART_INTEGRATION_TEST.md and, for the terrain sheets, docs/VISUAL_REFINEMENT_PHASE3.md)."
     },
     "history": [
       "received from the owner as supplied (PNG, RGBA)",
@@ -202,6 +207,7 @@
     "channels": 4,
     "density": 72,
     "alpha": {
+      "hasAlphaChannel": true,
       "fullyTransparent": 1031426,
       "fullyOpaque": 402,
       "partial": 541710,
@@ -220,7 +226,216 @@
       "origin": "generated with ChatGPT Images from the approved Arcane Life visual references",
       "verified": false,
       "class": "generated",
-      "notes": "Production-oriented generated artwork, not verified engine-ready. No native pixel grid assumed or found (see grid analysis in docs/ART_INTEGRATION_TEST.md)."
+      "notes": "Production-oriented generated artwork, not verified engine-ready. No native pixel grid assumed or found (see grid analysis in docs/ART_INTEGRATION_TEST.md and, for the terrain sheets, docs/VISUAL_REFINEMENT_PHASE3.md)."
+    },
+    "history": [
+      "received from the owner as supplied (PNG, RGBA)",
+      "copied unchanged to art/source (read-only)"
+    ]
+  },
+  {
+    "id": "sheet07_t1_grass",
+    "title": "T1 grass collection",
+    "content": "8x6 grid: row 0 eight plain grass tiles, row 1 four meadow and four shaded tiles, row 2 vegetation decals on flat magenta; rows 3-5 unused.",
+    "file": "art/source/sheet07_t1_grass.png",
+    "bytes": 1353525,
+    "sha256": "ded19acd4d897e3ed2fa261a48f3fa8d72b783828678e7f8286b6348d8446e53",
+    "width": 1448,
+    "height": 1086,
+    "format": "png",
+    "channels": 3,
+    "density": 72,
+    "alpha": {
+      "hasAlphaChannel": false,
+      "fullyTransparent": 0,
+      "fullyOpaque": 1572528,
+      "partial": 0,
+      "topValues": [
+        "255:1572528"
+      ],
+      "shareAtOrAbove128": 1,
+      "note": "Opaque RGB (no alpha channel): the background of decal cells is flat magenta and is keyed out by colour, not by alpha."
+    },
+    "provenance": {
+      "origin": "generated with ChatGPT Images from the approved Arcane Life visual references",
+      "verified": false,
+      "class": "generated",
+      "notes": "Production-oriented generated artwork, not verified engine-ready. No native pixel grid assumed or found (see grid analysis in docs/ART_INTEGRATION_TEST.md and, for the terrain sheets, docs/VISUAL_REFINEMENT_PHASE3.md)."
+    },
+    "history": [
+      "received from the owner as supplied (PNG, RGB)",
+      "copied unchanged to art/source (read-only)"
+    ]
+  },
+  {
+    "id": "sheet08_t2_path",
+    "title": "T2 dirt and path collection",
+    "content": "6x3 grid: row 0 six compacted-dirt tiles, row 1 three worn and three trampled tiles, row 2 six decals (pebbles, worn patches, wheel scratches) on flat magenta.",
+    "file": "art/source/sheet08_t2_path.png",
+    "bytes": 2311432,
+    "sha256": "cc9d9fab07289651a401164c96f605c90c04986f4c8fa0a83790f67a6d599996",
+    "width": 1774,
+    "height": 887,
+    "format": "png",
+    "channels": 3,
+    "density": 72,
+    "alpha": {
+      "hasAlphaChannel": false,
+      "fullyTransparent": 0,
+      "fullyOpaque": 1573538,
+      "partial": 0,
+      "topValues": [
+        "255:1573538"
+      ],
+      "shareAtOrAbove128": 1,
+      "note": "Opaque RGB (no alpha channel): the background of decal cells is flat magenta and is keyed out by colour, not by alpha."
+    },
+    "provenance": {
+      "origin": "generated with ChatGPT Images from the approved Arcane Life visual references",
+      "verified": false,
+      "class": "generated",
+      "notes": "Production-oriented generated artwork, not verified engine-ready. No native pixel grid assumed or found (see grid analysis in docs/ART_INTEGRATION_TEST.md and, for the terrain sheets, docs/VISUAL_REFINEMENT_PHASE3.md)."
+    },
+    "history": [
+      "received from the owner as supplied (PNG, RGB)",
+      "copied unchanged to art/source (read-only)"
+    ]
+  },
+  {
+    "id": "sheet09_t3_stone",
+    "title": "T3 cobblestone and flagstone collection",
+    "content": "6x3 grid: row 0 four cobble and two flagstone tiles, row 1 mossy cobble, mossy flagstone and two decorative paving tiles, row 2 six decals on flat magenta.",
+    "file": "art/source/sheet09_t3_stone.png",
+    "bytes": 1964977,
+    "sha256": "30af18acd7b1148afde97b317330a4c8644f1932ffcccd1cc1d3430c029ea651",
+    "width": 1774,
+    "height": 887,
+    "format": "png",
+    "channels": 3,
+    "density": 72,
+    "alpha": {
+      "hasAlphaChannel": false,
+      "fullyTransparent": 0,
+      "fullyOpaque": 1573538,
+      "partial": 0,
+      "topValues": [
+        "255:1573538"
+      ],
+      "shareAtOrAbove128": 1,
+      "note": "Opaque RGB (no alpha channel): the background of decal cells is flat magenta and is keyed out by colour, not by alpha."
+    },
+    "provenance": {
+      "origin": "generated with ChatGPT Images from the approved Arcane Life visual references",
+      "verified": false,
+      "class": "generated",
+      "notes": "Production-oriented generated artwork, not verified engine-ready. No native pixel grid assumed or found (see grid analysis in docs/ART_INTEGRATION_TEST.md and, for the terrain sheets, docs/VISUAL_REFINEMENT_PHASE3.md)."
+    },
+    "history": [
+      "received from the owner as supplied (PNG, RGB)",
+      "copied unchanged to art/source (read-only)"
+    ]
+  },
+  {
+    "id": "sheet10_t4_soil",
+    "title": "T4 agricultural soil collection",
+    "content": "6x2 grid: row 0 six furrowed soils (alternating east-west and north-south), row 1 six plain tilled soils.",
+    "file": "art/source/sheet10_t4_soil.png",
+    "bytes": 2250521,
+    "sha256": "5c794083a1981c30564fd18a1a0c701be3c49349ab82909e411a90948a6a9a5f",
+    "width": 2172,
+    "height": 724,
+    "format": "png",
+    "channels": 3,
+    "density": 72,
+    "alpha": {
+      "hasAlphaChannel": false,
+      "fullyTransparent": 0,
+      "fullyOpaque": 1572528,
+      "partial": 0,
+      "topValues": [
+        "255:1572528"
+      ],
+      "shareAtOrAbove128": 1,
+      "note": "Opaque RGB (no alpha channel): the background of decal cells is flat magenta and is keyed out by colour, not by alpha."
+    },
+    "provenance": {
+      "origin": "generated with ChatGPT Images from the approved Arcane Life visual references",
+      "verified": false,
+      "class": "generated",
+      "notes": "Production-oriented generated artwork, not verified engine-ready. No native pixel grid assumed or found (see grid analysis in docs/ART_INTEGRATION_TEST.md and, for the terrain sheets, docs/VISUAL_REFINEMENT_PHASE3.md)."
+    },
+    "history": [
+      "received from the owner as supplied (PNG, RGB)",
+      "copied unchanged to art/source (read-only)"
+    ]
+  },
+  {
+    "id": "sheet11_t5_water",
+    "title": "T5 deep and shallow water collection",
+    "content": "8x4 grid: row 0 four deep and four shallow water tiles, row 1 glint overlays and row 2 ripple/foam overlays on flat magenta, row 3 unused.",
+    "file": "art/source/sheet11_t5_water.png",
+    "bytes": 1518198,
+    "sha256": "f41ec75e3c82b2c906c6b1d1a918ef3c6698b083d7aeb18be212737362d6b3a7",
+    "width": 1774,
+    "height": 887,
+    "format": "png",
+    "channels": 3,
+    "density": 72,
+    "alpha": {
+      "hasAlphaChannel": false,
+      "fullyTransparent": 0,
+      "fullyOpaque": 1573538,
+      "partial": 0,
+      "topValues": [
+        "255:1573538"
+      ],
+      "shareAtOrAbove128": 1,
+      "note": "Opaque RGB (no alpha channel): the background of decal cells is flat magenta and is keyed out by colour, not by alpha."
+    },
+    "provenance": {
+      "origin": "generated with ChatGPT Images from the approved Arcane Life visual references",
+      "verified": false,
+      "class": "generated",
+      "notes": "Production-oriented generated artwork, not verified engine-ready. No native pixel grid assumed or found (see grid analysis in docs/ART_INTEGRATION_TEST.md and, for the terrain sheets, docs/VISUAL_REFINEMENT_PHASE3.md)."
+    },
+    "history": [
+      "received from the owner as supplied (PNG, RGB)",
+      "copied unchanged to art/source (read-only)"
+    ]
+  },
+  {
+    "id": "sheet12_t6_banks",
+    "title": "T6 riverbank and shoreline objects",
+    "content": "10x5 grid of cut-out sprites with genuine alpha: bank strips and corners (with and without rocks), earth/gravel/root patches, reeds, cattails, lily pads, river rocks, logs and a stump.",
+    "file": "art/source/sheet12_t6_banks.png",
+    "bytes": 1586582,
+    "sha256": "db1e0fcace837339a957331833410d87fdb041ef56d8fe9b4d3cae723f9b3ab7",
+    "width": 1774,
+    "height": 887,
+    "format": "png",
+    "channels": 4,
+    "density": 72,
+    "alpha": {
+      "hasAlphaChannel": true,
+      "fullyTransparent": 1069006,
+      "fullyOpaque": 1689,
+      "partial": 502843,
+      "topValues": [
+        "0:1069006",
+        "252:84665",
+        "1:78692",
+        "251:47322",
+        "2:27538",
+        "250:27053"
+      ],
+      "shareAtOrAbove128": 0.207,
+      "note": "Genuine PNG alpha (not a JPEG conversion): fully transparent background and a soft matte around the sprites with red/pink tinted fringe pixels. Cut with alpha >= 150 and colour sampled only from confident pixels."
+    },
+    "provenance": {
+      "origin": "generated with ChatGPT Images from the approved Arcane Life visual references",
+      "verified": false,
+      "class": "generated",
+      "notes": "Production-oriented generated artwork, not verified engine-ready. No native pixel grid assumed or found (see grid analysis in docs/ART_INTEGRATION_TEST.md and, for the terrain sheets, docs/VISUAL_REFINEMENT_PHASE3.md)."
     },
     "history": [
       "received from the owner as supplied (PNG, RGBA)",

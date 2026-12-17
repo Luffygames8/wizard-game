@@ -84,6 +84,21 @@ export function seamScore(img) {
   for (let x = 0; x < w; x++) { wrap += diff(((h - 1) * w + x) * 4, x * 4); n1++; for (let y = 0; y < h - 1; y++) { inner += diff((y * w + x) * 4, ((y + 1) * w + x) * 4); n2++; } }
   const a = wrap / n1, b = inner / n2; return +(b / Math.max(a, 1e-6)).toFixed(3);
 }
+/** Seam quality per axis, robust to ramp-style repairs: pixel pairs three apart that straddle the wrap edge versus pairs three apart inside the tile
+ *  (mean inner difference / mean wrap difference; >= 1 means the wrap is no worse than any other place). [x, y]. */
+export function seamAxes(img) {
+  const { w, h, d } = img; const diff = (i, j) => (Math.abs(d[i] - d[j]) + Math.abs(d[i + 1] - d[j + 1]) + Math.abs(d[i + 2] - d[j + 2])) / 3; const G = 3;
+  let wx = 0, nwx = 0, ix = 0, nix = 0, wy = 0, nwy = 0, iy = 0, niy = 0;
+  for (let y = 0; y < h; y++) {
+    for (let k = 0; k < G; k++) { wx += diff((y * w + (w - G + k)) * 4, (y * w + k) * 4); nwx++; }
+    for (let x = 0; x + G < w; x += 1) { ix += diff((y * w + x) * 4, (y * w + x + G) * 4); nix++; }
+  }
+  for (let x = 0; x < w; x++) {
+    for (let k = 0; k < G; k++) { wy += diff(((h - G + k) * w + x) * 4, (k * w + x) * 4); nwy++; }
+    for (let y = 0; y + G < h; y += 1) { iy += diff((y * w + x) * 4, ((y + G) * w + x) * 4); niy++; }
+  }
+  return [+((ix / nix) / Math.max(wx / nwx, 1e-6)).toFixed(3), +((iy / niy) / Math.max(wy / nwy, 1e-6)).toFixed(3)];
+}
 export function uniqueColours(img) { const s = new Set(); for (let i = 0; i < img.d.length; i += 4) if (img.d[i + 3]) s.add((img.d[i] << 16) | (img.d[i + 1] << 8) | img.d[i + 2]); return s.size; }
 export function stats(img) { let op = 0; for (let i = 3; i < img.d.length; i += 4) if (img.d[i]) op++; return { opaque: op, total: img.w * img.h, colours: uniqueColours(img) }; }
 export function flipH(img) { const o = blank(img.w, img.h); for (let y = 0; y < img.h; y++) for (let x = 0; x < img.w; x++) o.d.set(img.d.subarray((y * img.w + x) * 4, (y * img.w + x) * 4 + 4), (y * img.w + (img.w - 1 - x)) * 4); return o; }
@@ -124,5 +139,53 @@ export function quantize(img, n) {
     if (!p) { let bd = 1e9; for (const c of pal) { const d = (c[0] - img.d[i]) ** 2 * 0.3 + (c[1] - img.d[i + 1]) ** 2 * 0.59 + (c[2] - img.d[i + 2]) ** 2 * 0.11; if (d < bd) { bd = d; p = c; } } cache.set(k, p); }
     o.d[i] = p[0]; o.d[i + 1] = p[1]; o.d[i + 2] = p[2]; o.d[i + 3] = 255;
   }
+  return o;
+}
+
+/** Make a texture seamless by quilting instead of cross-fading: a minimum-error cut through the half-shifted copy, per axis. Stones and furrows keep crisp edges (no ghosting). */
+export function makeSeamlessCut(img, order = 'xy', band = [0.125, 0.375]) {
+  const cutAxis = (src, horizontal) => {
+    const n = horizontal ? src.w : src.h, m = horizontal ? src.h : src.w; const px = (img, a, b) => { const x = horizontal ? a : b, y = horizontal ? b : a; return (y * img.w + x) * 4; };
+    const sh = a => (a + (n >> 1)) % n; const out = blank(src.w, src.h);
+    // error between the image and its half-shifted copy, per (position along the axis a, across b)
+    const err = (a, b) => { const i = px(src, a, b), j = px(src, sh(a), b); return (src.d[i] - src.d[j]) ** 2 + (src.d[i + 1] - src.d[j + 1]) ** 2 + (src.d[i + 2] - src.d[j + 2]) ** 2; };
+    const lo = Math.floor(n * band[0]), hi = Math.floor(n * band[1]), lo2 = Math.floor(n * (1 - band[1])), hi2 = Math.floor(n * (1 - band[0]));
+    const cut = (l, h) => { // min-cost path (one position a per b) inside [l,h)
+      const cost = Array.from({ length: m }, () => new Float64Array(h - l)); const from = Array.from({ length: m }, () => new Int16Array(h - l));
+      for (let a = l; a < h; a++) cost[0][a - l] = err(a, 0);
+      for (let b = 1; b < m; b++) for (let a = l; a < h; a++) { let best = 1e18, bi = 0; for (let d = -1; d <= 1; d++) { const q = a + d; if (q < l || q >= h) continue; if (cost[b - 1][q - l] < best) { best = cost[b - 1][q - l]; bi = q; } } cost[b][a - l] = best + err(a, b); from[b][a - l] = bi; }
+      let a = l, best = 1e18; for (let q = l; q < h; q++) if (cost[m - 1][q - l] < best) { best = cost[m - 1][q - l]; a = q; }
+      const path = new Int16Array(m); for (let b = m - 1; b >= 0; b--) { path[b] = a; a = from[b][a - l] ?? a; } return path;
+    };
+    const c1 = cut(lo, hi), c2 = cut(lo2, hi2);
+    for (let b = 0; b < m; b++) for (let a = 0; a < n; a++) {
+      const useOriginal = a >= c1[b] && a < c2[b];            // the middle stays as drawn, the two ends come from the shifted copy (its ends are the original's continuous middle)
+      const i = px(out, a, b), j = useOriginal ? px(src, a, b) : px(src, sh(a), b); out.d.set(src.d.subarray(j, j + 4), i);
+    }
+    return out;
+  };
+  return order === 'xy' ? cutAxis(cutAxis(img, true), false) : cutAxis(cutAxis(img, false), true);
+}
+/** Selective grade: hue shift (degrees), saturation and value multipliers on opaque pixels. */
+export function grade(img, { hue = 0, sat = 1, val = 1 } = {}) {
+  const o = { w: img.w, h: img.h, d: new Uint8ClampedArray(img.d) };
+  for (let i = 0; i < o.d.length; i += 4) {
+    if (!o.d[i + 3]) continue; const r = o.d[i] / 255, g = o.d[i + 1] / 255, b = o.d[i + 2] / 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    let h = 0; if (d) { h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; } h = ((h * 60 + hue) % 360 + 360) % 360;
+    let s = mx ? d / mx : 0, v = mx; s = Math.min(1, s * sat); v = Math.min(1, v * val);
+    const c = v * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = v - c; const [rr, gg, bb] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+    o.d[i] = (rr + m) * 255; o.d[i + 1] = (gg + m) * 255; o.d[i + 2] = (bb + m) * 255;
+  }
+  return o;
+}
+
+/** Gradient-domain seam repair: the colour step across the wrap edge of each row/column is spread as a linear ramp over `w` pixels on both sides, so no structure moves and no content is duplicated. */
+export function seamRamp(img, w = 6) {
+  const o = { w: img.w, h: img.h, d: new Uint8ClampedArray(img.d) };
+  const fix = (n, m, at) => { for (let b = 0; b < m; b++) { const a = at(n - 1, b), c = at(0, b); for (let k = 0; k < 3; k++) { const dlt = (img.d[a + k] - img.d[c + k]) / 2;   // right side should come down by dlt, left side up by dlt, fading out over w px
+    for (let s = 0; s < w; s++) { const f = (1 - s / w); const ia = at(n - 1 - s, b), ic = at(s, b); o.d[ia + k] = Math.max(0, Math.min(255, o.d[ia + k] - dlt * f)); o.d[ic + k] = Math.max(0, Math.min(255, o.d[ic + k] + dlt * f)); } } } };
+  fix(img.w, img.h, (x, y) => (y * img.w + x) * 4);
+  const mid = { w: o.w, h: o.h, d: new Uint8ClampedArray(o.d) }; const src = mid.d;
+  for (let x = 0; x < img.w; x++) { const a = ((img.h - 1) * img.w + x) * 4, c = x * 4; for (let k = 0; k < 3; k++) { const dlt = (src[a + k] - src[c + k]) / 2; for (let s = 0; s < w; s++) { const f = 1 - s / w; const ia = ((img.h - 1 - s) * img.w + x) * 4, ic = (s * img.w + x) * 4; o.d[ia + k] = Math.max(0, Math.min(255, o.d[ia + k] - dlt * f)); o.d[ic + k] = Math.max(0, Math.min(255, o.d[ic + k] + dlt * f)); } } }
   return o;
 }

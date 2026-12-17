@@ -7,7 +7,7 @@ import type { Layer } from './atlas';
 
 export type Ground = 'grass' | 'soil' | 'path' | 'stone' | 'water';
 export interface ArtProp {
-  frame: string; tx: number; ty: number; ox?: number; oy?: number; layer?: Layer;
+  frame: string; tx: number; ty: number; ox?: number; oy?: number; layer?: Layer | 'deck'; atlas?: 'terrain';
   /** the collision footprint this sprite is meant to stand on, in tiles, bottom row at `ty` and centred on `tx` (checked against the map by tests) */
   solid?: { w: number; h: number };
   /** a waterwheel drawn over this sprite (static rim and hub) with a splash animation at its foot, offset from the sprite's anchor */
@@ -21,6 +21,12 @@ export interface ArtMap {
   overrides: { tx: number; ty: number; frame: string }[];
   /** visual-only ground changes (a cobbled forecourt, a trodden trail, a flower bed); they never change what is walkable */
   groundOver: { tx: number; ty: number; ground: Ground }[];
+  /** per-tile material variant: stone 0 weathered cobblestone (public ground), 1 flagstone (maintained, important buildings), 2 decorative paving (reserved for academies and wealthier places); soil 0 plain, 1 furrows east-west, 2 furrows north-south */
+  variants: { tx: number; ty: number; variant: number }[];
+  /** tile rectangles (inclusive) kept free of shoreline dressing: bridge crossings, the mill wheel's pool */
+  reserve: { x0: number; y0: number; x1: number; y1: number }[];
+  /** standing ripples where water meets built things (bridge supports, the mill's footing), in map pixels */
+  ripples: { x: number; y: number; id: string; ph: number }[];
   props: (m: CompiledMap) => ArtProp[];
 }
 
@@ -39,7 +45,7 @@ const GARDEN = [[18, 15, 'crop_wheat'], [19, 15, 'crop_carrot'], [20, 15, 'crop_
 const FURNISH: Record<string, string> = {
   '4,9': 'lamp_post', '8,9': 'lamp_post', '9,13': 'lamp_post', '15,13': 'lamp_post', '14,16': 'planter_yellow', '16,16': 'planter_white',
   '17,10': 'barrel_water', '21,10': 'sack_grain', '16,3': 'woodshed', '15,9': 'cart',
-  '21,3': 'rocks_mossy', '25,4': 'rocks_big', '25,8': 'rocks', '25,16': 'rocks_mossy', '25,20': 'rocks',
+  '21,3': 'rocks_mossy', '25,4': 'rocks_big', '25,8': 'rocks', '26,16': 'rocks_mossy', '26,20': 'rocks',
 };
 
 function millProps(m: CompiledMap): ArtProp[] {
@@ -55,7 +61,7 @@ function millProps(m: CompiledMap): ArtProp[] {
     { frame: 'signpost', tx: 8, ty: 10, layer: 'object', solid: { w: 1, h: 1 } },
     { frame: 'well', tx: 15, ty: 15, layer: 'object', solid: { w: 1, h: 1 } },
     { frame: 'scarecrow', tx: 19, ty: 16, layer: 'object', solid: { w: 1, h: 1 } },
-    { frame: 'bridge_wood', tx: 23, ty: 12, ox: 0, oy: 0, layer: 'decal' },
+    { frame: 'bridge_wood', tx: 23, ty: 12, ox: 0, oy: 0, layer: 'deck' },
   ];
   for (const [x, y, f] of GARDEN) P.push({ frame: f, tx: x, ty: y, ox: -8, oy: -3, layer: 'object' }, { frame: f, tx: x, ty: y, ox: 8, oy: -3, layer: 'object' });
   const isPath = (x: number, y: number) => 'pDPsMJ'.includes(m.rows[y]?.[x] ?? 'x');
@@ -81,8 +87,15 @@ function millProps(m: CompiledMap): ArtProp[] {
     const nearPath = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => isPath(x + dx, y + dy));
     if (nearTree && r < 0.5) P.push({ frame: r < 0.05 ? 'mushrooms_red' : r < 0.09 ? 'mushrooms_tan' : r < 0.3 ? 'fern' : 'clump', tx: x, ty: y, ox, oy, layer: 'decal' });
     else if (cl > 0.62 && r < 0.5) P.push({ frame: FLOWERS[Math.floor(hash(x, y, 9) * FLOWERS.length)], tx: x, ty: y, ox, oy, layer: 'decal' });
-    else if (!nearPath && r < 0.1) P.push({ frame: r < 0.04 ? 'fern' : 'grass_tuft', tx: x, ty: y, ox, oy, layer: 'decal' });
-    else if (nearPath && r < 0.12) P.push({ frame: 'grass_tuft', tx: x, ty: y, ox, oy: 10, layer: 'decal' });
+    else if (!nearPath && r < 0.1) P.push(r < 0.04 ? { frame: 'fern', tx: x, ty: y, ox, oy, layer: 'decal' } : { frame: `gd_${Math.floor(hash(x, y, 14) * 8)}`, atlas: 'terrain', tx: x, ty: y, ox, oy, layer: 'decal' });
+    else if (nearPath && r < 0.12) P.push({ frame: `gd_${Math.floor(hash(x, y, 14) * 8)}`, atlas: 'terrain', tx: x, ty: y, ox, oy: 10, layer: 'decal' });
+  }
+  // sparse, purposeful ground detail: pebbles and a worn patch on the roads, cracks and weeds on the cobbles (decals: independent of the base textures, never repeating in a row)
+  for (let y = 1; y < m.height - 1; y++) for (let x = 1; x < m.width - 1; x++) {
+    const c = m.rows[y][x], r = hash(x, y, 20), ox = Math.round((hash(x, y, 21) - 0.5) * 14), oy = Math.round((hash(x, y, 22) - 0.5) * 8);
+    if (c === 'p' && r < 0.07) P.push({ frame: ['pd_0', 'pd_1', 'pd_5'][Math.floor(hash(x, y, 23) * 3)], atlas: 'terrain', tx: x, ty: y, ox, oy, layer: 'decal' });
+    else if (c === 'p' && r < 0.1) P.push({ frame: 'pd_2', atlas: 'terrain', tx: x, ty: y, ox, oy, layer: 'decal' });
+    else if (c === 's' && r < 0.07) P.push({ frame: ['sd_1', 'sd_5', 'sd_0'][Math.floor(hash(x, y, 24) * 3)], atlas: 'terrain', tx: x, ty: y, ox, oy, layer: 'decal' });
   }
   // flower beds along the cottage front
   for (const x of [11, 12, 14, 15]) P.push({ frame: FLOWERS[x % 4], tx: x, ty: 7, ox: 0, oy: -4, layer: 'decal' }, { frame: 'flowers_white', tx: x, ty: 7, ox: -9, oy: 0, layer: 'decal' });
@@ -97,6 +110,15 @@ export const ART_MAPS: Record<string, ArtMap> = {
     groundOver: [
       // cobbled forecourt in front of the inn (visual only: it never changes what is walkable)
       { tx: 5, ty: 9, ground: 'stone' }, { tx: 6, ty: 9, ground: 'stone' }, { tx: 7, ty: 9, ground: 'stone' }, { tx: 5, ty: 10, ground: 'stone' }, { tx: 6, ty: 10, ground: 'stone' }, { tx: 7, ty: 10, ground: 'stone' },
+    ],
+    variants: [
+      ...[5, 6, 7].flatMap(x => [9, 10].map(y => ({ tx: x, ty: y, variant: 1 }))),                       // flagstone forecourt before the inn
+      ...[18, 19, 20].flatMap(x => [15, 16].map(y => ({ tx: x, ty: y, variant: 1 }))),                   // the garden's furrows run east-west, the way the crops are planted
+    ],
+    reserve: [{ x0: 21, y0: 10, x1: 25, y1: 13 }, { x0: 21, y0: 5, x1: 23, y1: 10 }],
+    ripples: [
+      { x: 22 * 32 + 6, y: 11 * 32 + 30, id: 'wr_5', ph: 0 }, { x: 25 * 32 - 5, y: 11 * 32 + 30, id: 'wr_5', ph: 3 }, { x: 22 * 32 + 6, y: 13 * 32 + 6, id: 'wr_1', ph: 5 }, { x: 25 * 32 - 5, y: 13 * 32 + 6, id: 'wr_1', ph: 1 },
+      { x: 22 * 32 + 5, y: 9 * 32 + 26, id: 'wr_7', ph: 2 }, { x: 22 * 32 + 18, y: 9 * 32 + 30, id: 'wr_3', ph: 6 },
     ],
     props: millProps,
   },
