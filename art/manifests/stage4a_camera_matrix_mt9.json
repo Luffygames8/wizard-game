@@ -1,0 +1,556 @@
+{
+ "when": "2026-12-17T16:30:30.039Z",
+ "rule": "k = floor(shortSideDevicePx / (32 x minTilesShort)); camera = whole window / k",
+ "rows": [
+  {
+   "device": "320x568 @2 (small, full screen)",
+   "orientation": "portrait",
+   "viewportCss": [
+    320,
+    568
+   ],
+   "dpr": 2,
+   "note": "",
+   "k": 2,
+   "tileCss": 32,
+   "tilesShown": [
+    10,
+    17.8
+   ],
+   "heroVisibleCss": 36,
+   "controlCoveragePct": 24,
+   "heroCentreUnderControl": false,
+   "freeBelowHeroToControlTiles": 3.1,
+   "canvasCss": [
+    320,
+    568
+   ],
+   "minTilesShort": 9
+  },
+  {
+   "device": "320x568 @2 (small, full screen)",
+   "orientation": "landscape",
+   "viewportCss": [
+    568,
+    320
+   ],
+   "dpr": 2,
+   "note": "",
+   "k": 2,
+   "tileCss": 32,
+   "tilesShown": [
+    17.8,
+    10
+   ],
+   "heroVisibleCss": 36,
+   "controlCoveragePct": 24.8,
+   "heroCentreUnderControl": false,
+   "freeBelowHeroToControlTiles": 5,
+   "canvasCss": [
+    568,
+    320
+   ],
+   "minTilesShort": 9
+  },
+  {
+   "device": "iPhone SE 375x667 @2 (full screen)",
+   "orientation": "portrait",
+   "viewportCss": [
+    375,
+    667
+   ],
+   "dpr": 2,
+   "note": "",
+   "k": 2,
+   "tileCss": 32,
+   "tilesShown": [
+    11.7,
+    20.8
+   ],
+   "heroVisibleCss": 36,
+   "controlCoveragePct": 18.1,
+   "heroCentreUnderControl": false,
+   "freeBelowHeroToControlTiles": 4.6,
+   "canvasCss": [
+    375,
+    667
+   ],
+   "minTilesShort": 9
+  },
+  {
+   "device": "iPhone SE 375x667 @2 (full screen)",
+   "orientation": "landscape",
+   "viewportCss": [
+    667,
+    375
+   ],
+   "dpr": 2,
+   "note": "",
+   "k": 2,
+   "tileCss": 32,
+   "tilesShown": [
+    20.8,
+    11.7
+   ],
+   "heroVisibleCss": 36,
+   "controlCoveragePct": 18.1,
+   "heroCentreUnderControl": false,
+   "freeBelowHeroToControlTiles": 5.9,
+   "canvasCss": [
+    667,
+    375
+   ],
+   "minTilesShort": 9
+  },
+  {
+   "device": "iPhone 13 390x844 @3 (full screen / home-screen app)",
+   "orientation": "portrait",
+   "viewportCss": [
+    390,
+    844
+   ],
+   "dpr": 3,
+   "note": "",
+   "k": 4,
+   "tileCss": 42.7,
+   "tilesShown": [
+    9.1,
+    19.8
+   ],
+   "heroVisibleCss": 48,
+   "controlCoveragePct": 13.7,
+   "heroCentreUnderControl": false,
+   "freeBelowHeroToControlTiles": 5.5,
+   "canvasCss": [
+    389,
+    844
+   ],
+   "minTilesShort": 9
+  },
+  {
+   "device": "iPhone 13 390x844 @3 (full screen / home-screen app)",
+   "orientation": "landscape",
+   "viewportCss": [
+    844,
+    390
+   ],
+   "dpr": 3,
+   "note": "",
+   "k": 4,
+   "tileCss": 42.7,
+   "tilesShown": [
+    19.8,
+    9.1
+   ],
+   "heroVisibleCss": 48,
+   "controlCoveragePct": 13.6,
+   "heroCentreUnderControl": false,
+   "freeBelowHeroToControlTiles": 4.6,
+   "canvasCss": [
+    844,
+    389
+   ],
+   "minTilesShort": 9
+  },
+  {
+   "device": "iPhone 13 390x664 @3 (browser chrome, as used in all screenshots)",
+   "orientation": "portrait",
+   "viewportCss": [
+    390,
+    664
+   ],
+   "dpr": 3,
+   "note": "typical in-browser",
+   "k": 4,
+   "tileCss": 42.7,
+   "tilesShown": [
+    9.1,
+    15.6
+   ],
+   "heroVisibleCss": 48,
+   "controlCoveragePct": 17.4,
+   "heroCentreUnderControl": false,
+   "freeBelowHeroToControlTiles": 3.4,
+   "canvasCss": [
+    389,
+    664
+   ],
+   "minTilesShort": 9
+  },
+  {
+   "device": "iPhone 13 390x664 @3 (browser chrome, as used in all screenshots)",
+   "orientation": "landscape",
+   "viewportCss": [
+    664,
+    390
+   ],
+   "dpr": 3,
+   "note": "typical in-browser",
+   "k": 4,
+   "tileCss": 42.7,
+   "tilesShown": [
+    15.6,
+    9.1
+   ],
+   "heroVisibleCss": 48,
+   "controlCoveragePct": 17.3,
+   "heroCentreUnderControl": false,
+   "freeBelowHeroToControlTiles": 4.6,
+   "canvasCss": [
+    664,
+    389
+   ],
+   "minTilesShort": 9
+  },
+  {
+   "device": "Android 360x740 @3 (full screen)",
+   "orientation": "portrait",
+   "viewportCss": [
+    360,
+    740
+   ],
+   "dpr": 3,
+   "note": "",
+   "k": 3,
+   "tileCss": 32,
+   "tilesShown": [
+    11.3,
+    23.1
+   ],
+   "heroVisibleCss": 36,
+   "controlCoveragePct": 16.9,
+   "heroCentreUnderControl": false,
+   "freeBelowHeroToControlTiles": 5.8,
+   "canvasCss": [
+    360,
+    740
+   ],
+   "minTilesShort": 9
+  },
+  {
+   "device": "Android 360x740 @3 (full screen)",
+   "orientation": "landscape",
+   "viewportCss": [
+    740,
+    360
+   ],
+   "dpr": 3,
+   "note": "",
+   "k": 3,
+   "tileCss": 32,
+   "tilesShown": [
+    23.1,
+    11.3
+   ],
+   "heroVisibleCss": 36,
+   "controlCoveragePct": 16.9,
+   "heroCentreUnderControl": false,
+   "freeBelowHeroToControlTiles": 5.6,
+   "canvasCss": [
+    740,
+    360
+   ],
+   "minTilesShort": 9
+  },
+  {
+   "device": "Android 360x640 @3 (browser chrome)",
+   "orientation": "portrait",
+   "viewportCss": [
+    360,
+    640
+   ],
+   "dpr": 3,
+   "note": "typical in-browser",
+   "k": 3,
+   "tileCss": 32,
+   "tilesShown": [
+    11.3,
+    20
+   ],
+   "heroVisibleCss": 36,
+   "controlCoveragePct": 19.6,
+   "heroCentreUnderControl": false,
+   "freeBelowHeroToControlTiles": 4.2,
+   "canvasCss": [
+    360,
+    640
+   ],
+   "minTilesShort": 9
+  },
+  {
+   "device": "Android 360x640 @3 (browser chrome)",
+   "orientation": "landscape",
+   "viewportCss": [
+    640,
+    360
+   ],
+   "dpr": 3,
+   "note": "typical in-browser",
+   "k": 3,
+   "tileCss": 32,
+   "tilesShown": [
+    20,
+    11.3
+   ],
+   "heroVisibleCss": 36,
+   "controlCoveragePct": 19.6,
+   "heroCentreUnderControl": false,
+   "freeBelowHeroToControlTiles": 5.6,
+   "canvasCss": [
+    640,
+    360
+   ],
+   "minTilesShort": 9
+  },
+  {
+   "device": "Pixel-class 412x915 @2.625 (full screen)",
+   "orientation": "portrait",
+   "viewportCss": [
+    412,
+    915
+   ],
+   "dpr": 2.625,
+   "note": "",
+   "k": 3,
+   "tileCss": 36.6,
+   "tilesShown": [
+    11.3,
+    25
+   ],
+   "heroVisibleCss": 41,
+   "controlCoveragePct": 12,
+   "heroCentreUnderControl": false,
+   "freeBelowHeroToControlTiles": 12.5,
+   "canvasCss": [
+    411,
+    914
+   ],
+   "minTilesShort": 9
+  },
+  {
+   "device": "Pixel-class 412x915 @2.625 (full screen)",
+   "orientation": "landscape",
+   "viewportCss": [
+    915,
+    412
+   ],
+   "dpr": 2.625,
+   "note": "",
+   "k": 3,
+   "tileCss": 36.6,
+   "tilesShown": [
+    25,
+    11.3
+   ],
+   "heroVisibleCss": 41,
+   "controlCoveragePct": 12,
+   "heroCentreUnderControl": false,
+   "freeBelowHeroToControlTiles": 5.6,
+   "canvasCss": [
+    914,
+    411
+   ],
+   "minTilesShort": 9
+  },
+  {
+   "device": "iPad 768x1024 @2",
+   "orientation": "portrait",
+   "viewportCss": [
+    768,
+    1024
+   ],
+   "dpr": 2,
+   "note": "",
+   "k": 5,
+   "tileCss": 80,
+   "tilesShown": [
+    9.6,
+    12.8
+   ],
+   "heroVisibleCss": 90,
+   "controlCoveragePct": 5.7,
+   "heroCentreUnderControl": false,
+   "freeBelowHeroToControlTiles": 6.4,
+   "canvasCss": [
+    768,
+    1023
+   ],
+   "minTilesShort": 9
+  },
+  {
+   "device": "iPad 768x1024 @2",
+   "orientation": "landscape",
+   "viewportCss": [
+    1024,
+    768
+   ],
+   "dpr": 2,
+   "note": "",
+   "k": 5,
+   "tileCss": 80,
+   "tilesShown": [
+    12.8,
+    9.6
+   ],
+   "heroVisibleCss": 90,
+   "controlCoveragePct": 5.8,
+   "heroCentreUnderControl": false,
+   "freeBelowHeroToControlTiles": 4.8,
+   "canvasCss": [
+    1023,
+    768
+   ],
+   "minTilesShort": 9
+  },
+  {
+   "device": "embedded viewer 390x560 @3 (assumed artifact frame, UNVERIFIED size)",
+   "orientation": "portrait",
+   "viewportCss": [
+    390,
+    560
+   ],
+   "dpr": 3,
+   "note": "size assumed",
+   "k": 4,
+   "tileCss": 42.7,
+   "tilesShown": [
+    9.1,
+    13.1
+   ],
+   "heroVisibleCss": 48,
+   "controlCoveragePct": 20.6,
+   "heroCentreUnderControl": false,
+   "freeBelowHeroToControlTiles": 2.2,
+   "canvasCss": [
+    389,
+    560
+   ],
+   "minTilesShort": 9
+  },
+  {
+   "device": "embedded viewer 390x560 @3 (assumed artifact frame, UNVERIFIED size)",
+   "orientation": "landscape",
+   "viewportCss": [
+    560,
+    390
+   ],
+   "dpr": 3,
+   "note": "size assumed",
+   "k": 4,
+   "tileCss": 42.7,
+   "tilesShown": [
+    13.1,
+    9.1
+   ],
+   "heroVisibleCss": 48,
+   "controlCoveragePct": 20.6,
+   "heroCentreUnderControl": false,
+   "freeBelowHeroToControlTiles": 4.6,
+   "canvasCss": [
+    560,
+    389
+   ],
+   "minTilesShort": 9
+  },
+  {
+   "device": "iPhone 13 landscape in browser 844x340 @3",
+   "orientation": "landscape",
+   "viewportCss": [
+    844,
+    340
+   ],
+   "dpr": 3,
+   "note": "landscape only; height after browser bars assumed",
+   "k": 3,
+   "tileCss": 32,
+   "tilesShown": [
+    26.4,
+    10.6
+   ],
+   "heroVisibleCss": 36,
+   "controlCoveragePct": 15.7,
+   "heroCentreUnderControl": false,
+   "freeBelowHeroToControlTiles": 5.3,
+   "canvasCss": [
+    844,
+    340
+   ],
+   "minTilesShort": 9
+  },
+  {
+   "device": "iPhone 13 landscape in browser 844x300 @3",
+   "orientation": "landscape",
+   "viewportCss": [
+    844,
+    300
+   ],
+   "dpr": 3,
+   "note": "landscape only; assumed",
+   "k": 3,
+   "tileCss": 32,
+   "tilesShown": [
+    26.4,
+    9.4
+   ],
+   "heroVisibleCss": 36,
+   "controlCoveragePct": 17.8,
+   "heroCentreUnderControl": false,
+   "freeBelowHeroToControlTiles": 4.7,
+   "canvasCss": [
+    844,
+    300
+   ],
+   "minTilesShort": 9
+  },
+  {
+   "device": "Android landscape in browser 740x320 @3",
+   "orientation": "landscape",
+   "viewportCss": [
+    740,
+    320
+   ],
+   "dpr": 3,
+   "note": "landscape only; assumed",
+   "k": 3,
+   "tileCss": 32,
+   "tilesShown": [
+    23.1,
+    10
+   ],
+   "heroVisibleCss": 36,
+   "controlCoveragePct": 19.1,
+   "heroCentreUnderControl": false,
+   "freeBelowHeroToControlTiles": 5,
+   "canvasCss": [
+    740,
+    320
+   ],
+   "minTilesShort": 9
+  },
+  {
+   "device": "iPhone SE landscape in browser 667x310 @2",
+   "orientation": "landscape",
+   "viewportCss": [
+    667,
+    310
+   ],
+   "dpr": 2,
+   "note": "landscape only; assumed",
+   "k": 2,
+   "tileCss": 32,
+   "tilesShown": [
+    20.8,
+    9.7
+   ],
+   "heroVisibleCss": 36,
+   "controlCoveragePct": 21.4,
+   "heroCentreUnderControl": false,
+   "freeBelowHeroToControlTiles": 4.8,
+   "canvasCss": [
+    667,
+    310
+   ],
+   "minTilesShort": 9
+  }
+ ]
+}

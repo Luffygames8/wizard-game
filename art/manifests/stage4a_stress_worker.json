@@ -1,0 +1,31 @@
+{
+ "mode": "worker",
+ "mapTiles": [
+  150,
+  150
+ ],
+ "mapPixels": [
+  4800,
+  4800
+ ],
+ "wholeMapShadowCanvasWouldBeMB": 88,
+ "frames": 714,
+ "totalChunks": 361,
+ "maxChunks": 48,
+ "peakLiveChunks": 48,
+ "evicted": 166,
+ "baked": 214,
+ "peakChunkMB": 16,
+ "jsHeapStartMB": 27.1,
+ "jsHeapPeakMB": 77.7,
+ "drawMs": {
+  "p50": 0.1,
+  "p95": 0.3,
+  "p99": 3.5,
+  "max": 7
+ },
+ "chunkAtOriginIdenticalAfterEviction": true,
+ "shadowMsTotal": 24,
+ "bakeMsMainThread": 247,
+ "pageErrors": []
+}

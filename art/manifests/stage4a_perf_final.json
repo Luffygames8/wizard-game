@@ -1,0 +1,132 @@
+{
+ "when": "2026-12-17T16:52:24.502Z",
+ "profile": "iPhone 13 emulation, headless Chromium",
+ "rows": [
+  {
+   "throttle": "1x",
+   "orient": "portrait",
+   "runs": 5,
+   "artModeMs": 173,
+   "allChunksMs": 578,
+   "longestBlockMs": 50,
+   "totalBlockedMs": 50,
+   "longTasks": 1,
+   "scene": {
+    "bakeMs": 18.6,
+    "chunks": 6,
+    "totalChunks": 12,
+    "shadowMs": 9.5,
+    "setupMs": 2.2,
+    "live": 6,
+    "evicted": 0,
+    "maxChunks": 48,
+    "estBytes": 1572864
+   }
+  },
+  {
+   "throttle": "1x",
+   "orient": "landscape",
+   "runs": 5,
+   "artModeMs": 228,
+   "allChunksMs": 672,
+   "longestBlockMs": 87,
+   "totalBlockedMs": 87,
+   "longTasks": 1,
+   "scene": {
+    "bakeMs": 36.2,
+    "chunks": 6,
+    "totalChunks": 12,
+    "shadowMs": 16.6,
+    "setupMs": 3.3,
+    "live": 6,
+    "evicted": 0,
+    "maxChunks": 48,
+    "estBytes": 1572864
+   }
+  },
+  {
+   "throttle": "4x",
+   "orient": "portrait",
+   "runs": 5,
+   "artModeMs": 656,
+   "allChunksMs": 1166,
+   "longestBlockMs": 214,
+   "totalBlockedMs": 402,
+   "longTasks": 3,
+   "scene": {
+    "bakeMs": 106.1,
+    "chunks": 6,
+    "totalChunks": 12,
+    "shadowMs": 65,
+    "setupMs": 10.2,
+    "live": 6,
+    "evicted": 0,
+    "maxChunks": 48,
+    "estBytes": 1572864
+   }
+  },
+  {
+   "throttle": "4x",
+   "orient": "landscape",
+   "runs": 5,
+   "artModeMs": 650,
+   "allChunksMs": 1186,
+   "longestBlockMs": 233,
+   "totalBlockedMs": 431,
+   "longTasks": 3,
+   "scene": {
+    "bakeMs": 97.3,
+    "chunks": 6,
+    "totalChunks": 12,
+    "shadowMs": 47.3,
+    "setupMs": 12.6,
+    "live": 6,
+    "evicted": 0,
+    "maxChunks": 48,
+    "estBytes": 1572864
+   }
+  },
+  {
+   "throttle": "6x",
+   "orient": "portrait",
+   "runs": 5,
+   "artModeMs": 966,
+   "allChunksMs": 1384,
+   "longestBlockMs": 372,
+   "totalBlockedMs": 640,
+   "longTasks": 4,
+   "scene": {
+    "bakeMs": 153.1,
+    "chunks": 6,
+    "totalChunks": 12,
+    "shadowMs": 79.2,
+    "setupMs": 14.9,
+    "live": 6,
+    "evicted": 0,
+    "maxChunks": 48,
+    "estBytes": 1572864
+   }
+  },
+  {
+   "throttle": "6x",
+   "orient": "landscape",
+   "runs": 5,
+   "artModeMs": 1226,
+   "allChunksMs": 1744,
+   "longestBlockMs": 379,
+   "totalBlockedMs": 866,
+   "longTasks": 4,
+   "scene": {
+    "bakeMs": 92.4,
+    "chunks": 6,
+    "totalChunks": 12,
+    "shadowMs": 52.3,
+    "setupMs": 25.6,
+    "live": 6,
+    "evicted": 0,
+    "maxChunks": 48,
+    "estBytes": 1572864
+   }
+  }
+ ]
+}

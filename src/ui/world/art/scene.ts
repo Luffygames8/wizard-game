@@ -8,9 +8,9 @@
 import type { CompiledMap } from '../../../systems/spatial';
 import { artMapFor, hash, type ArtMap, type ArtProp } from './artMaps';
 import { ENV_ANIMS, HERO_ANIMS, TILE_PX, type Atlas, type ArtPack, type Frame } from './atlas';
-import { GROUNDS, bakeRegion, groundGrid, type BakeInput, type Tex } from './ground';
+import { GROUNDS, bakeRegion, coarseRegion, groundGrid, type BakeInput, type Tex } from './ground';
 import { shoreDecor, type DecorSpot } from './shore';
-import { DEFAULT_LIGHT, actorShadow, paintShadow, shadowMask, type Lighting, type ShadowKind } from './shadow';
+import { DEFAULT_LIGHT, actorShadow, paintShadow, shadowMask, type Lighting, type ShadowKind, type ShadowMask } from './shadow';
 
 type Canvas = HTMLCanvasElement | OffscreenCanvas;
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
@@ -48,6 +48,10 @@ interface Chunk {
   glints: { f: Frame; x: number; y: number; ph: number }[];
   /** alpha mask of the water pixels and the moving current texture clipped to it (re-rendered a few times a second, only while visible) */
   mask?: Canvas; surf?: Canvas; step: number;
+  /** tick of the last frame that needed this chunk (least-recently-used eviction) */
+  used: number;
+  /** hash of the baked ground pixels (determinism checks only) */
+  print?: string;
 }
 /** The moving part of the river surface: faint crests and troughs, two layers drifting at different speeds along the current. Periodic, world-aligned. */
 function surfacePattern(): Canvas[] {
@@ -63,15 +67,26 @@ export class ArtScene {
   readonly art: ArtMap; private lighting: Lighting;
   private decals: Drawable[] = []; private objects: Drawable[] = []; private overhead: Drawable[] = [];
   private chunks = new Map<number, Chunk>(); private pending: number[] = []; private bakeInput: BakeInput | null = null; private decks: Drawable[] = [];
-  private shadows: Canvas | null = null; private actorMask = actorShadow(7, 3);
+  private shadowItems: { d: Drawable; kind: ShadowKind }[] = []; private maskCache = new Map<string, ShadowMask>(); private actorMask = actorShadow(7, 3);
+  /** stand-ins for chunks still being baked (a few ms each, dropped when the real chunk arrives) */
+  private coarse = new Map<number, Canvas>(); private tick = 0;
+  /** most baked chunks kept at once; beyond it the least recently used chunks outside the current view are released and rebaked (identically) if needed again */
+  readonly maxChunks: number; evictedChunks = 0; private readonly fingerprint: boolean;
   /** cumulative time spent baking ground (ms) and the number of chunks baked, for the performance report */
   bakeMs = 0; shadowMs = 0; setupMs = 0; bakedChunks = 0; readonly chunkCols: number; readonly chunkRows: number;
-  constructor(readonly map: CompiledMap, private pack: ArtPack, art?: ArtMap, lighting: Lighting = DEFAULT_LIGHT) {
+  constructor(readonly map: CompiledMap, private pack: ArtPack, art?: ArtMap, lighting: Lighting = DEFAULT_LIGHT, opts: { maxChunks?: number; fingerprint?: boolean } = {}) {
+    this.maxChunks = opts.maxChunks ?? 48; this.fingerprint = !!opts.fingerprint;
     const a = art ?? artMapFor(map.id); if (!a) throw new Error(`no art for map ${map.id}`); this.art = a; this.lighting = lighting;
     this.chunkCols = Math.ceil(map.width / CHUNK); this.chunkRows = Math.ceil(map.height / CHUNK);
-    const t0 = performance.now(); this.layout(); this.setupMs = performance.now() - t0; this.buildShadows();
+    const t0 = performance.now(); this.layout(); this.setupMs = performance.now() - t0; this.collectShadowItems();
   }
   get totalChunks() { return this.chunkCols * this.chunkRows; }
+  /** test and tool helpers: is a chunk baked, and a fingerprint of its ground picture (hash of the pixels put into it; null when not baked) */
+  hasChunk(cx: number, cy: number) { return this.chunks.has(cy * this.chunkCols + cx); }
+  chunkFingerprint(cx: number, cy: number): string | null { return this.chunks.get(cy * this.chunkCols + cx)?.print ?? null; }
+  /** chunks currently held, and the rough bytes they cost (ground canvas, plus mask and surface for water chunks) */
+  get liveChunks() { return this.chunks.size; }
+  get estimatedBytes() { const S = CHUNK * this.art.tilePx; let n = 0; for (const c of this.chunks.values()) n += S * S * 4 * (c.mask ? 3 : 1); return n; }
   private tex(id: string): Tex { return this.pack.env.pixels(id); }
   private input(): BakeInput {
     if (this.bakeInput) return this.bakeInput;
@@ -88,7 +103,8 @@ export class ArtScene {
   private drawables() { return [...this.objects, ...this.decals]; }
   private groundWithOverrides() { const g = groundGrid(this.map.rows, this.art.ground); for (const o of this.art.groundOver) g[o.ty * this.map.width + o.tx] = o.ground; return g; }
   // ---- background baking: a worker bakes chunks while the world is already playable; without one (or if it fails) chunks bake synchronously
-  private worker: Worker | null = null; private starting = false; private queued: [number, number][] = []; private inflight = new Set<number>(); private flat: string = '#5a8f3e';
+  /** one worker per spare core (at most 2): chunks are independent, so two bake the first view in about half the time */
+  private pool: Worker[] = []; private owner = new Map<number, Worker>(); private get worker(): Worker | null { return this.pool[0] ?? null; } private starting = false; private queued: [number, number][] = []; private inflight = new Set<number>(); private flat: string = '#5a8f3e';
   /** called when a chunk arrives from the worker (the renderer redraws) */
   onChunk: (() => void) | null = null;
   /** call before the first draw so requests wait for the worker instead of baking on the main thread */
@@ -99,19 +115,25 @@ export class ArtScene {
     return (this.startP ??= (async () => {
       this.starting = true;
       try {
-        const mod = await import('./bake.worker?worker&inline'); const w: Worker = new mod.default(); w.onmessage = e => this.receive(e.data);
-        w.onerror = () => { w.terminate(); if (this.worker === w) this.worker = null; this.workerFailed = true; const lost = [...this.inflight]; this.inflight.clear(); for (const k of lost) this.bakeChunk(k % this.chunkCols, Math.floor(k / this.chunkCols)); this.onChunk?.(); };
-        w.postMessage({ type: 'init', input: this.input() }); this.worker = w;
-      } catch { this.worker = null; this.workerFailed = true; }
+        const mod = await import('./bake.worker?worker&inline'); const n = typeof navigator !== 'undefined' && (navigator.hardwareConcurrency ?? 2) >= 4 ? 2 : 1; const input = this.input();
+        for (let i = 0; i < n; i++) {
+          const w: Worker = new mod.default(); w.onmessage = e => this.receive(e.data);
+          w.onerror = () => {   // a failed worker is dropped; the chunks it held are baked here, and if none is left the scene bakes synchronously from now on
+            w.terminate(); this.pool = this.pool.filter(x => x !== w); if (!this.pool.length) this.workerFailed = true;
+            const lost = [...this.owner.entries()].filter(([, o]) => o === w).map(([k]) => k); for (const k of lost) { this.owner.delete(k); this.inflight.delete(k); } for (const k of lost) this.request(k % this.chunkCols, Math.floor(k / this.chunkCols)); this.onChunk?.();
+          };
+          w.postMessage({ type: 'init', input }); this.pool.push(w);
+        }
+      } catch { for (const w of this.pool) w.terminate(); this.pool = []; this.workerFailed = true; }
       this.starting = false;
       const q = this.queued; this.queued = []; for (const [x, y] of q) this.request(x, y); if (!this.worker) this.onChunk?.();   // a failed start bakes what was waiting, synchronously
     })().finally(() => { this.startP = null; }));
   }
-  stopWorker() { this.worker?.terminate(); this.worker = null; this.inflight.clear(); this.onChunk = null; }
+  stopWorker() { for (const w of this.pool) w.terminate(); this.pool = []; this.owner.clear(); this.inflight.clear(); this.onChunk = null; }
   private receive(m: { cx: number; cy: number; w: number; h: number; d: Uint8ClampedArray; kind: Uint8Array; spots: DecorSpot[] }) {
-    const key = m.cy * this.chunkCols + m.cx; this.inflight.delete(key); if (this.chunks.has(key)) return; const t0 = performance.now();
-    this.chunks.set(key, this.toChunk(m.cx, m.cy, m.w, m.h, m.d, m.kind, m.spots)); this.bakedChunks++; this.bakeMs += performance.now() - t0; this.onChunk?.();
-    if (this.complete()) { this.worker?.terminate(); this.worker = null; this.onChunk = null; }   // nothing left to bake: release the worker and the renderer reference
+    const key = m.cy * this.chunkCols + m.cx; this.inflight.delete(key); this.owner.delete(key); if (this.chunks.has(key)) return; const t0 = performance.now();
+    this.chunks.set(key, this.toChunk(m.cx, m.cy, m.w, m.h, m.d, m.kind, m.spots)); this.bakedChunks++; this.dropCoarse(key); this.trim(); this.bakeMs += performance.now() - t0; this.onChunk?.();
+    if (this.complete() && this.fitsInMemory) this.stopWorker();   // nothing left to bake: release the worker and the renderer reference
   }
   private toChunk(cx: number, cy: number, w: number, h: number, d: Uint8ClampedArray, kind: Uint8Array, spots: DecorSpot[]): Chunk {
     const T = this.art.tilePx, tx0 = cx * CHUNK, ty0 = cy * CHUNK; const tf = this.pack.terrain.doc.frames;
@@ -128,8 +150,9 @@ export class ArtScene {
     for (const g of this.art.ripples) { const tx = Math.floor(g.x / T), ty = Math.floor(g.y / T); if (tx >= tx0 && tx < tx0 + CHUNK && ty >= ty0 && ty < ty0 + CHUNK) { const f = tf[g.id]; if (f) glints.push({ f, x: g.x - f.ax, y: g.y - f.ay, ph: g.ph }); } }
     // the static layers that sit directly on the ground (decals, then shadows) are composited into the chunk once, so a frame draws one picture per chunk
     for (const dd of this.decals) if (dd.x < cx0 + w && dd.x + dd.f.w > cx0 && dd.y < cy0 + h && dd.y + dd.f.h > cy0) x.drawImage((dd.atlas ?? this.pack.env).img, dd.f.x, dd.f.y, dd.f.w, dd.f.h, dd.x - cx0, dd.y - cy0, dd.f.w, dd.f.h);
-    if (this.shadows) x.drawImage(this.shadows as CanvasImageSource, cx0, cy0, w, h, 0, 0, w, h);
-    const ch: Chunk = { cv: c, tall, glints, step: -1 };
+    const sh = this.chunkShadow(cx0, cy0, w, h); if (sh) x.drawImage(sh as CanvasImageSource, 0, 0);
+    const ch: Chunk = { cv: c, tall, glints, step: -1, used: this.tick };
+    if (this.fingerprint) { let hsh = 2166136261; for (let i = 0; i < d.length; i++) hsh = Math.imul(hsh ^ d[i], 16777619); ch.print = (hsh >>> 0).toString(16).padStart(8, '0'); }
     const WK = GROUNDS.indexOf('water'); let any = false; for (let i = 0; i < kind.length; i++) if (kind[i] === WK) { any = true; break; }
     if (any) {
       const m = make(w, h), mx = m.getContext('2d') as Ctx; const md = new Uint8ClampedArray(w * h * 4); for (let i = 0; i < kind.length; i++) if (kind[i] === WK) md[i * 4 + 3] = 255;
@@ -140,29 +163,62 @@ export class ArtScene {
   private request(cx: number, cy: number) {
     const key = cy * this.chunkCols + cx; if (this.chunks.has(key) || this.inflight.has(key)) return;
     if (!this.worker) { if (this.starting) { if (!this.queued.some(q => q[0] === cx && q[1] === cy)) this.queued.push([cx, cy]); return; } this.bakeChunk(cx, cy); return; }
-    this.inflight.add(key); this.worker.postMessage({ type: 'bake', cx, cy, tx0: cx * CHUNK, ty0: cy * CHUNK, size: CHUNK });
+    // the worker with the fewest chunks in flight takes the job
+    let w = this.pool[0]; let best = 1e9; for (const cand of this.pool) { let n = 0; for (const o of this.owner.values()) if (o === cand) n++; if (n < best) { best = n; w = cand; } }
+    this.inflight.add(key); this.owner.set(key, w); w.postMessage({ type: 'bake', cx, cy, tx0: cx * CHUNK, ty0: cy * CHUNK, size: CHUNK });
   }
   /** Bake one chunk synchronously. */
   private bakeChunk(cx: number, cy: number) {
     const key = cy * this.chunkCols + cx; if (this.chunks.has(key)) return; const t0 = performance.now();
     const inp = this.input(); const tx0 = cx * CHUNK, ty0 = cy * CHUNK;
     const out = bakeRegion(inp, tx0, ty0, CHUNK, CHUNK);
-    this.chunks.set(key, this.toChunk(cx, cy, out.w, out.h, out.d, out.kind, shoreDecor(out, inp, tx0, ty0))); this.bakedChunks++; this.bakeMs += performance.now() - t0;
+    this.chunks.set(key, this.toChunk(cx, cy, out.w, out.h, out.d, out.kind, shoreDecor(out, inp, tx0, ty0))); this.bakedChunks++; this.bakeMs += performance.now() - t0; this.dropCoarse(key); this.trim();
   }
-  /** Make the chunks the view needs (with the worker the first picture may show flat grass in chunks still on their way, except the middle one, which is baked at once) and, within `budgetMs`, the ring around them. */
+  /** Request the chunks the view needs, nearest the middle of the view first (the one under the hero is baked first), and, within `budgetMs` (or in the worker's spare capacity), the ring around them.
+   *  Nothing is baked on the main thread while a worker is starting or running: chunks still on their way show a cheap stand-in (see `draw`). */
   prepare(cx: number, cy: number, w: number, h: number, budgetMs = 6) {
-    if (this.chunks.size === 0 && (this.worker || this.starting)) { const S0 = CHUNK * this.art.tilePx; this.bakeChunk(Math.min(this.chunkCols - 1, Math.floor((cx + w / 2) / S0)), Math.min(this.chunkRows - 1, Math.floor((cy + h / 2) / S0))); }   // the chunk under the middle of the first view is never flat
-    const T = this.art.tilePx, S = CHUNK * T;
+    const T = this.art.tilePx, S = CHUNK * T; this.tick++;
     const x0 = Math.max(0, Math.floor(cx / S)), x1 = Math.min(this.chunkCols - 1, Math.floor((cx + w - 1) / S)), y0 = Math.max(0, Math.floor(cy / S)), y1 = Math.min(this.chunkRows - 1, Math.floor((cy + h - 1) / S));
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) this.request(x, y);
-    if (this.worker || this.starting) { if (this.worker && this.inflight.size < 2) for (let y = Math.max(0, y0 - 1); y <= Math.min(this.chunkRows - 1, y1 + 1); y++) for (let x = Math.max(0, x0 - 1); x <= Math.min(this.chunkCols - 1, x1 + 1); x++) if (this.inflight.size < 2) this.request(x, y); return this.complete(); }
+    const mx = (cx + w / 2) / S - 0.5, my = (cy + h / 2) / S - 0.5; const want: [number, number][] = [];
+    for (let y = Math.max(0, y0 - 1); y <= Math.min(this.chunkRows - 1, y1 + 1); y++) for (let x = Math.max(0, x0 - 1); x <= Math.min(this.chunkCols - 1, x1 + 1); x++) { const c = this.chunks.get(y * this.chunkCols + x); if (c) c.used = this.tick; want.push([x, y]); }
+    want.sort((p, q) => Math.hypot(p[0] - mx, p[1] - my) - Math.hypot(q[0] - mx, q[1] - my));
+    const inView = (p: [number, number]) => p[0] >= x0 && p[0] <= x1 && p[1] >= y0 && p[1] <= y1;
+    for (const p of want) if (inView(p)) this.request(p[0], p[1]);
+    if (this.worker || this.starting) { if (this.worker) for (const p of want) { if (this.inflight.size >= this.pool.length + 1) break; if (!inView(p)) this.request(p[0], p[1]); } return this.complete(); }
     const t0 = performance.now();
-    for (let y = Math.max(0, y0 - 1); y <= Math.min(this.chunkRows - 1, y1 + 1); y++) for (let x = Math.max(0, x0 - 1); x <= Math.min(this.chunkCols - 1, x1 + 1); x++) { if (performance.now() - t0 > budgetMs) return false; this.request(x, y); }
-    return this.chunks.size < this.chunkCols * this.chunkRows ? false : true;
+    for (const p of want) { if (inView(p)) continue; if (performance.now() - t0 > budgetMs) return false; this.request(p[0], p[1]); }
+    return this.complete();
+  }
+  private dropCoarse(key: number) { const c = this.coarse.get(key); if (c) { c.width = c.height = 0; this.coarse.delete(key); } }
+  private texCanvas = new Map<Tex, Canvas>();
+  private asCanvas(tx: Tex): Canvas { let c = this.texCanvas.get(tx); if (!c) { c = make(tx.w, tx.h); (c.getContext('2d') as Ctx).putImageData(new ImageData(tx.d as Uint8ClampedArray<ArrayBuffer>, tx.w, tx.h), 0, 0); this.texCanvas.set(tx, c); } return c; }
+  /** A cheap picture of a chunk that is not baked yet, built on first need: every tile filled with its ground's first texture as a repeating pattern aligned to the world (a few tile-sized fills, no per-pixel work). */
+  private coarseFor(cx: number, cy: number): Canvas {
+    const key = cy * this.chunkCols + cx; let c = this.coarse.get(key); if (c) return c;
+    const inp = this.input(); const T = this.art.tilePx, tw = Math.min(CHUNK, this.map.width - cx * CHUNK), th = Math.min(CHUNK, this.map.height - cy * CHUNK);
+    c = make(tw * T, th * T); const x = c.getContext('2d') as Ctx;
+    if (typeof DOMMatrix !== 'undefined') {
+      const pats = new Map<Tex, CanvasPattern>(); const ox = cx * CHUNK * T, oy = cy * CHUNK * T;
+      for (let ty = 0; ty < th; ty++) for (let tx = 0; tx < tw; tx++) {
+        const q = (cy * CHUNK + ty) * this.map.width + cx * CHUNK + tx; const g = inp.ground[q], v = inp.variant?.[q] ?? 0; const tex = inp.tex;
+        const s = g === 'water' ? tex.deep[0] : g === 'path' ? tex.path[0] : g === 'stone' ? tex.stone[Math.min(v, tex.stone.length - 1)] : g === 'soil' ? tex.soil[Math.min(v, tex.soil.length - 1)] : tex.grass[0];
+        let pat = pats.get(s); if (!pat) { pat = x.createPattern(this.asCanvas(s) as CanvasImageSource, 'repeat')!; pat.setTransform(new DOMMatrix([1, 0, 0, 1, -ox, -oy])); pats.set(s, pat); }
+        x.fillStyle = pat; x.fillRect(tx * T, ty * T, T, T);
+      }
+    } else x.putImageData(new ImageData(coarseRegion(inp, cx * CHUNK, cy * CHUNK, CHUNK, CHUNK) as Uint8ClampedArray<ArrayBuffer>, tw * T, th * T), 0, 0);
+    this.coarse.set(key, c); return c;
+  }
+  /** Keep at most `maxChunks` baked chunks: release the least recently used ones that the current view and its ring do not need. They are rebaked, identically, if the player comes back. */
+  private trim() {
+    if (this.chunks.size <= this.maxChunks) return;
+    const old = [...this.chunks.entries()].filter(([, c]) => c.used < this.tick).sort((a, b) => a[1].used - b[1].used);
+    for (const [k, c] of old) { if (this.chunks.size <= this.maxChunks) break; c.cv.width = c.cv.height = 0; if (c.mask) c.mask.width = c.mask.height = 0; if (c.surf) c.surf.width = c.surf.height = 0; this.chunks.delete(k); this.evictedChunks++; }
   }
   /** Bake everything (tests and tools). */
   prepareAll() { this.stopWorker(); for (let y = 0; y < this.chunkRows; y++) for (let x = 0; x < this.chunkCols; x++) this.bakeChunk(x, y); }
   complete() { return this.chunks.size === this.chunkCols * this.chunkRows; }
+  /** true when every chunk fits in memory at once; only then is the worker released after the last chunk (otherwise it stays for rebakes) */
+  private get fitsInMemory() { return this.totalChunks <= this.maxChunks; }
 
   private layout() {
     const T = this.art.tilePx; const env = this.pack.env.doc.frames;
@@ -175,18 +231,31 @@ export class ArtScene {
     }
     this.objects.sort((a, b) => a.sortY - b.sortY || a.x - b.x);
   }
-  /** Replace the lighting (a future time-of-day or weather system calls this) and rebuild the shadow layer. */
-  setLighting(l: Lighting) { this.lighting = l; this.buildShadows(); this.chunks.clear(); this.bakedChunks = 0; this.onChunk?.(); }
+  /** Replace the lighting (a future time-of-day or weather system calls this): shadow masks depend on it, so they and the baked chunks are rebuilt. */
+  setLighting(l: Lighting) { this.lighting = l; this.maskCache.clear(); for (const c of this.chunks.values()) c.cv.width = c.cv.height = 0; this.chunks.clear(); this.bakedChunks = 0; this.onChunk?.(); }
   getLighting() { return this.lighting; }
-  private buildShadows() {
-    const ts = performance.now(); const T = this.art.tilePx; const W = this.map.width * T, H = this.map.height * T; const buf = new Uint8ClampedArray(W * H * 4); const cache = new Map<string, ReturnType<typeof shadowMask>>();
-    for (const d of [...this.objects, ...this.decals]) {
-      const kind: ShadowKind = d.layer === 'decal' ? 'none' : KIND_OF_GROUP[d.f.group ?? 'prop'] ?? 'prop'; if (kind === 'none') continue;
-      let m = cache.get(d.id);
-      if (!m) { const foot = d.f.footprint ? d.f.footprint[0] * T : Math.min(d.f.w, T * 2); const px = this.pack.env.pixels(d.id); m = shadowMask(px, d.f.ax, d.f.ay, kind, this.lighting, kind === 'building' ? Math.min(d.f.w * 0.9, foot) : Math.min(d.f.w * 0.8, foot)); cache.set(d.id, m); }
-      paintShadow(buf, W, H, m, Math.round(d.x + d.f.ax), Math.round(d.y + d.f.ay), this.lighting);
+  /** Which sprites cast a static shadow (cheap; the masks themselves are built when a chunk first needs them). */
+  private collectShadowItems() {
+    this.shadowItems = [];
+    for (const d of [...this.objects, ...this.decals]) { const kind: ShadowKind = d.layer === 'decal' ? 'none' : KIND_OF_GROUP[d.f.group ?? 'prop'] ?? 'prop'; if (kind !== 'none') this.shadowItems.push({ d, kind }); }
+  }
+  private maskFor(d: Drawable, kind: ShadowKind): ShadowMask {
+    let m = this.maskCache.get(d.id); if (m) return m; const T = this.art.tilePx;
+    const foot = d.f.footprint ? d.f.footprint[0] * T : Math.min(d.f.w, T * 2); const px = this.pack.env.pixels(d.id);
+    m = shadowMask(px, d.f.ax, d.f.ay, kind, this.lighting, kind === 'building' ? Math.min(d.f.w * 0.9, foot) : Math.min(d.f.w * 0.8, foot)); this.maskCache.set(d.id, m); return m;
+  }
+  /** The static shadows that fall inside one chunk, painted in the same order as the old whole-map layer (chunk origins are even, so the half-tone rim parity is unchanged). */
+  private chunkShadow(cx0: number, cy0: number, w: number, h: number): Canvas | null {
+    const ts = performance.now(); let buf: Uint8ClampedArray | null = null;
+    for (const it of this.shadowItems) {
+      const gx = Math.round(it.d.x + it.d.f.ax), gy = Math.round(it.d.y + it.d.f.ay);
+      // cheap reject before building the mask: no shadow reaches further than 3 sprite sizes from its anchor
+      const reach = Math.max(it.d.f.w, it.d.f.h) * 3 + 32; if (gx + reach < cx0 || gx - reach >= cx0 + w || gy + reach < cy0 || gy - reach >= cy0 + h) continue;
+      const m = this.maskFor(it.d, it.kind); if (gx + m.x + m.w <= cx0 || gx + m.x >= cx0 + w || gy + m.y + m.h <= cy0 || gy + m.y >= cy0 + h) continue;
+      buf ??= new Uint8ClampedArray(w * h * 4); paintShadow(buf, w, h, m, gx - cx0, gy - cy0, this.lighting);
     }
-    const c = make(W, H); (c.getContext('2d') as Ctx).putImageData(new ImageData(buf as Uint8ClampedArray<ArrayBuffer>, W, H), 0, 0); this.shadows = c; this.shadowMs = performance.now() - ts;
+    this.shadowMs += performance.now() - ts; if (!buf) return null;
+    const c = make(w, h); (c.getContext('2d') as Ctx).putImageData(new ImageData(buf as Uint8ClampedArray<ArrayBuffer>, w, h), 0, 0); return c;
   }
 
   draw(c: Ctx, cx: number, cy: number, w: number, h: number, t: number, actors: Actor[]) {
@@ -194,7 +263,7 @@ export class ArtScene {
     const timg = this.pack.terrain.img; const surf = Math.floor(t / SURF_MS); const tall: Drawable[] = [];
     const x0 = Math.max(0, Math.floor(cx / S)), x1 = Math.min(this.chunkCols - 1, Math.floor((cx + w - 1) / S)), y0 = Math.max(0, Math.floor(cy / S)), y1 = Math.min(this.chunkRows - 1, Math.floor((cy + h - 1) / S));
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      const ch = this.chunks.get(y * this.chunkCols + x); if (!ch) { c.fillStyle = this.flat; c.fillRect(x * S - cx, y * S - cy, S, S); continue; }
+      const ch = this.chunks.get(y * this.chunkCols + x); if (!ch) { c.drawImage(this.coarseFor(x, y) as CanvasImageSource, x * S - cx, y * S - cy); continue; }
       c.drawImage(ch.cv as CanvasImageSource, x * S - cx, y * S - cy);
       if (ch.mask && ch.surf) { this.renderSurface(ch, x * S, y * S, surf); c.drawImage(ch.surf as CanvasImageSource, x * S - cx, y * S - cy); }
       for (const g of ch.glints) {   // reflections: each one fades in and out on its own cycle (reduced motion shows the first state of every cycle, still)

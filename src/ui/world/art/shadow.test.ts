@@ -62,3 +62,15 @@ describe('subtle, foundation-following building shadows', () => {
     expect(full).toBeLessThan(m.a.filter(v => v).length); expect(rim).toBeGreaterThan(0); expect(DEFAULT_LIGHT.alpha).toBeLessThanOrEqual(0.26);
   });
 });
+
+describe('shadows painted per chunk', () => {
+  it('painting masks into chunk-sized windows equals the same area of one whole-map paint (even chunk origins keep the half-tone rim parity), including masks that straddle a border', () => {
+    const light = DEFAULT_LIGHT; const sprite = { w: 40, h: 56, d: new Uint8ClampedArray(40 * 56 * 4) }; for (let y = 8; y < 56; y++) for (let x = 6; x < 34; x++) sprite.d[(y * 40 + x) * 4 + 3] = 255;
+    const m = shadowMask(sprite, 20, 55, 'tree', light, 28); const W = 512, H = 512; const whole = new Uint8ClampedArray(W * H * 4);
+    const spots = [[100, 120], [250, 250], [256, 256], [510, 300], [60, 500]]; for (const [x, y] of spots) paintShadow(whole, W, H, m, x, y, light);
+    for (const [ox, oy] of [[0, 0], [256, 0], [0, 256], [256, 256]]) {
+      const part = new Uint8ClampedArray(256 * 256 * 4); for (const [x, y] of spots) paintShadow(part, 256, 256, m, x - ox, y - oy, light);
+      for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) for (let k = 0; k < 4; k++) if (part[(y * 256 + x) * 4 + k] !== whole[((y + oy) * W + x + ox) * 4 + k]) throw new Error(`chunk ${ox},${oy} differs at ${x},${y}`);
+    }
+  });
+});

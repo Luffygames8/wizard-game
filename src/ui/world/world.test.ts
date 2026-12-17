@@ -36,6 +36,10 @@ describe('integer scale', () => {
     expect(c.viewTilesW).toBe(16); expect(c.viewTilesH).toBe(24); expect(logicalSize(c)).toEqual({ w: 256, h: 384 });
     expect(configFromSearch('?x=1')).toEqual(DEFAULT_CONFIG);
   });
+  it('config: ?mintiles= overrides only the short-side tile rule (clamped), and leaves the default policy alone', () => {
+    expect(configFromSearch('?test=1&mintiles=9').minTilesShort).toBe(9); expect(configFromSearch('?mintiles=99').minTilesShort).toBe(24); expect(configFromSearch('?mintiles=1').minTilesShort).toBe(6);
+    expect(configFromSearch('?mintiles=9')).toEqual({ ...DEFAULT_CONFIG, minTilesShort: 9 }); expect(DEFAULT_CONFIG.minTilesShort).toBe(11);
+  });
 });
 
 describe('camera', () => {

@@ -1,0 +1,1010 @@
+{
+ "A": [
+  {
+   "map": "art test",
+   "tile": [
+    8,
+    12
+   ],
+   "what": "open grass",
+   "accepted": true,
+   "heroStart": [
+    6,
+    10
+   ],
+   "heroNow": [
+    8,
+    12
+   ],
+   "moved": true,
+   "panel": null,
+   "mapNow": "millbrook_mill"
+  },
+  {
+   "map": "art test",
+   "tile": [
+    14,
+    11
+   ],
+   "what": "road",
+   "accepted": true,
+   "heroStart": [
+    6,
+    10
+   ],
+   "heroNow": [
+    14,
+    11
+   ],
+   "moved": true,
+   "panel": null,
+   "mapNow": "millbrook_mill"
+  },
+  {
+   "map": "art test",
+   "tile": [
+    4,
+    5
+   ],
+   "what": "inn wall (solid, no mark)",
+   "accepted": false,
+   "heroStart": [
+    6,
+    10
+   ],
+   "heroNow": [
+    6,
+    10
+   ],
+   "moved": false,
+   "panel": null,
+   "mapNow": "millbrook_mill"
+  },
+  {
+   "map": "art test",
+   "tile": [
+    8,
+    6
+   ],
+   "what": "inn wall right of the door (solid, no mark)",
+   "accepted": false,
+   "heroStart": [
+    6,
+    10
+   ],
+   "heroNow": [
+    6,
+    10
+   ],
+   "moved": false,
+   "panel": null,
+   "mapNow": "millbrook_mill"
+  },
+  {
+   "map": "art test",
+   "tile": [
+    12,
+    14
+   ],
+   "what": "stall counter, the market mark tile",
+   "accepted": true,
+   "heroStart": [
+    6,
+    10
+   ],
+   "heroNow": [
+    12,
+    13
+   ],
+   "moved": true,
+   "panel": "interact",
+   "mapNow": "millbrook_mill"
+  },
+  {
+   "map": "art test",
+   "tile": [
+    13,
+    14
+   ],
+   "what": "stall counter, right half (solid, no mark)",
+   "accepted": false,
+   "heroStart": [
+    6,
+    10
+   ],
+   "heroNow": [
+    6,
+    10
+   ],
+   "moved": false,
+   "panel": null,
+   "mapNow": "millbrook_mill"
+  },
+  {
+   "map": "art test",
+   "tile": [
+    10,
+    16
+   ],
+   "what": "bench (facility mark)",
+   "accepted": true,
+   "heroStart": [
+    6,
+    10
+   ],
+   "heroNow": [
+    9,
+    16
+   ],
+   "moved": true,
+   "panel": "interact",
+   "mapNow": "millbrook_mill"
+  },
+  {
+   "map": "art test",
+   "tile": [
+    8,
+    10
+   ],
+   "what": "sign (sign mark)",
+   "accepted": true,
+   "heroStart": [
+    6,
+    10
+   ],
+   "heroNow": [
+    7,
+    10
+   ],
+   "moved": true,
+   "panel": "interact",
+   "mapNow": "millbrook_mill"
+  },
+  {
+   "map": "art test",
+   "tile": [
+    15,
+    15
+   ],
+   "what": "well (solid object, no mark)",
+   "accepted": false,
+   "heroStart": [
+    6,
+    10
+   ],
+   "heroNow": [
+    6,
+    10
+   ],
+   "moved": false,
+   "panel": null,
+   "mapNow": "millbrook_mill"
+  },
+  {
+   "map": "art test",
+   "tile": [
+    11,
+    14
+   ],
+   "what": "crates (solid object, no mark)",
+   "accepted": false,
+   "heroStart": [
+    6,
+    10
+   ],
+   "heroNow": [
+    6,
+    10
+   ],
+   "moved": false,
+   "panel": null,
+   "mapNow": "millbrook_mill"
+  },
+  {
+   "map": "art test",
+   "tile": [
+    19,
+    16
+   ],
+   "what": "scarecrow (solid object, no mark)",
+   "accepted": false,
+   "heroStart": [
+    6,
+    10
+   ],
+   "heroNow": [
+    6,
+    10
+   ],
+   "moved": false,
+   "panel": null,
+   "mapNow": "millbrook_mill"
+  },
+  {
+   "map": "art test",
+   "tile": [
+    19,
+    7
+   ],
+   "what": "mill building (solid, no mark)",
+   "accepted": false,
+   "heroStart": [
+    6,
+    10
+   ],
+   "heroNow": [
+    6,
+    10
+   ],
+   "moved": false,
+   "panel": null,
+   "mapNow": "millbrook_mill"
+  },
+  {
+   "map": "art test",
+   "tile": [
+    1,
+    1
+   ],
+   "what": "tree (solid, no mark)",
+   "accepted": true,
+   "heroStart": [
+    6,
+    10
+   ],
+   "heroNow": [
+    1,
+    1
+   ],
+   "moved": true,
+   "panel": null,
+   "mapNow": "millbrook_mill"
+  },
+  {
+   "map": "art test",
+   "tile": [
+    23,
+    8
+   ],
+   "what": "river water (solid)",
+   "accepted": false,
+   "heroStart": [
+    6,
+    10
+   ],
+   "heroNow": [
+    6,
+    10
+   ],
+   "moved": false,
+   "panel": null,
+   "mapNow": "millbrook_mill"
+  },
+  {
+   "map": "art test",
+   "tile": [
+    23,
+    11
+   ],
+   "what": "bridge deck (walkable)",
+   "accepted": true,
+   "heroStart": [
+    6,
+    10
+   ],
+   "heroNow": [
+    23,
+    11
+   ],
+   "moved": true,
+   "panel": null,
+   "mapNow": "millbrook_mill"
+  },
+  {
+   "map": "art test",
+   "tile": [
+    18,
+    15
+   ],
+   "what": "garden soil (walkable)",
+   "accepted": true,
+   "heroStart": [
+    6,
+    10
+   ],
+   "heroNow": [
+    18,
+    15
+   ],
+   "moved": true,
+   "panel": null,
+   "mapNow": "millbrook_mill"
+  },
+  {
+   "map": "art test",
+   "tile": [
+    17,
+    14
+   ],
+   "what": "garden fence (solid)",
+   "accepted": false,
+   "heroStart": [
+    6,
+    10
+   ],
+   "heroNow": [
+    6,
+    10
+   ],
+   "moved": false,
+   "panel": null,
+   "mapNow": "millbrook_mill"
+  },
+  {
+   "map": "art test",
+   "tile": [
+    13,
+    4
+   ],
+   "what": "the cottage (solid, no mark)",
+   "accepted": false,
+   "heroStart": [
+    6,
+    10
+   ],
+   "heroNow": [
+    6,
+    10
+   ],
+   "moved": false,
+   "panel": null,
+   "mapNow": "millbrook_mill"
+  },
+  {
+   "map": "art test",
+   "tile": [
+    6,
+    8
+   ],
+   "what": "the inn DOOR tile (a door mark)",
+   "accepted": true,
+   "heroStart": [
+    6,
+    10
+   ],
+   "heroNow": [
+    6,
+    6
+   ],
+   "moved": true,
+   "panel": null,
+   "mapNow": "millbrook_mill_inn"
+  },
+  {
+   "map": "Millbrook",
+   "tile": [
+    21,
+    17
+   ],
+   "what": "NPC hl_herbalist_wren (alchemist)",
+   "accepted": true,
+   "heroStart": [
+    15,
+    10
+   ],
+   "heroNow": [
+    20,
+    17
+   ],
+   "moved": true,
+   "adjacentToNpc": true,
+   "panel": "interact"
+  },
+  {
+   "map": "Millbrook",
+   "tile": [
+    15,
+    9
+   ],
+   "what": "NPC hl_miller_odo (merchant)",
+   "accepted": true,
+   "heroStart": [
+    15,
+    10
+   ],
+   "heroNow": [
+    15,
+    10
+   ],
+   "moved": false,
+   "adjacentToNpc": true,
+   "panel": "interact"
+  },
+  {
+   "map": "Millbrook",
+   "tile": [
+    12,
+    9
+   ],
+   "what": "NPC hl_reeve_hollis (noble)",
+   "accepted": true,
+   "heroStart": [
+    15,
+    10
+   ],
+   "heroNow": [
+    13,
+    9
+   ],
+   "moved": true,
+   "adjacentToNpc": true,
+   "panel": "interact"
+  },
+  {
+   "map": "Millbrook",
+   "tile": [
+    9,
+    13
+   ],
+   "what": "NPC hl_tamer_bramble (tamer)",
+   "accepted": true,
+   "heroStart": [
+    15,
+    10
+   ],
+   "heroNow": [
+    10,
+    13
+   ],
+   "moved": true,
+   "adjacentToNpc": true,
+   "panel": "interact"
+  }
+ ],
+ "B": [
+  {
+   "viewport": "portrait 390x664",
+   "heroStart": [
+    6,
+    10
+   ],
+   "canvasK": 1,
+   "cam": {
+    "x": 13,
+    "y": 4
+   },
+   "target": [
+    3,
+    11
+   ],
+   "screenCss": [
+    99,
+    364
+   ],
+   "onScreen": true,
+   "receivedBy": "world-canvas",
+   "arrivedAtTappedTile": true,
+   "heroNow": [
+    3,
+    11
+   ]
+  },
+  {
+   "viewport": "portrait 390x664",
+   "heroStart": [
+    6,
+    10
+   ],
+   "canvasK": 1,
+   "cam": {
+    "x": 13,
+    "y": 4
+   },
+   "target": [
+    9,
+    12
+   ],
+   "screenCss": [
+    291,
+    396
+   ],
+   "onScreen": true,
+   "receivedBy": "world-canvas",
+   "arrivedAtTappedTile": true,
+   "heroNow": [
+    9,
+    12
+   ]
+  },
+  {
+   "viewport": "portrait 390x664",
+   "heroStart": [
+    6,
+    10
+   ],
+   "canvasK": 1,
+   "cam": {
+    "x": 15,
+    "y": 4
+   },
+   "target": [
+    12,
+    11
+   ],
+   "screenCss": [
+    385,
+    364
+   ],
+   "onScreen": true,
+   "receivedBy": "world-canvas",
+   "arrivedAtTappedTile": true,
+   "heroNow": [
+    12,
+    11
+   ]
+  },
+  {
+   "viewport": "portrait 390x664",
+   "heroStart": [
+    6,
+    10
+   ],
+   "canvasK": 1,
+   "cam": {
+    "x": 15,
+    "y": 4
+   },
+   "target": [
+    6,
+    12
+   ],
+   "screenCss": [
+    193,
+    396
+   ],
+   "onScreen": true,
+   "receivedBy": "world-canvas",
+   "arrivedAtTappedTile": true,
+   "heroNow": [
+    6,
+    12
+   ]
+  },
+  {
+   "viewport": "landscape 844x340",
+   "heroStart": [
+    6,
+    10
+   ],
+   "canvasK": 0.667,
+   "cam": {
+    "x": -121,
+    "y": 81
+   },
+   "target": [
+    3,
+    11
+   ],
+   "screenCss": [
+    155,
+    191
+   ],
+   "onScreen": true,
+   "receivedBy": "ctl dpad",
+   "arrivedAtTappedTile": false,
+   "heroNow": [
+    6,
+    10
+   ]
+  },
+  {
+   "viewport": "landscape 844x340",
+   "heroStart": [
+    6,
+    10
+   ],
+   "canvasK": 0.667,
+   "cam": {
+    "x": -121,
+    "y": 81
+   },
+   "target": [
+    9,
+    12
+   ],
+   "screenCss": [
+    283,
+    213
+   ],
+   "onScreen": true,
+   "receivedBy": "world-canvas",
+   "arrivedAtTappedTile": true,
+   "heroNow": [
+    9,
+    12
+   ]
+  },
+  {
+   "viewport": "landscape 844x340",
+   "heroStart": [
+    6,
+    10
+   ],
+   "canvasK": 0.667,
+   "cam": {
+    "x": -121,
+    "y": 81
+   },
+   "target": [
+    12,
+    11
+   ],
+   "screenCss": [
+    347,
+    191
+   ],
+   "onScreen": true,
+   "receivedBy": "world-canvas",
+   "arrivedAtTappedTile": true,
+   "heroNow": [
+    12,
+    11
+   ]
+  },
+  {
+   "viewport": "landscape 844x340",
+   "heroStart": [
+    6,
+    10
+   ],
+   "canvasK": 0.667,
+   "cam": {
+    "x": -121,
+    "y": 81
+   },
+   "target": [
+    6,
+    12
+   ],
+   "screenCss": [
+    219,
+    213
+   ],
+   "onScreen": true,
+   "receivedBy": "world-canvas",
+   "arrivedAtTappedTile": true,
+   "heroNow": [
+    6,
+    12
+   ]
+  },
+  {
+   "viewport": "landscape 664x390",
+   "heroStart": [
+    6,
+    10
+   ],
+   "canvasK": 1,
+   "cam": {
+    "x": 0,
+    "y": 141
+   },
+   "target": [
+    3,
+    11
+   ],
+   "screenCss": [
+    112,
+    227
+   ],
+   "onScreen": true,
+   "receivedBy": "pad-btn pad-n",
+   "arrivedAtTappedTile": false,
+   "heroNow": [
+    6,
+    10
+   ]
+  },
+  {
+   "viewport": "landscape 664x390",
+   "heroStart": [
+    6,
+    10
+   ],
+   "canvasK": 1,
+   "cam": {
+    "x": 0,
+    "y": 141
+   },
+   "target": [
+    9,
+    12
+   ],
+   "screenCss": [
+    304,
+    259
+   ],
+   "onScreen": true,
+   "receivedBy": "world-canvas",
+   "arrivedAtTappedTile": true,
+   "heroNow": [
+    9,
+    12
+   ]
+  },
+  {
+   "viewport": "landscape 664x390",
+   "heroStart": [
+    6,
+    10
+   ],
+   "canvasK": 1,
+   "cam": {
+    "x": 0,
+    "y": 141
+   },
+   "target": [
+    12,
+    11
+   ],
+   "screenCss": [
+    400,
+    227
+   ],
+   "onScreen": true,
+   "receivedBy": "world-canvas",
+   "arrivedAtTappedTile": true,
+   "heroNow": [
+    12,
+    11
+   ]
+  },
+  {
+   "viewport": "landscape 664x390",
+   "heroStart": [
+    6,
+    10
+   ],
+   "canvasK": 1,
+   "cam": {
+    "x": 0,
+    "y": 141
+   },
+   "target": [
+    6,
+    12
+   ],
+   "screenCss": [
+    208,
+    259
+   ],
+   "onScreen": true,
+   "receivedBy": "world-canvas",
+   "arrivedAtTappedTile": true,
+   "heroNow": [
+    6,
+    12
+   ]
+  },
+  {
+   "viewport": "small 320x568",
+   "heroStart": [
+    6,
+    10
+   ],
+   "canvasK": 0.667,
+   "cam": {
+    "x": 0,
+    "y": -42
+   },
+   "target": [
+    3,
+    11
+   ],
+   "screenCss": [
+    75,
+    273
+   ],
+   "onScreen": true,
+   "receivedBy": "world-canvas",
+   "arrivedAtTappedTile": true,
+   "heroNow": [
+    3,
+    11
+   ]
+  },
+  {
+   "viewport": "small 320x568",
+   "heroStart": [
+    6,
+    10
+   ],
+   "canvasK": 0.667,
+   "cam": {
+    "x": 0,
+    "y": -42
+   },
+   "target": [
+    9,
+    12
+   ],
+   "screenCss": [
+    203,
+    295
+   ],
+   "onScreen": true,
+   "receivedBy": "world-canvas",
+   "arrivedAtTappedTile": true,
+   "heroNow": [
+    9,
+    12
+   ]
+  },
+  {
+   "viewport": "small 320x568",
+   "heroStart": [
+    6,
+    10
+   ],
+   "canvasK": 0.667,
+   "cam": {
+    "x": 0,
+    "y": -42
+   },
+   "target": [
+    12,
+    11
+   ],
+   "screenCss": [
+    267,
+    273
+   ],
+   "onScreen": true,
+   "receivedBy": "world-canvas",
+   "arrivedAtTappedTile": true,
+   "heroNow": [
+    12,
+    11
+   ]
+  },
+  {
+   "viewport": "small 320x568",
+   "heroStart": [
+    6,
+    10
+   ],
+   "canvasK": 0.667,
+   "cam": {
+    "x": 0,
+    "y": -42
+   },
+   "target": [
+    6,
+    12
+   ],
+   "screenCss": [
+    139,
+    295
+   ],
+   "onScreen": true,
+   "receivedBy": "world-canvas",
+   "arrivedAtTappedTile": true,
+   "heroNow": [
+    6,
+    12
+   ]
+  }
+ ],
+ "C": [
+  {
+   "viewport": "portrait 390x664",
+   "share": {
+    "canvas (world)": 84.9,
+    "ctl ctl-start": 1.2,
+    "ctl dpad": 6,
+    "pad-btn pad-n": 1.2,
+    "pad-btn pad-w": 1.2,
+    "pad-btn pad-e": 1.2,
+    "ctl act-btn act-b": 1.1,
+    "ctl act-btn act-a": 2,
+    "pad-btn pad-s": 1.2
+   },
+   "dpad": {
+    "box": [
+     172,
+     172
+    ],
+    "boxArea": 29584,
+    "buttonsArea": 12544,
+    "deadAreaPct": 57.6,
+    "deadPoint": "ctl dpad"
+   }
+  },
+  {
+   "viewport": "landscape 844x340",
+   "share": {
+    "canvas (world)": 85.6,
+    "ctl ctl-start": 1.1,
+    "ctl dpad": 6.1,
+    "pad-btn pad-n": 1.1,
+    "pad-btn pad-w": 1.1,
+    "pad-btn pad-e": 1.1,
+    "ctl act-btn act-b": 1,
+    "ctl act-btn act-a": 1.9,
+    "pad-btn pad-s": 1.1
+   },
+   "dpad": {
+    "box": [
+     172,
+     172
+    ],
+    "boxArea": 29584,
+    "buttonsArea": 12544,
+    "deadAreaPct": 57.6,
+    "deadPoint": "ctl dpad"
+   }
+  },
+  {
+   "viewport": "landscape 664x390",
+   "share": {
+    "canvas (world)": 84.2,
+    "ctl ctl-start": 1.3,
+    "ctl dpad": 6.5,
+    "pad-btn pad-n": 1.2,
+    "pad-btn pad-w": 1.2,
+    "pad-btn pad-e": 1.2,
+    "ctl act-btn act-b": 1.1,
+    "ctl act-btn act-a": 2,
+    "pad-btn pad-s": 1.2
+   },
+   "dpad": {
+    "box": [
+     172,
+     172
+    ],
+    "boxArea": 29584,
+    "buttonsArea": 12544,
+    "deadAreaPct": 57.6,
+    "deadPoint": "ctl dpad"
+   }
+  }
+ ],
+ "map": {
+  "art": {
+   "id": "millbrook_mill",
+   "width": 32,
+   "height": 24
+  },
+  "millbrook": {
+   "id": "millbrook",
+   "width": 32,
+   "height": 22,
+   "npcs": [
+    {
+     "id": "hl_herbalist_wren",
+     "x": 21,
+     "y": 17,
+     "role": "alchemist"
+    },
+    {
+     "id": "hl_miller_odo",
+     "x": 15,
+     "y": 9,
+     "role": "merchant"
+    },
+    {
+     "id": "hl_reeve_hollis",
+     "x": 12,
+     "y": 9,
+     "role": "noble"
+    },
+    {
+     "id": "hl_tamer_bramble",
+     "x": 9,
+     "y": 13,
+     "role": "tamer"
+    }
+   ]
+  }
+ }
+}

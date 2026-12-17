@@ -683,6 +683,19 @@ try {
     check('with the artwork blocked the map falls back to the placeholder drawing (16 px tiles) and stays playable', s2.logicalW < 260 && sn2.spatial.map === 'millbrook_mill' && (await p2.locator('canvas.world-canvas').count()) === 1, JSON.stringify(s2));
     await p2.evaluate(() => window.__arcane.step('e')); await sleep(200); check('...and still moves', (await hooks.snap(p2)).spatial.x === 7);
     await shot(p2, 'art-fallback'); await c2.close();
+    // Stage 4A: no Worker at all (blocked or unsupported): chunks bake on the main thread, the map is still fully drawn and playable
+    const c3 = await browser.newContext({ ...devices['iPhone 13'] }); await c3.addInitScript(() => { delete window.Worker; }); const p3 = await c3.newPage(); const e3 = []; p3.on('pageerror', e => e3.push(e.message));
+    await openArt(p3); await sleep(2500); const s3 = await p3.evaluate(() => window.__arcane.renderStats());
+    check('with no Worker the art map still renders every chunk of the first view (synchronous bake) and plays', s3.logicalW > 330 && s3.art && s3.art.chunks >= 4 && (await hooks.snap(p3)).spatial.map === 'millbrook_mill' && !e3.length, JSON.stringify({ chunks: s3.art?.chunks, e3 }));
+    await p3.evaluate(() => window.__arcane.tapTile(3, 11)); await sleep(2200); check('...and tap-to-walk works without a Worker', (await hooks.snap(p3)).spatial.x === 3);
+    await c3.close();
+    // Stage 4A: reduced motion freezes the river and the camera glide: two frames a second apart are identical
+    const c4 = await browser.newContext({ ...devices['iPhone 13'], reducedMotion: 'reduce' }); const p4 = await c4.newPage(); await openArt(p4); await p4.evaluate(() => window.__arcane.tapTile(20, 12)); await sleep(5000);
+    const f1 = await p4.screenshot(); await sleep(1200); const f2 = await p4.screenshot(); check('with reduced motion the water, reflections and camera are still (two frames a second apart are byte-identical)', f1.equals(f2));
+    // Stage 4A: orientation and size changes in the middle of a walk keep the hero on screen and the chunks drawn
+    await p4.evaluate(() => window.__arcane.tapTile(3, 11)); await sleep(300); await p4.setViewportSize({ width: 844, height: 340 }); await sleep(900); await p4.setViewportSize({ width: 390, height: 664 }); await sleep(2500);
+    const s4 = await p4.evaluate(() => ({ st: window.__arcane.renderStats(), sn: window.__arcane.snapshot() })); check('a resize and rotation in mid-walk leave the walk finishing at the tapped tile with the scene intact', s4.sn.spatial.x === 3 && s4.st.art.live >= 4, JSON.stringify({ x: s4.sn.spatial.x, live: s4.st.art.live }));
+    await c4.close();
   }
 
   // ------------------------------------------------------------------ performance: continuous walking under CPU throttling

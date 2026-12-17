@@ -1,6 +1,6 @@
 /** Terrain system: deterministic, seamless, region-exact (chunks equal the whole), organic edges for any layout, authored edge treatments per ground. */
 import { describe, it, expect } from 'vitest';
-import { bakeGround, bakeRegion, groundGrid, GROUNDS, type Tex, type TerrainTex } from './ground';
+import { bakeGround, bakeRegion, coarseRegion, groundGrid, GROUNDS, type Tex, type TerrainTex } from './ground';
 import { shoreDecor } from './shore';
 import type { Ground } from './artMaps';
 
@@ -35,6 +35,17 @@ describe('ground baking', () => {
     const base = inp(rv); const variant = new Uint8Array(base.cols * base.rows); variant[2 * 20 + 12] = 1; variant[3 * 20 + 18] = 1;
     const I = { ...base, variant, shade: [{ x: 70, y: 120, r: 26 }, { x: 300, y: 200, r: 28 }] }; const whole = bakeGround(I);
     for (const [tx, ty, tw, th] of [[3, 1, 5, 5], [7, 0, 6, 6], [11, 2, 4, 6]]) { const part = bakeRegion(I, tx, ty, tw, th); for (let y = 0; y < part.h; y++) for (let x = 0; x < part.w; x++) { const A = px(part, x, y), B = px(whole, tx * 32 + x, ty * 32 + y); if (A.join() !== B.join()) throw new Error(`region ${tx},${ty} differs at ${x},${y}`); } }
+  });
+  it('the cheaper 1-tile window used far from water is exact: regions just outside the 2-tile water ring match the whole-map bake', () => {
+    const rv = Array.from({ length: 8 }, (_, y) => 'ggwwgggggggggpppggggggggssgg'.replace(/./g, (c, i) => (y > 2 && y < 5 && i > 12 && i < 16 ? 'p' : c)));
+    const I = inp(rv); const whole = bakeGround(I);
+    for (const [tx, ty, tw, th] of [[7, 0, 6, 8], [8, 1, 8, 6], [9, 0, 8, 8], [13, 2, 8, 5]]) { const part = bakeRegion(I, tx, ty, tw, th); for (let y = 0; y < part.h; y++) for (let x = 0; x < part.w; x++) { const A = px(part, x, y), B = px(whole, tx * 32 + x, ty * 32 + y); if (A.join() !== B.join()) throw new Error(`region ${tx},${ty} differs at ${x},${y}`); } }
+  });
+  it('a coarse stand-in covers the region with opaque pixels of the right ground and is cheap to build', () => {
+    const I = inp(['gggg', 'gppg', 'gssg', 'wwwg']); const d = coarseRegion(I, 0, 0, 4, 4); expect(d.length).toBe(128 * 128 * 4);
+    for (let i = 3; i < d.length; i += 4) expect(d[i]).toBe(255);
+    const at = (x: number, y: number) => Array.from(d.subarray((y * 128 + x) * 4, (y * 128 + x) * 4 + 3));
+    expect(at(64, 50)[0]).toBeGreaterThan(at(64, 50)[2]); expect(at(16, 112)[2]).toBeGreaterThan(at(16, 112)[0]);   // path is warm, water is blue
   });
   it('open grass is continuous across tile borders (no seams): the border step is no larger than the step inside a tile', () => {
     const smooth = (() => { const d = new Uint8ClampedArray(4096); for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const v = 8 * Math.sin(2 * Math.PI * x / 32 + 0.9) * Math.cos(2 * Math.PI * y / 32) + 4 * Math.sin(6 * Math.PI * y / 32); const i = (y * 32 + x) * 4; d[i] = 90 + v; d[i + 1] = 150 + v; d[i + 2] = 60 + v; d[i + 3] = 255; } return { w: 32, h: 32, d }; })();

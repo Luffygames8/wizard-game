@@ -29,13 +29,14 @@ function load(url: string): Promise<HTMLImageElement> {
   return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error(`image failed: ${url}`)); i.src = url; });
 }
 function makeAtlas(doc: AtlasDoc, img: HTMLImageElement): Atlas {
-  let ctx: CanvasRenderingContext2D | null = null;
+  let full: Uint8ClampedArray | null = null;   // the whole atlas read back ONCE (one getImageData instead of one per frame), then sliced
   return {
     doc, img,
     pixels(id) {
       const f = doc.frames[id]; if (!f) throw new Error(`no frame ${id}`);
-      if (!ctx) { const c = document.createElement('canvas'); c.width = doc.width; c.height = doc.height; ctx = c.getContext('2d', { willReadFrequently: true })!; ctx.drawImage(img, 0, 0); }
-      const d = ctx.getImageData(f.x, f.y, f.w, f.h); return { w: f.w, h: f.h, d: d.data };
+      if (!full) { const c = document.createElement('canvas'); c.width = doc.width; c.height = doc.height; const x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(img, 0, 0); full = x.getImageData(0, 0, doc.width, doc.height).data; c.width = c.height = 0; }
+      const d = new Uint8ClampedArray(f.w * f.h * 4); for (let y = 0; y < f.h; y++) d.set(full.subarray(((f.y + y) * doc.width + f.x) * 4, ((f.y + y) * doc.width + f.x + f.w) * 4), y * f.w * 4);
+      return { w: f.w, h: f.h, d };
     },
   };
 }

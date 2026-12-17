@@ -5,12 +5,14 @@ import type { WorldConfig } from './config';
 export interface RenderStats {
   /** frames drawn in the last second */
   fps: number;
+  /** camera top-left in logical pixels and the tile size in use (test and assessment tools map tiles to screen positions with these) */
+  cam?: { x: number; y: number }; tilePx?: number;
   /** draw time of recent frames in ms (newest last) */
   drawMs: number[];
   /** intervals between recent drawn frames in ms (newest last) */
   intervals: number[];
   /** art scene cost, when an art map is showing (ms and counts) */
-  art?: { bakeMs: number; chunks: number; totalChunks: number; shadowMs: number; setupMs: number };
+  art?: { bakeMs: number; chunks: number; totalChunks: number; shadowMs: number; setupMs: number; live?: number; evicted?: number; maxChunks?: number; estBytes?: number };
   scale: number; cssW: number; cssH: number; logicalW: number; logicalH: number;
 }
 
