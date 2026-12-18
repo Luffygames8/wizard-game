@@ -11,6 +11,7 @@
  *   preview-repeat <png> <nx> <ny> <out>    a tile repeated, with seam marks
  *   preview-anim <atlas> <idRegex> <out.html> [fps]   animation preview (strip png + self-contained html)
  *   compare <a.png> <b.png> <out.png>       before/after: side by side with a difference map and numbers
+ *   overlays [t5]                           every overlay the source draws must reach the atlas with its shape (lost, shrunk, structural errors; adapted from codex 43a5285)
  *   validate-t5                             the full validation of the T5 water collection (writes art/manifests/validation_t5_water.json and previews)
  *   all                                     every engine-ready atlas plus the source lock (exit 1 on any failure)
  * Nothing here ever writes under art/source.
@@ -18,7 +19,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { readImage, writePng } from './lib.mjs';
-import { STANDARDS, alphaReport, anchorReport, animationHtml, animationStrip, assertWritable, classify, compareImages, comparePalettes, croppedReport, crop, detectCells, detectPixelGrid, paletteReport, repeatPreview, seamReport, sideBySide, stage, stretchReport, toneFamilyReport, verifySource } from './integrity.mjs';
+import { makeKnown } from './known.mjs';
+import { SPECS, applyKnownOverlayIssues, auditOverlays, loadInputs } from './overlays.mjs';
+import { STANDARDS, keySpillCount, alphaReport, anchorReport, animationHtml, animationStrip, assertWritable, classify, compareImages, comparePalettes, croppedReport, crop, detectCells, detectPixelGrid, paletteReport, repeatPreview, seamReport, sideBySide, stage, stretchReport, toneFamilyReport, verifySource } from './integrity.mjs';
 
 const [cmd, ...args] = process.argv.slice(2);
 const sources = JSON.parse(fs.readFileSync('art/manifests/sources.json', 'utf8'));
@@ -28,11 +31,11 @@ const atlasOf = async name => { const doc = JSON.parse(fs.readFileSync(`src/art/
 const GROUPS = { hero: d => Object.fromEntries(['s', 'w', 'e', 'n'].map(k => [`hero_${k}`, [`hero_${k}_stepA`, `hero_${k}_idle`, `hero_${k}_stepB`].filter(i => d.frames[i])])), env: d => ({ splash: (d.anims?.splash ?? []).filter(i => d.frames[i]) }), terrain: () => ({}) };
 
 const KNOWN = JSON.parse(fs.readFileSync(new URL('./known_issues.json', import.meta.url), 'utf8'));
-const split = (name, list) => { const known = [], fresh = []; for (const s of list) { const k = KNOWN.find(q => q.atlas === name && new RegExp(q.match).test(s)); (k ? known : fresh).push(k ? `${s} [accepted: ${k.reason}]` : s); } return { known, fresh }; };
+const { split, staleKnown } = makeKnown(KNOWN);
 async function atlasCheck(name) {
   const { doc, img } = await atlasOf(name); const groups = GROUPS[name](doc); const isTile = id => name === 'terrain' && /^(g_plain|g_meadow|g_shade|p_dirt|p_worn|p_trample|s_cob|s_mcob|s_flag|s_mflag|s_orn|f_furrow|f_plain|w_deep|w_shallow)_/.test(id); const rep = anchorReport(Object.fromEntries(Object.entries(doc.frames).filter(([id]) => !isTile(id))), img, groups);   // tiles repeat and need no anchor
   const spriteLike = Object.entries(doc.frames).filter(([id, f]) => (name === 'terrain' ? f.sprite || /^(gd|pd|sd|wg|wr)_/.test(id) : true) && !/^(g_|p_|s_|f_|w_)/.test(id));
-  const alpha = []; for (const [id, f] of spriteLike) { const a = alphaReport(crop(img, f.x, f.y, f.w, f.h), 'any'); if (!a.ok) alpha.push(`${id}: ${a.issues.join('; ')}`); }
+  const alpha = []; for (const [id, f] of spriteLike) { const fi = crop(img, f.x, f.y, f.w, f.h); const a = alphaReport(fi, 'any'); if (!a.ok) alpha.push(`${id}: ${a.issues.join('; ')}`); const sp = keySpillCount(fi); if (sp) alpha.push(`${id}: ${sp} saturated magenta key-spill pixel(s)`); }
   const tiles = []; if (name === 'terrain') for (const [id, f] of Object.entries(doc.frames)) if (/^(g_plain|g_meadow|g_shade|p_dirt|p_worn|p_trample|s_cob|s_mcob|s_flag|s_mflag|s_orn|f_furrow|f_plain|w_deep|w_shallow)_/.test(id)) { const im = crop(img, f.x, f.y, f.w, f.h); const a = alphaReport(im, 'opaque'); const s = seamReport(im); if (!a.ok || s.verdict === 'reject') tiles.push(`${id}: ${[...a.issues, s.verdict === 'reject' ? `seam ${s.worst}` : ''].filter(Boolean).join('; ')}`); }
   const an = split(name, rep.issues); const al = split(name, alpha);
   return { atlas: name, kind: classify(`src/art/millbrook/${name}.png`), frames: Object.keys(doc.frames).length, anchorIssues: an.fresh, acceptedKnownIssues: an.known, groups: rep.groups, alphaIssues: al.fresh, acceptedAlphaIssues: al.known, tileIssues: tiles, ok: an.fresh.length === 0 && al.fresh.length === 0 && tiles.length === 0 };
@@ -63,7 +66,8 @@ async function validateT5() {
   fs.writeFileSync(`${dir}/deep_variants_preview.html`, await animationHtml(deepIds.map(fr), 4, 'T5 deep water variants (a cycle of VARIANTS, not an animation: the collection is not a frame sequence)'));
   const issues = [...report.source.issues]; if (!report.source.integerCells) issues.push('source cells are not whole pixels (documented; handled by extraction)');
   for (const t of report.normalisedTiles) { if (!t.alpha) issues.push(`${t.id}: not opaque`); if (t.seam.verdict === 'reject') issues.push(`${t.id}: seam ${t.seam.worst}`); }
-  report.summary = { sourceUnchanged: report.source.manifestMatch, nonIntegerSourceGrid: !report.source.integerCells, normalisedTilesOpaque: report.normalisedTiles.every(t => t.alpha), seamRejects: report.normalisedTiles.filter(t => t.seam.verdict === 'reject').map(t => t.id), deepToneOk: report.engineReady.deepTone.ok, shallowToneOk: report.engineReady.shallowTone.ok, issues };
+  { const oa = applyKnownOverlayIssues(auditOverlays(await loadInputs('t5')), KNOWN); const { cells, ...rest } = oa; report.overlayAudit = { ...rest, cells: cells.filter(c => c.row > 0) }; for (const x of [...oa.errors, ...oa.freshShrunk.map(i => `${i} shrunk`)]) issues.push(`overlay audit: ${x}`); }
+  report.summary = { overlaysLost: report.overlayAudit.lost, overlaysShrunk: report.overlayAudit.shrunk, overlayAuditOk: report.overlayAudit.ok, sourceUnchanged: report.source.manifestMatch, nonIntegerSourceGrid: !report.source.integerCells, normalisedTilesOpaque: report.normalisedTiles.every(t => t.alpha), seamRejects: report.normalisedTiles.filter(t => t.seam.verdict === 'reject').map(t => t.id), deepToneOk: report.engineReady.deepTone.ok, shallowToneOk: report.engineReady.shallowTone.ok, issues };
   assertWritable('art/manifests/validation_t5_water.json'); fs.writeFileSync('art/manifests/validation_t5_water.json', JSON.stringify(report, (k, v) => (v instanceof Uint8ClampedArray ? undefined : v), 1) + '\n');
   return report;
 }
@@ -79,8 +83,11 @@ switch (cmd) {
   case 'preview-repeat': await w(repeatPreview(await readImage(args[0]), +args[1], +args[2], 3), args[3]); console.log('wrote', args[3]); break;
   case 'preview-anim': { const { doc, img } = await atlasOf(args[0]); const re = new RegExp(args[1]); const ids = Object.keys(doc.frames).filter(i => re.test(i)); const fr = ids.map(i => crop(img, doc.frames[i].x, doc.frames[i].y, doc.frames[i].w, doc.frames[i].h)); await w(stage(animationStrip(fr, ids.map(i => [doc.frames[i].ax, doc.frames[i].ay]))), args[2].replace(/\.html$/, '.png')); fs.writeFileSync(args[2], await animationHtml(fr, +(args[3] ?? 6), `${args[0]} ${args[1]}`)); console.log('wrote', args[2], ids.length, 'frames'); break; }
   case 'compare': { const a = await readImage(args[0]), b = await readImage(args[1]); const c = compareImages(a, b); await w(sideBySide([a, b, c.diffImage], 6, 2), args[2]); const { diffImage, ...rest } = c; out(rest); break; }
+  case 'overlays': { const r = applyKnownOverlayIssues(auditOverlays(await loadInputs(args[0] ?? 't5')), KNOWN); const { cells, ...rest } = r; out({ ...rest, cells: cells.filter(c => c.status !== 'ok' && c.status !== 'blank') }); process.exit(r.ok ? 0 : 1); }
   case 'validate-t5': { const r = await validateT5(); out(r.summary); break; }
   case 'all': { let bad = 0; for (const n of ['env', 'hero', 'terrain']) { const r = await atlasCheck(n); console.log(`${r.ok ? 'PASS' : 'FAIL'} ${n}: ${r.frames} frames (${r.acceptedKnownIssues.length + r.acceptedAlphaIssues.length} accepted known issue(s))`, r.ok ? '' : JSON.stringify({ anchor: r.anchorIssues.slice(0, 5), alpha: r.alphaIssues.slice(0, 5), tiles: r.tileIssues.slice(0, 5) })); if (!r.ok) bad++; }
+    { const r = applyKnownOverlayIssues(auditOverlays(await loadInputs('t5')), KNOWN); console.log(`${r.ok ? 'PASS' : 'FAIL'} overlays t5: ${r.summary.cells} cells, ${r.lost.length} lost, ${r.shrunk.length} shrunk (all accepted known issues: ${r.freshLost.length + r.freshShrunk.length === 0})`, r.ok ? '' : JSON.stringify({ errors: r.errors, freshShrunk: r.freshShrunk, stale: r.staleKnown })); if (!r.ok) bad++; }
+    { const st = staleKnown().filter(x => !/^t5-overlays/.test(x)); console.log(`${st.length ? 'FAIL' : 'PASS'} known issues: ${st.length} stale exception(s)`, st.slice(0, 6).join('; ')); if (st.length) bad++; }
     for (const s of sources) { const r = await verifySource(s.file, s); console.log(`${r.manifestMatch ? 'PASS' : 'FAIL'} source ${s.id}`, r.issues.join('; ')); if (!r.manifestMatch) bad++; } process.exit(bad ? 1 : 0); }
   default: console.error(fs.readFileSync(new URL(import.meta.url), 'utf8').split('*/')[0]); process.exit(cmd ? 2 : 0);
 }

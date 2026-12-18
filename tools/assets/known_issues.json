@@ -1,5 +1,120 @@
 [
-  { "atlas": "env", "match": "^splash:", "reason": "the splash foam frames grow and shrink and carry their own anchors by design (docs/WHEEL_ART_SPEC.md); they are meant to differ" },
-  { "atlas": "terrain", "match": "^(gd|pd|sd|wg|wr)_\\d+: anchor", "reason": "terrain decals were packed with ay = h (one pixel below the sprite) and runtime placement relies on it; changing it would move every decal by one pixel (recorded in docs/TOOLING_EVALUATION.md)" },
-  { "atlas": "terrain", "match": "^(gd|sd)_\\d+: [0-9.]+% of edge pixels look like red/pink matte fringe", "reason": "FINDING: the magenta background key of the T1 grass and T3 stone decal cells left saturated magenta/pink spill on edge pixels (visible when zoomed). Extraction should despill; not changed in this tooling task because it would alter rendered pixels (tracked in docs/TOOLING_EVALUATION.md)" }
+ {
+  "id": "env-splash-unregistered",
+  "atlas": "env",
+  "check": "group",
+  "ids": [
+   "splash"
+  ],
+  "reason": "the splash foam frames grow and shrink and carry their own anchors by design (docs/WHEEL_ART_SPEC.md); they are meant to differ. Exact group; a different group or a changed spread is a new finding is not accepted by this entry.",
+  "max": {
+   "feetRowSpread": 0,
+   "bboxSpreadX": 7,
+   "bboxSpreadY": 13,
+   "anchors": 3
+  }
+ },
+ {
+  "id": "terrain-decal-anchor-edge",
+  "atlas": "terrain",
+  "check": "anchor",
+  "ids": [
+   "gd_0",
+   "gd_1",
+   "gd_2",
+   "gd_3",
+   "gd_4",
+   "gd_5",
+   "gd_6",
+   "gd_7",
+   "pd_0",
+   "pd_1",
+   "pd_2",
+   "pd_3",
+   "pd_4",
+   "pd_5",
+   "sd_0",
+   "sd_1",
+   "sd_2",
+   "sd_3",
+   "sd_4",
+   "sd_5",
+   "wg_0",
+   "wg_1",
+   "wg_5",
+   "wg_6",
+   "wg_7",
+   "wr_0",
+   "wr_1",
+   "wr_2",
+   "wr_3",
+   "wr_4",
+   "wr_5",
+   "wr_6",
+   "wr_7"
+  ],
+  "expect": "ax = w >> 1 and ay = h (bottom EDGE of the frame, not its bottom row)",
+  "reason": "the decals were packed with ay = h; the renderer places them at (x - ax, y - ay), so the bottom edge of the sprite sits on the placement point. An intentional edge-coordinate convention for flat ground marks (docs/TOOLING_EVALUATION.md section 6). Only these exact frames with exactly this anchor are accepted; a new decal or a different anchor is a new finding."
+ },
+ {
+  "id": "terrain-decal-key-spill",
+  "atlas": "terrain",
+  "check": "spill",
+  "max": {
+   "gd_0": 3,
+   "gd_1": 2,
+   "gd_3": 6,
+   "gd_4": 1,
+   "gd_5": 3,
+   "gd_6": 3,
+   "gd_7": 3,
+   "pd_0": 2,
+   "pd_1": 8,
+   "pd_2": 16,
+   "pd_3": 30,
+   "pd_4": 14,
+   "pd_5": 22,
+   "sd_0": 47,
+   "sd_1": 54,
+   "sd_2": 119,
+   "sd_3": 24,
+   "sd_4": 67,
+   "sd_5": 67
+  },
+  "reason": "FINDING (open): saturated magenta key spill on the edge pixels of 19 of the 20 keyed ground decals (T1 grass 7 of 8, T2 dirt 6 of 6, T3 stone 6 of 6). Accepted only up to these measured counts per decal; any other decal or a higher count fails. Correction candidates with before/after sheets: art/candidates/decal_despill/."
+ },
+ {
+  "id": "terrain-decal-fringe-percent",
+  "atlas": "terrain",
+  "check": "fringe",
+  "max": {
+   "gd_3": 2.5,
+   "gd_4": 27.3,
+   "gd_5": 2.7,
+   "gd_7": 5.6,
+   "sd_3": 6.6,
+   "sd_5": 8.9
+  },
+  "reason": "FINDING (open): the validator's red/pink edge-fringe share above its 2% limit; the same contamination as terrain-decal-key-spill, measured per decal. Accepted only up to these values."
+ },
+ {
+  "id": "t5-overlays-lost",
+  "kind": "overlay-lost",
+  "ids": [
+   "wg_2",
+   "wg_3",
+   "wg_4"
+  ],
+  "reason": "FINDING (open): drawn in the source, dropped by the extractor (block rule), absent from the atlas. Accepted only for these three ids until corrected."
+ },
+ {
+  "id": "t5-overlays-shrunk",
+  "kind": "overlay-shrunk",
+  "ids": [
+   "wg_1",
+   "wg_6",
+   "wr_2"
+  ],
+  "reason": "FINDING (open): drawn as strokes in the source, reduced to 1-2 pixel dots. Accepted only for these ids until corrected."
+ }
 ]

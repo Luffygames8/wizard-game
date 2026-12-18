@@ -70,6 +70,14 @@ and owns implementation, testing, integration and development reports. ChatGPT a
 artwork direction, independent technical review and code auditing, and the separate Images chat produces artwork. ChatGPT does not
 commit code to this repository.
 
+**Codex (owner-approved):** Codex is authorised to perform independent development tooling, QA, testing and technical review, working
+only on its own designated branches (for example `codex/production-tooling`). Claude remains the primary implementation and
+integration developer and owns the stable working lines. Neither agent merges, cherry-picks wholesale or rebases the other's branch
+without the owner's approval; useful work is selected and re-implemented or ported by the integrating agent after the owner agrees
+(the first case: the T5 overlay audit from commit 43a5285, ported as `tools/assets/overlays.mjs`). Codex findings are proposals that
+Claude verifies against the code; Claude's findings are likewise open to Codex review. Neither agent changes gameplay, approved artwork
+or save formats without the owner's authorisation.
+
 - CLAUDE.md, docs/DIRECTION_PLAN.md, docs/STORY.md, owner-approved decisions and the project specifications remain authoritative.
   Review findings from ChatGPT are proposals: they reach Claude Code only through the owner, and Claude Code verifies them against
   the code before acting on them.

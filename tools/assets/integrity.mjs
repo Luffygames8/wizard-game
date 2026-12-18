@@ -103,6 +103,8 @@ export function alphaReport(img, expect = 'binary') {
   return { opaque, clear, partial, edgePixels: edge, fringePixels: fringe, issues, ok: issues.length === 0 };
 }
 /** Opaque bounding box and whether opaque pixels touch the image edge (a cropped sprite). */
+/** Saturated magenta/violet pixels (green far below both red and blue): the blended edge of a magenta-keyed cut-out. Pinkish-grey art (stone) does not reach this saturation. */
+export function keySpillCount(img, sat = 0.5) { let n = 0; for (let i = 0; i < img.d.length; i += 4) { if (!img.d[i + 3]) continue; const m = Math.min(img.d[i], img.d[i + 2]); if (m >= 100 && (m - img.d[i + 1]) / m >= sat) n++; } return n; }
 export function bbox(img, t = 128) { let x0 = img.w, y0 = img.h, x1 = -1, y1 = -1; for (let y = 0; y < img.h; y++) for (let x = 0; x < img.w; x++) if (img.d[(y * img.w + x) * 4 + 3] >= t) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } return x1 < 0 ? null : { x0, y0, x1, y1, w: x1 - x0 + 1, h: y1 - y0 + 1 }; }
 export function croppedReport(img) { const b = bbox(img); if (!b) return { cropped: false, empty: true }; const sides = []; if (b.x0 === 0) sides.push('left'); if (b.y0 === 0) sides.push('top'); if (b.x1 === img.w - 1) sides.push('right'); if (b.y1 === img.h - 1) sides.push('bottom'); return { cropped: sides.length > 0, sides, bbox: b }; }
 
