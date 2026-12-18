@@ -48,7 +48,7 @@ const hooks = {
 const shot = (page, name) => page.screenshot({ path: path.join(SHOTS, `${name}.png`) });
 
 async function openPrototype(page) {
-  await page.goto(URL); await page.getByRole('button', { name: /Spatial prototype/ }).click();
+  await page.goto(URL + '&kit=1'); await page.getByRole('button', { name: /Spatial prototype/ }).click();
   await hooks.waitHooks(page);
 }
 async function openArt(page, { kit = true } = {}) {
@@ -696,6 +696,11 @@ try {
     await p4.evaluate(() => window.__arcane.tapTile(3, 11)); await sleep(300); await p4.setViewportSize({ width: 844, height: 340 }); await sleep(900); await p4.setViewportSize({ width: 390, height: 664 }); await sleep(2500);
     const s4 = await p4.evaluate(() => ({ st: window.__arcane.renderStats(), sn: window.__arcane.snapshot() })); check('a resize and rotation in mid-walk leave the walk finishing at the tapped tile with the scene intact', s4.sn.spatial.x === 3 && s4.st.art.live >= 4, JSON.stringify({ x: s4.sn.spatial.x, live: s4.st.art.live }));
     await c4.close();
+    // one entry on the title screen: without ?kit=1 there is a single Explore Millbrook button (the art quarter); the dev entries appear only with ?kit=1
+    { const cx = await browser.newContext({ ...devices['iPhone 13'] }); const pg = await cx.newPage(); await pg.goto(`http://localhost:${PORT}/?test=1`);
+      const names = await pg.locator('button.proto-btn').allInnerTexts(); check('the title screen offers ONE prototype entry, Explore Millbrook, with no dev entries by default', names.length === 1 && /Explore Millbrook/.test(names[0]), JSON.stringify(names.map(n => n.split('\n')[0])));
+      await pg.getByRole('button', { name: /Explore Millbrook/ }).click(); await hooks.waitHooks(pg); await sleep(1200); const sn = await hooks.snap(pg); check('Explore Millbrook starts the pixel-art mill quarter', sn.spatial.map === 'millbrook_mill' && (await pg.evaluate(() => window.__arcane.renderStats().tilePx)) === 32, JSON.stringify(sn.spatial)); await cx.close();
+      const cy = await browser.newContext({ ...devices['iPhone 13'] }); const pk = await cy.newPage(); await pk.goto(`http://localhost:${PORT}/?test=1&kit=1`); check('with ?kit=1 the two development entries are also offered (4 prototype buttons)', (await pk.locator('button.proto-btn').count()) === 4); await cy.close(); }
     // Stage 4A.1 camera policy: portrait unchanged, landscape and very small portrait follow the new rules, `?camera=legacy` restores the old one
     const mk = async (vp, screen, dprv, q = '') => { const cx = await browser.newContext({ ...devices['iPhone 13'], viewport: vp, screen, deviceScaleFactor: dprv, reducedMotion: 'reduce' }); const pg = await cx.newPage(); await pg.goto(`http://localhost:${PORT}/?test=1&kit=1${q}`); await pg.getByRole('button', { name: /Art integration test/ }).click(); await hooks.waitHooks(pg); await sleep(1200); return [cx, pg]; };
     const scaleOf = async pg => (await pg.evaluate(() => window.__arcane.renderStats())).scale; const ruleOf = async pg => (await pg.evaluate(() => window.__arcane.renderStats())).rule;
