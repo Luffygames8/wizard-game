@@ -1,0 +1,124 @@
+{
+ "scaling": [
+  {
+   "tiles": "40x40",
+   "pixels": "1280x1280",
+   "constructMs": 1.8,
+   "props": 11,
+   "totalChunks": 25,
+   "viewReadyMs": 497,
+   "peakLiveChunks": 25,
+   "peakChunkMB": 11.3,
+   "jsHeapDeltaMB": 25.4,
+   "drawMs": {
+    "p50": 0.2,
+    "p95": 0.3,
+    "max": 5.7
+   },
+   "wholeMapShadowCanvasWouldBeMB": 6
+  },
+  {
+   "tiles": "80x80",
+   "pixels": "2560x2560",
+   "constructMs": 1.2,
+   "props": 63,
+   "totalChunks": 100,
+   "viewReadyMs": 431,
+   "peakLiveChunks": 48,
+   "peakChunkMB": 20.5,
+   "jsHeapDeltaMB": 11.8,
+   "drawMs": {
+    "p50": 0.1,
+    "p95": 0.9,
+    "max": 6.1
+   },
+   "wholeMapShadowCanvasWouldBeMB": 25
+  },
+  {
+   "tiles": "150x150",
+   "pixels": "4800x4800",
+   "constructMs": 3.1,
+   "props": 271,
+   "totalChunks": 361,
+   "viewReadyMs": 418,
+   "peakLiveChunks": 48,
+   "peakChunkMB": 20.5,
+   "jsHeapDeltaMB": 23.9,
+   "drawMs": {
+    "p50": 0.1,
+    "p95": 1.3,
+    "max": 6.5
+   },
+   "wholeMapShadowCanvasWouldBeMB": 88
+  },
+  {
+   "tiles": "300x300",
+   "pixels": "9600x9600",
+   "constructMs": 3.4,
+   "props": 1117,
+   "totalChunks": 1444,
+   "viewReadyMs": 594,
+   "peakLiveChunks": 48,
+   "peakChunkMB": 19,
+   "jsHeapDeltaMB": 25.2,
+   "drawMs": {
+    "p50": 0.1,
+    "p95": 1.5,
+    "max": 6.7
+   },
+   "wholeMapShadowCanvasWouldBeMB": 352
+  },
+  {
+   "tiles": "500x500",
+   "pixels": "16000x16000",
+   "constructMs": 7,
+   "props": 3290,
+   "totalChunks": 3969,
+   "viewReadyMs": 448,
+   "peakLiveChunks": 48,
+   "peakChunkMB": 16,
+   "jsHeapDeltaMB": 24.3,
+   "drawMs": {
+    "p50": 0.2,
+    "p95": 2.3,
+    "max": 8.1
+   },
+   "wholeMapShadowCanvasWouldBeMB": 977
+  }
+ ],
+ "transitions": {
+  "cycles": 80,
+  "retainedHeapSamplesMB": [
+   {
+    "after": 20,
+    "heapMB": 2.28,
+    "workersLive": 2
+   },
+   {
+    "after": 40,
+    "heapMB": 2.32,
+    "workersLive": 2
+   },
+   {
+    "after": 60,
+    "heapMB": 1.72,
+    "workersLive": 2
+   },
+   {
+    "after": 80,
+    "heapMB": 2.32,
+    "workersLive": 2
+   }
+  ],
+  "workersCreated": 160,
+  "workersTerminated": 160,
+  "finalWorkersLive": 0,
+  "finalHeapDeltaMB": 0.37,
+  "buildToFirstChunkMs": {
+   "p50": 253,
+   "p95": 342,
+   "max": 373
+  }
+ },
+ "pageErrors": []
+}
