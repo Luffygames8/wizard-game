@@ -1,0 +1,660 @@
+{
+ "source": "art/source/sheet11_t5_water.png",
+ "sourceSha256": "f41ec75e3c82b2c906c6b1d1a918ef3c6698b083d7aeb18be212737362d6b3a7",
+ "tileGrid": 18,
+ "variants": [
+  {
+   "name": "tile15",
+   "n": 18,
+   "t": 0.15
+  },
+  {
+   "name": "tile30",
+   "n": 18,
+   "t": 0.3
+  },
+  {
+   "name": "native",
+   "n": "auto",
+   "t": 0.5
+  }
+ ],
+ "note": "candidates only; production untouched",
+ "overlays": [
+  {
+   "id": "wg_0",
+   "current": {
+    "size": [
+     1,
+     1
+    ]
+   },
+   "candidates": [
+    {
+     "variant": "tile15",
+     "grid": 18,
+     "threshold": 0.15,
+     "size": [
+      4,
+      2
+     ],
+     "opaque": 4
+    },
+    {
+     "variant": "tile30",
+     "grid": 18,
+     "threshold": 0.3,
+     "size": null,
+     "opaque": 0
+    },
+    {
+     "variant": "native",
+     "grid": 46,
+     "threshold": 0.5,
+     "size": [
+      12,
+      3
+     ],
+     "opaque": 10
+    }
+   ]
+  },
+  {
+   "id": "wg_1",
+   "current": {
+    "size": [
+     2,
+     1
+    ]
+   },
+   "candidates": [
+    {
+     "variant": "tile15",
+     "grid": 18,
+     "threshold": 0.15,
+     "size": [
+      5,
+      3
+     ],
+     "opaque": 7
+    },
+    {
+     "variant": "tile30",
+     "grid": 18,
+     "threshold": 0.3,
+     "size": [
+      4,
+      3
+     ],
+     "opaque": 3
+    },
+    {
+     "variant": "native",
+     "grid": 48,
+     "threshold": 0.5,
+     "size": [
+      14,
+      6
+     ],
+     "opaque": 19
+    }
+   ]
+  },
+  {
+   "id": "wg_2",
+   "current": null,
+   "candidates": [
+    {
+     "variant": "tile15",
+     "grid": 18,
+     "threshold": 0.15,
+     "size": [
+      5,
+      3
+     ],
+     "opaque": 5
+    },
+    {
+     "variant": "tile30",
+     "grid": 18,
+     "threshold": 0.3,
+     "size": [
+      1,
+      1
+     ],
+     "opaque": 1
+    },
+    {
+     "variant": "native",
+     "grid": 48,
+     "threshold": 0.5,
+     "size": [
+      14,
+      7
+     ],
+     "opaque": 15
+    }
+   ]
+  },
+  {
+   "id": "wg_3",
+   "current": null,
+   "candidates": [
+    {
+     "variant": "tile15",
+     "grid": 18,
+     "threshold": 0.15,
+     "size": [
+      4,
+      2
+     ],
+     "opaque": 4
+    },
+    {
+     "variant": "tile30",
+     "grid": 18,
+     "threshold": 0.3,
+     "size": null,
+     "opaque": 0
+    },
+    {
+     "variant": "native",
+     "grid": 47,
+     "threshold": 0.5,
+     "size": [
+      13,
+      7
+     ],
+     "opaque": 8
+    }
+   ]
+  },
+  {
+   "id": "wg_4",
+   "current": null,
+   "candidates": [
+    {
+     "variant": "tile15",
+     "grid": 18,
+     "threshold": 0.15,
+     "size": [
+      5,
+      2
+     ],
+     "opaque": 5
+    },
+    {
+     "variant": "tile30",
+     "grid": 18,
+     "threshold": 0.3,
+     "size": [
+      4,
+      2
+     ],
+     "opaque": 2
+    },
+    {
+     "variant": "native",
+     "grid": 42,
+     "threshold": 0.5,
+     "size": [
+      11,
+      3
+     ],
+     "opaque": 9
+    }
+   ]
+  },
+  {
+   "id": "wg_5",
+   "current": {
+    "size": [
+     3,
+     3
+    ]
+   },
+   "candidates": [
+    {
+     "variant": "tile15",
+     "grid": 18,
+     "threshold": 0.15,
+     "size": [
+      6,
+      3
+     ],
+     "opaque": 7
+    },
+    {
+     "variant": "tile30",
+     "grid": 18,
+     "threshold": 0.3,
+     "size": [
+      5,
+      3
+     ],
+     "opaque": 5
+    },
+    {
+     "variant": "native",
+     "grid": 42,
+     "threshold": 0.5,
+     "size": [
+      14,
+      5
+     ],
+     "opaque": 17
+    }
+   ]
+  },
+  {
+   "id": "wg_6",
+   "current": {
+    "size": [
+     1,
+     1
+    ]
+   },
+   "candidates": [
+    {
+     "variant": "tile15",
+     "grid": 18,
+     "threshold": 0.15,
+     "size": [
+      5,
+      3
+     ],
+     "opaque": 4
+    },
+    {
+     "variant": "tile30",
+     "grid": 18,
+     "threshold": 0.3,
+     "size": [
+      1,
+      1
+     ],
+     "opaque": 1
+    },
+    {
+     "variant": "native",
+     "grid": 43,
+     "threshold": 0.5,
+     "size": [
+      10,
+      5
+     ],
+     "opaque": 8
+    }
+   ]
+  },
+  {
+   "id": "wg_7",
+   "current": {
+    "size": [
+     4,
+     2
+    ]
+   },
+   "candidates": [
+    {
+     "variant": "tile15",
+     "grid": 18,
+     "threshold": 0.15,
+     "size": [
+      5,
+      3
+     ],
+     "opaque": 6
+    },
+    {
+     "variant": "tile30",
+     "grid": 18,
+     "threshold": 0.3,
+     "size": [
+      3,
+      2
+     ],
+     "opaque": 3
+    },
+    {
+     "variant": "native",
+     "grid": 47,
+     "threshold": 0.5,
+     "size": [
+      15,
+      6
+     ],
+     "opaque": 18
+    }
+   ]
+  },
+  {
+   "id": "wr_0",
+   "current": {
+    "size": [
+     5,
+     2
+    ]
+   },
+   "candidates": [
+    {
+     "variant": "tile15",
+     "grid": 18,
+     "threshold": 0.15,
+     "size": [
+      7,
+      3
+     ],
+     "opaque": 9
+    },
+    {
+     "variant": "tile30",
+     "grid": 18,
+     "threshold": 0.3,
+     "size": [
+      4,
+      3
+     ],
+     "opaque": 5
+    },
+    {
+     "variant": "native",
+     "grid": 46,
+     "threshold": 0.5,
+     "size": [
+      15,
+      8
+     ],
+     "opaque": 23
+    }
+   ]
+  },
+  {
+   "id": "wr_1",
+   "current": {
+    "size": [
+     9,
+     2
+    ]
+   },
+   "candidates": [
+    {
+     "variant": "tile15",
+     "grid": 18,
+     "threshold": 0.15,
+     "size": [
+      11,
+      3
+     ],
+     "opaque": 20
+    },
+    {
+     "variant": "tile30",
+     "grid": 18,
+     "threshold": 0.3,
+     "size": [
+      7,
+      3
+     ],
+     "opaque": 7
+    },
+    {
+     "variant": "native",
+     "grid": 47,
+     "threshold": 0.5,
+     "size": [
+      28,
+      7
+     ],
+     "opaque": 43
+    }
+   ]
+  },
+  {
+   "id": "wr_2",
+   "current": {
+    "size": [
+     1,
+     1
+    ]
+   },
+   "candidates": [
+    {
+     "variant": "tile15",
+     "grid": 18,
+     "threshold": 0.15,
+     "size": [
+      9,
+      3
+     ],
+     "opaque": 12
+    },
+    {
+     "variant": "tile30",
+     "grid": 18,
+     "threshold": 0.3,
+     "size": [
+      7,
+      3
+     ],
+     "opaque": 7
+    },
+    {
+     "variant": "native",
+     "grid": 48,
+     "threshold": 0.5,
+     "size": [
+      24,
+      7
+     ],
+     "opaque": 39
+    }
+   ]
+  },
+  {
+   "id": "wr_3",
+   "current": {
+    "size": [
+     7,
+     4
+    ]
+   },
+   "candidates": [
+    {
+     "variant": "tile15",
+     "grid": 18,
+     "threshold": 0.15,
+     "size": [
+      7,
+      4
+     ],
+     "opaque": 14
+    },
+    {
+     "variant": "tile30",
+     "grid": 18,
+     "threshold": 0.3,
+     "size": [
+      4,
+      4
+     ],
+     "opaque": 8
+    },
+    {
+     "variant": "native",
+     "grid": 47,
+     "threshold": 0.5,
+     "size": [
+      16,
+      9
+     ],
+     "opaque": 44
+    }
+   ]
+  },
+  {
+   "id": "wr_4",
+   "current": {
+    "size": [
+     7,
+     6
+    ]
+   },
+   "candidates": [
+    {
+     "variant": "tile15",
+     "grid": 18,
+     "threshold": 0.15,
+     "size": [
+      9,
+      5
+     ],
+     "opaque": 14
+    },
+    {
+     "variant": "tile30",
+     "grid": 18,
+     "threshold": 0.3,
+     "size": [
+      1,
+      1
+     ],
+     "opaque": 1
+    },
+    {
+     "variant": "native",
+     "grid": 44,
+     "threshold": 0.5,
+     "size": [
+      20,
+      11
+     ],
+     "opaque": 32
+    }
+   ]
+  },
+  {
+   "id": "wr_5",
+   "current": {
+    "size": [
+     11,
+     4
+    ]
+   },
+   "candidates": [
+    {
+     "variant": "tile15",
+     "grid": 18,
+     "threshold": 0.15,
+     "size": [
+      12,
+      4
+     ],
+     "opaque": 26
+    },
+    {
+     "variant": "tile30",
+     "grid": 18,
+     "threshold": 0.3,
+     "size": [
+      9,
+      3
+     ],
+     "opaque": 14
+    },
+    {
+     "variant": "native",
+     "grid": 47,
+     "threshold": 0.5,
+     "size": [
+      31,
+      10
+     ],
+     "opaque": 82
+    }
+   ]
+  },
+  {
+   "id": "wr_6",
+   "current": {
+    "size": [
+     3,
+     3
+    ]
+   },
+   "candidates": [
+    {
+     "variant": "tile15",
+     "grid": 18,
+     "threshold": 0.15,
+     "size": [
+      5,
+      5
+     ],
+     "opaque": 10
+    },
+    {
+     "variant": "tile30",
+     "grid": 18,
+     "threshold": 0.3,
+     "size": [
+      3,
+      4
+     ],
+     "opaque": 5
+    },
+    {
+     "variant": "native",
+     "grid": 46,
+     "threshold": 0.5,
+     "size": [
+      9,
+      11
+     ],
+     "opaque": 26
+    }
+   ]
+  },
+  {
+   "id": "wr_7",
+   "current": {
+    "size": [
+     12,
+     6
+    ]
+   },
+   "candidates": [
+    {
+     "variant": "tile15",
+     "grid": 18,
+     "threshold": 0.15,
+     "size": [
+      11,
+      6
+     ],
+     "opaque": 42
+    },
+    {
+     "variant": "tile30",
+     "grid": 18,
+     "threshold": 0.3,
+     "size": [
+      10,
+      4
+     ],
+     "opaque": 21
+    },
+    {
+     "variant": "native",
+     "grid": 48,
+     "threshold": 0.5,
+     "size": [
+      30,
+      14
+     ],
+     "opaque": 125
+    }
+   ]
+  }
+ ]
+}
