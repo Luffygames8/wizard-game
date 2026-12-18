@@ -11,6 +11,8 @@ export async function readImage(file) {
   return { w: info.width, h: info.height, d: new Uint8ClampedArray(data.buffer, data.byteOffset, data.length) };
 }
 export async function writePng(img, file, opts = {}) {
+  // original generated artwork is never overwritten: art/source is read-only for every tool (see integrity.mjs assertWritable)
+  if (/(^|[\\/])art[\\/]source[\\/]/.test(file)) throw new Error(`refusing to write ${file}: generated source artwork is read-only`);
   await sharp(Buffer.from(img.d.buffer, img.d.byteOffset, img.d.length), { raw: { width: img.w, height: img.h, channels: 4 } }).png(opts).toFile(file);
 }
 export const sha256 = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');

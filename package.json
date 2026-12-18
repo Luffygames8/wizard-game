@@ -7,7 +7,10 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "skills:sync": "node tools/skills/sync.mjs",
+    "skills:check": "node tools/skills/sync.mjs --check",
+    "assets:check": "node tools/assets/check.mjs all"
   },
   "license": "UNLICENSED",
   "dependencies": {

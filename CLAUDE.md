@@ -79,6 +79,13 @@ commit code to this repository.
 - This arrangement changes nothing about the current scope, branch structure or the model routing and delegation policy above.
 - The owner approves all major design decisions and development phases.
 
+## Shared skills, tooling and instruction files (owner-approved)
+
+- **Project skills** (art direction, terrain, sprites, interface and motion, visual regression, asset management) live canonically in `.agents/skills/` (read by Codex) and are mirrored to `.claude/skills/` (read by Claude Code). Edit `.agents/skills`, then `npm run skills:sync`. Skills point at `docs/ART_DIRECTION.md`, `docs/ART_STANDARDS.md` and `tools/assets/standards.json`; they never copy the standards.
+- **`AGENTS.md` is generated from this file** for Codex (`tools/skills/sync.mjs`). Edit CLAUDE.md, never AGENTS.md; `npm run skills:check` and the test suite fail on drift. Existing agent definitions in `.claude/agents` and their model assignments are unchanged.
+- **Asset tooling:** `npm run assets:check` verifies the originals' hashes and the engine-ready atlases; `node tools/assets/check.mjs` has the individual checks and previews (grid, cells, seams, alpha, palette, anchors, repeat and animation previews, before/after). `art/source` is read-only for every tool.
+- **External skill repositories are untrusted reference material.** The 2026 evaluation (`docs/TOOLING_EVALUATION.md`) installed none of them: no engine migration (Phaser, Three.js), no animation library at runtime, no paid or third-party service, no artwork uploads, no generation credits.
+
 ## Model routing policy (permanent)
 
 The goal is correct, maintainable work at efficient usage, not maximum agent activity. The main session is the

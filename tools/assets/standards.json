@@ -1,0 +1,14 @@
+{
+  "_comment": "The numeric art standards in one machine-readable place. docs/ART_STANDARDS.md (prose) and docs/ART_DIRECTION.md remain authoritative; the validators in tools/assets/integrity.mjs and the project skills in .agents/skills read these numbers instead of copying them.",
+  "logicalTilePx": 32,
+  "artPixelPerLogicalPixel": 1,
+  "hero": { "cell": [32, 48], "visibleHeightPx": [36, 37], "visibleWidthPx": [18, 19], "feetRow": 46, "anchor": [16, 46] },
+  "anchorConvention": "bottom-centre: ax = floor(w / 2), ay = h - 1 (the hero's own anchor sits two rows above the cell bottom: see hero.anchor)",
+  "alpha": { "tiles": "opaque", "sprites": "binary", "allowedPartialShare": 0, "fringe": "no red/pink matte pixels (r > 170, r > 1.55 g, r > 1.5 b) on opaque sprite edges", "fringeMaxShare": 0.02 },
+  "seams": { "metric": "mean inner pixel difference at distance 3 divided by the difference across the wrap edge, per axis; worst axis reported", "pass": 0.9, "warn": 0.6, "reject": 0.6 },
+  "toneFamily": { "maxBrightnessSpread": 0.06, "note": "variants of one material differ by under 6% in mean brightness so a zone change is a change of pattern, not of tone" },
+  "grid": { "minConfidence": 0.85, "note": "fraction of colour changes that fall on the detected block boundaries; below this the artwork is not on a clean integer grid" },
+  "cropped": { "note": "opaque pixels touching the frame edge of a sprite that is not meant to fill its cell" },
+  "animation": { "frameBboxTolerancePx": 2, "feetRowTolerancePx": 1 },
+  "sourceDirs": { "generated": "art/source", "normalized": "art/processed", "engineReady": "src/art" }
+}

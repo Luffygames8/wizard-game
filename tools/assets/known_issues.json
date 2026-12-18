@@ -1,0 +1,5 @@
+[
+  { "atlas": "env", "match": "^splash:", "reason": "the splash foam frames grow and shrink and carry their own anchors by design (docs/WHEEL_ART_SPEC.md); they are meant to differ" },
+  { "atlas": "terrain", "match": "^(gd|pd|sd|wg|wr)_\\d+: anchor", "reason": "terrain decals were packed with ay = h (one pixel below the sprite) and runtime placement relies on it; changing it would move every decal by one pixel (recorded in docs/TOOLING_EVALUATION.md)" },
+  { "atlas": "terrain", "match": "^(gd|sd)_\\d+: [0-9.]+% of edge pixels look like red/pink matte fringe", "reason": "FINDING: the magenta background key of the T1 grass and T3 stone decal cells left saturated magenta/pink spill on edge pixels (visible when zoomed). Extraction should despill; not changed in this tooling task because it would alter rendered pixels (tracked in docs/TOOLING_EVALUATION.md)" }
+]

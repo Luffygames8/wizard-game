@@ -1,0 +1,589 @@
+{
+ "collection": "T5 deep and shallow water",
+ "source": {
+  "file": "art/source/sheet11_t5_water.png",
+  "kind": "generated-source",
+  "width": 1774,
+  "height": 887,
+  "format": "png",
+  "hasAlpha": false,
+  "sha256": "f41ec75e3c82b2c906c6b1d1a918ef3c6698b083d7aeb18be212737362d6b3a7",
+  "manifestMatch": true,
+  "issues": [],
+  "cell": [
+   221.75,
+   221.75
+  ],
+  "integerCells": false,
+  "notes": [
+   "cells are 221.75 x 221.75 px: not whole pixels, so extraction must re-register each cell"
+  ]
+ },
+ "cellDetection": {
+  "bands": [
+   {
+    "y": [
+     0,
+     222
+    ],
+    "method": "edges",
+    "cols": 8,
+    "boundaryStrength": [
+     7,
+     6.5,
+     7.5,
+     43.4,
+     9.9,
+     11.4,
+     12.6
+    ]
+   },
+   {
+    "y": [
+     320,
+     346
+    ],
+    "method": "gutters",
+    "cols": 12
+   },
+   {
+    "y": [
+     524,
+     579
+    ],
+    "method": "gutters",
+    "cols": 11
+   }
+  ],
+  "expectedCols": 8,
+  "tileBandMatchesExpected": true,
+  "maxOffsetFromEqualDivisionPx": 0.5,
+  "background": [
+   252,
+   4,
+   252
+  ],
+  "note": "bands = horizontal groups of cells; the tile band has no gutters (tiles are butted, boundaries found from colour-change energy), the decal bands are free-standing sprites separated by the background colour"
+ },
+ "sourceGrid": {
+  "deepCell": {
+   "blockX": 1,
+   "blockY": 1,
+   "phaseX": 0,
+   "phaseY": 0,
+   "confidence": 0,
+   "clean": false,
+   "native": "no enlargement detected (1 art pixel per image pixel, or a blurred / non-integer enlargement; see bestGuess)",
+   "bestGuess": {
+    "block": 16,
+    "phase": 1,
+    "share": 0.119
+   }
+  },
+  "shallowCell": {
+   "blockX": 1,
+   "blockY": 1,
+   "phaseX": 0,
+   "phaseY": 0,
+   "confidence": 0,
+   "clean": false,
+   "native": "no enlargement detected (1 art pixel per image pixel, or a blurred / non-integer enlargement; see bestGuess)",
+   "bestGuess": {
+    "block": 24,
+    "phase": 6,
+    "share": 0.073
+   }
+  },
+  "note": "the generator enlarged each tile by a non-integer factor (cells 221.75 px), so no clean integer block grid exists in the source: extraction re-registers every cell (tools/assets/terrain.mjs)"
+ },
+ "normalisedTiles": [
+  {
+   "id": "t5_0_0",
+   "kind": "normalised",
+   "size": [
+    18,
+    18
+   ],
+   "grid": "native 1:1",
+   "stretch": {
+    "blockX": 1,
+    "blockY": 1,
+    "confidence": 0,
+    "nonUniform": false
+   },
+   "alpha": true,
+   "seam": {
+    "x": 1.229,
+    "y": 1.406,
+    "worst": 1.229,
+    "verdict": "pass"
+   }
+  },
+  {
+   "id": "t5_0_1",
+   "kind": "normalised",
+   "size": [
+    18,
+    18
+   ],
+   "grid": "native 1:1",
+   "stretch": {
+    "blockX": 1,
+    "blockY": 1,
+    "confidence": 0,
+    "nonUniform": false
+   },
+   "alpha": true,
+   "seam": {
+    "x": 1.221,
+    "y": 1.183,
+    "worst": 1.183,
+    "verdict": "pass"
+   }
+  },
+  {
+   "id": "t5_0_2",
+   "kind": "normalised",
+   "size": [
+    18,
+    18
+   ],
+   "grid": "native 1:1",
+   "stretch": {
+    "blockX": 1,
+    "blockY": 1,
+    "confidence": 0,
+    "nonUniform": false
+   },
+   "alpha": true,
+   "seam": {
+    "x": 1.517,
+    "y": 1.046,
+    "worst": 1.046,
+    "verdict": "pass"
+   }
+  },
+  {
+   "id": "t5_0_3",
+   "kind": "normalised",
+   "size": [
+    18,
+    18
+   ],
+   "grid": "native 1:1",
+   "stretch": {
+    "blockX": 1,
+    "blockY": 1,
+    "confidence": 0,
+    "nonUniform": false
+   },
+   "alpha": true,
+   "seam": {
+    "x": 1.588,
+    "y": 1.05,
+    "worst": 1.05,
+    "verdict": "pass"
+   }
+  },
+  {
+   "id": "t5_0_4",
+   "kind": "normalised",
+   "size": [
+    18,
+    18
+   ],
+   "grid": "native 1:1",
+   "stretch": {
+    "blockX": 1,
+    "blockY": 1,
+    "confidence": 0,
+    "nonUniform": false
+   },
+   "alpha": true,
+   "seam": {
+    "x": 1.216,
+    "y": 1.189,
+    "worst": 1.189,
+    "verdict": "pass"
+   }
+  },
+  {
+   "id": "t5_0_5",
+   "kind": "normalised",
+   "size": [
+    18,
+    18
+   ],
+   "grid": "native 1:1",
+   "stretch": {
+    "blockX": 1,
+    "blockY": 1,
+    "confidence": 0,
+    "nonUniform": false
+   },
+   "alpha": true,
+   "seam": {
+    "x": 1.114,
+    "y": 1.52,
+    "worst": 1.114,
+    "verdict": "pass"
+   }
+  },
+  {
+   "id": "t5_0_6",
+   "kind": "normalised",
+   "size": [
+    18,
+    18
+   ],
+   "grid": "native 1:1",
+   "stretch": {
+    "blockX": 1,
+    "blockY": 1,
+    "confidence": 0,
+    "nonUniform": false
+   },
+   "alpha": true,
+   "seam": {
+    "x": 1.151,
+    "y": 0.915,
+    "worst": 0.915,
+    "verdict": "pass"
+   }
+  },
+  {
+   "id": "t5_0_7",
+   "kind": "normalised",
+   "size": [
+    18,
+    18
+   ],
+   "grid": "native 1:1",
+   "stretch": {
+    "blockX": 1,
+    "blockY": 1,
+    "confidence": 0,
+    "nonUniform": false
+   },
+   "alpha": true,
+   "seam": {
+    "x": 1.329,
+    "y": 1.325,
+    "worst": 1.325,
+    "verdict": "pass"
+   }
+  }
+ ],
+ "engineReady": {
+  "atlas": "src/art/millbrook/terrain.png",
+  "deepFrames": [
+   "w_deep_0",
+   "w_deep_1",
+   "w_deep_2",
+   "w_deep_3"
+  ],
+  "shallowFrames": [
+   "w_shallow_0",
+   "w_shallow_1",
+   "w_shallow_2",
+   "w_shallow_3"
+  ],
+  "deepTone": {
+   "count": 4,
+   "brightness": [
+    0.278,
+    0.279,
+    0.279,
+    0.277
+   ],
+   "spread": 0.007,
+   "ok": true
+  },
+  "shallowTone": {
+   "count": 4,
+   "brightness": [
+    0.392,
+    0.393,
+    0.393,
+    0.392
+   ],
+   "spread": 0.003,
+   "ok": true
+  },
+  "seams": {
+   "w_deep_0": 1.229,
+   "w_deep_1": 1.183,
+   "w_deep_2": 1.044,
+   "w_deep_3": 1.05,
+   "w_shallow_0": 1.201,
+   "w_shallow_1": 1.112,
+   "w_shallow_2": 0.903,
+   "w_shallow_3": 1.32
+  }
+ },
+ "palette": {
+  "deep": {
+   "pixels": 324,
+   "distinct": 109,
+   "mean": [
+    24,
+    79,
+    124
+   ],
+   "meanLab": [
+    32.5,
+    -1,
+    -30.3
+   ],
+   "brightness": 0.278,
+   "common": [
+    {
+     "rgb": [
+      17,
+      68,
+      119
+     ],
+     "share": 0.698
+    },
+    {
+     "rgb": [
+      17,
+      85,
+      119
+     ],
+     "share": 0.188
+    },
+    {
+     "rgb": [
+      17,
+      85,
+      136
+     ],
+     "share": 0.093
+    },
+    {
+     "rgb": [
+      34,
+      102,
+      153
+     ],
+     "share": 0.015
+    },
+    {
+     "rgb": [
+      34,
+      85,
+      136
+     ],
+     "share": 0.003
+    },
+    {
+     "rgb": [
+      34,
+      102,
+      136
+     ],
+     "share": 0.003
+    }
+   ]
+  },
+  "shallow": {
+   "pixels": 324,
+   "distinct": 170,
+   "mean": [
+    37,
+    115,
+    137
+   ],
+   "meanLab": [
+    44.9,
+    -15.7,
+    -19
+   ],
+   "brightness": 0.392,
+   "common": [
+    {
+     "rgb": [
+      34,
+      119,
+      136
+     ],
+     "share": 0.59
+    },
+    {
+     "rgb": [
+      34,
+      102,
+      136
+     ],
+     "share": 0.278
+    },
+    {
+     "rgb": [
+      17,
+      102,
+      136
+     ],
+     "share": 0.031
+    },
+    {
+     "rgb": [
+      51,
+      119,
+      136
+     ],
+     "share": 0.031
+    },
+    {
+     "rgb": [
+      34,
+      119,
+      153
+     ],
+     "share": 0.028
+    },
+    {
+     "rgb": [
+      51,
+      136,
+      136
+     ],
+     "share": 0.019
+    },
+    {
+     "rgb": [
+      51,
+      136,
+      153
+     ],
+     "share": 0.012
+    },
+    {
+     "rgb": [
+      34,
+      136,
+      153
+     ],
+     "share": 0.009
+    }
+   ]
+  },
+  "previousWater": {
+   "pixels": 1024,
+   "distinct": 10,
+   "mean": [
+    33,
+    97,
+    139
+   ],
+   "meanLab": [
+    39.2,
+    -5.3,
+    -28.9
+   ],
+   "brightness": 0.34,
+   "common": [
+    {
+     "rgb": [
+      17,
+      85,
+      136
+     ],
+     "share": 0.533
+    },
+    {
+     "rgb": [
+      34,
+      102,
+      153
+     ],
+     "share": 0.207
+    },
+    {
+     "rgb": [
+      34,
+      68,
+      102
+     ],
+     "share": 0.092
+    },
+    {
+     "rgb": [
+      51,
+      119,
+      170
+     ],
+     "share": 0.09
+    },
+    {
+     "rgb": [
+      68,
+      136,
+      187
+     ],
+     "share": 0.052
+    },
+    {
+     "rgb": [
+      119,
+      170,
+      221
+     ],
+     "share": 0.012
+    },
+    {
+     "rgb": [
+      51,
+      153,
+      221
+     ],
+     "share": 0.007
+    },
+    {
+     "rgb": [
+      34,
+      85,
+      136
+     ],
+     "share": 0.004
+    }
+   ]
+  },
+  "deepVsShallow": {
+   "meanDeltaE": 22.3,
+   "brightnessRatio": 1.41,
+   "dominantColourDeltaE": 13.2,
+   "verdict": "different"
+  },
+  "deepVsPrevious": {
+   "meanDeltaE": 8.1,
+   "brightnessRatio": 1.223,
+   "dominantColourDeltaE": 4.7,
+   "verdict": "related"
+  }
+ },
+ "overlays": {
+  "frames": 13,
+  "alpha": [],
+  "note": "overlay frames are packed tight to their pixels, so cropping by the frame cannot be judged (use `alpha` on fixed-cell sources)"
+ },
+ "beforeAfter": {
+  "originalCellReducedTo18px_vs_processedDeep": {
+   "changedShare": 0.0648,
+   "meanAbsDiff": 2.37,
+   "maxDiff": 21,
+   "note": "a reduction with filtering differs from block-median extraction by design; the sheet shows both"
+  }
+ },
+ "summary": {
+  "sourceUnchanged": true,
+  "nonIntegerSourceGrid": true,
+  "normalisedTilesOpaque": true,
+  "seamRejects": [],
+  "deepToneOk": true,
+  "shallowToneOk": true,
+  "issues": [
+   "source cells are not whole pixels (documented; handled by extraction)"
+  ]
+ }
+}
