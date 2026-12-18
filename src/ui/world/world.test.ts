@@ -225,14 +225,16 @@ describe('camera policy (Stage 4A.1)', () => {
     for (const [, w, h, d] of STANDARD) expect(fit(w, h, d).rule).not.toBe('small-portrait');   // no standard phone is touched
     expect(fit(375, 667, 2.625).rule).toBe('portrait');   // a 24.4 css px tile is already comfortable
   });
-  it('C2: landscape uses a rule of 9 on the window height, so a phone browser keeps portrait-size characters', () => {
+  it('C2: landscape uses a rule of 8 on the window height (chosen from the artifact-viewer comparison: it keeps k=3 down to 256 css px of height where rule 9 fell to k=2 below 288), so a phone browser keeps portrait-size characters', () => {
     const a = fit(844, 340, 3); expect(a.rule).toBe('landscape'); expect(a.k).toBe(3); expect(leg(844, 340, 3).k).toBe(2);
     expect(fit(740, 320, 3).k).toBe(3); expect(leg(740, 320, 3).k).toBe(2); expect(fit(667, 310, 2).k).toBe(2); expect(leg(667, 310, 2).k).toBe(1);
+    for (const h of [256, 260, 280, 287, 290, 340]) expect(fit(750, h, 3).k, `750x${h}`).toBe(3);   // the artifact viewer's landscape sizes: no cliff at 288
+    expect(fit(750, 255, 3).k).toBe(2);
     expect(fit(664, 390, 3).k).toBe(4);   // uncapped: a full-screen phone would zoom in beyond its portrait scale (3)
   });
   it('C2 guard: with the device short side known, landscape never zooms in beyond what the same device uses in portrait', () => {
     const a = fit(664, 390, 3, { deviceShortPx: 390 * 3 }); expect(a.k).toBe(3); expect(a.rule).toBe('landscape-capped');
-    expect(fit(1024, 768, 2, { deviceShortPx: 768 * 2 }).k).toBe(4); expect(fit(1024, 768, 2).k).toBe(5);   // tablet: portrait 4, uncapped 5
+    expect(fit(1024, 768, 2, { deviceShortPx: 768 * 2 }).k).toBe(4); expect(fit(1024, 768, 2).k).toBe(6);   // tablet: portrait 4, uncapped 6
     expect(fit(844, 340, 3, { deviceShortPx: 390 * 3 }).k).toBe(3);   // a browser window under the device short side still gets rule 9 (3), not less
     expect(fit(664, 390, 3, { deviceShortPx: 390 * 3, landscapeCap: false }).k).toBe(4);
     // a screen that under-reports (smaller than the window) can never push landscape below what the legacy rule gives the same window

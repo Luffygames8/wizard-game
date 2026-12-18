@@ -147,6 +147,8 @@
 @keyframes world-notice-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .world-notice { animation: none; } }
 /* very narrow screens (320-359 css px): slightly smaller buttons (still at least 44 css px) so the action buttons never overlap the D-pad */
+/* short landscape (a phone in a browser or the artifact viewer, about 250-340 css px tall): a compact pad (46 css px buttons, still above 44) so the controls hide less of an already short view */
+@media (orientation: landscape) and (max-height: 340px) { .world-controls { --u: calc(46px * var(--ctl-scale, 1)); } }
 @media (max-width: 359px) { .world-controls { --u: calc(48px * var(--ctl-scale, 1)); } }
 .ctl { opacity: var(--ctl-alpha, .6); transition: opacity .12s; }
 .ctl:active, .ctl.down { opacity: 1; }

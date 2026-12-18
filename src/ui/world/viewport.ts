@@ -39,7 +39,7 @@ export interface FitResult extends ScaleResult { logicalW: number; logicalH: num
  * Legacy policy: one rule (`minTilesShort`) for every orientation. Orientation policy: portrait keeps that rule, very small portrait
  * screens may use a lower one, and landscape uses its own (lower) rule, because there the short side is the HEIGHT left after browser bars.
  */
-export function fitViewport({ availW, availH, dpr, tilePx, minTilesShort, maxScale = 12, policy = 'legacy', landscapeMinTiles = 9, smallPortraitMinTiles = 10, smallTileCss = 24, landscapeCap = true, deviceShortPx }: FitInput): FitResult {
+export function fitViewport({ availW, availH, dpr, tilePx, minTilesShort, maxScale = 12, policy = 'legacy', landscapeMinTiles = 8, smallPortraitMinTiles = 10, smallTileCss = 24, landscapeCap = true, deviceShortPx }: FitInput): FitResult {
   const d = dpr > 0 ? dpr : 1;
   const devW = Math.max(1, availW * d), devH = Math.max(1, availH * d), devShort = Math.min(devW, devH);
   const kOf = (short: number, tiles: number) => Math.min(maxScale, Math.max(1, Math.floor(short / (tilePx * tiles))));

@@ -25,11 +25,15 @@ try {
   // name, viewport (what the page gets), screen (the device), dpr; the first two are the original baseline viewports
   const VPS = [['portrait', { width: 390, height: 664 }, { width: 390, height: 844 }, 3], ['landscape', { width: 664, height: 390 }, { width: 390, height: 844 }, 3]];
   if (process.argv.includes('--extra')) VPS.push(['landscape-browser', { width: 844, height: 340 }, { width: 390, height: 844 }, 3], ['small-portrait', { width: 320, height: 568 }, { width: 320, height: 568 }, 2], ['small-landscape', { width: 568, height: 250 }, { width: 320, height: 568 }, 2], ['tablet-landscape', { width: 1024, height: 768 }, { width: 768, height: 1024 }, 2]);
+  // --vps name=WxH:SWxSH@dpr,...  replaces the viewport list (viewport as the page sees it : the physical screen : pixel ratio); --landmin N overrides the landscape rule; --only a,b limits positions
+  if (process.argv.includes('--vps')) { VPS.length = 0; for (const s of process.argv[process.argv.indexOf('--vps') + 1].split(',')) { const m = /^([\w-]+)=(\d+)x(\d+):(\d+)x(\d+)@([\d.]+)$/.exec(s); VPS.push([m[1], { width: +m[2], height: +m[3] }, { width: +m[4], height: +m[5] }, +m[6]]); } }
+  const landmin = process.argv.includes('--landmin') ? `&landmin=${process.argv[process.argv.indexOf('--landmin') + 1]}` : '';
+  const only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1].split(',') : null;
   for (const [orient, vp, screen, dpr] of VPS) {
     const ctx = await b.newContext({ ...devices['iPhone 13'], viewport: vp, screen, deviceScaleFactor: dpr, reducedMotion: process.argv.includes('--reduced') ? 'reduce' : 'no-preference' }); const page = await ctx.newPage();
-    await page.goto(`http://localhost:${PORT}/?test=1&kit=1&camera=${cam}${dbg}`); await page.getByRole('button', { name: /Explore Millbrook/ }).click();
+    await page.goto(`http://localhost:${PORT}/?test=1&kit=1&camera=${cam}${dbg}${landmin}`); await page.getByRole('button', { name: /Explore Millbrook/ }).click();
     await page.waitForFunction(() => window.__arcane?.ready !== undefined); await sleep(2500);
-    for (const [name, [x, y]] of Object.entries(POS)) {
+    for (const [name, [x, y]] of Object.entries(POS).filter(([n]) => !only || only.includes(n))) {
       await page.evaluate(([x, y]) => window.__arcane.tapTile(x, y), [x, y]); await sleep(4200);
       await page.screenshot({ path: `${out}/${orient}-${name}.png` });
     }

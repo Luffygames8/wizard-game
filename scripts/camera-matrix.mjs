@@ -21,6 +21,8 @@ const DEVICES = [
   ['iPhone 13 390x664 @3 (browser chrome, as used in all screenshots)', 390, 664, 3, 'typical in-browser'], ['Android 360x740 @3 (full screen)', 360, 740, 3, ''], ['Android 360x640 @3 (browser chrome)', 360, 640, 3, 'typical in-browser'],
   ['Pixel-class 412x915 @2.625 (full screen)', 412, 915, 2.625, ''], ['large phone 430x932 @3 (full screen)', 430, 932, 3, ''], ['iPad 768x1024 @2', 768, 1024, 2, ''], ['iPad Pro 1024x1366 @2', 1024, 1366, 2, ''], ['embedded viewer 390x560 @3 (assumed artifact frame, UNVERIFIED size)', 390, 560, 3, 'size assumed'],
   // landscape in a phone browser: the short side is the HEIGHT left after the browser's bars (sizes assumed from typical Safari/Chrome, UNVERIFIED on hardware)
+  // the Claude artifact viewer in landscape, measured from the owner's phone screenshot: side safe areas (47 css px each) and a ~78 css px header leave about 750 x 290 css px of a 844 x 390 phone
+  ['artifact viewer landscape 750x290 @3 (iPhone-class, from the owner screenshot)', 750, 290, 3, 'measured from a screenshot', 'landscape', [390, 844]], ['artifact viewer landscape 750x280 @3', 750, 280, 3, 'assumed', 'landscape', [390, 844]], ['artifact viewer landscape 590x250 @2 (iPhone SE-class, assumed)', 590, 250, 2, 'assumed', 'landscape', [375, 667]], ['artifact viewer landscape 640x290 @3 (smaller Android, assumed)', 640, 290, 3, 'assumed', 'landscape', [360, 740]],
   ['iPhone 13 landscape in browser 844x340 @3', 844, 340, 3, 'landscape only; height after browser bars assumed', 'landscape', [390, 844]], ['iPhone 13 landscape in browser 844x300 @3', 844, 300, 3, 'landscape only; assumed', 'landscape', [390, 844]],
   ['Android landscape in browser 740x320 @3', 740, 320, 3, 'landscape only; assumed', 'landscape', [360, 740]], ['iPhone SE landscape in browser 667x310 @2', 667, 310, 2, 'landscape only; assumed', 'landscape', [375, 667]],
 ];
@@ -29,7 +31,7 @@ try {
   for (const [name, w, h, dpr, note, only, scr] of DEVICES) for (const orient of only ? [only] : ['portrait', 'landscape']) {
     const vp = only ? { width: w, height: h } : orient === 'portrait' ? { width: w, height: h } : { width: h, height: w };
     const ctx = await b.newContext({ viewport: vp, screen: scr ? { width: scr[0], height: scr[1] } : { width: Math.min(w, h), height: Math.max(w, h) }, deviceScaleFactor: dpr, isMobile: true, hasTouch: true, userAgent: devices['iPhone 13'].userAgent, reducedMotion: 'reduce' }); const p = await ctx.newPage();
-    await p.goto(`http://localhost:${PORT}/?test=1&kit=1&camera=${policy}${mt ? `&mintiles=${mt}` : ''}`); await p.getByRole('button', { name: /Art integration test/ }).click();
+    await p.goto(`http://localhost:${PORT}/?test=1&kit=1&camera=${policy}${mt ? `&mintiles=${mt}` : ''}${process.argv.includes('--landmin') ? `&landmin=${process.argv[process.argv.indexOf('--landmin') + 1]}` : ''}`); await p.getByRole('button', { name: /Art integration test/ }).click();
     await p.waitForFunction(() => window.__arcane && window.__arcane.renderStats().logicalW > 0, null, { timeout: 30000 }); await sleep(1800);
     const m = await p.evaluate(() => {
       const st = window.__arcane.renderStats(); const cv = document.querySelector('canvas.world-canvas').getBoundingClientRect();

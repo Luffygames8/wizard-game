@@ -24,7 +24,7 @@ export interface WorldConfig {
 
 export const DEFAULT_CONFIG: WorldConfig = {
   viewTilesW: 20, viewTilesH: 15, tilePx: 16, stepMs: 140, cameraRate: 14, idleMs: 125, fadeMs: 320, reducedMotion: false, fit: 'window', minTilesShort: 11,
-  cameraPolicy: 'orientation', landscapeMinTiles: 9, smallPortraitMinTiles: 10, smallTileCss: 24, landscapeCap: true,
+  cameraPolicy: 'orientation', landscapeMinTiles: 8, smallPortraitMinTiles: 10, smallTileCss: 24, landscapeCap: true,
 };
 
 /** `?view=16x20` overrides the camera size (for trying other sizes and aspect ratios without a rebuild). */
@@ -33,6 +33,8 @@ export function configFromSearch(search: string, base: WorldConfig = DEFAULT_CON
   const mt = /[?&]mintiles=(\d{1,2})(?:&|$)/.exec(search); if (mt) base = { ...base, minTilesShort: Math.min(24, Math.max(6, Number(mt[1]))) };
   // `?camera=legacy` restores the old single-rule camera, `?camera=uncapped` drops the landscape guard (comparison and rollback)
   const cam = /[?&]camera=(legacy|uncapped|orientation)(?:&|$)/.exec(search); if (cam) base = { ...base, cameraPolicy: cam[1] === 'legacy' ? 'legacy' : 'orientation', landscapeCap: cam[1] !== 'uncapped' };
+  // `?landmin=8` overrides the landscape short-side rule (camera comparisons only)
+  const lm = /[?&]landmin=(\d{1,2})(?:&|$)/.exec(search); if (lm) base = { ...base, landscapeMinTiles: Math.min(24, Math.max(5, Number(lm[1]))) };
   const m = /[?&]view=(\d{1,2})x(\d{1,2})(?:&|$)/.exec(search);
   if (!m) return { ...base };
   const w = Math.min(40, Math.max(6, Number(m[1]))), h = Math.min(40, Math.max(6, Number(m[2])));
