@@ -67,8 +67,9 @@ Full text is the owner's message; this is the standing short version. No separat
 
 The owner also works with ChatGPT, which reads this repository directly on GitHub. Claude Code remains the primary developer
 and owns implementation, testing, integration and development reports. ChatGPT assists with game design, development priorities,
-artwork direction, independent technical review and code auditing, and the separate Images chat produces artwork. ChatGPT does not
-commit code to this repository.
+artwork direction, independent technical review and code auditing, and the separate Images chat produces artwork. For this assignment only, Codex may commit tooling, checks and supporting documentation on
+`codex/production-tooling`. Claude retains integration ownership. Both clients use `docs/PRODUCTION_TOOLING.md` for art and QA workflows.
+No other ChatGPT commits are authorised.
 
 - CLAUDE.md, docs/DIRECTION_PLAN.md, docs/STORY.md, owner-approved decisions and the project specifications remain authoritative.
   Review findings from ChatGPT are proposals: they reach Claude Code only through the owner, and Claude Code verifies them against

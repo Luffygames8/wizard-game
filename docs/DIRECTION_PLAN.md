@@ -2,6 +2,8 @@
 
 ## Current state (read first; update before ending any session)
 
+- **Separate Codex tooling trial** on `codex/production-tooling` from `a7be4f0`. See `docs/PRODUCTION_TOOLING.md` for the T5 audit, nine passing checks and outstanding app verification. Next review the three omitted glints before any art change. Stage 4A decisions below are unchanged.
+
 *Last updated: end of the Stage 4A review findings, Stage 4A.1 and Stage 4A.2 authorisation. Branch `claude/spatial-prototype`; stable `claude/gifted-planck-6qmw2c` untouched; nothing merged. Stage 4A is provisionally accepted by the owner as the rendering foundation.*
 
 - **Current phase/task:** the three authorised items are built, audited and reported in `docs/VISUAL_REFINEMENT_ASSESSMENT.md` part 5: (R) viewReadyMs as the primary A2 measurement with all misses listed, worker-lifecycle race reproduced and fixed with a pool test suite; (4A.1) orientation-aware camera (portrait 11, landscape 9 capped to the portrait scale, very small portrait 10) as prototype evaluation settings, `?camera=legacy` rolls back; (4A.2) touch: D-pad gaps pass through, artwork-aware target regions (inn doorway and steps, stall with merchandise, bench, sign), people by figure, feedback, revalidation and cancellation. Waiting for the owner's review. Stage 4B, 4C, replacement artwork, reconstruction, new content: not started.
