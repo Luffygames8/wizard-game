@@ -26,6 +26,8 @@ export interface ArtMap {
   variants: { tx: number; ty: number; variant: number }[];
   /** tile rectangles (inclusive) kept free of shoreline dressing: bridge crossings, the mill wheel's pool */
   reserve: { x0: number; y0: number; x1: number; y1: number }[];
+  /** walkable artwork surfaces (a bridge deck): the sprite placement and the band of its pixel rows the feet must stand on. A test checks every walkable tile covered by one against this band (visual alignment of walkable surfaces and artwork). */
+  surfaces: { frame: string; tx: number; ty: number; ox?: number; oy?: number; band: { y0: number; y1: number }; tiles: [number, number][] }[];
   /** touch target regions (see targets.ts): which part of which sprite means which existing interaction */
   targets: ArtTarget[];
   /** standing ripples where water meets built things (bridge supports, the mill's footing), in map pixels */
@@ -45,6 +47,8 @@ const FLOWERS = ['flowers_white', 'flowers_yellow', 'flowers_blue', 'flowers_lav
 /** crops by garden tile: two small plants per tile, one crop type per tile, so the plot reads as rows */
 const GARDEN = [[18, 15, 'crop_wheat'], [19, 15, 'crop_carrot'], [20, 15, 'crop_cabbage'], [18, 16, 'crop_tomato'], [20, 16, 'crop_pumpkin']] as const;
 /** furnishings and working objects on the blocked 'o' tiles of this map (the map's characters decide collision; this only says what stands there) */
+/** The bridge sprite's deck (the planks the hero walks on) is its rows 22-38; the sprite is lifted so that band is centred on the feet line of the crossing row (11): feet at row bottom minus 3 = 381, sprite top = 381 - 30. */
+export const BRIDGE_OY = -13;
 const FURNISH: Record<string, string> = {
   '4,9': 'lamp_post', '8,9': 'lamp_post', '9,13': 'lamp_post', '15,13': 'lamp_post', '14,16': 'planter_yellow', '16,16': 'planter_white',
   '17,10': 'barrel_water', '21,10': 'sack_grain', '16,3': 'woodshed', '15,9': 'cart',
@@ -64,7 +68,7 @@ function millProps(m: CompiledMap): ArtProp[] {
     { frame: 'signpost', tx: 8, ty: 10, layer: 'object', solid: { w: 1, h: 1 } },
     { frame: 'well', tx: 15, ty: 15, layer: 'object', solid: { w: 1, h: 1 } },
     { frame: 'scarecrow', tx: 19, ty: 16, layer: 'object', solid: { w: 1, h: 1 } },
-    { frame: 'bridge_wood', tx: 23, ty: 12, ox: 0, oy: 0, layer: 'deck' },
+    { frame: 'bridge_wood', tx: 23, ty: 12, ox: 0, oy: BRIDGE_OY, layer: 'deck' },
   ];
   for (const [x, y, f] of GARDEN) P.push({ frame: f, tx: x, ty: y, ox: -8, oy: -3, layer: 'object' }, { frame: f, tx: x, ty: y, ox: 8, oy: -3, layer: 'object' });
   const isPath = (x: number, y: number) => 'pDPsMJ'.includes(m.rows[y]?.[x] ?? 'x');
@@ -119,6 +123,7 @@ export const ART_MAPS: Record<string, ArtMap> = {
       ...[18, 19, 20].flatMap(x => [15, 16].map(y => ({ tx: x, ty: y, variant: 1 }))),                   // the garden's furrows run east-west, the way the crops are planted
     ],
     reserve: [{ x0: 21, y0: 10, x1: 25, y1: 13 }, { x0: 21, y0: 5, x1: 23, y1: 10 }],
+    surfaces: [{ frame: 'bridge_wood', tx: 23, ty: 12, oy: BRIDGE_OY, band: { y0: 22, y1: 38 }, tiles: [[22, 11], [23, 11], [24, 11]] }],
     targets: [
       // the inn's doorway and entrance steps only (sprite pixels of the 184 x 188 inn): never the roof, walls, windows or flower boxes
       { id: 'inn-door', mark: 'inn_door', prop: { frame: 'inn', tx: 6, ty: 8 }, region: { x0: 74, y0: 126, x1: 114, y1: 188 } },
@@ -131,7 +136,7 @@ export const ART_MAPS: Record<string, ArtMap> = {
       { id: 'sign', mark: 'sign', prop: { frame: 'signpost', tx: 8, ty: 10 }, region: 'all' },
     ],
     ripples: [
-      { x: 22 * 32 + 6, y: 11 * 32 + 30, id: 'wr_5', ph: 0 }, { x: 25 * 32 - 5, y: 11 * 32 + 30, id: 'wr_5', ph: 3 }, { x: 22 * 32 + 6, y: 13 * 32 + 6, id: 'wr_1', ph: 5 }, { x: 25 * 32 - 5, y: 13 * 32 + 6, id: 'wr_1', ph: 1 },
+      { x: 22 * 32 + 6, y: 12 * 32 + 14, id: 'wr_5', ph: 0 }, { x: 25 * 32 - 5, y: 12 * 32 + 14, id: 'wr_5', ph: 3 }, { x: 22 * 32 + 8, y: 12 * 32 + 30, id: 'wr_1', ph: 5 }, { x: 25 * 32 - 7, y: 12 * 32 + 30, id: 'wr_1', ph: 1 },
       { x: 22 * 32 + 5, y: 9 * 32 + 26, id: 'wr_7', ph: 2 }, { x: 22 * 32 + 18, y: 9 * 32 + 30, id: 'wr_3', ph: 6 },
     ],
     props: millProps,

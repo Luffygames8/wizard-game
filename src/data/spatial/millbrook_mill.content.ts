@@ -39,7 +39,7 @@ export default [
         'thhgogpgogggtpgogWWWWWwwwggtgggt',
         'tgggggPgNppppppggoppgowwwggggggt',
         'tpppppppppppppppppppppbbbppppppt',
-        'tpppppppppgggggpppppppbbbppppppt',
+        'tpppppppppgggggpppppppwwwppppppt',
         'tggggggggosssssoggggggwwwwghgggt',
         'tgggggggsssoMWsssffgffwwwwgggtgt',
         'tgtgggggsssssssogfcccfwwwwtggggt',

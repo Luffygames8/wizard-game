@@ -92,6 +92,7 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
   useEffect(() => {
     const cfg = { ...configFromSearch(location.search), reducedMotion: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false };
     const r = new CanvasRenderer(cfg); r.mount(stageRef.current!); rend.current = r;
+    if (new URLSearchParams(location.search).get('debug') === 'collision') r.setOverlay(true);   // developer overlay: off unless asked for in the address
     r.setView(safeView(L.current.p.s));
 
     const s0 = () => L.current.p.s;
@@ -201,6 +202,7 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
       apply: effects => L.current.p.act(() => { applyEffects(L.current.p.s, effects as never); }),
       fps: () => r.stats().fps,
       renderStats: () => r.stats(),
+      overlay: on => r.setOverlay(on),
       ready: r.ready,
     });
 

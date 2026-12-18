@@ -26,10 +26,11 @@ describe('the mill quarter map', () => {
     const s = hero();
     walk(s, 'n'); expect(pos(s)).toEqual(['millbrook_mill', 6, 9]);                       // up the path to the inn door...
     expect(step(s, 'n').kind).toBe('warped');                                             // ...which is a door
-    const t = hero(); const st = spatial(t)!; st.x = 20; st.y = 12;
-    expect(step(t, 'e').kind).toBe('moved'); expect(step(t, 'e').kind).toBe('moved');     // onto the bridge deck (22,12)...
+    const t = hero(); const st = spatial(t)!; st.x = 20; st.y = 11;
+    expect(step(t, 'e').kind).toBe('moved'); expect(step(t, 'e').kind).toBe('moved');     // onto the bridge deck (22,11)...
     expect(step(t, 'e').kind).toBe('moved'); expect(step(t, 'e').kind).toBe('moved');     // ...across the river to the east bank
     st.x = 21; st.y = 13; expect(step(t, 'e').kind).toBe('blocked');                      // open water is solid
+    st.x = 21; st.y = 12; expect(step(t, 'e').kind).toBe('blocked');   // the crossing is ONE row wide: (22,12) beside the deck is water
     st.x = 16; st.y = 8; expect(step(t, 'e').kind).toBe('blocked');                       // the mill's footprint is solid
     st.x = 1; st.y = 2; expect(step(t, 'w').kind).toBe('blocked');                        // the border trees
   });

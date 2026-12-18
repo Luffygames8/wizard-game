@@ -10,6 +10,8 @@ export interface ArcaneTestApi {
   apply(effects: unknown[]): void;
   fps(): number;
   renderStats(): unknown;
+  /** show or hide the developer collision and interaction overlay */
+  overlay(on: boolean): void;
   ready: Promise<void>;
 }
 export const testMode = () => typeof location !== 'undefined' && new URLSearchParams(location.search).get('test') === '1';

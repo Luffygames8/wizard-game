@@ -10,7 +10,8 @@ import { artMapFor, hash, type ArtMap, type ArtProp } from './artMaps';
 import { ENV_ANIMS, HERO_ANIMS, TILE_PX, type Atlas, type ArtPack, type Frame } from './atlas';
 import { GROUNDS, bakeRegion, coarseRegion, groundGrid, type BakeInput, type Tex } from './ground';
 import { shoreDecor, type DecorSpot } from './shore';
-import { targetAt as findTarget, type ArtTarget } from './targets';
+import { targetAt as findTarget, targetRect, type ArtTarget } from './targets';
+import type { OverlayGeometry } from '../overlay';
 import { DEFAULT_LIGHT, actorShadow, paintShadow, shadowMask, type Lighting, type ShadowKind, type ShadowMask } from './shadow';
 
 type Canvas = HTMLCanvasElement | OffscreenCanvas;
@@ -87,6 +88,15 @@ export class ArtScene {
     const t0 = performance.now(); this.layout(); this.setupMs = performance.now() - t0; this.collectShadowItems();
   }
   get totalChunks() { return this.chunkCols * this.chunkRows; }
+  /** the geometry the developer overlay draws: collision footprints (tiles), touch target regions and walkable artwork surfaces (map pixels) */
+  private geo: OverlayGeometry | null = null;
+  debugGeometry(): OverlayGeometry {
+    if (this.geo) return this.geo; const T = this.art.tilePx; const frame = (id: string, a?: 'terrain') => (a === 'terrain' ? this.pack.terrain : this.pack.env).doc.frames[id]; const env = { tilePx: T, frame, alpha: () => 255 };
+    const footprints = (this.art.props(this.map) as ArtProp[]).filter(p => p.solid).map(p => { const w = p.solid!.w, h = p.solid!.h, x0 = p.tx - Math.floor((w - 1) / 2); return { x0, y0: p.ty - h + 1, x1: x0 + w, y1: p.ty + 1 }; });
+    const targets = this.art.targets.flatMap(t => { const r = targetRect(t, env); return r ? [{ id: t.id, mark: t.mark, x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1 }] : []; });
+    const surfaces = this.art.surfaces.flatMap(s => { const f = frame(s.frame); if (!f) return []; const ax = s.tx * T + T / 2 + (s.ox ?? 0), ay = s.ty * T + T + (s.oy ?? 0); const left = ax - f.ax, top = ay - f.ay; return [{ frame: s.frame, x0: left, x1: left + f.w, y0: top + s.band.y0, y1: top + s.band.y1 }]; });
+    return (this.geo = { footprints, targets, surfaces });
+  }
   private alphaCache = new Map<string, Tex>();
   /** The artwork target region under a map-pixel point (see targets.ts), or null. Uses the sprites' own opaque pixels, read once per sprite. */
   targetAt(px: number, py: number): ArtTarget | null {

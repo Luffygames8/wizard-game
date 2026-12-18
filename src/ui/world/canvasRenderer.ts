@@ -8,6 +8,7 @@ import type { RenderStats, WorldRenderer } from './renderer';
 import { drawActor, paletteFor, PLAYER_PAL } from './sprites';
 import { drawMark, drawWater, renderMapLayer, type Ctx as Ctx_ } from './tiles';
 import { tintCss, tintFor } from './tint';
+import { EMPTY_GEOMETRY, drawOverlay } from './overlay';
 import { cameraFor, computeScale, fitViewport, pointerToPoint, pointerToTile, type ScaleResult } from './viewport';
 import { artMapFor } from './art/artMaps';
 import { loadArt, type ArtPack } from './art/atlas';
@@ -144,6 +145,8 @@ export class CanvasRenderer implements WorldRenderer {
   fade() { if (!this.cfg.reducedMotion) { this.fadeAt = now(); this.wake(); } }
   /** A brief mark on a tapped tile: 'accepted' is a gold ring that closes in (not shown with reduced motion); 'blocked' is a faint, still grey square (also shown with reduced motion: it moves nothing). */
   ping(x: number, y: number, kind: 'accepted' | 'blocked' = 'accepted') { if (kind === 'accepted' && this.cfg.reducedMotion) return; this.pingT = { x, y, t0: now(), kind }; this.wake(); }
+  /** developer overlay (collision, footprints, targets, entrances); off in normal play */
+  overlayOn = false; setOverlay(on: boolean) { this.overlayOn = on; this.dirty = true; this.wake(); }
   /** the map-pixel point under a pointer (art or placeholder maps alike) */
   pickPoint(clientX: number, clientY: number) {
     if (!this.canvas) return null;
@@ -242,6 +245,7 @@ export class CanvasRenderer implements WorldRenderer {
     actors.sort((a, b) => a.y - b.y).forEach(a => a.draw());
     ctx.restore();
     }
+    if (this.overlayOn) { const foot = { footX: this.vis.x * T + T / 2, footY: this.vis.y * T + T - 3 }; drawOverlay(ctx, v.map, scene ? scene.debugGeometry() : EMPTY_GEOMETRY, v.npcs, foot, { x: cx, y: cy }, T, l); }
     if (this.pingT) {
       const blocked = this.pingT.kind === 'blocked'; const f = (t - this.pingT.t0) / (blocked ? 260 : 400);
       if (f >= 1) this.pingT = null;

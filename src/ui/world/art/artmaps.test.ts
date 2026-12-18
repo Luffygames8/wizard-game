@@ -79,8 +79,23 @@ describe('layout: decorative collision never strands or squeezes an important ro
     expect(seen.size).toBe(total);
   });
   it('the doors, the stall front, the bench front, the sign front, the garden gate and both bridge ends are reachable and have a free tile in front', () => {
-    for (const [x, y, why] of [[6, 9, 'inn door'], [12, 15, 'stall front'], [10, 17, 'bench front'], [8, 11, 'sign front'], [19, 13, 'garden gate outside'], [19, 15, 'garden gate inside'], [21, 12, 'bridge west end'], [25, 12, 'bridge east end']] as [number, number, string][]) expect(walk(x, y), why).toBe(true);
+    for (const [x, y, why] of [[6, 9, 'inn door'], [12, 15, 'stall front'], [10, 17, 'bench front'], [8, 11, 'sign front'], [19, 13, 'garden gate outside'], [19, 15, 'garden gate inside'], [21, 11, 'bridge west end'], [25, 11, 'bridge east end']] as [number, number, string][]) expect(walk(x, y), why).toBe(true);
     expect(isSolid(map, 19, 14), 'the gate gap is open').toBe(false);
+  });
+  it('the bridge: the crossing is exactly the declared deck tiles, one row wide, and the planks the feet stand on lie under those tiles (visual alignment of a walkable surface and its artwork)', () => {
+    const deckTiles = new Set<string>(); for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (map.rows[y][x] === 'b') deckTiles.add(`${x},${y}`);
+    const declared = new Set(art.surfaces.flatMap(s => s.tiles.map(([x, y]) => `${x},${y}`))); expect([...deckTiles].sort()).toEqual([...declared].sort());
+    for (const s of art.surfaces) {
+      const f = ENV_DOC.frames[s.frame]; const ax = s.tx * TILE_PX + TILE_PX / 2 + (s.ox ?? 0), ay = s.ty * TILE_PX + TILE_PX + (s.oy ?? 0); const left = ax - f.ax, top = ay - f.ay;
+      for (const [x, y] of s.tiles) {
+        expect(isSolid(map, x, y), `${x},${y} is walkable`).toBe(false);
+        const footX = x * TILE_PX + TILE_PX / 2, footY = y * TILE_PX + TILE_PX - 3;   // where the hero's feet are drawn (renderer: tile centre, tile bottom - 3)
+        expect(footX - left >= 0 && footX - left < f.w, `${x},${y}: feet inside the sprite horizontally`).toBe(true);
+        expect(footY - top, `${x},${y}: feet on the deck planks (sprite rows ${s.band.y0}-${s.band.y1})`).toBeGreaterThanOrEqual(s.band.y0); expect(footY - top).toBeLessThanOrEqual(s.band.y1);
+      }
+    }
+    // rows beside the crossing (the former second row) are water: no walking on thin air next to the deck
+    for (const x of [22, 23, 24]) { expect(isSolid(map, x, 12), `${x},12 is water`).toBe(true); expect(isSolid(map, x, 10), `${x},10 is water`).toBe(true); }
   });
   it('the main road keeps two rows of width where it is wide and one where it bends, from the west edge to the bridge', () => {
     for (let x = 1; x <= 21; x++) expect(walk(x, 11), `road row 11 at ${x}`).toBe(true);

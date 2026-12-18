@@ -26,7 +26,7 @@ export const pack = (): ArtPack => ({ env: atlas(), hero: atlas(), terrain: atla
 export function world(W: number, H: number) {
   const rows: string[] = []; for (let y = 0; y < H; y++) { let r = ''; for (let x = 0; x < W; x++) r += x > 3 && x < 7 ? 'w' : y === 5 ? 'p' : 'g'; rows.push(r); }
   const map = { id: 'stress', width: W, height: H, rows, solid: new Uint8Array(W * H) } as unknown as CompiledMap;
-  const art: ArtMap = { mapId: 'stress', tilePx: 32, ground: { g: 'grass', p: 'path', w: 'water' }, overrides: [], groundOver: [], variants: [], reserve: [], ripples: [], targets: [],
+  const art: ArtMap = { mapId: 'stress', tilePx: 32, ground: { g: 'grass', p: 'path', w: 'water' }, overrides: [], groundOver: [], variants: [], reserve: [], ripples: [], targets: [], surfaces: [],
     props: () => { const P = []; for (let y = 2; y < H; y += 6) for (let x = 9; x < W; x += 7) P.push({ frame: (x + y) % 2 ? 'tree_a' : 'house', tx: x, ty: y, layer: 'object' as const }); return P; } };
   return { map, art };
 }
