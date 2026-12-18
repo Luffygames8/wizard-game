@@ -132,6 +132,8 @@ export const ART_MAPS: Record<string, ArtMap> = {
       // the merchandise on the counter is separate artwork standing in the stall's open front: it is part of the stall
       { id: 'stall-apples', mark: 'stall', prop: { frame: 'goods_apples', tx: 12, ty: 14, ox: 4, oy: -9 }, region: 'all' },
       { id: 'stall-bread', mark: 'stall', prop: { frame: 'goods_bread', tx: 12, ty: 14, ox: 32, oy: -9 }, region: 'all' },
+      // the cottage's door is a visible entrance with no interior yet (none is built in this phase): walk to the front of it and say so
+      { id: 'cottage-door', unsupported: { tile: { x: 13, y: 7 }, message: 'Not available in this prototype yet' }, prop: { frame: 'cottage', tx: 13, ty: 6 }, region: { x0: 40, y0: 94, x1: 84, y1: 149 } },
       { id: 'bench', mark: 'bench', prop: { frame: 'bench', tx: 10, ty: 16 }, region: 'all' },
       { id: 'sign', mark: 'sign', prop: { frame: 'signpost', tx: 8, ty: 10 }, region: 'all' },
     ],

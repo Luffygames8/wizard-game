@@ -149,6 +149,7 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
       // what the tap means: a person's figure, an artwork target (door, stall, bench, sign) or the tile under the finger
       const v = safeView(L.current.p.s); if (!v) return;
       const res = resolveTap({ px: pt.px, py: pt.py, tilePx: r.tilePx, npcs: v.npcs, targetAt: (x, y) => r.targetAt(x, y), markTile: id => { const m = v.map.byId.get(id); return m ? { x: m.x, y: m.y } : null; } });
+      if (res.note) sayRef.current(res.note);   // an entrance the artwork shows but the game does not support yet: say so, and still walk to the front of it
       if (d.tap(res.x, res.y, res.intent)) r.ping(res.x, res.y);
     };
     const stop = (e: Event) => e.preventDefault();

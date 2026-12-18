@@ -43,7 +43,7 @@ describe('the mill quarter targets', () => {
   boot(); const map = compileMap(all('map').find(m => m.id === 'millbrook_mill')!); const art = artMapFor('millbrook_mill')!;
   it('every target names an existing mark and an existing sprite, on tiles the map really has', () => {
     expect(art.targets.length).toBeGreaterThanOrEqual(4);
-    for (const t of art.targets) { expect(map.byId.has(t.mark), `${t.id}: mark ${t.mark}`).toBe(true); expect(ENV_DOC.frames[t.prop.frame], `${t.id}: frame`).toBeTruthy(); expect(t.prop.tx >= 0 && t.prop.ty >= 0 && t.prop.tx < map.width && t.prop.ty < map.height).toBe(true); }
+    for (const t of art.targets) { if (t.unsupported) { expect(map.solid[t.unsupported.tile.y * map.width + t.unsupported.tile.x], `${t.id}: the tile in front is walkable`).toBe(0); expect(t.mark).toBeUndefined(); } else expect(map.byId.has(t.mark!), `${t.id}: mark ${t.mark}`).toBe(true); expect(ENV_DOC.frames[t.prop.frame], `${t.id}: frame`).toBeTruthy(); expect(t.prop.tx >= 0 && t.prop.ty >= 0 && t.prop.tx < map.width && t.prop.ty < map.height).toBe(true); }
     expect(new Set(art.targets.map(t => t.id)).size).toBe(art.targets.length);
   });
   it('the inn doorway region covers the door and the steps and nothing else: a tap on the roof, a wall tile or a window is not the door', () => {

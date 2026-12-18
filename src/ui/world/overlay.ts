@@ -12,7 +12,7 @@ export interface OverlayGeometry {
   /** collision footprints in TILES (inclusive tile ranges converted to [x0,x1) form) */
   footprints: Rect[];
   /** touch target regions in map pixels, with ids */
-  targets: (Rect & { id: string; mark: string })[];
+  targets: (Rect & { id: string; mark?: string })[];
   /** walkable artwork surfaces in map pixels: the band the feet must stand on */
   surfaces: (Rect & { frame: string })[];
 }

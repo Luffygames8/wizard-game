@@ -6,8 +6,10 @@
  */
 export interface ArtTarget {
   id: string;
-  /** the existing map mark (door, facility or sign) this region stands for */
-  mark: string;
+  /** the existing map mark (door, facility or sign) this region stands for; absent for a recognisable entrance that is not supported yet */
+  mark?: string;
+  /** an entrance or object the artwork shows but the game does not support yet: the tap walks to `tile` (in front of it) and says `message`; nothing is entered or opened */
+  unsupported?: { tile: { x: number; y: number }; message: string };
   /** which sprite instance carries the region (same placement rules as ArtProp: bottom-centre of tile (tx, ty), plus optional pixel offsets) */
   prop: { frame: string; tx: number; ty: number; ox?: number; oy?: number; atlas?: 'terrain' };
   /** 'all' = the whole sprite; otherwise a rectangle in sprite pixels, x0/y0 inclusive, x1/y1 exclusive */

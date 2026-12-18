@@ -23,5 +23,9 @@ describe('resolving a tap', () => {
     expect(resolveTap({ ...both, px: 200, py: 270 }).via).toBe('npc');
     expect(resolveTap({ ...base, targetAt: () => ({ mark: 'ghost' }), px: 40, py: 40 })).toEqual({ x: 1, y: 1, via: 'tile' });
   });
+  it('an unsupported target (an entrance with no interior yet) resolves to the tile in FRONT of it with a note, and never carries an intent to enter or open anything', () => {
+    const t = { ...base, targetAt: () => ({ unsupported: { tile: { x: 13, y: 7 }, message: 'Not available yet' } }) };
+    expect(resolveTap({ ...t, px: 420, py: 200 })).toEqual({ x: 13, y: 7, via: 'target', note: 'Not available yet' });
+  });
   it('works at placeholder tile sizes too (16 px)', () => { expect(resolveTap({ ...base, tilePx: 16, npcs: [{ id: 'a', x: 4, y: 4 }], px: 70, py: 66 })).toMatchObject({ via: 'npc', x: 4, y: 4 }); });
 });
