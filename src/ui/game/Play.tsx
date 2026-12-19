@@ -11,6 +11,7 @@ import {
 import { chooseRoom, closeRoom, dismissReport, delveView } from '../../systems/dungeons';
 import { hasMap } from '../../systems/spatial';
 import { awakeningState } from '../../systems/awakening';
+import AwakeningPage from '../rpg/AwakeningPage';
 import WorldScreen from '../world/WorldScreen';
 import { loadSettings, saveSettings, type UiSettings } from '../settings';
 import { autosave, ACTION_TABS, CATEGORY_NAMES, slotText, nice } from './engine';
@@ -90,6 +91,8 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   useEffect(() => { setPage(null); setMenuOpen(false); }, [s.location]);
   useEffect(() => installKeyRouting(), []);
   const changeSettings = (next: UiSettings) => { setSettings(next); saveSettings(next); };
+  // the opening test's two contextual entries: the result (always, for review) and waiting for midnight (only while the awakening is still to come)
+  const openingEntries = awakeningState(s)?.opening ? [{ id: 'awakening' as const, label: 'Awakening', icon: 'journal' }, ...(!awakened && menuList.some(a => a.id === 'opening_wait_awakening' && a.ok) ? [{ id: 'wait_awakening' as const, label: 'Wait until the awakening', icon: 'star' }] : [])] : [];
   const pausedWorld = menuOpen || !!page || !!picker;
   const closeAll = () => { setMenuOpen(false); setPage(null); };
   const backToMenu = () => { setPage(null); setMenuOpen(true); };
@@ -118,7 +121,8 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
           </div>
         )}
 
-      {menuOpen && !page && <StartMenu onClose={closeAll} onPage={p => { setMenuOpen(false); setPage(p); }} />}
+      {menuOpen && !page && <StartMenu onClose={closeAll} extra={openingEntries} onPage={p => { setMenuOpen(false); if (p === 'wait_awakening') { perform('opening_wait_awakening'); return; } setPage(p); }} />}
+      {page === 'awakening' && <AwakeningPage s={s} onBack={backToMenu} />}
       {page === 'character' && <CharacterPage s={s} onBack={backToMenu} perform={perform} />}
       {page === 'bag' && <BagPage s={s} onBack={backToMenu} perform={perform} view={settings.bagView} onView={v => { const next = { ...settings, bagView: v }; setSettings(next); saveSettings(next); }} />}
       {page === 'map' && <MapPage s={s} menu={menuList} mapped={inWorld} onTravel={(id, p) => perform(id, p)} onBack={backToMenu} />}

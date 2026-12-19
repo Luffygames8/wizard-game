@@ -17,6 +17,8 @@ import { CEREMONY_SITE, TURNS_PER_YEAR, AWAKENING_AGE } from './constants';
 
 export * from './constants';
 export { newOpeningRun } from './opening';
+export { ceremonyActive } from './ceremony';
+import { installCeremony } from './ceremony';
 
 export type PlaceKind = 'plaza' | 'indoors' | 'outdoors' | 'road' | 'away';
 export interface Place { kind: PlaceKind; key: string; loc?: string; map?: string; from?: string; to?: string }
@@ -101,6 +103,7 @@ export function resolveCohort(s: RunState, st: AwakeningState, Y: number, atMinu
 }
 
 export function install() {
+  installCeremony();
   registerSeasonHook('awakening', 55, s => {
     const st = awakeningState(s); if (!st) return;                  // opt-in: no record of any kind for any other life
     if (s.clock.turn % TURNS_PER_YEAR !== 0) return;                // only the boundary into a new year

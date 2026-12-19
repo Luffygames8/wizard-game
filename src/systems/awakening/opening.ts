@@ -9,7 +9,7 @@ import { ALLOWANCE_BY_CLASS, AWAKENING_AGE, CEREMONY_START_MINUTE_OF_LAST_SLOT, 
 import type { AwakeningState } from './index';
 
 /** The actions a ten-year-old of an opening life may use besides the childhood actions: sleep, wait on the bench, buy and sell at a stall. */
-export const OPENING_ALLOWED_ACTIONS = ['sleep', 'spatial_wait', 'merchant_buy', 'sell_to_merchant'] as const;
+export const OPENING_ALLOWED_ACTIONS = ['sleep', 'spatial_wait', 'merchant_buy', 'sell_to_merchant', 'opening_wait_awakening'] as const;
 export const OPENING_SHORT_STEPS_FLAG = 'opening:short_steps';
 
 export interface OpeningOpts { seed?: number | string; name?: string; race?: string; family?: string; startYear?: number; /** tests and development: fix the hero's birth season (0 spring .. 3 winter) instead of deriving it */ birthSeason?: 0 | 1 | 2 | 3 }

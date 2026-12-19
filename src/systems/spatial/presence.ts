@@ -2,7 +2,7 @@
  * Where named NPCs are: a PURE function of (the NPC, the calendar, content). No RNG, nothing saved. An NPC with no matching
  * routine entry is "indoors": not drawn, still reachable from the menu's people list.
  */
-import { all, calendar, find, hash, type RunState } from '../../core';
+import { all, calendar, find, hash, REG, type RunState } from '../../core';
 import type { PresenceDef } from '../../data/schemas';
 import { mapById } from './maps';
 import type { Placement, ViewNpc } from './types';
@@ -32,6 +32,7 @@ export function npcsOnMap(s: RunState, mapId: string): ViewNpc[] {
     const at = npcPlace(s, p);
     if (at && at.map === mapId) { const n = s.npcs[p]; out.push({ id: n.id, name: n.name, role: n.role, x: at.x, y: at.y, facing: at.facing }); }
   }
+  for (const p of REG.presenceProviders) for (const n of p.fn(s, mapId)) if (!out.some(o => o.id === n.id)) out.push(n);   // people drawn by other systems (the awakening ceremony)
   return out;
 }
 

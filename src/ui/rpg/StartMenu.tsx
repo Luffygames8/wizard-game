@@ -1,8 +1,8 @@
-/** The Start menu: a compact green-and-parchment panel over the world. Character, Bag, Map, Journal, Records, Save, Settings. No gameplay actions live here. */
+/** The Start menu: a compact green-and-parchment panel over the world. Character, Bag, Map, Journal, Records, Save, Settings. No gameplay actions live here, except the opening test's two contextual entries (the awakening result, and Wait until the awakening), passed in `extra`. */
 import { useState } from 'react';
 import { MenuList, useListInput, type MenuEntry } from './components';
 
-export type StartPage = 'character' | 'bag' | 'map' | 'journal' | 'records' | 'save' | 'settings';
+export type StartPage = 'character' | 'bag' | 'map' | 'journal' | 'records' | 'save' | 'settings' | 'awakening' | 'wait_awakening';
 export const START_ENTRIES: (MenuEntry & { id: StartPage })[] = [
   { id: 'character', label: 'Character', icon: 'character' },
   { id: 'bag', label: 'Bag', icon: 'bag' },
@@ -13,17 +13,18 @@ export const START_ENTRIES: (MenuEntry & { id: StartPage })[] = [
   { id: 'settings', label: 'Settings', icon: 'settings' },
 ];
 
-export default function StartMenu({ onClose, onPage }: { onClose: () => void; onPage: (p: StartPage) => void }) {
+export default function StartMenu({ onClose, onPage, extra = [] }: { onClose: () => void; onPage: (p: StartPage) => void; extra?: (MenuEntry & { id: StartPage })[] }) {
   const [index, setIndex] = useState(0);
-  const choose = (i: number) => onPage(START_ENTRIES[i].id);
-  useListInput({ count: START_ENTRIES.length, index, setIndex, onChoose: () => choose(index), onCancel: onClose });
+  const entries = [...extra, ...START_ENTRIES];
+  const choose = (i: number) => onPage(entries[i].id);
+  useListInput({ count: entries.length, index, setIndex, onChoose: () => choose(index), onCancel: onClose });
   return (
     // the backdrop lets touches through, so the on-screen pad (B and Start included) keeps working while the menu is open
     <div className="rpg rpg-start-back">
       <nav className="rpg-panel rpg-start" aria-label="Start menu">
         <div className="rpg-start-top">MENU</div>
         <div className="rpg-body">
-          <MenuList items={START_ENTRIES} index={index} onIndex={setIndex} onChoose={e => choose(START_ENTRIES.findIndex(x => x.id === e.id))} iconPx={24} />
+          <MenuList items={entries} index={index} onIndex={setIndex} onChoose={e => choose(entries.findIndex(x => x.id === e.id))} iconPx={24} />
         </div>
       </nav>
     </div>

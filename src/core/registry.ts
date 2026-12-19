@@ -61,6 +61,8 @@ interface Registry {
   actions: Map<string, ActionDef>;
   actionOptions: Map<string, (s: RunState) => ActionOption[]>;
   seasonHooks: SeasonHook[];
+  /** extra people drawn on a map (a ceremony's guardian and peers): pure functions of the run, never saved */
+  presenceProviders: { id: string; fn: (s: RunState, mapId: string) => { id: string; name: string; role: string; x: number; y: number; facing: 'n' | 's' | 'e' | 'w' }[] }[];
   postAction: { id: string; fn: (s: RunState) => void }[];
   checkProviders: Map<string, (s: RunState, src: CheckSource) => number | null>;
   oddsRevealers: ((s: RunState, check: CheckDef) => 'exact' | 'band' | null)[];
@@ -72,7 +74,7 @@ interface Registry {
   npcResolver?: (s: RunState, sel: any) => string | undefined;
 }
 export const REG: Registry = {
-  conditions: new Map(), effects: new Map(), actions: new Map(), actionOptions: new Map(), seasonHooks: [], postAction: [], checkProviders: new Map(),
+  conditions: new Map(), effects: new Map(), actions: new Map(), actionOptions: new Map(), seasonHooks: [], presenceProviders: [], postAction: [], checkProviders: new Map(),
   oddsRevealers: [], lossChecks: [], modProviders: [], runStart: [], deckProviders: [], meterHooks: [],
 };
 
@@ -92,6 +94,7 @@ export function registerAction<P>(def: ActionDef<P>) {
 export function registerSeasonHook(id: string, order: number, fn: (s: RunState) => void) {
   REG.seasonHooks.push({ id, order, fn }); REG.seasonHooks.sort((a, b) => a.order - b.order);
 }
+export function registerPresenceProvider(id: string, fn: Registry['presenceProviders'][number]['fn']) { REG.presenceProviders.push({ id, fn }); }
 export function registerPostAction(id: string, fn: (s: RunState) => void) { REG.postAction.push({ id, fn }); }
 /** kind = the key of a CheckSource variant, e.g. "school", "martial", "beastAbility" */
 export function registerCheckProvider(kind: string, fn: (s: RunState, src: any) => number | null) { REG.checkProviders.set(kind, fn); }

@@ -164,3 +164,42 @@ describe('legacy lives, constants, rollback (G, I, T7, T11, T12)', () => {
     }
   });
 });
+
+import { npcsOnMap } from '../spatial';
+import { ceremonyActive } from './index';
+
+describe('P1B: replay, waiting for the awakening, and the people on the square', () => {
+  it('replay: the same seed gives the same character, household, birth season, innate talents and cohort; a new seed gives another', () => {
+    const a = open(77), b = open(77), c = open(78);
+    expect(norm(a)).toBe(norm(b)); expect(JSON.stringify(a.hero.char!.talent)).toBe(JSON.stringify(b.hero.char!.talent));
+    expect(a.hero.ageSeasons).toBe(b.hero.ageSeasons); expect(a.hero.family).toBe(b.hero.family); expect(awakeningState(a)!.peers.map(i => a.npcs[i].name)).toEqual(awakeningState(b)!.peers.map(i => b.npcs[i].name));
+    expect(norm(a)).not.toBe(norm(c));
+  });
+  it('the wait action: hidden for ordinary lives, refused before the last day, and from the last day it waits exactly to the boundary without moving the hero', () => {
+    const plain = newRun({ mode: 'custom', seed: 9, race: 'human', startAge: 10 }, META); expect(actionMenu(plain).find(a => a.id === 'opening_wait_awakening')?.ok ?? false).toBe(false);
+    const s = open(61); at(s, ...PLAZA); const m = actionMenu(s).find(a => a.id === 'opening_wait_awakening')!; expect(m.ok).toBe(true); expect(m.minutes).toBe(6 * HOUR);
+    const early = open(61); early.clock.turn = 2; expect(actionMenu(early).find(a => a.id === 'opening_wait_awakening')!.ok).toBe(false);
+    const before = JSON.stringify(spatial(s)); const r = doAction(s, 'opening_wait_awakening'); expect(r.ok, r.msg).toBe(true);
+    expect(JSON.stringify(spatial(s))).toBe(before); expect(calendar(s)).toMatchObject({ season: 'spring', dayOfSeason: 1, hour: 0, minute: 0 }); expect(hero(s).ceremony).toBe('attended');
+    expect(actionMenu(s).find(a => a.id === 'opening_wait_awakening')).toBeUndefined();   // nothing left to wait for
+  });
+  it('same character, attend versus miss through the wait action: identical innate results, different witnesses and place', () => {
+    const a = open(63), m = open(63); at(a, ...PLAZA); at(m, ...ELSEWHERE); doAction(a, 'opening_wait_awakening'); doAction(m, 'opening_wait_awakening');
+    expect(hero(a).innate).toEqual(hero(m).innate); expect(hero(a).ceremony).toBe('attended'); expect(hero(m).ceremony).toBe('missed'); expect(hero(a).witnesses.length).toBeGreaterThan(0); expect(hero(m).witnesses).toEqual([]);
+    expect(JSON.stringify(a.hero.char!.talent)).toBe(JSON.stringify(m.hero.char!.talent));
+  });
+  it('the ceremony window: guardian and peers are on the square exactly from 18:00 until the awakening, and the people shown are exactly the witnesses', () => {
+    const s = open(65); at(s, ...PLAZA); const st = awakeningState(s)!; expect(ceremonyActive(s)).toBe(true);
+    const shown = npcsOnMap(s, 'millbrook').filter(n => [...st.household, ...st.peers].includes(n.id)); expect(shown.length).toBe(1 + st.peers.length);
+    expect(new Set(shown.map(n => `${n.x},${n.y}`)).size).toBe(shown.length);   // nobody stands on anybody
+    expect(shown.some(n => n.x === spatial(s)!.x && n.y === spatial(s)!.y)).toBe(false);
+    toMidnight(s); expect(hero(s).witnesses.sort()).toEqual(shown.map(n => n.id).sort());
+    expect(npcsOnMap(s, 'millbrook').filter(n => [...st.household, ...st.peers].includes(n.id))).toEqual([]);   // the ceremony is over: nobody is drawn
+  });
+  it('a dead peer or one who left town is not drawn and not a witness; before 18:00 and in other places nobody is drawn', () => {
+    const s = open(67); at(s, ...PLAZA); const st = awakeningState(s)!; s.npcs[st.peers[0]].alive = false; s.npcs[st.peers[1]].location = 'aldermere';
+    const ids = npcsOnMap(s, 'millbrook').map(n => n.id); expect(ids).not.toContain(st.peers[0]); expect(ids).not.toContain(st.peers[1]); expect(ids).toContain(st.peers[2]);
+    toMidnight(s); expect(hero(s).witnesses).not.toContain(st.peers[0]); expect(hero(s).witnesses).not.toContain(st.peers[1]); expect(hero(s).witnesses).toContain(st.peers[2]);
+    const early = open(67); early.clock.minute -= 2 * HOUR; expect(calendar(early).hour).toBe(16); expect(npcsOnMap(early, 'millbrook').some(n => awakeningState(early)!.peers.includes(n.id))).toBe(false);
+  });
+});
