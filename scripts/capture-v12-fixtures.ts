@@ -17,6 +17,7 @@ import { delveAction, inDelve, roomChoice } from '../src/sim/bots/common';
 import { roomView, chooseRoom, closeRoom, dismissReport } from '../src/systems/dungeons';
 import { metaFor } from '../src/sim/sim';
 import { activeChains } from '../src/sim/world';
+import { LEGEND_CHAINS } from '../src/core/save';
 import type { RunState } from '../src/core/state';
 import { advanceMinutes } from '../src/core/clock';
 import { enterMap, step as walk, ensureSpatial } from '../src/systems/spatial';
@@ -99,7 +100,7 @@ find('delve_beast_tamer', 'beast tamer inside a dungeon delve', seed => adult('b
 
 // ---------------------------------------------------------------- PROGRESSED lives
 find('elder_blacksmith', 'old blacksmith (60+)', seed => adult('blacksmith', seed), s => ageYears(s) >= 60, 12, 12000);
-find('regional_chain_progress', 'a regional chain in progress', seed => adult('swordsman', seed), s => activeChains(s).some(c => !c.calamity), 30, 9000);
+find('regional_chain_progress', 'a regional chain in progress', seed => adult('swordsman', seed), s => activeChains(s).some(c => !LEGEND_CHAINS.includes(c.id)), 30, 9000);
 if (want('legend_chain_mid')) {
   let got = false;
   for (const cls of ['wizard', 'swordsman', 'alchemist', 'beast_tamer', 'blacksmith']) {

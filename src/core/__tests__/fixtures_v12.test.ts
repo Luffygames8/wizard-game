@@ -51,10 +51,11 @@ describe('v12 fixtures: load, round-trip, play on', () => {
       expect(t2, 'a second round trip is byte-identical').toBe(t1);
     });
   }
-  it('the RNG state is part of a fixture and survives a reload (a reload must never reroll)', () => {
-    for (const f of files.filter(x => /age10|age7|early_swordsman|fresh/.test(x))) {
-      const o = rawRun(f); const s = deserialize(raw(f)); expect(s.rng, f).toBe(o.rng);
-    }
+  it('the RNG state is stored in the file and loads unchanged (a cheap check; the real reroll guard is the two-load determinism test below)', () => {
+    for (const f of files) { const o = rawRun(f); const s = deserialize(raw(f)); expect(s.rng, f).toBe(o.rng); }
+  });
+  it('the regional-chain fixture really holds a non-legend chain (the capture rule once matched any chain)', () => {
+    const chains = Object.keys(rawRun('v12_regional_chain_progress.json').chains).filter(k => !['chain_lich', 'chain_void', 'chain_dragon', 'chain_plague'].includes(k)); expect(chains.length).toBeGreaterThan(0);
   });
 });
 
@@ -69,12 +70,23 @@ describe('v12 fixtures: playing on is deterministic and does not depend on reloa
     if (s.status === 'active' && !s.pending) doAction(s, 'end_season');
     return s;
   }
+  /** the same script as play(), split into two halves so a reload can happen between them */
+  function playPart(s: ReturnType<typeof deserialize>, n: number, second = false) {
+    for (let i = 0; i < n && s.status === 'active'; i++) {
+      if (s.pending) { if (s.pending.result) closeEvent(s); else choose(s, Math.max(0, choiceViews(s).findIndex(c => c.enabled))); continue; }
+      const a = actionMenu(s).find(m => m.ok && !m.options?.length && !/victory|retire|end_life|quit/.test(m.id));
+      if (!a) break; doAction(s, a.id);
+    }
+    if (second && s.status === 'active' && !s.pending) doAction(s, 'end_season');
+  }
   for (const f of files.filter(x => !/ended/.test(x))) {
-    it(`${f}: the same actions from two loads give the same life, and a save/load in the middle changes nothing`, () => {
+    it(`${f}: the same actions from two loads give the same life, and a save/load between two halves of the script changes nothing`, () => {
       const a = play(deserialize(raw(f))), b = play(deserialize(raw(f)));
       expect(serialize(a, 0)).toBe(serialize(b, 0));
-      const c = deserialize(raw(f)); const mid = deserialize(serialize(c, 0)); play(c); play(mid);
-      expect(serialize(mid, 0)).toBe(serialize(c, 0));
+      // reload in the middle of the script, not before it: play half, save, load, play the rest, and compare with an uninterrupted run
+      const un = deserialize(raw(f)); play(un);
+      const c = deserialize(raw(f)); playPart(c, 3); const mid = deserialize(serialize(c, 0)); playPart(mid, 3, true);
+      expect(serialize(mid, 0)).toBe(serialize(un, 0));
     });
   }
   it('an ended life stays ended and is not changed by loading', () => {
