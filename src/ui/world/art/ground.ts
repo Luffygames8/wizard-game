@@ -241,10 +241,17 @@ export function bakeRegion(inp: BakeInput, tx0: number, ty0: number, tw: number,
 /** A cheap stand-in for a chunk that is still being baked (a few ms, no distance fields): every pixel takes the first texture of its tile's ground, with the tile's variant. Replaced by the real bake when it arrives. */
 export function coarseRegion(inp: BakeInput, tx0: number, ty0: number, tw: number, th: number): Uint8ClampedArray {
   const { cols, rows, tile: T, tex } = inp; tw = Math.min(tw, cols - tx0); th = Math.min(th, rows - ty0); const W = tw * T, H = th * T; const d = new Uint8ClampedArray(W * H * 4);
+  const shapes = inp.shapes?.length ? inp.shapes : null;
+  const texOf = (g: Ground, v: number) => (g === 'water' ? tex.deep[0] : g === 'path' ? tex.path[0] : g === 'stone' ? tex.stone[Math.min(v, tex.stone.length - 1)] : g === 'soil' ? tex.soil[Math.min(v, tex.soil.length - 1)] : tex.grass[0]);
   for (let ty = 0; ty < th; ty++) for (let tx = 0; tx < tw; tx++) {
     const q = (ty0 + ty) * cols + tx0 + tx; const g = inp.ground[q], v = inp.variant?.[q] ?? 0;
-    const t = g === 'water' ? tex.deep[0] : g === 'path' ? tex.path[0] : g === 'stone' ? tex.stone[Math.min(v, tex.stone.length - 1)] : g === 'soil' ? tex.soil[Math.min(v, tex.soil.length - 1)] : tex.grass[0];
-    for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) { const wx = (tx0 + tx) * T + x, wy = (ty0 + ty) * T + y; const i = (((wy % t.h) * t.w) + (wx % t.w)) * 4, o = ((ty * T + y) * W + tx * T + x) * 4; d[o] = t.d[i]; d[o + 1] = t.d[i + 1]; d[o + 2] = t.d[i + 2]; d[o + 3] = 255; }
+    const t0 = texOf(g, v);
+    for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+      const wx = (tx0 + tx) * T + x, wy = (ty0 + ty) * T + y;
+      let t = t0;
+      if (shapes) { let sg: Ground | null = null; for (const sh of shapes) { const dx = wx + 0.5 - sh.cx, dy = wy + 0.5 - sh.cy, d2 = dx * dx + dy * dy; if (sh.kind === 'disc' ? d2 <= sh.r * sh.r : d2 >= sh.r * sh.r && d2 <= (sh.r1 ?? sh.r) ** 2) sg = sh.ground; } if (sg) t = texOf(sg, 0); }
+      const i = (((wy % t.h) * t.w) + (wx % t.w)) * 4, o = ((ty * T + y) * W + tx * T + x) * 4; d[o] = t.d[i]; d[o + 1] = t.d[i + 1]; d[o + 2] = t.d[i + 2]; d[o + 3] = 255;
+    }
   }
   return d;
 }

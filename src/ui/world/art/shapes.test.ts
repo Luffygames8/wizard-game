@@ -11,7 +11,7 @@ import { blankGrid, disc, ringRoad, toRows } from '../mapkit';
 
 const solid = (r: number, g: number, b: number, n = 32): Tex => { const d = new Uint8ClampedArray(n * n * 4); for (let i = 0; i < n * n; i++) { d[i * 4] = r; d[i * 4 + 1] = g; d[i * 4 + 2] = b; d[i * 4 + 3] = 255; } return { w: n, h: n, d }; };
 const TEX: TerrainTex = { grass: [solid(90, 150, 60)], meadow: [solid(96, 152, 66)], shade: [solid(60, 110, 45)], path: [solid(190, 140, 80)], worn: [solid(170, 124, 74)], stone: [solid(150, 150, 145)], soil: [solid(110, 70, 50)], deep: [solid(40, 100, 180)], shallow: [solid(120, 170, 190)], bank: [solid(140, 100, 60)] };
-const MAP: Record<string, Ground> = { g: 'grass', p: 'path', s: 'stone', w: 'water', c: 'soil' };
+const MAP: Record<string, Ground> = { g: 'grass', p: 'path', s: 'stone', w: 'water', c: 'soil', t: 'grass', h: 'stone' };
 const W = 28, H = 28, T = 32, CX = W / 2, CY = H / 2, RS = 5, RW = 2;
 const idx = (g: Ground) => GROUNDS.indexOf(g);
 
@@ -26,7 +26,8 @@ function boundarySpread(kind: Uint8Array, w: number, ground: Ground) {
   for (let a = 0; a < 360; a += 2) { let far = 0; for (let r = 0; r < 14 * T; r += 0.5) { const x = Math.round(cx + Math.cos(a * Math.PI / 180) * r), y = Math.round(cy + Math.sin(a * Math.PI / 180) * r); if (x < 0 || y < 0 || x >= w || y >= kind.length / w) break; if (kind[y * w + x] === k) far = r; } edge.push(far); }
   const mean = edge.reduce((p, q) => p + q, 0) / edge.length; return { mean, sd: Math.sqrt(edge.reduce((p, q) => p + (q - mean) ** 2, 0) / edge.length), min: Math.min(...edge), max: Math.max(...edge) };
 }
-function components(mask: Uint8Array, w: number, h: number) { const seen = new Uint8Array(mask.length); let n = 0; for (let i = 0; i < mask.length; i++) { if (!mask[i] || seen[i]) continue; n++; const q = [i]; seen[i] = 1; for (let j = 0; j < q.length; j++) { const p = q[j], x = p % w, y = (p / w) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const k = Y * w + X; if (mask[k] && !seen[k]) { seen[k] = 1; q.push(k); } } } } return n; }
+/** connected pieces of a mask with at least `min` pixels (edge noise can leave a lone detached pixel, which is not a gap in a road) */
+function components(mask: Uint8Array, w: number, h: number, min = 1) { const seen = new Uint8Array(mask.length); let n = 0; for (let i = 0; i < mask.length; i++) { if (!mask[i] || seen[i]) continue; const q = [i]; seen[i] = 1; for (let j = 0; j < q.length; j++) { const p = q[j], x = p % w, y = (p / w) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const k = Y * w + X; if (mask[k] && !seen[k]) { seen[k] = 1; q.push(k); } } } if (q.length >= min) n++; } return n; }
 
 describe('analytic ground shapes (experimental plaza lab)', () => {
   const whole = bakeGround(input(plainRows(), SHAPES)); const tile = bakeGround(input(tileRows()));
@@ -50,5 +51,48 @@ describe('analytic ground shapes (experimental plaza lab)', () => {
       const part = bakeRegion(I, tx, ty, tw, th);
       for (let y = 0; y < part.h; y++) for (let x = 0; x < part.w; x++) { const i = (y * part.w + x) * 4, j = ((ty * T + y) * whole.w + tx * T + x) * 4; if (part.d[i] !== whole.d[j] || part.d[i + 1] !== whole.d[j + 1] || part.d[i + 2] !== whole.d[j + 2]) throw new Error(`chunk ${tx},${ty} differs at ${x},${y}`); }
     }
+  });
+});
+
+import { analyticPlaza, validate } from '../mapkit';
+import { coarseRegion } from './ground';
+
+describe('analytic plaza generator (P0B): configurable sizes, continuous ring, clean road joins, centred fountain, collision', () => {
+  const bakeOf = (o: Parameters<typeof analyticPlaza>[0]) => { const p = analyticPlaza(o); return { p, out: bakeGround({ cols: p.width, rows: p.height, tile: T, ground: groundGrid(p.rows, MAP), tex: TEX, shapes: p.shapes }) }; };
+  it('every size validates: spawn open, one connected ring, every tile reachable, fountain footprint centred and solid', () => {
+    for (const [W, H, rs, rw, sw] of [[40, 32, 3, 1, 2], [44, 36, 5, 2, 2], [48, 40, 6, 3, 2], [60, 52, 10, 4, 2], [37, 33, 5, 2, 2], [44, 36, 4, 2, 3]] as const) {
+      const p = analyticPlaza({ width: W, height: H, plazaRadius: rs, ringWidth: rw, spokeWidth: sw });
+      expect(validate(p), `${W}x${H} r${rs} w${rw}`).toEqual([]);
+      const f = p.fountain; expect(f.x0 * T + (f.w * T) / 2, 'footprint centred on the plaza (x)').toBe(p.centre.x); expect(f.y0 * T + (f.h * T) / 2, 'footprint centred (y)').toBe(p.centre.y);
+      for (let y = f.y0; y < f.y0 + f.h; y++) for (let x = f.x0; x < f.x0 + f.w; x++) expect(p.solid[y * p.width + x]).toBe(1);
+      const anchorX = f.tx * T + T / 2 + f.ox; expect(anchorX, 'sprite anchor on the plaza centre (x)').toBe(p.centre.x);
+    }
+  });
+  it('the walkable grid is the tile grid: shapes change no collision, and the plaza interior and ring are walkable', () => {
+    const p = analyticPlaza({}); let solidNonBoundary = 0; for (let y = 2; y < p.height - 2; y++) for (let x = 2; x < p.width - 2; x++) if (p.solid[y * p.width + x]) solidNonBoundary++;
+    expect(solidNonBoundary).toBe(p.fountain.w * p.fountain.h);
+  });
+  it('the baked ring is one continuous loop joined to all four spokes with no gap at the joins, for several sizes', () => {
+    const PATH = idx('path');
+    for (const o of [{}, { plazaRadius: 4, ringWidth: 2 }, { plazaRadius: 8, ringWidth: 3, width: 56, height: 48 }]) {
+      const { p, out } = bakeOf(o); const mask = new Uint8Array(out.kind.length); for (let i = 0; i < mask.length; i++) mask[i] = out.kind[i] === PATH ? 1 : 0;
+      expect(components(mask, out.w, out.h, 200), JSON.stringify(o)).toBe(1);
+      const R = (p.radiusTiles + p.ringWidthTiles) * T, SWpx = 2 * T;
+      for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        // cross-section of the road perpendicular to the spoke axis, from inside the ring band out to well past its outer edge: the road is never narrower than the spoke
+        for (let d = R - T; d <= R + 2 * T; d += 4) {
+          let w = 0; for (let o2 = -2 * T; o2 <= 2 * T; o2++) { const x = Math.round(p.centre.x + ax * d + (ay !== 0 ? o2 : 0)), y = Math.round(p.centre.y + ay * d + (ax !== 0 ? o2 : 0)); if (out.kind[y * out.w + x] === PATH) w++; }
+          expect(w, `${JSON.stringify(o)} spoke (${ax},${ay}) at ${d}px`).toBeGreaterThanOrEqual(SWpx - 12);
+        }
+      }
+    }
+  });
+  it('the temporary stand-in respects the analytic shapes (a stone disk and a dirt ring, not the bare tile map), and is unchanged without shapes', () => {
+    const p = analyticPlaza({}); const I = { cols: p.width, rows: p.height, tile: T, ground: groundGrid(p.rows, MAP), tex: TEX };
+    const withS = coarseRegion({ ...I, shapes: p.shapes }, 0, 0, p.width, p.height), without = coarseRegion(I, 0, 0, p.width, p.height), W = p.width * T;
+    const at = (d: Uint8ClampedArray, x: number, y: number) => Array.from(d.subarray((y * W + x) * 4, (y * W + x) * 4 + 3)).join(',');
+    const stone = TEX.stone[0].d, grass = TEX.grass[0].d; const col = (t: number[] | Uint8ClampedArray) => `${t[0]},${t[1]},${t[2]}`;
+    expect(at(withS, p.centre.x + 100, p.centre.y + 100)).toBe(col(stone)); expect(at(without, p.centre.x + 100, p.centre.y + 100)).toBe(col(grass));   // inside the disk (not on the fountain), only the shapes make it stone
+    expect(at(withS, p.centre.x + 5 * T + 20, p.centre.y + 5 * T - 40)).toBe(col(TEX.path[0].d));   // inside the ring band
   });
 });

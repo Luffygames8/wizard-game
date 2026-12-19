@@ -5,6 +5,8 @@
  * Legend (matches the art ground map): g grass, p path/road, s stone (plaza paving), w water, t tree/boundary, b bridge, f fence, h building footprint (solid),
  * d door (walkable, the entrance tile in front of a building), r roof-edge never used here. Solid characters are `SOLID`.
  */
+import type { GroundShape } from './art/ground';
+
 export const SOLID = new Set(['w', 't', 'f', 'h']);
 export type Grid = string[][];
 export interface Point { x: number; y: number }
@@ -105,4 +107,61 @@ export function plazaTown(opts: PlazaOptions = {}): Fixture {
   const spawn = { x: mid.x, y: mid.y + r + rw + 1 };
   const rows = toRows(g), solid = new Uint8Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (SOLID.has(g[y][x])) solid[y * W + x] = 1;
   return { id: 'plaza_town', width: W, height: H, rows, solid, spawn, doors, footprints, ring };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------
+// Analytic circular plaza (owner-approved approach, P0B): the plaza disk and ring are exact circles (GroundShape, painted by the baker), the spoke roads stay tile
+// roads and run INTO the ring so the join is continuous, the fountain is centred on the plaza, and the walkable grid stays the tile grid (collision authority).
+// ---------------------------------------------------------------------------------------------------------------------------------------------
+export interface AnalyticPlazaOptions {
+  width?: number; height?: number;
+  /** radius of the cobblestone disk in tiles (>= 2) */
+  plazaRadius?: number;
+  /** width of the dirt ring around the disk in tiles (>= 1) */
+  ringWidth?: number;
+  /** width of the four spoke roads in tiles (even keeps them centred on the plaza; default 2) */
+  spokeWidth?: number;
+  /** fountain footprint in tiles; default 4 x 2, or 2 x 1 when the disk is too small for it */
+  fountain?: { w: number; h: number };
+  boundary?: boolean;
+  tilePx?: number;
+}
+export interface AnalyticPlaza extends Fixture {
+  /** the analytic ground shapes, in map pixels (disk then ring) */
+  shapes: GroundShape[];
+  /** the plaza centre in map pixels and the fountain placement (prop anchor tile, pixel offset, footprint) */
+  centre: { x: number; y: number };
+  fountain: { tx: number; ty: number; ox: number; w: number; h: number; x0: number; y0: number };
+  radiusTiles: number; ringWidthTiles: number;
+}
+export function analyticPlaza(o: AnalyticPlazaOptions = {}): AnalyticPlaza {
+  const T = o.tilePx ?? 32, W = o.width ?? 44, H = o.height ?? 36, RS = o.plazaRadius ?? 5, RW = o.ringWidth ?? 2, SW = o.spokeWidth ?? 2;
+  if (RS < 2 || RW < 1 || SW < 1) throw new Error('plaza radius must be >= 2, ring and spoke width >= 1');
+  const cx = Math.floor(W / 2), cy = Math.floor(H / 2);   // the plaza centre snaps to a tile corner so a symmetric footprint is centred exactly
+  if (cx - RS - RW - SW < 3 || cy - RS - RW - SW < 3) throw new Error('map too small for this plaza');
+  const g = blankGrid(W, H, 'g');
+  if (o.boundary !== false) for (let i = 0; i < W; i++) for (let j = 0; j < H; j++) if (i < 2 || j < 2 || i >= W - 2 || j >= H - 2) g[j][i] = 't';
+  // spoke roads: tile roads from the map edge to the disk's edge (tiles whose centre is outside the disk; the disk paints over the rest), centred on the axes
+  const half = SW / 2;
+  for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
+    const px = x + 0.5 - cx, py = y + 0.5 - cy;
+    const onV = Math.abs(px) <= half && Math.abs(py) >= RS - 0.5, onH = Math.abs(py) <= half && Math.abs(px) >= RS - 0.5;
+    if (onV || onH) g[y][x] = 'p';
+  }
+  // fountain, centred: footprint tiles are solid
+  const fw = o.fountain?.w ?? (RS >= 3 ? 4 : 2), fh = o.fountain?.h ?? (RS >= 3 ? 2 : 1);
+  const x0 = cx - Math.floor(fw / 2), y0 = cy - Math.floor(fh / 2);
+  for (let y = y0; y < y0 + fh; y++) for (let x = x0; x < x0 + fw; x++) g[y][x] = 'h';
+  const rows = toRows(g); const solid = new Uint8Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (SOLID.has(rows[y][x])) solid[y * W + x] = 1;
+  // the ring's tile list for the validator, from the same geometry (tiles whose centre lies in the ring band, widened like ringRoad so no diagonal gap can occur)
+  const scratch = blankGrid(W, H, 'g'); const ring = ringRoad(scratch, cx, cy, RS, RS + RW, 'p');
+  const spawn = { x: cx - 1 - Math.floor(half), y: cy + RS + RW + 1 };   // on the south spoke, outside the ring
+  const px = cx * T, py = cy * T;
+  return {
+    id: 'analytic_plaza', width: W, height: H, rows, solid, spawn, doors: {}, footprints: [], ring,
+    shapes: [{ kind: 'disc', cx: px, cy: py, r: RS * T, ground: 'stone' }, { kind: 'ring', cx: px, cy: py, r: RS * T, r1: (RS + RW) * T, ground: 'path' }],
+    centre: { x: px, y: py },
+    fountain: { tx: x0 + Math.floor((fw - 1) / 2), ty: y0 + fh - 1, ox: fw % 2 === 0 ? T / 2 : 0, w: fw, h: fh, x0, y0 },
+    radiusTiles: RS, ringWidthTiles: RW,
+  };
 }

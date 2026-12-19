@@ -20,24 +20,18 @@ try {
     const ctx = await b.newContext({ ...devices['iPhone 13'], viewport: vp, screen, deviceScaleFactor: dpr }); const page = await ctx.newPage(); await page.goto(`http://localhost:${PORT}/?test=1`); await sleep(1200);
     const info = await page.evaluate(async ({ variant, name, vp, screen, dpr }) => {
       const { ArtScene } = await import('/src/ui/world/art/scene.ts'); const { loadArt } = await import('/src/ui/world/art/atlas.ts');
-      const { blankGrid, disc, ringRoad, road, toRows, validate, SOLID } = await import('/src/ui/world/mapkit.ts'); const { fitViewport, cameraFor } = await import('/src/ui/world/viewport.ts'); const { DEFAULT_CONFIG } = await import('/src/ui/world/config.ts');
-      const pack = await loadArt(); const W = 44, H = 36, cx = W / 2, cy = H / 2, RS = 5, RW = 2;
-      const g = blankGrid(W, H, 'g'); for (let i = 0; i < W; i++) for (let j = 0; j < H; j++) if (i < 2 || j < 2 || i >= W - 2 || j >= H - 2) g[j][i] = 't';
-      disc(g, cx, cy, RS, 's'); const ring = ringRoad(g, cx, cy, RS, RS + RW, 'p');
-      const mid = { x: Math.floor(cx), y: Math.floor(cy) };
-      road(g, { x: 2, y: mid.y }, { x: Math.floor(cx - RS - RW) - 1, y: mid.y }, 2); road(g, { x: Math.ceil(cx + RS + RW), y: mid.y }, { x: W - 3, y: mid.y }, 2);
-      road(g, { x: mid.x, y: 2 }, { x: mid.x, y: Math.floor(cy - RS - RW) - 1 }, 2); road(g, { x: mid.x, y: Math.ceil(cy + RS + RW) }, { x: mid.x, y: H - 3 }, 2);
-      // the fountain: a solid 4 x 2 footprint in the middle of the disk (the sprite is 128 x 76 px)
-      const fx0 = Math.floor(cx) - 2, fy0 = Math.floor(cy); for (let y = fy0; y < fy0 + 2; y++) for (let x = fx0; x < fx0 + 4; x++) g[y][x] = 'h';
-      const gameRows = toRows(g); const solid = new Uint8Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (SOLID.has(gameRows[y][x])) solid[y * W + x] = 1;
-      const problems = validate({ rows: gameRows, spawn: { x: mid.x, y: mid.y + RS + 1 }, doors: {}, footprints: [], ring });
-      // what the scene draws: the tile variant draws the tile map as it is; the analytic variant draws plain grass (and the spokes) and lets two analytic shapes make the plaza and the ring
-      const paint = gameRows.map(r => r.split('')); if (variant === 'analytic') for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy); if (paint[y][x] === 's' || (paint[y][x] === 'p' && d <= RS + RW)) paint[y][x] = 'g'; }
-      const rows = paint.map(r => r.join('')); const map = { id: 'plaza_lab_' + variant, name: 'lab', width: W, height: H, rows, solid };
-      const T = 32; const px = (cx) * T, py = (cy) * T;
+      const { analyticPlaza, validate, disc, ringRoad, toRows } = await import('/src/ui/world/mapkit.ts'); const { fitViewport, cameraFor } = await import('/src/ui/world/viewport.ts'); const { DEFAULT_CONFIG } = await import('/src/ui/world/config.ts');
+      const pack = await loadArt(); const W = 44, H = 36, RS = 5, RW = 2, cx = W / 2, cy = H / 2;
+      const ap = analyticPlaza({ width: W, height: H, plazaRadius: RS, ringWidth: RW });
+      const problems = validate(ap);
+      // the tile variant paints the same disk and ring as TILES over the same spokes and fountain; the analytic variant leaves them to the baker's shapes
+      const g = ap.rows.map(r => r.split('')); if (variant === 'tile') { const keep = g.map(r => [...r]); disc(g, cx, cy, RS, 's'); ringRoad(g, cx, cy, RS, RS + RW, 'p'); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (keep[y][x] === 'h' || keep[y][x] === 't') g[y][x] = keep[y][x]; }
+      const rows = toRows(g); const solid = ap.solid; const ring = ap.ring; const fy0 = ap.fountain.y0;
+      const map = { id: 'plaza_lab_' + variant, name: 'lab', width: W, height: H, rows, solid };
+      const T = 32; const px = ap.centre.x, py = ap.centre.y;
       const art = { mapId: map.id, tilePx: T, ground: { g: 'grass', p: 'path', s: 'stone', w: 'water', t: 'grass', h: 'stone' }, overrides: [], groundOver: [], variants: [], reserve: [], ripples: [], surfaces: [],
-        shapes: variant === 'analytic' ? [{ kind: 'disc', cx: px, cy: py, r: RS * T, ground: 'stone' }, { kind: 'ring', cx: px, cy: py, r: RS * T, r1: (RS + RW) * T, ground: 'path' }] : undefined,
-        props: () => [{ frame: 'fountain', tx: Math.floor(cx) , ty: fy0 + 1, ox: 0, layer: 'object', solid: { w: 4, h: 2 } }] };
+        shapes: variant === 'analytic' ? ap.shapes : undefined,
+        props: () => [{ frame: 'fountain', tx: ap.fountain.tx, ty: ap.fountain.ty, ox: ap.fountain.ox, layer: 'object', solid: { w: ap.fountain.w, h: ap.fountain.h } }] };
       const scene = new ArtScene(map, pack, art, undefined, { maxChunks: 64 }); scene.prepareAll();
       const cfg = DEFAULT_CONFIG; const fit = fitViewport({ availW: vp.width, availH: vp.height, dpr, tilePx: T, minTilesShort: cfg.minTilesShort ?? 11, policy: 'orientation', landscapeMinTiles: 8, deviceShortPx: Math.min(screen.width, screen.height) * dpr });
       let lw = fit.logicalW, lh = fit.logicalH, scale = fit.k / dpr; if (name === 'overview') { lw = W * T; lh = H * T; scale = Math.min(vp.width / lw, vp.height / lh); }
