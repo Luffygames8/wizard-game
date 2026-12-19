@@ -11,6 +11,7 @@ import Play from './Play';
 import End from './End';
 import Legacy from './Legacy';
 import { prewarmBakeWorkers } from '../world/art/prewarm';
+import { newOpeningRun } from '../../systems/awakening';
 
 export type Screen = { id: 'title' } | { id: 'create' } | { id: 'play'; run: RunState; n?: number } | { id: 'end'; run: RunState } | { id: 'legacy' };
 
@@ -72,9 +73,18 @@ export default function App() {
     } catch (e) { toast(`Could not start the prototype: ${(e as Error).message}`, 'bad'); }
   };
 
+  /** P1 test entry: a ten-year-old on the last evening of the year, in Millbrook (the plain town map, which has the inn and the stall). */
+  const opening = () => {
+    try {
+      const run = newOpeningRun({ seed: Math.floor(Math.random() * 2 ** 31) }, getMeta());
+      setActiveSlot('auto'); autosave(run); go({ id: 'play', run });
+      toast('The last evening of the year. The ceremony begins at the paved square now; the awakening comes at midnight, wherever you are.', 'info');
+    } catch (e) { toast(`Could not start the opening: ${(e as Error).message}`, 'bad'); }
+  };
+
   let body: ReactNode;
   switch (screen.id) {
-    case 'title': body = <Title onNew={() => go({ id: 'create' })} onContinue={cont} onLegacy={() => go({ id: 'legacy' })} onPrototype={() => prototype(false)} onPrototypeKit={() => prototype(true)} onArtTest={() => prototype(false, true)} onLoadRun={loadRun} />; break;
+    case 'title': body = <Title onNew={() => go({ id: 'create' })} onContinue={cont} onLegacy={() => go({ id: 'legacy' })} onPrototype={() => prototype(false)} onPrototypeKit={() => prototype(true)} onArtTest={() => prototype(false, true)} onOpening={opening} onLoadRun={loadRun} />; break;
     case 'create': body = <Create onBack={() => go({ id: 'title' })} onStart={run => { setActiveSlot('auto'); autosave(run); go({ id: 'play', run }); }} />; break;
     case 'play': body = <Play key={`${screen.run.runId}:${screen.n ?? 0}`} run={screen.run} onEnd={run => go({ id: 'end', run })} onQuit={() => go({ id: 'title' })} onLoadRun={loadRun} />; break;
     case 'end': body = <End run={screen.run} onDone={() => go({ id: 'title' })} onLegacy={() => go({ id: 'legacy' })} onSucceed={run => { autosave(run); go({ id: 'play', run }); }} />; break;

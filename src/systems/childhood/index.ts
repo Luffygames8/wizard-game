@@ -10,7 +10,7 @@ import { z } from 'zod';
 import {
   registerAction, registerActionOptions, registerCondition, registerMode, registerRunStart, registerSeasonHook, registerItemHolder,
   find, all, get, sys, log, chance, rint, weighted, pick, applyEffects, newCtx, addRel, drawEvent, startEvent, gainCharXp,
-  character, revealTalent, setNpcAge, applyProfession, ageYears, ageStage, DAY, SEASON_MINUTES, COMING_OF_AGE, TALENT_LEVELS,
+  character, revealTalent, setNpcAge, applyProfession, ageYears, ageStage, DAY, HOUR, SEASON_MINUTES, SLOT_MINUTES, COMING_OF_AGE, TALENT_LEVELS,
   type RunState,
 } from '../../core';
 import { generateNpc } from '../social/npcs';
@@ -33,12 +33,16 @@ export interface ChildState {
   inheritance: number;
 }
 export const child = (s: RunState) => sys<ChildState>(s, O, () => ({ lessons: 0, friends: [], family: [], practice: {}, omens: [], attrGains: {}, inheritance: 0 }));
+/** The running day count of the world calendar (whole days since turn 0). */
+const dayNumber = (s: RunState) => Math.floor((s.clock.turn * SEASON_MINUTES + s.clock.slot * SLOT_MINUTES + s.clock.minute) / DAY);
 export const inChildhood = (s: RunState) => !s.hero.class && s.status === 'active';
 const fam = (s: RunState) => find('family', s.hero.family)?.socialClass ?? 2;
 const realm = (s: RunState) => find('region', find('location', s.location)?.region)?.realm ?? 'surface';
 
 /** Real duration of one childhood step by age stage. */
 export function childStepMinutes(s: RunState) {
+  // opening-test lives (P1 youth layer): every childhood step is a few hours, never a season; every other life keeps the season-long steps below
+  if (s.flags['opening:short_steps']) return 3 * HOUR;
   const st = ageStage(s);
   return st === 'infant' ? 4 * SEASON_MINUTES : st === 'early_child' ? 2 * SEASON_MINUTES : SEASON_MINUTES;
 }
@@ -141,7 +145,10 @@ export function install() {
       return 'Games in the lanes until someone\'s mother calls.';
     } });
   ACT({ id: 'child_lessons', name: 'Lessons', desc: 'Basic education: what kind depends on your family and where you live.', minAge: 4,
+    // opening-test lives take lessons by the hour, so one lesson a day keeps short steps from becoming a way to farm them
+    avail: s => (s.flags['opening:short_steps'] && ((s.sys.childhood as { lessonDay?: number } | undefined)?.lessonDay ?? -1) === dayNumber(s) ? 'You have had your lesson today.' : true),
     run: s => {
+      if (s.flags['opening:short_steps']) (s.sys.childhood as { lessonDay?: number }).lessonDay = dayNumber(s);
       const ch = child(s); const sc = schoolingFor(s); const c = character(s);
       if (ch.schooling !== sc.id) { ch.schooling = sc.id; c.education.push({ kind: sc.id === 'tutor' ? 'tutor' : sc.id === 'home' ? 'home' : 'school', place: s.location, fromTurn: s.clock.turn }); }
       ch.lessons++;

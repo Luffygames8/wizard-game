@@ -13,7 +13,7 @@ import {
   registerAction, registerMode, finishRun, newRun, find, openTrack, tracks, npcAge, log, DISCIPLINE_OF,
   type RunState, type MetaState, type NpcRuntime,
 } from '../../core';
-import { COMING_OF_AGE } from '../../core/run';
+import { SUCCESSION_MIN_AGE } from '../../core/run';
 import type { Trait } from '../../core/character';
 
 const O = 'succession';
@@ -29,7 +29,7 @@ export const PERSONAL_FLAGS = ['custodian', 'villain', 'heir_of', 'heir_school',
 /** Living, grown apprentices of the hero who could take up the work, best first. */
 export function successors(s: RunState): NpcRuntime[] {
   return Object.values(s.npcs)
-    .filter(n => n.alive && n.mentor === 'hero' && !n.young && npcAge(s, n) >= COMING_OF_AGE)
+    .filter(n => n.alive && n.mentor === 'hero' && !n.young && npcAge(s, n) >= SUCCESSION_MIN_AGE)
     .sort((a, b) => best(b) - best(a));
 }
 const best = (n: NpcRuntime) => Math.max(0, ...Object.values(n.skills));

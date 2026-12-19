@@ -20,6 +20,8 @@ export const RANDOM_LEGACY_BONUS = 0.15;
 /** Age (years) at which the adult game begins and a profession is chosen (coming of age). */
 export const START_AGE_YEARS = 16;
 export const COMING_OF_AGE = START_AGE_YEARS;
+/** The youngest age at which someone may be named a successor. Its own constant (not derived from COMING_OF_AGE or the awakening age) so the owner can change it independently; today's value is 16. */
+export const SUCCESSION_MIN_AGE = 16;
 export const LIMITED_RES = ['corruption', 'toxicity'] as const; // start 0, lose/penalize at 100
 
 export interface NewRunOpts {

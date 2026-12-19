@@ -79,6 +79,13 @@ export function actionMenu(s: RunState): ActionMenuEntry[] {
   return out;
 }
 
+/**
+ * The action being performed right now, with the place it started from. An action's `run` may move the hero (travel sets the destination) BEFORE its duration is
+ * spent, so anything that fires while the time passes (a season hook at midnight) needs this to know the hero is still on the road. Ephemeral: never saved.
+ */
+let inFlight: { id: string; params: unknown; from: string } | null = null;
+export const actionInFlight = () => inFlight;
+
 /** Perform an action: check availability, apply diminishing returns, run it, spend time, run post-action hooks and loss checks. */
 export function doAction(s: RunState, id: string, params?: unknown): { ok: boolean; msg?: string; ctx?: Ctx } {
   const a = REG.actions.get(id);
@@ -88,7 +95,8 @@ export function doAction(s: RunState, id: string, params?: unknown): { ok: boole
   const fk = typeof a.fatigueKey === 'function' ? a.fatigueKey(s, params) : a.fatigueKey;
   const ctx = newCtx({ scale: noteActivity(s, fk), source: id });
   // one committed decision: the Activity Log reads what it changed (nothing is written for a refused action)
-  return withActivity(s, { kind: 'action', id, category: a.category, params }, () => {
+  const outer = inFlight; inFlight = { id, params, from: s.location };
+  try { return withActivity(s, { kind: 'action', id, category: a.category, params }, () => {
     const r = a.run(s, params, ctx);
     if (!r.ok) return { ok: false, msg: r.msg } as { ok: boolean; msg?: string; ctx?: Ctx };
     s.stats.actions = (s.stats.actions ?? 0) + 1;
@@ -96,7 +104,7 @@ export function doAction(s: RunState, id: string, params?: unknown): { ok: boole
     advanceMinutes(s, view.minutes);
     afterChange(s);
     return { ok: true, msg: r.msg, ctx };
-  }, { commitIf: r => r.ok });
+  }, { commitIf: r => r.ok }); } finally { inFlight = outer; }
 }
 /** Run after anything that changes state outside an action (event choices, effects from UI). */
 export function afterChange(s: RunState) {

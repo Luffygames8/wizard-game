@@ -10,6 +10,7 @@ import {
 } from '../../core';
 import { chooseRoom, closeRoom, dismissReport, delveView } from '../../systems/dungeons';
 import { hasMap } from '../../systems/spatial';
+import { awakeningState } from '../../systems/awakening';
 import WorldScreen from '../world/WorldScreen';
 import { loadSettings, saveSettings, type UiSettings } from '../settings';
 import { autosave, ACTION_TABS, CATEGORY_NAMES, slotText, nice } from './engine';
@@ -38,6 +39,14 @@ type Page = null | StartPage;
 export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunState; onEnd: (s: RunState) => void; onQuit: () => void; onLoadRun: (run: RunState) => void }) {
   const [, force] = useReducer((x: number) => x + 1, 0);
   const { toast } = useToast();
+  // the year-end awakening (opening-test lives): say what happened, once, when it happens during play (not again when a saved life is loaded after it)
+  const awakened = awakeningState(s)?.people.hero; const awakenedSeen = useRef(!!awakened);
+  useEffect(() => {
+    if (!awakened || awakenedSeen.current) return; awakenedSeen.current = true;
+    const how = awakened.ceremony === 'attended' ? 'in the square' : awakened.ceremony === 'transit' ? 'on the road' : 'away from the square';
+    const who = awakened.witnesses.length ? `${awakened.witnesses.length} with you` : 'no one with you';
+    toast(`You awaken ${how}, ${who}. Your gifts are now known to you (see Character).`, 'good');
+  }, [awakened, toast]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [page, setPage] = useState<Page>(null);
   const [settings, setSettings] = useState<UiSettings>(() => loadSettings());
