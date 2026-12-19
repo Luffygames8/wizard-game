@@ -23,7 +23,7 @@ export type Discipline = (typeof DISCIPLINES)[number];
 const PROFESSION_FOR: Partial<Record<Discipline, string>> = { magic: 'wizard', martial: 'swordsman', alchemy: 'alchemist', smithing: 'blacksmith', bond: 'beast_tamer' };
 
 export interface ChildState {
-  lessons: number; schooling?: string; friends: string[]; rival?: string; mentor?: string; family: string[];
+  lessons: number; /** opening-test lives only: the world day of the last lesson (one a day) */ lessonDay?: number; schooling?: string; friends: string[]; rival?: string; mentor?: string; family: string[];
   /** practice per discipline */
   practice: Record<string, number>;
   omens: number[];
@@ -33,6 +33,8 @@ export interface ChildState {
   inheritance: number;
 }
 export const child = (s: RunState) => sys<ChildState>(s, O, () => ({ lessons: 0, friends: [], family: [], practice: {}, omens: [], attrGains: {}, inheritance: 0 }));
+/** Opening-test lives (P1) may take a free lesson, but not the rewards that were sized for season-long steps (chores pay gold, play and wandering give XP): refused with a reason. */
+const openingOnlyLessons = (s: RunState, id: string): string | undefined => (s.flags['opening:short_steps'] && id !== 'child_lessons' ? 'Not part of the opening test yet.' : undefined);
 /** The running day count of the world calendar (whole days since turn 0). */
 const dayNumber = (s: RunState) => Math.floor((s.clock.turn * SEASON_MINUTES + s.clock.slot * SLOT_MINUTES + s.clock.minute) / DAY);
 export const inChildhood = (s: RunState) => !s.hero.class && s.status === 'active';
@@ -108,7 +110,7 @@ function maybeEvent(s: RunState, p = 0.35) {
 const ACT = (o: { id: string; name: string; desc: string; minAge: number; maxAge?: number; run: (s: RunState) => string; avail?: (s: RunState) => true | string }) =>
   registerAction({
     id: o.id, name: o.name, desc: o.desc, category: 'childhood', slots: 1, minutes: childStepMinutes, fatigueKey: o.id,
-    available: s => (!inChildhood(s) ? 'hidden' : ageYears(s) < o.minAge || (o.maxAge !== undefined && ageYears(s) > o.maxAge) ? 'hidden' : o.avail ? o.avail(s) : true),
+    available: s => (!inChildhood(s) ? 'hidden' : ageYears(s) < o.minAge || (o.maxAge !== undefined && ageYears(s) > o.maxAge) ? 'hidden' : openingOnlyLessons(s, o.id) ?? (o.avail ? o.avail(s) : true)),
     run: s => { const msg = o.run(s); maybeEvent(s); return { ok: true, msg }; },
   });
 
@@ -116,7 +118,7 @@ export function install() {
   registerMode({
     id: 'childhood', name: 'Childhood', priority: 40, active: inChildhood,
     // from 10, children may apply to academies (by letter or referral)
-    allows: (s, a) => (a.category === 'childhood' || (a.category === 'academy' && ageYears(s) >= 10) || a.id === 'end_season' || a.id === 'use_item' || a.id === 'allocate_stat' || s.flags[`child_exception:${a.id}`]
+    allows: (s, a) => (a.category === 'childhood' || (a.category === 'academy' && ageYears(s) >= 10 && !s.flags['opening:short_steps']) || a.id === 'end_season' || a.id === 'use_item' || a.id === 'allocate_stat' || s.flags[`child_exception:${a.id}`]
       ? true : 'Children cannot do that yet.'),
   });
   registerCondition('family', (s, a: string | string[]) => (Array.isArray(a) ? a : [a]).includes(s.hero.family ?? ''), { owner: O, schema: z.union([z.string(), z.array(z.string())]) });
@@ -146,9 +148,9 @@ export function install() {
     } });
   ACT({ id: 'child_lessons', name: 'Lessons', desc: 'Basic education: what kind depends on your family and where you live.', minAge: 4,
     // opening-test lives take lessons by the hour, so one lesson a day keeps short steps from becoming a way to farm them
-    avail: s => (s.flags['opening:short_steps'] && ((s.sys.childhood as { lessonDay?: number } | undefined)?.lessonDay ?? -1) === dayNumber(s) ? 'You have had your lesson today.' : true),
+    avail: s => (s.flags['opening:short_steps'] && (child(s).lessonDay ?? -1) === dayNumber(s) ? 'You have had your lesson today.' : true),
     run: s => {
-      if (s.flags['opening:short_steps']) (s.sys.childhood as { lessonDay?: number }).lessonDay = dayNumber(s);
+      if (s.flags['opening:short_steps']) child(s).lessonDay = dayNumber(s);
       const ch = child(s); const sc = schoolingFor(s); const c = character(s);
       if (ch.schooling !== sc.id) { ch.schooling = sc.id; c.education.push({ kind: sc.id === 'tutor' ? 'tutor' : sc.id === 'home' ? 'home' : 'school', place: s.location, fromTurn: s.clock.turn }); }
       ch.lessons++;
@@ -171,7 +173,7 @@ export function install() {
   registerAction<{ d: Discipline }>({
     id: 'child_practice', name: 'Practise something', category: 'childhood', slots: 1, minutes: childStepMinutes, fatigueKey: (_s, p) => `child_practice:${p?.d}`,
     desc: 'Spend time on whatever draws you. Talent shows itself through practice.',
-    available: (s, p) => (!inChildhood(s) || ageYears(s) < 7 ? 'hidden' : !p?.d ? 'Choose what to practise' : DISCIPLINES.includes(p.d) ? true : 'Unknown'),
+    available: (s, p) => (!inChildhood(s) || ageYears(s) < 7 ? 'hidden' : openingOnlyLessons(s, 'child_practice') ?? (!p?.d ? 'Choose what to practise' : DISCIPLINES.includes(p.d) ? true : 'Unknown')),
     run: (s, p) => { practise(s, p!.d, 1); maybeEvent(s, 0.2); return { ok: true, msg: `You practise ${p!.d}.` }; },
   });
   registerActionOptions<{ d: Discipline }>('child_practice', s => DISCIPLINES.map(d => {

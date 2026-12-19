@@ -25,6 +25,7 @@ const toMidnight = (s: ReturnType<typeof newRun>) => advanceMinutes(s, 6 * HOUR)
 const withoutHook = <T,>(f: () => T): T => { const i = REG.seasonHooks.findIndex(h => h.id === 'awakening'); const [h] = REG.seasonHooks.splice(i, 1); try { return f(); } finally { REG.seasonHooks.push(h); REG.seasonHooks.sort((a, b) => a.order - b.order); } };
 /** answer whatever event an action started, so the next action is judged on its own rules */
 const settle = (s: ReturnType<typeof newRun>) => { for (let i = 0; i < 6 && s.pending; i++) { if (s.pending.result) closeEvent(s); else choose(s, Math.max(0, choiceViews(s).findIndex(c => c.enabled))); } };
+const child_lessons_taken = (s: ReturnType<typeof newRun>) => (s.sys.childhood as { lessons: number }).lessons;
 const hero = (s: ReturnType<typeof newRun>) => awakeningState(s)!.people.hero;
 
 describe('opening creation (A, B, F, H)', () => {
@@ -51,7 +52,7 @@ describe('opening creation (A, B, F, H)', () => {
     expect(zero).toBeGreaterThan(0); expect(Math.max(...ALLOWANCE_BY_CLASS)).toBeLessThanOrEqual(6);
   });
   it('T8/H1: creation consumes the main random stream exactly like newRun at age ten (everything else is derived), and is reproducible', () => {
-    for (const seed of [1, 7, 19]) { const plain = newRun({ mode: 'custom', seed, race: 'human', startAge: 10 }, META); expect(open(seed).rng).toBe(plain.rng); expect(norm(open(seed))).toBe(norm(open(seed))); }
+    for (let seed = 1; seed <= 20; seed++) { const o = open(seed); const plain = newRun({ mode: 'custom', seed, race: 'human', family: o.hero.family, startAge: 10 }, META); expect(o.rng, `seed ${seed}`).toBe(plain.rng); expect(norm(open(seed))).toBe(norm(open(seed))); }
   });
 });
 
@@ -125,14 +126,25 @@ describe('legacy lives, constants, rollback (G, I, T7, T11, T12)', () => {
     const s = newRun({ mode: 'custom', seed: 9, class: 'wizard', race: 'human', startAge: 16 }, META); advanceMinutes(s, 12 * SEASON_MINUTES); expect(s.sys.awakening).toBeUndefined();
   });
   it('T10/K: every opening action is shorter than a day (lessons 3 hours), except the deliberate end-of-season', () => {
-    const s = open(47); const menu = actionMenu(s).filter(a => a.ok && a.id !== 'end_season'); expect(menu.length).toBeGreaterThan(3);
+    const s = open(47); const menu = actionMenu(s).filter(a => a.ok && a.id !== 'end_season'); expect(menu.length).toBeGreaterThanOrEqual(2);
     for (const a of menu) expect(a.minutes, a.id).toBeLessThan(DAY);
     const t0 = JSON.stringify(s.clock); const r = doAction(s, 'child_lessons'); expect(r.ok, r.msg).toBe(true); expect(s.clock.turn).toBe(3); settle(s);
     expect(actionMenu(s).find(a => a.id === 'child_lessons')!.ok).toBe(false);   // one lesson a day
     advanceMinutes(s, DAY); expect(actionMenu(s).find(a => a.id === 'child_lessons')!.ok).toBe(true); void t0;
   });
+  it('M1 (audit): an opening life cannot farm gold or XP: chores, play, wandering, practice, mentors and academies are refused; only the daily lesson works, so a month of tries earns nothing', () => {
+    const s = open(53); const gold0 = s.gold;
+    for (let d = 0; d < 30; d++) { for (const id of ['child_chores', 'child_play', 'child_wander', 'child_mentor', 'academy_apply']) { const r = doAction(s, id); expect(r.ok, id).toBe(false); } doAction(s, 'child_lessons'); settle(s); advanceMinutes(s, DAY); }
+    expect(s.gold).toBeLessThanOrEqual(gold0); expect(child_lessons_taken(s)).toBeLessThanOrEqual(30);
+    expect(doAction(s, 'child_practice', { d: 'magic' }).ok).toBe(false);
+  });
+  it('lessonDay survives save and reload (the additive private state of the exception) and the one-a-day rule still holds after a reload', () => {
+    const s = open(55); doAction(s, 'child_lessons'); settle(s); const t = deserialize(serialize(s, 0));
+    expect((t.sys.childhood as { lessonDay?: number }).lessonDay).toBe((s.sys.childhood as { lessonDay?: number }).lessonDay); expect(doAction(t, 'child_lessons').ok).toBe(false);
+  });
   it('J2: travel, borrowing and deadly work are refused for an opening life with the standing reason; old child fixtures keep season-long steps', () => {
     const s = open(49); const t = doAction(s, 'travel', { to: 'aldermere' }); expect(t.ok).toBe(false);
+    for (const id of ['social_borrow', 'arena_loan']) { const r = doAction(s, id); expect(r.ok, id).toBe(false); }
     const c = deserialize(RAW['../../core/__tests__/saves/v12_child_age10_human.json']); const before = JSON.stringify(c.clock); settle(c); const r = doAction(c, 'child_lessons'); expect(r.ok, r.msg).toBe(true);
     expect(c.clock.turn).toBeGreaterThan(JSON.parse(before).turn);
   });
@@ -147,7 +159,7 @@ describe('legacy lives, constants, rollback (G, I, T7, T11, T12)', () => {
     for (const phase of ['before', 'after'] as const) {
       const s = open(51); at(s, ...PLAZA); if (phase === 'after') toMidnight(s); const text = serialize(s, 0);
       const t = deserialize(text); expect(t.version).toBe(12);
-      withoutHook(() => { advanceMinutes(t, SEASON_MINUTES); const u = deserialize(serialize(t, 0)); expect(u.version).toBe(12); expect(u.sys.awakening).toBeTruthy(); const r = doAction(u, 'child_lessons'); void r; });
+      withoutHook(() => { advanceMinutes(t, SEASON_MINUTES); const u = deserialize(serialize(t, 0)); expect(u.version).toBe(12); expect(u.sys.awakening).toBeTruthy(); settle(u); const r = doAction(u, 'child_lessons'); expect(r.ok, r.msg).toBe(true); const again = deserialize(serialize(u, 0)); expect(again.version).toBe(12); });
       expect(Object.keys(JSON.parse(text).run).sort().filter(k => !['sys', 'flags'].includes(k))).toEqual(Object.keys(JSON.parse(serialize(newRun({ mode: 'custom', seed: 99, race: 'human', startAge: 10 }, META), 0)).run).sort().filter(k => !['sys', 'flags'].includes(k)));
     }
   });
