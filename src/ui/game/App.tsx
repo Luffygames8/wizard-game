@@ -10,6 +10,7 @@ import Create from './Create';
 import Play from './Play';
 import End from './End';
 import Legacy from './Legacy';
+import { prewarmBakeWorkers } from '../world/art/prewarm';
 
 export type Screen = { id: 'title' } | { id: 'create' } | { id: 'play'; run: RunState; n?: number } | { id: 'end'; run: RunState } | { id: 'legacy' };
 
@@ -58,6 +59,7 @@ export default function App() {
 
   /** Dev entry: a quick adult life placed in Millbrook, the one mapped place. */
   const prototype = (kit = false, artTest = false) => {
+    void prewarmBakeWorkers();   // overlap the bake workers' start-up with loading the world and its art
     try {
       const run = newRun({ mode: 'custom', seed: Math.floor(Math.random() * 2 ** 31), class: 'wizard', race: 'human', startAge: 16 }, getMeta());
       run.location = 'millbrook';

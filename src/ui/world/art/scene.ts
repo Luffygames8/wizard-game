@@ -70,6 +70,8 @@ export interface WorkerLike { postMessage(m: unknown): void; terminate(): void; 
 export type WorkerCtor = new () => WorkerLike;
 const defaultWorkerCtor = async (): Promise<WorkerCtor> => (await import('./bake.worker?worker&inline')).default as unknown as WorkerCtor;
 
+import { bakePoolSize, takeWarmWorker } from './prewarm';
+
 export class ArtScene {
   readonly art: ArtMap; private lighting: Lighting;
   private decals: Drawable[] = []; private objects: Drawable[] = []; private overhead: Drawable[] = [];
@@ -148,9 +150,9 @@ export class ArtScene {
       try {
         const Ctor = await (this.opts.workerCtor ?? defaultWorkerCtor)();
         if (epoch !== this.epoch) return;   // the scene was left while the worker module was loading: create nothing (a new start, if any, owns the state)
-        const n = this.opts.workers ?? (typeof navigator !== 'undefined' && (navigator.hardwareConcurrency ?? 2) >= 4 ? 2 : 1); const input = this.input();
+        const n = this.opts.workers ?? bakePoolSize(); const input = this.input(); const useWarm = !this.opts.workerCtor;   // injected constructors (tests) never use the shared warm pool
         for (let i = 0; i < n; i++) {
-          const w: WorkerLike = new Ctor(); w.onmessage = e => this.receive(e.data as never);
+          const w: WorkerLike = (useWarm ? takeWarmWorker() : undefined) ?? new Ctor(); w.onmessage = e => this.receive(e.data as never);
           w.onerror = () => {   // a failed worker is dropped; the chunks it held are baked here, and if none is left the scene bakes synchronously from now on
             w.terminate(); this.pool = this.pool.filter(x => x !== w); if (!this.pool.length) this.workerFailed = true;
             const lost = [...this.owner.entries()].filter(([, o]) => o === w).map(([k]) => k); for (const k of lost) { this.owner.delete(k); this.inflight.delete(k); } for (const k of lost) this.request(k % this.chunkCols, Math.floor(k / this.chunkCols)); this.onChunk?.();

@@ -1,0 +1,150 @@
+{
+ "when": "2026-12-19T02:51:36.091Z",
+ "profile": "iPhone 13 emulation, headless Chromium",
+ "rows": [
+  {
+   "throttle": "1x",
+   "orient": "portrait",
+   "runs": 5,
+   "artModeMs": 156,
+   "allChunksMs": 469,
+   "viewReadyMs": 477,
+   "longestBlockMs": 0,
+   "totalBlockedMs": 0,
+   "heapMB": 37.8,
+   "longTasks": 0,
+   "scene": {
+    "bakeMs": 32.4,
+    "chunks": 6,
+    "totalChunks": 12,
+    "shadowMs": 15.2,
+    "setupMs": 2,
+    "viewReady": true,
+    "live": 6,
+    "evicted": 0,
+    "maxChunks": 48,
+    "estBytes": 1572864
+   }
+  },
+  {
+   "throttle": "1x",
+   "orient": "landscape",
+   "runs": 5,
+   "artModeMs": 162,
+   "allChunksMs": 498,
+   "viewReadyMs": 720,
+   "longestBlockMs": 0,
+   "totalBlockedMs": 0,
+   "heapMB": 40.8,
+   "longTasks": 0,
+   "scene": {
+    "bakeMs": 49.6,
+    "chunks": 11,
+    "totalChunks": 12,
+    "shadowMs": 19.6,
+    "setupMs": 1.9,
+    "viewReady": true,
+    "live": 11,
+    "evicted": 0,
+    "maxChunks": 48,
+    "estBytes": 5505024
+   }
+  },
+  {
+   "throttle": "4x",
+   "orient": "portrait",
+   "runs": 5,
+   "artModeMs": 509,
+   "allChunksMs": 829,
+   "viewReadyMs": 841,
+   "longestBlockMs": 189,
+   "totalBlockedMs": 305,
+   "heapMB": 36.3,
+   "longTasks": 3,
+   "scene": {
+    "bakeMs": 73.9,
+    "chunks": 6,
+    "totalChunks": 12,
+    "shadowMs": 21.9,
+    "setupMs": 8.5,
+    "viewReady": true,
+    "live": 6,
+    "evicted": 0,
+    "maxChunks": 48,
+    "estBytes": 1572864
+   }
+  },
+  {
+   "throttle": "4x",
+   "orient": "landscape",
+   "runs": 5,
+   "artModeMs": 539,
+   "allChunksMs": 906,
+   "viewReadyMs": 1133,
+   "longestBlockMs": 196,
+   "totalBlockedMs": 327,
+   "heapMB": 41.1,
+   "longTasks": 3,
+   "scene": {
+    "bakeMs": 102.8,
+    "chunks": 10,
+    "totalChunks": 12,
+    "shadowMs": 49.7,
+    "setupMs": 8.7,
+    "viewReady": true,
+    "live": 10,
+    "evicted": 0,
+    "maxChunks": 48,
+    "estBytes": 4718592
+   }
+  },
+  {
+   "throttle": "6x",
+   "orient": "portrait",
+   "runs": 5,
+   "artModeMs": 748,
+   "allChunksMs": 1084,
+   "viewReadyMs": 1094,
+   "longestBlockMs": 281,
+   "totalBlockedMs": 516,
+   "heapMB": 35.6,
+   "longTasks": 4,
+   "scene": {
+    "bakeMs": 77.8,
+    "chunks": 6,
+    "totalChunks": 12,
+    "shadowMs": 38.4,
+    "setupMs": 15.3,
+    "viewReady": true,
+    "live": 6,
+    "evicted": 0,
+    "maxChunks": 48,
+    "estBytes": 1572864
+   }
+  },
+  {
+   "throttle": "6x",
+   "orient": "landscape",
+   "runs": 5,
+   "artModeMs": 777,
+   "allChunksMs": 1183,
+   "viewReadyMs": 1423,
+   "longestBlockMs": 302,
+   "totalBlockedMs": 549,
+   "heapMB": 39.5,
+   "longTasks": 4,
+   "scene": {
+    "bakeMs": 185.1,
+    "chunks": 10,
+    "totalChunks": 12,
+    "shadowMs": 69.4,
+    "setupMs": 12.7,
+    "viewReady": true,
+    "live": 10,
+    "evicted": 0,
+    "maxChunks": 48,
+    "estBytes": 4718592
+   }
+  }
+ ]
+}
