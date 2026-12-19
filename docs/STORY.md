@@ -46,7 +46,7 @@ These facts are already in the repository. The organisation is written to fit th
 - Six regions, seven factions (Crown, Church of the Dawn, Northmarch clans, Sylvan Court, Deep Holds, Tide Consortium, Pale Court).
 - Four gods: Solenne (dawn, crown), Morrowen (the dead), Verdana (wild), Ferrum (forge).
 - The four legendary threats (Hollow King, Ember Tyrant, the Hush, the Void Rift). See section 13.
-- Binding owner decisions that remain: unique items exist once; no romance, marriage or children; no beast feeding.
+- Binding owner decisions that remain: unique items exist once; no beast feeding. (Family, marriage, biological children, adoption, apprentices, living predecessors and voluntary succession are retained as long-term design possibilities, **not authorised for implementation now**; see CLAUDE.md.)
 
 ---
 

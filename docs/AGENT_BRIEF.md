@@ -31,7 +31,7 @@ You are one of 12 parallel system agents building ARCANE LIFE v2, a mobile-first
   Offer season-long activities (`slots: 4`) where it fits, so the middle game moves quickly. Upkeep is per season.
 - Season hooks: use order 500–899 (core uses 100–400 and 900+).
 - Odds shown to players are words unless an odds revealer grants exact percentages.
-- No romance, marriage, or children anywhere. Heirs are students of institutions, never family.
+- No romance, marriage, or children anywhere. Heirs are students of institutions, never family. *(Current rule for content: add none. Long-term design retains these possibilities, not authorised for implementation; see CLAUDE.md.)*
 - Don't name things after trademarked game content (no "Tiefling", "Warforged", etc.).
 
 ## Tests (required)

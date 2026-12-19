@@ -1,5 +1,7 @@
 # Arcane Life — Game Design Document (v2, roguelite)
 
+> **P0B note:** 'No romance anywhere' below is the old rule. The owner now retains family relationships, marriage, biological children, adoption, apprentices, living predecessors and voluntary succession as long-term design possibilities, **not authorised for implementation now** (CLAUDE.md, `docs/DIRECTION_PLAN.md` D26). Lives start at 10 (D12), no tuition (D9), lifetime accomplishments (D19), selective succession (D13).
+
 > **Superseded in parts.** The owner's later decisions are in `docs/STORY.md` and `docs/DIRECTION_PLAN.md` and win wherever they differ.
 > Already in the code (save v12): **the Calamity, its doom clock, story pace and the stagnation resource are removed.** The four former
 > Calamities are independent legendary storylines available in every life; finishing one is a legendary accomplishment, not a victory.

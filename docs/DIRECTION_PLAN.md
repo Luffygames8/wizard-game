@@ -61,10 +61,25 @@ prototype scope before any implementation.
 | D22 | Professions such as alchemy and blacksmithing need **meaningful independent accomplishments**, not reliance on a legend. Simulated characters should eventually choose by personality, ambition, capability, relationships and circumstance, **not by optimising victory conditions** | §16 |
 | D23 | The extra exploration a legend now needs is a **documented tuning issue only**; in the spatial RPG, legendary discoveries become physical (clues, NPCs, history, hidden places). The cap-rounding leak stays in the progression-redesign backlog | §16 |
 | D24 | **Next milestone: the spatial technical foundation** (evaluation, then a small technical prototype), distinct from the larger vertical slice. Game state stays authoritative; no renderer-owned gameplay state | `docs/SPATIAL_APPROACH.md` |
+| D25 | **P1 opening decisions (owner, P0B):** everyone who turned ten during the calendar year awakens naturally on its final night; the ceremony begins 18:00 winter day 90; awakening resolves at the midnight year boundary; attendance depends on physical location at resolution; birth seasons are deterministically generated; attendance, wealth and ceremony quality never change innate awakening results; a missed ceremony still awakens; witnesses must actually be present (a solitary awakening has none); the deceased do not awaken; the living awaken wherever they are; household wealth is separate from personal money; an opening character may receive an allowance fitting the household, zero personal money stays viable; no personal borrowing at ten; adulthood stays 16; succession eligibility stays separately configurable with today's behaviour; the youth layer applies only to opening-test lives; existing saves are unchanged (no retroactive rewards or penalties); gold and the save version are preserved where compatible | `docs/P1_OPENING_SPEC.md` |
+| D26 | **Family and succession possibilities retained as long-term design** (family relationships, marriage, biological children, adoption, apprentices, living predecessors, voluntary succession): **not authorised for implementation**. D21's distinction between inherited circumstances and personal reputation is preserved | CLAUDE.md |
+| D27 | **First playable milestone: "The Night and the Orchard"**, built phase by phase (P1 foundation first); command combat is a separate development and testing phase, not yet authorised | P0A/P0B |
+| D28 | **Plaza: the analytic circular approach is approved** (exact disk and ring shapes in the baker, tile grid stays the collision authority); the full Millbrook reconstruction is not authorised | P0B |
 
 ### `CLAUDE.md` and agent instructions: updated (this revision)
 The binding decisions about birth, the Calamity clock and "no sprites, portraits or illustrated maps" are replaced with the approved direction.
 The `world-ui-developer` agent's art rule is revised.
+
+### Phase XIII proposals recorded as PENDING (not decided, not canon)
+From the owner's Phase XIII design package (`Arcane_Life_Master_Design.md` and sources). Recorded so they are not lost; none is adopted by this document and none is implemented. Open owner questions, with the assessment's findings:
+- **Geography:** the four-continent, 24-settlement atlas versus the existing regions and locations (`docs/WORLD.md`, ids are canon); where Aldermere and Kingswell sit; the two incompatible Millbrook plans; the legend homes are absent from the atlas.
+- **Talent:** natural odds (code [40, 28, 16, 9, 4.5, 2, 0.5] against the workbooks' [50, 30, 14.5, 4.5, 0.9, 0.095, 0.005]); display names of tiers 6 and 7; creation budgets (three pools, T6 purchase, T7 gate); ceilings, affinity matrix and the full talent specification.
+- **Combat:** priority bands, protection decay, charge and interrupt rules, companion commands (a separate `command` mode is proposed; the existing auto-battle stays).
+- **Lifespan and power ladder:** the 80/200/1,000/5,000-year sequence and godhood; racial lifespan scaling (elf 260 and undead 400-500 exist in code).
+- **Currency:** copper as a design unit; repricing of about 130 items; gold stays for now.
+- **Scale and cost:** named-people cap (about 300-500 proposed), cohort denominator (a statistical cohort with named members), second-settlement cost, dynasty and market simulations.
+- **People and politics:** Isaura's fate between lives, echoes versus the predecessor as an NPC, the five starting origins versus the existing races and unlocks, seed-varied local mysteries.
+- **Existing-code questions:** succession's 50% inheritance of standing and relationships against D21; tuition still in `academy.ts` against D9.
 
 ## 2. What the foundation gives us (and what it does not)
 

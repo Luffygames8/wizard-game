@@ -21,7 +21,7 @@ systems; you write DATA ONLY: TypeScript content files `src/data/<your folder>/*
 - Events: 2–5 choices; use checks (`check: { dc, using: [...] }` with tiered outcomes) for risky choices; use class/school/
   style/beast/item/title-gated choices (`show`) so different builds see different options (§20).
 - Balance anchors: DC 8 trivial · 14 easy · 18 hard · 24 heroic · 30 legendary. Gold scale in WORLD.md.
-- No romance, marriage or children. No names trademarked by other games.
+- No romance, marriage or children. No names trademarked by other games. *(Current rule for content: add none. Long-term design retains these possibilities, not authorised for implementation; see CLAUDE.md.)*
 
 ## Validate (required before you finish)
 This command boots every system plus all content and prints the issues in YOUR folder:

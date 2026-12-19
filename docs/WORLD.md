@@ -80,4 +80,4 @@ scry, ward, charm, speak_dead, water_breathing, fly, summon_mount.
 - Wild encounters with tameable beasts: set flag `encounter:<beastId>` (beasts NOTES).
 - Use `{ op: 'loot', table: 'loot_tN' }` rather than hand-listing rewards where it fits.
 - Gold scale: a commoner earns ~10–20 gold/season; a fine weapon ~60; a Unique ~600+; tuition 40–200/season.
-- No romance, marriage or children anywhere. No trademarked names from other games.
+- No romance, marriage or children anywhere. No trademarked names from other games. *(Current rule for content: add none. Long-term design retains these possibilities, not authorised for implementation; see CLAUDE.md.)*

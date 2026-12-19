@@ -1,5 +1,7 @@
 # ARCANE LIFE — ROGUELITE REDESIGN SPEC (v2)
 
+> **P0B note:** 'No romance anywhere' below is the old rule. The owner now retains family relationships, marriage, biological children, adoption, apprentices, living predecessors and voluntary succession as long-term design possibilities, **not authorised for implementation now** (CLAUDE.md, `docs/DIRECTION_PLAN.md` D26). Lives start at 10 (D12), no tuition (D9), lifetime accomplishments (D19), selective succession (D13).
+
 Read this whole spec before changing code. This replaces the "click forever to
 get ahead" loop with a roguelite where runs can be lost, choices cost something,
 and every system feeds several overlapping Standing meters. Keep the existing
