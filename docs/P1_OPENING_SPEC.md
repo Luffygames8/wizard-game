@@ -1,8 +1,8 @@
 # P1 opening foundation: proposed acceptance criteria and regression fixture specification
 
-**Status: PROPOSAL for owner review. Nothing here is implemented, authorised or canon.** Written under the P0A technical preparation (CLAUDE.md working rule 1: acceptance criteria before code). It specifies *what must be true* when P1 is later built; it does not authorise P1. Items marked **[DECISION]** are open owner questions and are not assumed. Labels follow the Phase XIII package: *Observed* = read in the code at head `9ce11aa` (plus the P0A fixtures commit), *Proposal* = my recommendation.
+**Status: CORRECTED SPECIFICATION (P0B), decisions approved by the owner (D25) and P1 authorised behind `?opening=1`.** Revision 2: the corrections the owner required (negative `birthTurn`, all twelve scenarios, control runs for legacy saves, pre-rollover cohort evaluation, ageSeasons 40-43, transit context, solitary awakenings, rollback of opening saves) are included. Anything still undecided is marked **[OPEN]** and is not assumed. Labels follow the Phase XIII package: *Observed* = read in the code at head `9ce11aa` (plus the P0A fixtures commit), *Proposal* = my recommendation.
 
-P1 in one sentence (Proposal): a new life can start at **age ten on the final evening of the calendar year**, a cohort awakening happens **exactly once per eligible person** at the year boundary, and a ten-year-old can move, rest, shop and attend a free lesson without any single action skipping a season. P1 contains no school, no investigation, no new map and no combat.
+P1 in one sentence: a new life can start at **age ten on the final evening of the calendar year**, a cohort awakening happens **exactly once per eligible person** at the year boundary, and a ten-year-old can move, rest, shop and attend a free lesson without any single action skipping a season. P1 contains no school, no investigation, no new map and no combat.
 
 ## 0. Ground truth that shapes the criteria (Observed)
 
@@ -24,111 +24,63 @@ P1 in one sentence (Proposal): a new life can start at **age ten on the final ev
 | Any new draw on the run's main RNG at run start shifts every seeded test and fixture. Derived streams (`fork`, `withDerivedRng`) do not. | `rng` / CLAUDE.md |
 | Every existing fixture is a deterministic function of its seed except the random `runId`. | P0A |
 
-## 1. Definitions and constants (Proposal)
+## 1. Approved decisions (owner, P0B; DIRECTION_PLAN D25) and definitions
 
-- `AWAKENING_AGE = 10` (years, a *cohort* concept, see below). `ADULT_AGE = 16` (today's `COMING_OF_AGE`; unchanged). `SUCCESSION_MIN_AGE` = today's value (16) as a **separate named constant**, to be decided independently **[DECISION]** because a planned handoff at ten is part of the package design. **None is derived from another.**
-- **Cohort year** `C` is the calendar year in which a person *completes their tenth year*, i.e. the person was born in year `C - 10`. Everyone in cohort `C` awakens on the last night of year `C`.
-- Cohort membership is by **birth year**, not by `ageYears`. Reason: the engine ages everyone by one season at each season tick, so on the final evening of year `C` the cohort has `ageSeasons` between 40 and 43 (age 10) and after the midnight tick between 41 and 44, i.e. a child born in the last season of the cohort year reads age 11 at dawn. *No code may treat "age 11 at dawn" as the awakening condition.*
-- **Awakening event id** (one per person, ever): `aw:<runSeed>:<cohortYear>:<personId>`. The cohort resolution id is `awc:<runSeed>:<cohortYear>`.
-- "Final evening": the ceremony window is by clock hour on the last day of the last season: proposed **18:00 to 23:59** on winter day 90 **[DECISION: exact hours]**. Resolution happens at the year boundary whether or not the window was attended.
+Approved: everyone who turned ten during the calendar year awakens naturally on its final night; the ceremony begins at **18:00 on winter day 90**; the awakening **resolves at the midnight year boundary**; **attendance depends on physical location at resolution**; birth seasons are deterministically generated; ceremony attendance, wealth and ceremony quality **cannot change innate awakening results**; a missed ceremony still awakens; **witnesses must actually be present** (a solitary awakening has none); the deceased do not awaken; the living who left town still awaken wherever they are; household wealth is separate from personal money; opening characters may receive an allowance appropriate to their household, **zero personal money stays viable**; **no personal borrowing at ten**; adulthood stays 16; **succession eligibility stays separately configurable** with today's behaviour; **the youth layer applies only to opening-test lives**; existing saves keep their gameplay with **no retroactive awakening rewards or penalties**; gold and the existing save version are preserved where compatible.
+
+Definitions (implementation of the above):
+- `AWAKENING_AGE = 10`, `ADULT_AGE = COMING_OF_AGE = 16`, `SUCCESSION_MIN_AGE` (= today's 16, its own constant): **none is derived from another**.
+- **Birth turn.** Every person has a world-calendar `birthTurn`; **negative values are valid** (born before the run began; the opening cohort's are -37 to -40). The hero's birth turn is the invariant `clock.turn - hero.ageSeasons`. **Birth year** = `floor(birthTurn / 4)` (floor, so negatives work). **Birth season** = `birthTurn mod 4`, deterministic per person (a derived stream keyed by the person), so the cohort spans `ageSeasons` 40-43 on the final evening.
+- **Cohort year** `Y`: the year that is ending. A person is in cohort `Y` iff birth year = `Y - 10`. Year index `Y` = `floor((turn - 1) / 4)` where `turn` is the turn **after** the boundary tick.
+- **Pre-rollover evaluation.** `seasonTick` increments `turn` and `hero.ageSeasons` **before** calling season hooks, so the hook sees post-increment values. Eligibility is therefore computed from `birthTurn` (invariant under the tick) and `Y = floor((turn-1)/4)`, **never from `ageYears` or `ageSeasons` at hook time** (a child with `ageSeasons` 43 reads 44 = age 11 in the hook, yet belongs to the ending year's cohort).
+- **Year boundary** = a season tick whose new `turn` is a multiple of 4. The resolution moment is the absolute minute `turn * SEASON_MINUTES` (independent of how the time was advanced).
+- **Ceremony window**: 18:00 on winter day 90 to the boundary. **Ceremony site**: a paving tile (or within 2 tiles of one) on an outdoor Millbrook map; no new map is added.
+- **Resolved place** at the boundary: `plaza` (at the site), `indoors` (an interior map), `outdoors` (elsewhere in town), `road` (in transit), or `away` (another location). The hero is `attended` iff `plaza`; `transit` records `road`; otherwise `missed`.
+- **Present** = same resolved place and alive. Cohort peers and the guardian who are in Millbrook are at the `plaza` at resolution; nobody else is modelled as present anywhere. **Witnesses** = the living persons actually present with the person awakening; the list may be empty (solitary).
+- **Awakening record** (one per person, ever) `s.sys.awakening.people[id]`: `{ eventId, cohortYear, atMinute, place, ceremony, witnesses[], innate{talent, affinities}, presentation{spectacle}, measured: null, phenomena: [], recognition: null }`. `innate` is **copied from the person's birth roll** (never rerolled). `presentation.spectacle` (0-2) is drawn from a stream keyed by the event id only, so an ordinary awakening can be spectacular without changing power. `measured` (current energy, estimated potential), `phenomena` (exceptional or divine events) and `recognition` (public consequences) are **reserved and null/empty in P1**: no formulas are invented. **[OPEN]** which tiers the awakening reveals to the player (P1 reveals every discipline's tier through the existing `talentKnown`); and the measurement and potential formulas.
+- **Opt-in.** The system acts only for lives that carry `s.sys.awakening` (created by opening creation). Every other life, every existing save, is untouched: no record, no hook effect, no RNG.
 
 ## 2. Acceptance criteria
 
-Each criterion states what the owner can check, the edge cases, and the test that proves it (T-numbers refer to section 3). All criteria also assume: `npm run typecheck`, the full test suite, the 18 P0A v12 fixtures and the v11/v2 fixtures keep passing; no `SAVE_VERSION` bump.
+All criteria also require: `npm run typecheck`, the full suite, the 18 v12 fixtures, the v11 and v2 fixtures and the browser suites keep passing; **no `SAVE_VERSION` bump** and no change to any existing field.
 
-### A. Starting age ten
-- **A1** A new opening life has `ageYears == 10`, `ageSeasons` in 40..43 (Proposal: derived from the person's birth season, default 40), `gameMode` is the world/youth mode chosen by P1 (not stuck in the season-long childhood loop), and no class.
-- **A2** Creation gives one guardian and a believable generated background (D12): no earned achievements, no money beyond what the household provides.
-- **A3** The existing entries are untouched: the Create screen and "Explore Millbrook" (age 16 wizard) behave exactly as at head; the opening is reachable only behind a test entry (`?opening=1`) until accepted.
-- **A4** Edge: a Custom/Random opening still starts at ten; a saved opening life reloads at the same moment.
+**A. Starting age ten.** A1 an opening life has `ageYears` 10 and `ageSeasons` in 40-43 (all four are tested), class none, a generated background with no achievements. A2 one guardian and a deterministic cohort of peers (3-5) are created. A3 Create and "Explore Millbrook" behave exactly as before; the opening is reachable only through the test entry. A4 a saved opening life reloads at the same moment.
+**B. Final evening.** B1 the life starts at winter day 90, 18:00, `turn` 3, with no preloaded actions (log, stats empty). B2 the first dawn reads spring day 1. B3 works for any start year.
+**C. Exactly once per eligible person.** C1 each living cohort member has exactly one record after the boundary and never a second (reload, repeated boundary, multi-year skip). C2 eligibility is by birth year (cohort `Y`), tested for the four birth seasons and for persons born one year earlier/later (not in the cohort). C3 `hero.char.talent` is identical before and after; only `talentKnown` grows. C4 the dead do not awaken (no record); a living person who is elsewhere awakens there.
+**D. Missed ceremony.** D1 staying away from the plaza still awakens the hero exactly once with identical `innate`. D2 attended and missed differ only in `ceremony`, `place`, `witnesses` and the log text. D3 attendance is decided by the resolved place only (tile at the moment of resolution).
+**E. Travel, sleep and midnight.** E1 a journey that crosses midnight records `place.kind 'road'` with the origin and destination, `ceremony 'transit'`, **no witnesses**, while `s.location` ends at the destination. E2 sleeping across midnight resolves once, `indoors`, solitary. E3 a skip across several years processes each cohort once, in order, the hero once. E4 1 minute, 1 day, a season and three years give the same single record. E5 save/reload at 23:00, 23:59 and 00:30 gives byte-identical results.
+**F. Household ages.** F1 the guardian is at least 18 years older than the hero (derived stream); ages never make a guardian younger than the hero plus 16 years. F2 **negative `birthTurn` values are valid and expected** for everyone born before the run; the check is ordering (guardian born before the hero by at least 64 turns), not sign. F3 the inheritance rule for opening lives: household money is set aside (existing behaviour); personal money is the allowance only.
+**G. Separate ages.** G1 the three constants exist separately; G2 changing one in a test does not change the others' behaviour (T11).
+**H. RNG.** H1 creation draws from the main RNG exactly as `newRun({startAge:10})` does, and nothing else; all cohort, birth-season, awakening and spectacle draws use derived streams. H2 crossing a boundary does not change the main RNG state. H3 two runs from the same seed give identical serialised state.
+**I. Compatibility.** I1 every v2, v11 and v12 fixture loads and round-trips unchanged. I2 a legacy life crossing a year boundary is identical to a control run with the awakening hook removed. I3 no `SAVE_VERSION` bump; v13's purpose stays an owner decision (DIRECTION_PLAN currently earmarks it for education). I4 **rollback safety:** a save made during the opening, loaded with the awakening system absent, loads, plays and saves as an ordinary v12 life (the `sys.awakening` key and the opening flags are inert).
+**J. Youth layer (opening lives only).** J1 walking, the inn and sleep, the bench, the market stall (buy and sell) and a free lesson work with no "Children cannot do that yet." J2 borrowing, business, travel between places, deadly fights and class actions are refused with a stated reason. J3 the age 0, 7, 10 and 12 child fixtures keep exactly their current rules and durations. J4 zero personal money is viable (a life can finish the week with none: sleeping on the floor is free).
+**K. No unintended seasonal durations.** K1 every opening action takes at most a day (a lesson 3 hours, wait/walk minutes, sleep to dawn); none takes a season. K2 `end_season` remains a deliberate player action. K3 existing childhood lives keep their season-long steps.
+**L. Rollback and hygiene.** L1 P1 is one revertable commit series. L2 the twelve scenarios below run in the normal suite.
 
-### B. Final evening of the calendar year
-- **B1** The opening life starts at *winter, day 90, 18:00* of its starting year, with `turn` 3 and the clock formula in section 0, and **no elapsed actions are preloaded** (no 359-day replay; `log` and `stats` empty).
-- **B2** `calendar(s)` reports season winter, day 90, hour 18, and the first dawn after sleeping reads spring day 1.
-- **B3** Edge: the year number is a parameter (any start year); the placement works for `startYear` values other than 1300.
+## 3. Regression scenarios (all twelve are required)
 
-### C. Awakening exactly once per eligible person
-- **C1** Every person in cohort `C` (the hero and each cohort NPC) has exactly one awakening record `{ eventId, atMinute, place, witnesses, ceremony, measured }` after the boundary, and never a second.
-- **C2** Eligibility is by birth year; a person born one year earlier or later is not in the cohort. A person already awakened (any save, any reload) is never processed again.
-- **C3** Resolution reveals `hero.char.talent` (via the existing `talentKnown`/`revealTalent`); the stored talent indices are **identical** before and after. Power at birth stays fixed.
-- **C4** Edge: a cohort of one (the hero only), a cohort with absent NPCs, and an NPC who died or left before the night are handled (no record for the dead; recorded as `absent` for the departed) **[DECISION: which]**.
+Helpers: `openingRun({seed, birthSeason})` (the single place that knows the clock formula) and `control(run)` = the same life with the `awakening` season hook removed from the registry. Seeds fixed; compare `serialize(s, 0)` ignoring `runId`.
 
-### D. Awakening when the ceremony is missed
-- **D1** Missing the plaza (staying home, being on the road, sleeping) still awakens the hero exactly once, with `ceremony: 'missed'`, household witnesses only, and the same revealed talent as an attended night.
-- **D2** The attended and the missed outcomes differ only in witnesses, prestige/opportunity records and the stored `ceremony` flag, never in power.
-- **D3** Edge: leaving the plaza at 23:59, entering at 23:58 and being inside a building count as "attended" only if the place at the moment of resolution is the ceremony place (rule written down in the fixture).
+| ID | Scenario | Expected |
+|---|---|---|
+| **T1 Attended** | `ageSeasons` **40, 41, 42 and 43** (four cases), hero on the plaza from 19:00 | one record per living cohort member; hero `attended`, witnesses = guardian and the living peers present; `innate` equals the birth roll; `talentKnown` revealed; exactly one season tick |
+| **T2 Missed** | hero stays outdoors away from the site, then indoors at home-equivalent (inn floor) | `missed`; **witnesses empty (solitary)**; `innate` deep-equals T1's for the same seed |
+| **T3 Transit** | journey begins 23:00, crosses midnight | `place.kind 'road'` with origin and destination; `ceremony 'transit'`; no witnesses; `s.location` is the destination afterwards |
+| **T4 Sleep** | sleep from 22:00 to dawn at the inn | one record, `indoors`, solitary; recovery equals a control sleep that does not cross a year |
+| **T5 Skips** | 1 minute; 1 day; one season; three years, from 23:59 | one record in each; the three-year skip resolves cohorts Y, Y+1, Y+2 in order and the hero only in Y; `atMinute` = `turn*SEASON_MINUTES` for each |
+| **T6 Reload** | save at 23:00, 23:59 and 00:30, reload and continue | byte-identical to the uninterrupted run; `rng` equal; no second record |
+| **T7 Legacy vs control** | every `v12_*.json` fixture, run through a year boundary with and without the awakening hook | serialised states **identical** (so legitimate seasonal changes cannot fail the test and no awakening effect exists); no `sys.awakening` created |
+| **T8 RNG isolation** | seeds 1-20 | `rng` after opening creation equals `newRun({startAge:10})`; crossing the boundary leaves the main `rng` equal to the control run |
+| **T9 Household ages** | seeds 1-200, birth seasons 0-3 | guardian at least 18 years older; **negative `birthTurn` accepted**; guardian born before hero by at least 64 turns; every peer's birth year is the cohort year |
+| **T10 No seasonal skip** | each action offered at the start | every duration under one day; none reaches 90 days; the only boundary is the designed one |
+| **T11 Constants** | change `AWAKENING_AGE`, `ADULT_AGE`, `SUCCESSION_MIN_AGE` one at a time | the others' behaviour unchanged; succession fixture behaves as before |
+| **T12 Rollback** | save an opening life before and after the boundary; load with the awakening system removed | loads, plays a season, saves as a valid ordinary v12 life; the opening keys are inert; a child fixture of age 10 is unaffected by the opening flags |
 
-### E. Awakening during travel, sleep and midnight transitions
-- **E1** Starting a journey at 23:00 that crosses midnight resolves the awakening once, with `place` recorded as *on the road from X* (not the destination).
-- **E2** Sleeping through midnight resolves it once; waking at dawn shows the result.
-- **E3** `advanceMinutes` across several years (a long skip) processes **each eligible cohort once** and the hero once; cohorts from skipped years are processed in calendar order.
-- **E4** Waiting ("bench waiting"), travel, sleep and a time skip of exactly 1 minute across 00:00 all give the same single record.
-- **E5** Edge: saving at 23:59 and reloading, then crossing midnight, gives the byte-identical result to crossing without reloading.
+## 4. What P1 does not include
+No school or ranking, no new map or art, no investigation, no command combat, no currency change, no family or dynasty, no identity split or version bump, no change to the age-16 adult game, to Create or to Explore Millbrook, no tuition change, no change to races, meta unlocks or geography, no final power, affinity, potential or measurement formulas.
 
-### F. Correct parent and household ages
-- **F1** (Proposal) A guardian is at least **16 years older than the hero** and not beyond the species' reasonable age; no guardian can be younger than the hero's age plus 16.
-- **F2** For a life created at ten, all household NPCs (guardian, siblings) get ages consistent with the hero's (siblings may be younger or older, never "born before their parent was 16").
-- **F3** The existing birth start (age 0) keeps its current parent rule unless it breaks F1; if it does, that is reported, not silently changed.
-- **F4** The inheritance rule for an opening life is explicit **[DECISION]**: the household's money is either set aside (today) or the hero has a small allowance; either way no hero starts rich.
+## 5. Open decisions (not assumed)
+[OPEN] which tiers the awakening reveals and how; the measured energy and potential estimate; exceptional or divine phenomena; public recognition and social consequences (all architecture-only in P1). [OPEN] allowance amounts (provisional: 0, 0, 1, 2, 4, 6 gold for household classes 0-5). [OPEN] whether the youth layer later extends to all lives aged 10-15. [OPEN] `SUCCESSION_MIN_AGE` for a planned handoff. [OPEN] v13's purpose.
 
-### G. Separation of awakening, adulthood and succession ages
-- **G1** Three named constants exist and none is computed from another (section 1).
-- **G2** Changing `AWAKENING_AGE` does not change `come_of_age` or who can be a successor, and vice versa (tests flip each in turn).
-- **G3** `social/npcs.ts` `young` (adult at 16) and academy age limits keep their present behaviour unless the owner changes them.
-
-### H. Deterministic generation without disturbing unrelated RNG
-- **H1** The cohort, the household and the awakening draw **only from derived streams** (`fork`/`withDerivedRng` keyed by `awc:`/`aw:` ids). Creating an opening life does not change the main RNG state compared with creating the same life without the awakening system installed.
-- **H2** Every existing seeded test and fixture that does not use the opening produces identical results (the whole suite and the 18+ fixtures unchanged).
-- **H3** Opening a map, changing appearance or the camera, or reloading never changes a roll (renderer state has no influence).
-- **H4** Same seed, same choices give the same cohort and the same awakening result on two machines (test compares serialised output).
-
-### I. Existing save compatibility
-- **I1** All v2, v11 and v12 fixtures load and round-trip unchanged apart from at most one new lazily created `s.sys.awakening` key (the documented additive exception).
-- **I2** An old character with no awakening record gets a documented `legacy` status and receives **no gifts** (adults), or becomes eligible at the year end of their tenth year (children under ten), or is offered the ceremony (a pre-ten child) **[DECISION: for ages 10-15 already past a year end]**.
-- **I3** No `SAVE_VERSION` bump unless a field outside `s.sys.awakening` is touched; if a bump is needed it is raised as a separate owner decision. Which change takes v13 is **[DECISION]**: DIRECTION_PLAN currently earmarks v13 for education, and the package's identity split would also need a version.
-- **I4** Edge: the new key is inert when absent; `deserialize` does not validate `sys`, and a test proves that an unknown/future key does not break loading; rollback (reverting the commit) leaves such saves valid.
-
-### J. Age-appropriate movement, education, rest and shopping (youth layer, opening lives only)
-- **J1** An opening life can walk the world, use the inn/sleep/bench, buy small items at a merchant and take a free lesson; none of these shows "Children cannot do that yet."
-- **J2** Borrowing, business, deadly fights and class-gated actions are refused with a stated reason; no hidden fee anywhere.
-- **J3** Old child saves (existing fixtures age 0, 7, 10, 12) keep the current childhood-mode rules exactly (a regression test replays them).
-- **J4** Edge: empty inventory and no money are valid (an ordinary child can finish with nothing); the first run with no meta progress works.
-
-### K. No unintended seasonal time skips
-- **K1** No P1 action advances more than its stated duration: a lesson takes hours, a walk takes minutes, sleep takes until dawn or a stated time. A single action never advances the calendar by a season (90 days) for an opening life.
-- **K2** The first week (7 days) is playable without crossing a season boundary by accident; the first season boundary reached is the winter-to-spring one the opening is designed around.
-- **K3** Existing childhood lives keep their season-long steps (J3).
-
-### L. Rollback and regression hygiene
-- **L1** P1 is one reviewable commit series that can be reverted without touching existing saves, content or the existing entries.
-- **L2** Working rule 6: the regression scenarios below (T1-T10) run in the standard suite; a bug found later adds a scenario.
-
-## 3. Regression fixture specifications
-
-All scenarios use **fixed seeds**, derived RNG only, and compare `serialize(s, 0)` outputs (ignoring `runId`). Helper: `openingRun({seed, startYear, birthSeason})` = `newRun({mode:'custom', seed, race:'human', startAge:10, ...})` then the clock placement from section 0 (this helper is the only place that knows the formula). "Before" snapshots come from the P0A v12 fixtures and from a run created **without** the awakening system installed (a registry toggle in the test).
-
-| ID | Scenario | Setup | Steps | Expected (exact assertions) |
-|---|---|---|---|---|
-| **T1 Ceremony attended** | cohort of 1 hero + 3 NPCs born in year C-10 | seed 101, year 1300, hero at the plaza 18:30 | `waitUntil(23:00)`, then advance to 00:00 spring 1301 | one record per person; hero `ceremony:'attended'`; witnesses = the 3 NPCs + guardian; talent unchanged; `talentKnown` gained exactly the revealed disciplines; the season tick count is 1 |
-| **T2 Ceremony missed** | same | hero stays at home, sleeps at 21:00 | sleep to dawn | hero record `ceremony:'missed'`, household witnesses only, **same talent reveal as T1** (deep-equal talent and `talentKnown`), exactly one record |
-| **T3 Travel across midnight** | hero 18:00 on the road start | start a journey at 23:00 whose duration crosses 00:00 | advance travel | record `place: 'road:<origin>'`, not the destination; `s.location` ends at the destination; one record |
-| **T4 Sleep across midnight** | hero at the inn | sleep from 22:00 to dawn | - | one record, `ceremony:'missed'`, sleep result (rest restored) identical to a sleep that does not cross the year (control run) |
-| **T5 Exact-boundary skips** | hero 23:59 | `advanceMinutes(1)`; separately `advanceMinutes(DAY)`; separately `advanceMinutes(3 years)` | each as a fresh copy | 1 min and 1 day: one record; 3 years: **three cohort resolutions in order** (year C, C+1, C+2), hero processed once, later cohorts empty of the hero |
-| **T6 Save/reload around the boundary** | T1 setup | save at 23:00; save at 00:30; reload each and continue | - | all branches serialise byte-identically to the uninterrupted run; `rng` equal; no second record |
-| **T7 Old v12 saves** | every `v12_*.json` | load, run 1 day, then force a year boundary | - | adults: `legacy`, no gifts; child_age7: becomes eligible at the year end of its tenth year only (not now); child_age10_human and child_age12_elf: documented rule I2 **[DECISION]**; ended lives: untouched; all `sys` keys other than `awakening` deep-equal their pre-run values |
-| **T8 RNG isolation** | seeds 1..20 | create an opening life with and without the awakening system registered; also create a non-opening life with both | compare main `rng` | main RNG identical in all 3 pairs; non-opening lives identical to fixtures |
-| **T9 Household ages** | seeds 1..200, start ages 0, 7, 10 | build the household | check ages | guardian >= hero + 16; no negative or future `birthTurn`; siblings consistent; failures list the seed |
-| **T10 No seasonal skip** | opening life | for each action available at the start (walk, sleep, small purchase, lesson, wait) run it once | measure `advanceMinutes` | every duration <= its stated maximum; none >= 90 days; turn increments only in the designed boundary |
-| **T11 Constants independence** | - | change `AWAKENING_AGE` and `SUCCESSION_MIN_AGE` independently in the test | run T1 and the succession fixture | no effect on the other; `ADULT_AGE` unchanged |
-| **T12 Unknown-key tolerance and rollback** | any v12 fixture + `sys.awakening` junk and absent | load/save | - | loads; the key is preserved or dropped by a documented rule; the fixture without it is byte-identical to before |
-
-The determinism harness is shared with the later calendar and combat spikes: *two executions of the same scenario produce identical serialised state; a save/reload at any point does not change the outcome*.
-
-## 4. What P1 must NOT include (scope)
-No school or ranking, no new map or art, no investigation, no command combat, no currency change, no family/dynasty, no identity split or v13, no change to the age-16 adult game, no change to the Create screen or Explore Millbrook, no tuition changes, no race or meta-unlock changes.
-
-## 5. Open decisions this spec cannot make
-1. The cohort rule **[DECISION]**: birth-year cohort (recommended) versus "age at the boundary". 2. The exact ceremony hours and the place rule for "attended". 3. Awakening for characters already past ten (I2). 4. The household-money rule for opening lives (F4). 5. Whether the youth layer applies to *all* lives aged 10-15 or only opening lives (recommended: opening lives only for P1; the general youth layer is the later DIRECTION_PLAN section 6 item). 6. `SUCCESSION_MIN_AGE` for a planned handoff. 7. The default hero birth season (affects `ageSeasons` 40..43).
-
-## 6. Smallest reviewable first implementation and its rollback (Proposal)
-A creation option `opening: 'year_end'` behind `?opening=1`; one new system `src/systems/awakening/` with a season hook and `s.sys.awakening`; a youth rule layer gated by a flag only the opening sets; the fixture file set in section 3. **Rollback:** revert the commit series; saves made during the trial remain valid v12 saves because the extra `sys` key is inert and ignored when the system is absent (test T12).
+## 6. First implementation and rollback
+Creation function `newOpeningRun` (age 10, final evening, derived-stream guardian and cohort), `src/systems/awakening/` (season hook, `s.sys.awakening`), a small flag-based youth layer, the test entry (`?opening=1`, and a build flag for the artifact), the tests above. **Rollback:** revert the commit series; saves made during the trial remain valid v12 saves (T12).
