@@ -4,6 +4,7 @@
  */
 import type { CompiledMap } from '../../../systems/spatial';
 import type { Layer } from './atlas';
+import type { GroundShape } from './ground';
 import type { ArtTarget } from './targets';
 
 export type Ground = 'grass' | 'soil' | 'path' | 'stone' | 'water';
@@ -16,6 +17,8 @@ export interface ArtProp {
 }
 export interface ArtMap {
   mapId: string; tilePx: number;
+  /** EXPERIMENTAL analytic ground shapes (plaza lab only; see GroundShape in ground.ts). Absent for every shipped map. */
+  shapes?: GroundShape[];
   /** tile character -> ground. Characters not listed take the ground of their neighbours (a building's base, a mark). */
   ground: Record<string, Ground>;
   /** whole-tile overrides painted onto the baked ground */

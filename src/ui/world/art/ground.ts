@@ -18,8 +18,16 @@ export interface Tex { w: number; h: number; d: Uint8ClampedArray }
  */
 export interface TerrainTex { grass: Tex[]; meadow: Tex[]; shade: Tex[]; path: Tex[]; worn: Tex[]; stone: Tex[]; soil: Tex[]; deep: Tex[]; shallow: Tex[]; bank: Tex[] }
 export interface ShadeSpot { x: number; y: number; r: number }
+/**
+ * EXPERIMENTAL (plaza lab, not used by any shipped map): an analytic ground shape in MAP PIXELS, painted over the tile materials before the baker rounds and textures
+ * the edges. `disc`: every pixel whose centre is within `r` of (cx, cy). `ring`: within [r, r1]. Pure geometry, so chunk bakes agree on shared pixels with no extra state.
+ * Collision never reads this: the tile grid stays the walkable authority.
+ */
+export interface GroundShape { kind: 'disc' | 'ring'; cx: number; cy: number; r: number; r1?: number; /** water is excluded: the window margin is chosen from water TILES, so a water shape would break chunk agreement */ ground: Exclude<Ground, 'water'> }
 export interface BakeInput {
   cols: number; rows: number; tile: number; ground: Ground[]; tex: TerrainTex; seed?: number;
+  /** analytic shapes painted over the tile materials (experimental; absent for every shipped map, which then bakes exactly as before) */
+  shapes?: GroundShape[];
   /** per-tile material variant (stone family, soil furrow direction); missing = 0 */
   variant?: Uint8Array;
   /** places where tall things shade the grass (tree canopies), in map pixels */
@@ -105,6 +113,16 @@ export function bakeRegion(inp: BakeInput, tx0: number, ty0: number, tw: number,
   for (let ty = 0; ty < th + 2 * M; ty++) for (let tx = 0; tx < tw + 2 * M; tx++) {
     const pr = PRIO[gAt(tx0 - M + tx, ty0 - M + ty)]; present[pr] = true;
     for (let y = ty * T; y < (ty + 1) * T; y++) gp.fill(pr, y * ww + tx * T, y * ww + (tx + 1) * T);
+  }
+  if (inp.shapes?.length) {
+    for (const sh of inp.shapes) {
+      const pr = PRIO[sh.ground], r0 = sh.r * sh.r, r1 = (sh.r1 ?? sh.r) ** 2, reach = (sh.kind === 'disc' ? sh.r : (sh.r1 ?? sh.r)) + 1;
+      if (sh.cx + reach < ox || sh.cx - reach > ox + ww || sh.cy + reach < oy || sh.cy - reach > oy + wh) continue;   // wholly outside this window
+      for (let y = 0; y < wh; y++) { const dy = oy + y + 0.5 - sh.cy; for (let x = 0; x < ww; x++) {
+        const dx = ox + x + 0.5 - sh.cx, d2 = dx * dx + dy * dy;
+        if (sh.kind === 'disc' ? d2 <= r0 : d2 >= r0 && d2 <= r1) { gp[y * ww + x] = pr; present[pr] = true; }
+      } }
+    }
   }
   const sdOf = (member: Uint8Array) => { const out = chamfer(member, ww, wh); const inv = new Uint8Array(N); for (let i = 0; i < N; i++) inv[i] = member[i] ? 0 : 1; const ins = chamfer(inv, ww, wh); for (let i = 0; i < N; i++) if (member[i]) out[i] = -ins[i]; return out; };
   const n7 = noiseGrid(ox, oy, ww, wh, 7, seed), n3 = noiseGrid(ox, oy, ww, wh, 3, seed + 1), n26 = noiseGrid(ox, oy, ww, wh, 26, seed + 2);

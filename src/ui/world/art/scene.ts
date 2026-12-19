@@ -121,7 +121,7 @@ export class ArtScene {
     const reserve = new Uint8Array(W * this.map.height); for (const r of this.art.reserve) for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) reserve[y * W + x] = 1;
     const shade = this.drawables().filter(d => d.f.group === 'tree').map(d => ({ x: d.x + d.f.ax, y: d.y + d.f.ay - 10, r: Math.min(30, Math.max(14, d.f.w * 0.36)) }));
     const tf = this.pack.terrain.doc.frames; const ids = (pre: string, n: number) => Array.from({ length: n }, (_, i) => `${pre}${i}`).filter(id => tf[id]).map(id => this.ttex(id));   // a tile rejected by the pipeline (visible seam) is simply absent from its family
-    return (this.bakeInput = { cols: W, rows: this.map.height, tile: T, ground: this.groundWithOverrides(), seed: 7, variant, shade, solid: this.map.solid, reserve,
+    return (this.bakeInput = { cols: W, rows: this.map.height, tile: T, ground: this.groundWithOverrides(), shapes: this.art.shapes, seed: 7, variant, shade, solid: this.map.solid, reserve,
       tex: { grass: ids('g_plain_', 8), meadow: ids('g_meadow_', 4), shade: ids('g_shade_', 4), path: ids('p_dirt_', 6), worn: [...ids('p_worn_', 3), ...ids('p_trample_', 3)],
         stone: [this.ttex('s_cob_0'), this.ttex('s_flag_0'), this.ttex('s_orn_0')], soil: [this.ttex('f_plain_0'), this.ttex('f_furrow_h_0'), this.ttex('f_furrow_v_0')],
         deep: ids('w_deep_', 4), shallow: ids('w_shallow_', 4), bank: [this.ttex('p_trample_1')] } });
