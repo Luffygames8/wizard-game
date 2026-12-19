@@ -43,7 +43,7 @@ describe('instruction files', () => {
     }
   });
   it('the binding owner decisions and the six working rules appear in both files', () => {
-    for (const f of ['CLAUDE.md', 'AGENTS.md']) { const t = read(f); for (const phrase of ['No tuition of any kind', 'No romance, marriage or children', 'Acceptance criteria before code', 'Reproduce before fixing', 'Failures change the approach', 'Honest reports', 'Regression cases', 'Do only what the owner has authorised']) expect(t, `${f}: ${phrase}`).toContain(phrase); }
+    for (const f of ['CLAUDE.md', 'AGENTS.md']) { const t = read(f); for (const phrase of ['No tuition of any kind', 'the engine has no romance, marriage or children', 'Acceptance criteria before code', 'Reproduce before fixing', 'Failures change the approach', 'Honest reports', 'Regression cases', 'Do only what the owner has authorised']) expect(t, `${f}: ${phrase}`).toContain(phrase); }
   });
   it('the layout section of AGENTS.md names only directories that exist', () => {
     const sec = read('AGENTS.md').split('## Repository layout')[1].split('## Working as Codex')[0]; const dirs = [...sec.matchAll(/`((?:src|art|tools|scripts|docs|\.claude|\.agents)[\w./-]*)`/g)].map(m => m[1]).filter(d => !d.includes('*'));
