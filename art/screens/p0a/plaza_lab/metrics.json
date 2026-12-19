@@ -1,0 +1,126 @@
+{
+ "tile": {
+  "portrait": {
+   "fit": {
+    "rule": "portrait",
+    "k": 2,
+    "logicalW": 390,
+    "logicalH": 664,
+    "cssScale": 1,
+    "tilesAcross": [
+     12.2,
+     20.8
+    ]
+   },
+   "problems": [],
+   "ringTiles": 76
+  },
+  "landscape": {
+   "fit": {
+    "rule": "landscape",
+    "k": 2,
+    "logicalW": 844,
+    "logicalH": 340,
+    "cssScale": 1,
+    "tilesAcross": [
+     26.4,
+     10.6
+    ]
+   },
+   "problems": [],
+   "ringTiles": 76
+  },
+  "viewer": {
+   "fit": {
+    "rule": "landscape",
+    "k": 2,
+    "logicalW": 750,
+    "logicalH": 290,
+    "cssScale": 1,
+    "tilesAcross": [
+     23.4,
+     9.1
+    ]
+   },
+   "problems": [],
+   "ringTiles": 76
+  },
+  "overview": {
+   "fit": {
+    "rule": "landscape-capped",
+    "k": 3,
+    "logicalW": 1408,
+    "logicalH": 1152,
+    "cssScale": 0.4971590909090909,
+    "tilesAcross": [
+     44,
+     36
+    ]
+   },
+   "problems": [],
+   "ringTiles": 76
+  }
+ },
+ "analytic": {
+  "portrait": {
+   "fit": {
+    "rule": "portrait",
+    "k": 2,
+    "logicalW": 390,
+    "logicalH": 664,
+    "cssScale": 1,
+    "tilesAcross": [
+     12.2,
+     20.8
+    ]
+   },
+   "problems": [],
+   "ringTiles": 76
+  },
+  "landscape": {
+   "fit": {
+    "rule": "landscape",
+    "k": 2,
+    "logicalW": 844,
+    "logicalH": 340,
+    "cssScale": 1,
+    "tilesAcross": [
+     26.4,
+     10.6
+    ]
+   },
+   "problems": [],
+   "ringTiles": 76
+  },
+  "viewer": {
+   "fit": {
+    "rule": "landscape",
+    "k": 2,
+    "logicalW": 750,
+    "logicalH": 290,
+    "cssScale": 1,
+    "tilesAcross": [
+     23.4,
+     9.1
+    ]
+   },
+   "problems": [],
+   "ringTiles": 76
+  },
+  "overview": {
+   "fit": {
+    "rule": "landscape-capped",
+    "k": 3,
+    "logicalW": 1408,
+    "logicalH": 1152,
+    "cssScale": 0.4971590909090909,
+    "tilesAcross": [
+     44,
+     36
+    ]
+   },
+   "problems": [],
+   "ringTiles": 76
+  }
+ }
+}
