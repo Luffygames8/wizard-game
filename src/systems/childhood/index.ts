@@ -118,7 +118,7 @@ export function install() {
   registerMode({
     id: 'childhood', name: 'Childhood', priority: 40, active: inChildhood,
     // from 10, children may apply to academies (by letter or referral)
-    allows: (s, a) => (a.category === 'childhood' || (a.category === 'academy' && ageYears(s) >= 10 && !s.flags['opening:short_steps']) || a.id === 'end_season' || a.id === 'use_item' || a.id === 'allocate_stat' || s.flags[`child_exception:${a.id}`]
+    allows: (s, a) => (a.id === 'opening_wait_awakening' && !s.flags['opening:life'] ? 'hidden' : a.category === 'childhood' || (a.category === 'academy' && ageYears(s) >= 10 && !s.flags['opening:short_steps']) || a.id === 'end_season' || a.id === 'use_item' || a.id === 'allocate_stat' || s.flags[`child_exception:${a.id}`]
       ? true : 'Children cannot do that yet.'),
   });
   registerCondition('family', (s, a: string | string[]) => (Array.isArray(a) ? a : [a]).includes(s.hero.family ?? ''), { owner: O, schema: z.union([z.string(), z.array(z.string())]) });

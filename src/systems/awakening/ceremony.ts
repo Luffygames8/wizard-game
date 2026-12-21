@@ -38,8 +38,14 @@ export function installCeremony() {
   registerPresenceProvider('awakening:ceremony', (s, mapId) => {
     if (!ceremonyActive(s) || s.location !== CEREMONY_SITE.location) return [];
     const st = awakeningState(s)!; const tiles = squareTiles(mapId); if (!tiles.length) return [];
-    const sp = s.sys.spatial as { map?: string; x?: number; y?: number } | undefined; const free = tiles.filter(t => !(sp?.map === mapId && t.x === sp.x && t.y === sp.y));
+    const sp = s.sys.spatial as { map?: string; x?: number; y?: number } | undefined; const onHero = (t: { x: number; y: number }) => sp?.map === mapId && t.x === sp.x && t.y === sp.y;
     const who = [...st.household, ...st.peers].filter(id => s.npcs[id]?.alive && s.npcs[id].location === CEREMONY_SITE.location);
-    return who.map((id, i) => { const t = free[Math.min(free.length - 1, 2 + i * 2)]; const n = s.npcs[id]; return { id, name: n.name, role: n.role, x: t.x, y: t.y, facing: 's' as const }; });
+    // fixed places from the full list, so nobody moves when the hero walks about; only a person whose place is the hero's own tile steps to the next free tile
+    const taken = new Set<number>(); const slot = (i: number) => Math.min(tiles.length - 1, 2 + i * 2);
+    who.forEach((_, i) => taken.add(slot(i)));
+    return who.map((id, i) => {
+      let k = slot(i); if (onHero(tiles[k])) { k = tiles.findIndex((t, j) => !taken.has(j) && !onHero(t)); taken.add(k); }
+      const t = tiles[k]; const n = s.npcs[id]; return { id, name: n.name, role: n.role, x: t.x, y: t.y, facing: 's' as const };
+    });
   });
 }

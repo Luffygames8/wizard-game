@@ -176,7 +176,7 @@ describe('P1B: replay, waiting for the awakening, and the people on the square',
     expect(norm(a)).not.toBe(norm(c));
   });
   it('the wait action: hidden for ordinary lives, refused before the last day, and from the last day it waits exactly to the boundary without moving the hero', () => {
-    const plain = newRun({ mode: 'custom', seed: 9, race: 'human', startAge: 10 }, META); expect(actionMenu(plain).find(a => a.id === 'opening_wait_awakening')?.ok ?? false).toBe(false);
+    const plain = newRun({ mode: 'custom', seed: 9, race: 'human', startAge: 10 }, META); expect(actionMenu(plain).find(a => a.id === 'opening_wait_awakening')).toBeUndefined();   // hidden, not merely refused
     const s = open(61); at(s, ...PLAZA); const m = actionMenu(s).find(a => a.id === 'opening_wait_awakening')!; expect(m.ok).toBe(true); expect(m.minutes).toBe(6 * HOUR);
     const early = open(61); early.clock.turn = 2; expect(actionMenu(early).find(a => a.id === 'opening_wait_awakening')!.ok).toBe(false);
     const before = JSON.stringify(spatial(s)); const r = doAction(s, 'opening_wait_awakening'); expect(r.ok, r.msg).toBe(true);
@@ -201,5 +201,18 @@ describe('P1B: replay, waiting for the awakening, and the people on the square',
     const ids = npcsOnMap(s, 'millbrook').map(n => n.id); expect(ids).not.toContain(st.peers[0]); expect(ids).not.toContain(st.peers[1]); expect(ids).toContain(st.peers[2]);
     toMidnight(s); expect(hero(s).witnesses).not.toContain(st.peers[0]); expect(hero(s).witnesses).not.toContain(st.peers[1]); expect(hero(s).witnesses).toContain(st.peers[2]);
     const early = open(67); early.clock.minute -= 2 * HOUR; expect(calendar(early).hour).toBe(16); expect(npcsOnMap(early, 'millbrook').some(n => awakeningState(early)!.peers.includes(n.id))).toBe(false);
+  });
+});
+
+describe('P1B audit fixes', () => {
+  it('the ceremony people do not move when the hero walks about the square; one standing on the hero\'s tile steps aside, nobody overlaps', () => {
+    const s = open(65); const st = awakeningState(s)!; const ids = [...st.household, ...st.peers];
+    at(s, 'millbrook', 19, 10); const base = new Map(npcsOnMap(s, 'millbrook').filter(n => ids.includes(n.id)).map(n => [n.id, `${n.x},${n.y}`]));
+    let moved = 0; for (let y = 7; y <= 9; y++) for (let x = 11; x <= 20; x++) {
+      at(s, 'millbrook', x, y); const now = npcsOnMap(s, 'millbrook').filter(n => ids.includes(n.id));
+      expect(new Set(now.map(n => `${n.x},${n.y}`)).size).toBe(now.length); expect(now.some(n => n.x === x && n.y === y)).toBe(false);
+      const shifted = now.filter(n => base.get(n.id) !== `${n.x},${n.y}`).length; expect(shifted, `hero at ${x},${y}`).toBeLessThanOrEqual(1); moved += shifted;   // only the person on the hero's own tile steps aside
+    }
+    expect(moved).toBeGreaterThan(0);   // the case really occurs (the hero does stand on a person's usual tile)
   });
 });
