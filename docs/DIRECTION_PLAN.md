@@ -67,6 +67,7 @@ prototype scope before any implementation.
 | D26 | **Family and succession possibilities retained as long-term design** (family relationships, marriage, biological children, adoption, apprentices, living predecessors, voluntary succession): **not authorised for implementation**. D21's distinction between inherited circumstances and personal reputation is preserved | CLAUDE.md |
 | D27 | **First playable milestone: "The Night and the Orchard"**, built phase by phase (P1 foundation first); command combat is a separate development and testing phase, not yet authorised | P0A/P0B |
 | D28 | **Plaza: the analytic circular approach is approved** (exact disk and ring shapes in the baker, tile grid stays the collision authority); the full Millbrook reconstruction is not authorised | P0B |
+| D29 | **P1B design decisions (owner):** the analytic plaza is approved for future maps; allowance figures stay provisional; youth rules are intended to cover ages 10-15 eventually, opening-only now; succession must NOT automatically transfer 50% of personal reputation and relationships (a future correction, not implemented); do not consume v13 unnecessarily; the final awakening revelation rules remain under design | `docs/P0B_REPORT.md` section 7 |
 
 ### `CLAUDE.md` and agent instructions: updated (this revision)
 The binding decisions about birth, the Calamity clock and "no sprites, portraits or illustrated maps" are replaced with the approved direction.
