@@ -412,3 +412,7 @@
 .rpg [data-padfocus], .rpg-btn.padsel { outline: 3px solid #fff3a0; outline-offset: 2px; box-shadow: 0 0 0 5px #5a3a1a; }
 .rpg-sch-node[data-padfocus] { outline: none; box-shadow: none; } .rpg-sch-node[data-padfocus] rect { stroke: #000; stroke-width: 4; stroke-dasharray: 4 2; }
 .rpg input[type=range][data-padfocus] { outline-offset: 4px; }
+
+/* the Start menu's own close button: always reachable, even when the list covers the B and Start buttons */
+.rpg-start-top { position: relative; min-height: 40px; }
+.rpg-start-close { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); width: 40px; height: 36px; border: 0; background: transparent; color: #fbf1c9; font-size: 18px; cursor: pointer; }

@@ -22,7 +22,10 @@ export default function StartMenu({ onClose, onPage, extra = [] }: { onClose: ()
     // the backdrop lets touches through, so the on-screen pad (B and Start included) keeps working while the menu is open
     <div className="rpg rpg-start-back">
       <nav className="rpg-panel rpg-start" aria-label="Start menu">
-        <div className="rpg-start-top">MENU</div>
+        <div className="rpg-start-top">MENU
+          {/* the opening entries make this list long enough to cover the on-screen B and Start buttons, so the menu always carries its own way out */}
+          <button className="rpg-start-close" aria-label="Close menu" onClick={onClose}>✕</button>
+        </div>
         <div className="rpg-body">
           <MenuList items={entries} index={index} onIndex={setIndex} onChoose={e => choose(entries.findIndex(x => x.id === e.id))} iconPx={24} />
         </div>
