@@ -4,7 +4,7 @@
  * Scenes are chosen from saved state (never drawn); the teacher is generated from a derived stream, so no ordinary life and no random stream is touched.
  */
 import {
-  actionInFlight, calendar, CLASS_HOURS, isOpeningLife, markPos, SCHOOL, TEACHER_HOURS, minutesUntilHour, registerAction, registerPostAction, registerPresenceProvider, registerSeasonHook, registerTalkProvider, rint,
+  actionInFlight, calendar, CLASS_HOURS, isOpeningLife, markPos, SCHOOL, TEACHER_HOURS, minutesUntilHour, registerAction, registerMapArrival, registerPostAction, registerPresenceProvider, registerSeasonHook, registerTalkProvider, rint,
   setNpcAge, startEvent, withDerivedRng, type RunState,
 } from '../../core';
 import { generateNpc } from '../social/npcs';
@@ -111,6 +111,7 @@ export function install() {
   });
   // after the awakening hook (55): the teacher exists from the first morning
   registerSeasonHook('morning', 56, ensureTeacher);
+  registerMapArrival('morning', (s, mapId) => { if (mapId === SCHOOL.map) ensureTeacher(s); });
   registerPostAction('morning', s => {
     ensureTeacher(s);   // opening saves made before this system existed get their teacher at the next action
     // remember who is asking permission: a fresh question to a new classmate starts without the old answer

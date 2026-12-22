@@ -107,7 +107,8 @@ export function choose(s: RunState, index: number) {
     applyEffects(s, c.cost, ctx);
     let tier: CheckTier | undefined; let roll: { die: number; bonus: number; dc: number } | undefined;
     let outcome: Outcome | undefined;
-    if (Array.isArray(c.outcomes)) outcome = pickOutcome(s, c.outcomes, ctx);
+    // authored opening scenes have one outcome per choice: take it without a draw, so talking never moves the run's random stream
+    if (Array.isArray(c.outcomes)) outcome = ev.decks.includes('opening:story') ? c.outcomes.find(o => evalCond(s, o.cond, ctx)) : pickOutcome(s, c.outcomes, ctx);
     else {
       if (!c.check) throw new Error(`event ${ev.id} choice ${index}: tiered outcomes need a check`);
       const r = rollCheck(s, c.check);

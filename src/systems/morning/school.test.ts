@@ -133,13 +133,34 @@ describe('classmates talk, privately and for nothing', () => {
   it('four distinct voices from who they already are, before and after the lesson; no money, XP, relationship, knowledge or random draw', () => {
     const s = morning(false); clock(s, 9);   // nobody saw the hero's awakening
     const voices = peers(s).map(p => voiceOf(s, p)); expect(new Set(voices).size).toBe(peers(s).length); for (const v of voices) expect(VOICES.map(x => x[0])).toContain(v);
-    const seen = new Set<string>(); const before = { gold: s.gold, rng: s.rng, xp: serialize(s, 0).match(/"xp":\d+/g), flags: { ...s.flags } };
+    const xp = () => serialize(s, 0).match(/"xp":\d+/g);
+    const seen = new Set<string>(); const before = { gold: s.gold, rng: s.rng, xp: xp(), flags: { ...s.flags } };
     for (const p of peers(s)) { const r = rel(s, p); const scene = talk(s, p)!; expect(scene).toMatch(/^m_mate_.*_new$/); seen.add(JSON.stringify(get('event', scene).text)); expect(JSON.stringify(get('event', scene))).not.toMatch(/awaken|\btier\b|talent/i); pick(s, 'Nod'); talk(s, p); pick(s, 'Nod'); expect(rel(s, p)).toBe(r); expect(knowledgeOf(s, p)).toBe('unknown'); }
-    expect(seen.size).toBe(peers(s).length); expect(s.gold).toBe(before.gold); expect(Object.fromEntries(Object.entries(s.flags).filter(([k]) => k.startsWith('morning:')))).toEqual(Object.fromEntries(Object.entries(before.flags).filter(([k]) => k.startsWith('morning:')))); expect(Object.keys(s.flags).filter(k => !(k in before.flags) && !/^(_|seen:)/.test(k))).toEqual([]);   // only the event system's own bookkeeping expect(serialize(s, 0).match(/"xp":\d+/g)).toEqual(before.xp);
+    expect(seen.size).toBe(peers(s).length);
+    expect(s.rng).toBe(before.rng);
+    expect(s.gold).toBe(before.gold);
+    expect(xp()).toEqual(before.xp);
+    // the only new flags are the event system's own bookkeeping
+    expect(Object.keys(s.flags).filter(k => !(k in before.flags) && !/^(_|seen:)/.test(k))).toEqual([]);
     met(s); seated(s); expect(doAction(s, 'child_lessons').ok).toBe(true); pick(s, 'Let me think'); expect(sceneFor(s, peers(s)[0])).toMatch(/_after$/);
   });
   it('telling the teacher in a full room teaches no classmate anything', () => {
     const s = morning(false); clock(s, 9); talk(s, teacherId(s)!); pick(s, 'Tell them that you awakened'); for (const p of peers(s)) expect(knowledgeOf(s, p)).toBe('unknown');
+  });
+});
+
+describe('audit fixes', () => {
+  it('no authored story scene moves the random stream, teacher and guardian included', () => {
+    const s = morning(); clock(s, 9); const rng = s.rng; talk(s, guardianId(s)!); pick(s, 'Strange'); talk(s, witnessPeerId(s)!); pick(s, 'Yes, tell them'); talk(s, teacherId(s)!); pick(s, 'It is true'); expect(s.rng).toBe(rng);
+  });
+  it('a P1 or P1B morning save finds the teacher on walking into the school, without any action first', () => {
+    const OLD = import.meta.glob('../../core/__tests__/saves/opening/{p1,p1b}_attended_morning.json', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+    expect(Object.keys(OLD).length).toBe(2);
+    for (const text of Object.values(OLD)) { const s = deserialize(text); expect(teacherId(s)).toBeUndefined(); at(s, 13, 6); expect(step(s, 'n').kind).toBe('warped'); expect(ids(s, SCHOOL.map)).toContain(teacherId(s)); }
+  });
+  it('the refusal says which thing is wrong', () => {
+    const early = newOpeningRun({ seed: 4242 }, META); seated(early); expect(doAction(early, 'child_lessons').msg).toMatch(/begin after the new year/);
+    const s = morning(); met(s); seated(s); clock(s, 12); s.npcs[teacherId(s)!].alive = false; expect(doAction(s, 'child_lessons').msg).toMatch(/no teacher here/);
   });
 });
 

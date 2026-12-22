@@ -96,7 +96,7 @@ export default [
         N: { type: 'sign', id: 'sign', text: 'MILLBROOK. A market town of mills and gossip. East: Aldermere. West: Thornvale. South: Coralreach.' },
         P: { type: 'spawn', id: 'spawn' },
         L: { type: 'door', id: 'school_door', to: { map: 'millbrook_school', door: 'exit' }, arrive: 's' },
-        Q: { type: 'sign', id: 'school_sign', text: 'SCHOOLROOM. A free lesson daily, for anyone who wants it.' },
+        Q: { type: 'sign', id: 'school_sign', text: 'SCHOOLROOM.' },
         '1': { type: 'anchor', id: 'stall_front', tags: ['market'] },
         '2': { type: 'anchor', id: 'square', tags: ['square'] },
         '3': { type: 'anchor', id: 'garden', tags: ['garden'] },

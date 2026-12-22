@@ -2,7 +2,7 @@
  * The headless spatial layer: view, movement, collision, doors, interaction and tap planning. No DOM, no renderer, no RNG.
  * It changes only the hero's tile (`s.sys.spatial`). Everything with a gameplay consequence goes through doAction / choose.
  */
-import { actionMenu, actionView, calendar, find, isOpeningLife, type ActionMenuEntry, type RunState } from '../../core';
+import { REG, actionMenu, actionView, calendar, find, isOpeningLife, type ActionMenuEntry, type RunState } from '../../core';
 import { arrivalAt, compileMap, inBounds, isSolid, mapById, mapDef, markAt, nearestWalkable } from './maps';
 import { bark, hourOf, npcsOnMap } from './presence';
 import { ensureSpatial, spatial } from './state';
@@ -49,6 +49,7 @@ export function step(s: RunState, dir: Facing): StepResult {
     if (dest && door) {
       const a = arrivalAt(dest, door); const w = nearestWalkable(dest, a);
       st.map = dest.id; st.x = w.x; st.y = w.y; st.facing = a.facing;
+      for (const h of REG.mapArrivals) h.fn(s, dest.id);
       return { kind: 'warped', map: dest.id };
     }
   }

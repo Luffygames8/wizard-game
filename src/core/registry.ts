@@ -66,6 +66,8 @@ interface Registry {
   /** a story system's choice of scene when the hero talks to a particular person (an event id), consulted before any random draw; must be a pure function of the run */
   talkProviders: { id: string; fn: (s: RunState, npcId: string) => string | undefined }[];
   postAction: { id: string; fn: (s: RunState) => void }[];
+  /** run when the hero walks through a door onto another map (no action is involved, so post-action hooks do not run) */
+  mapArrivals: { id: string; fn: (s: RunState, mapId: string) => void }[];
   checkProviders: Map<string, (s: RunState, src: CheckSource) => number | null>;
   oddsRevealers: ((s: RunState, check: CheckDef) => 'exact' | 'band' | null)[];
   lossChecks: { id: string; fn: LossCheck }[];
@@ -76,7 +78,7 @@ interface Registry {
   npcResolver?: (s: RunState, sel: any) => string | undefined;
 }
 export const REG: Registry = {
-  conditions: new Map(), effects: new Map(), actions: new Map(), actionOptions: new Map(), seasonHooks: [], presenceProviders: [], talkProviders: [], postAction: [], checkProviders: new Map(),
+  conditions: new Map(), effects: new Map(), actions: new Map(), actionOptions: new Map(), seasonHooks: [], presenceProviders: [], talkProviders: [], postAction: [], mapArrivals: [], checkProviders: new Map(),
   oddsRevealers: [], lossChecks: [], modProviders: [], runStart: [], deckProviders: [], meterHooks: [],
 };
 
@@ -98,6 +100,7 @@ export function registerSeasonHook(id: string, order: number, fn: (s: RunState) 
 }
 export function registerTalkProvider(id: string, fn: Registry['talkProviders'][number]['fn']) { REG.talkProviders.push({ id, fn }); }
 export function registerPresenceProvider(id: string, fn: Registry['presenceProviders'][number]['fn']) { REG.presenceProviders.push({ id, fn }); }
+export function registerMapArrival(id: string, fn: Registry['mapArrivals'][number]['fn']) { REG.mapArrivals.push({ id, fn }); }
 export function registerPostAction(id: string, fn: (s: RunState) => void) { REG.postAction.push({ id, fn }); }
 /** kind = the key of a CheckSource variant, e.g. "school", "martial", "beastAbility" */
 export function registerCheckProvider(kind: string, fn: (s: RunState, src: any) => number | null) { REG.checkProviders.set(kind, fn); }

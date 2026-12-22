@@ -22,7 +22,7 @@ export default content('event', [
     { text: 'No. Keep it between us', reply: '"Then it stays with me." They look pleased to be trusted with it.', flags: [['morning:permission', 'confidential']], rel: 2 },
     { text: 'Let me think about it', reply: '"Of course. Ask me to, or not, whenever you like."' },
   ]),
-  scene('m_peer_allowed', 'Said and done', '"I told the teacher, just as you said I could."', [{ text: 'Thank you', reply: 'They grin and go back to watching the square.' }]),
+  scene('m_peer_allowed', 'Said and done', '"I told the teacher, just as you said I could."', [{ text: 'Thank you', reply: 'They grin, pleased with themselves.' }]),
   scene('m_peer_confidential', 'Our secret', '"Not a word from me. Promise."', [{ text: 'Good', reply: 'They tap the side of their nose.' }]),
   // asked after the hero has already told the teacher: the classmate does not know that, so the hero supplies it
   scene('m_peer_ask_told', 'What I saw', '"I was standing right there when it happened to you. The teacher always asks. May I tell them?"', [
@@ -78,12 +78,12 @@ export default content('event', [
     { text: 'I am ready when you are', reply: '"Soon."' }, { ...tellTeacher, show: UNTOLD },
   ]),
   // ---------------------------------------------------------------- classmates: ordinary talk, no effects, nothing about the awakening
-  scene('m_mate_curious_new', 'Questions', '"Did you see the slate by the counter? I want to know what goes on it next."', [{ text: 'Nod', reply: 'You leave them to it.' }]),
-  scene('m_mate_curious_after', 'Questions', '"You sat the whole lesson. Was it hard? Tell me the hardest part."', [{ text: 'Nod', reply: 'You leave them to it.' }]),
+  scene('m_mate_curious_new', 'Questions', '"Have you seen the slate? I want to know what goes on it next."', [{ text: 'Nod', reply: 'You leave them to it.' }]),
+  scene('m_mate_curious_after', 'Questions', '"I keep a list of questions. It is getting longer than my arm."', [{ text: 'Nod', reply: 'You leave them to it.' }]),
   scene('m_mate_careful_new', 'Steady', '"I like to hear how a thing is done before I try it."', [{ text: 'Nod', reply: 'You leave them to it.' }]),
   scene('m_mate_careful_after', 'Steady', '"Same seat tomorrow, I expect. It helps to have a habit."', [{ text: 'Nod', reply: 'You leave them to it.' }]),
-  scene('m_mate_cheery_new', 'Good company', '"There you are! The room is less dull with another in it."', [{ text: 'Nod', reply: 'You leave them to it.' }]),
-  scene('m_mate_cheery_after', 'Good company', '"You made it to the end! I nearly dozed off the first time."', [{ text: 'Nod', reply: 'You leave them to it.' }]),
+  scene('m_mate_cheery_new', 'Good company', '"There you are! It is good to see a face."', [{ text: 'Nod', reply: 'You leave them to it.' }]),
+  scene('m_mate_cheery_after', 'Good company', '"I nearly dozed off yesterday. Do not tell anyone."', [{ text: 'Nod', reply: 'You leave them to it.' }]),
   scene('m_mate_wry_new', 'Unimpressed', '"Free lessons. Somebody is paying for the chalk, you know."', [{ text: 'Nod', reply: 'You leave them to it.' }]),
-  scene('m_mate_wry_after', 'Unimpressed', '"So, wiser now? You do not look any different."', [{ text: 'Nod', reply: 'You leave them to it.' }]),
+  scene('m_mate_wry_after', 'Unimpressed', '"Another day, another stick of chalk used up."', [{ text: 'Nod', reply: 'You leave them to it.' }]),
 ]);

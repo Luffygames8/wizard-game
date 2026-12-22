@@ -33,7 +33,9 @@ export function openingLessonBlock(s: RunState): string | undefined {
   const sp = s.sys.spatial as { map?: string; x?: number; y?: number } | undefined; const seat = markPos(SCHOOL.map, SCHOOL.seat);
   if (sp?.map !== SCHOOL.map || !seat || Math.abs((sp.x ?? -9) - seat.x) + Math.abs((sp.y ?? -9) - seat.y) !== 1) return 'Lessons are taken at your seat in the schoolroom.';
   const hour = calendar(s).hour; const teacher = s.npcs[s.flags['morning:teacher'] as string];
-  if (hour < TEACHER_HOURS[0] || hour >= TEACHER_HOURS[1] || !teacher?.alive || teacher.location !== s.location) return 'No one is teaching now. The teacher is here from six until eight in the evening.';
+  if (!s.flags['morning:teacher']) return 'There is no teacher yet. Lessons begin after the new year.';
+  if (!teacher?.alive || teacher.location !== s.location) return 'There is no teacher here any more.';
+  if (hour < TEACHER_HOURS[0] || hour >= TEACHER_HOURS[1]) return 'No one is teaching now. The teacher is here from six until eight in the evening.';
   if (!s.flags['morning:met']) return 'Speak with the teacher first.';
   return undefined;
 }

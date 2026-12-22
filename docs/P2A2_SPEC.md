@@ -24,3 +24,21 @@ Before the awakening there is no teacher, so the free lesson is no longer availa
 
 ## Risks
 Classmates blocking an aisle, the seat or the door; appearing under the hero at 08:00; midnight inside the school (indoors, so the ceremony is missed; standing at the door is within range of the paving); old saves; rollback from a save made inside the room; controls over the exit.
+
+## Audit corrections (independent Opus audit: no blocker, one major, six minor)
+- **Major:** choosing a reply in an opening scene advanced the run's random stream. Authored `opening:story` scenes now resolve their single outcome without a draw (`src/core/events.ts`), and the test asserts it.
+- The seat's refusal now says which thing is wrong (no teacher yet, no teacher any more, outside hours, not met).
+- Older morning saves get their teacher on walking into the schoolroom (a map-arrival hook), not only after an action.
+- Classmate and witness lines no longer mention a place or a lesson they did not see; the sign says only "SCHOOLROOM"; the rollback test takes a lesson again.
+
+## Replaced tests (coverage kept)
+| Before | Now |
+|---|---|
+| awakening T10/K: lesson on the final evening | refused there; three-hour lesson and daily limit checked at the seat after the awakening |
+| awakening M1 farm test, lessonDay reload | same checks, taken at the seat (M1 now requires exactly 30 lessons) |
+| awakening T12 rollback | waits, and takes a lesson in the after-awakening case |
+| morning: "three people outdoors" | guardian and witness outdoors, teacher in the room |
+| morning: "outdoors only from six to twenty" | school.test boundary table for teacher, classmates, witness and guardian |
+| morning: replacement witness says nothing | says only ordinary classmate talk |
+| household closeout lesson | taken at the seat |
+| morning-verify menu lesson | door, seat and people by tap and D-pad; screenshots in `art/screens/p2a2/` |
