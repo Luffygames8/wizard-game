@@ -39,3 +39,6 @@ The report and reconsideration scenes have up to six choices, more than a phone 
 - Wording no longer states an explanation as fact, or claims the hero has been to the orchard.
 - An authored choice with no eligible outcome is now refused like one with two, before anything is paid or applied.
 - `spatial_look` is never listed in a menu, including states where other blocked actions are.
+
+## Verification (final build)
+Typecheck; 1264 unit tests in 84 files; production build; skills and assets checks; terrain hashes identical; `spatial-smoke` 221/221; `touch-verify` 78/78; `opening-verify` 46/46; `morning-verify` 79/79; `orchard-verify` 111/111 (portrait and landscape emulation: D-pad, taps, A button, dialogue, swipe, reloads, three earlier saves). Screenshots: `art/screens/p2b1/`. Test changes: `morning.test.ts` now excludes the P2A-2 fixtures from its eight-file P1/P1B set (they have their own tests in `orchard.test.ts`); nothing was removed or weakened. **Not verified:** a physical device, and whether the writing and pacing feel good to play.
