@@ -18,4 +18,4 @@ Canvas 2D renderer (src/ui/world), React 18 + CSS for panels, **no animation lib
 1. Name the player-visible purpose of the motion before writing it.
 2. Implement in CSS (UI) or the existing renderer layers (world); reuse `ping`, the notice component and the sprite frame tables.
 3. Verify reduced motion, portrait and landscape (`?camera=` options, `scripts/camera-matrix.mjs`), controls not obstructing the view, and touch targets (`scripts/touch-verify.mjs`).
-4. Capture before/after with the visual regression skill. Judge feel on a real phone: say what could not be verified headlessly.
+4. Capture before/after with the visual regression skill. Say what could not be verified headlessly; a phone review is asked for only in the cases listed under "Physical phone reviews" in CLAUDE.md.

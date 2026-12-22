@@ -87,6 +87,8 @@ prototype scope before any implementation.
 | D29 | **P1B design decisions (owner):** the analytic plaza is approved for future maps; allowance figures stay provisional; youth rules are intended to cover ages 10-15 eventually, opening-only now; succession must NOT automatically transfer 50% of personal reputation and relationships (a future correction, not implemented); do not consume v13 unnecessarily; the final awakening revelation rules remain under design | `docs/P0B_REPORT.md` section 7 |
 | D30 | **P1B accepted (owner phone review); P2A-1 authorised:** disclosure shares only that the hero awakened and how it felt, never talent tiers; the guardian knows only if they witnessed it or are told; NPC knowledge is witnessed, told, relayed with permission, or unknown, and told knowledge cannot be erased; the ceremony boundary stays for now; combat, P2A-2 and P2B are not authorised | `docs/P2A1_SPEC.md` |
 | D31 | **P2A-1 approved (owner phone review).** A dependent child of an opening life has routine living expenses paid by the household until adulthood: the allowance is preserved, no social-class penalty, no household funds shown or granted, ordinary lives and adult economics unchanged | `docs/P2A1_SPEC.md` closeout |
+| D32 | **Standing (owner): no routine physical phone review between milestones.** Claude Code owns routine QA; phone review only for major playable milestones, substantial visual or control redesigns, major alpha/beta/release candidates, or device-only defects. Owner authorisation still governs phases, consequential design, scope, final art and releases | CLAUDE.md "Physical phone reviews" |
+| D33 | **P2A-1 closeout accepted; model routing and audit arrangements retained unchanged. P2A-2 authorised:** lesson only from the hero's seat, enforced in gameplay; teacher 06-20, classmates 08-14; building visible to all lives; conversations private; guardian outdoors | `docs/P2A2_SPEC.md` |
 
 ### `CLAUDE.md` and agent instructions: updated (this revision)
 The binding decisions about birth, the Calamity clock and "no sprites, portraits or illustrated maps" are replaced with the approved direction.
@@ -471,7 +473,7 @@ child at 7, a youth at 12, a life with a calamity chain in progress). These are 
 |---|---|---|
 | **0** | Capture v11 fixtures from the current code, with load tests | **Authorized, done first** |
 | **1** | **Removal pass and save v12**, independently committed and tested; `code-auditor` review of core and migration | **Done and accepted** |
-| **2** | **Spatial technical prototype** (a compact Millbrook; see `docs/SPATIAL_APPROACH.md`) on a **separate feature branch**, not merged until the owner has tested it on a phone. Distinct from the vertical slice | **Evaluation approved; prototype authorized** |
+| **2** | **Spatial technical prototype** (a compact Millbrook; see `docs/SPATIAL_APPROACH.md`) on a **separate feature branch**, not merged until the owner authorises it (D32: phone reviews only at major milestones). Distinct from the vertical slice | **Evaluation approved; prototype authorized** |
 | **3** | Life core: start at 10, generated background, optional calling | Not authorized |
 | **4** | Training ceiling, then academy divisions, merit admission, no tuition, faculty posts (v13) | Not authorized |
 | **5** | Organisation skeleton (one Seat, one region, one clue thread, one problem with three approaches) | Not authorized |
