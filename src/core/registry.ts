@@ -62,9 +62,9 @@ interface Registry {
   actionOptions: Map<string, (s: RunState) => ActionOption[]>;
   seasonHooks: SeasonHook[];
   /** extra people drawn on a map (a ceremony's guardian and peers): pure functions of the run, never saved */
+  presenceProviders: { id: string; fn: (s: RunState, mapId: string) => { id: string; name: string; role: string; x: number; y: number; facing: 'n' | 's' | 'e' | 'w' }[] }[];
   /** a story system's choice of scene when the hero talks to a particular person (an event id), consulted before any random draw; must be a pure function of the run */
   talkProviders: { id: string; fn: (s: RunState, npcId: string) => string | undefined }[];
-  presenceProviders: { id: string; fn: (s: RunState, mapId: string) => { id: string; name: string; role: string; x: number; y: number; facing: 'n' | 's' | 'e' | 'w' }[] }[];
   postAction: { id: string; fn: (s: RunState) => void }[];
   checkProviders: Map<string, (s: RunState, src: CheckSource) => number | null>;
   oddsRevealers: ((s: RunState, check: CheckDef) => 'exact' | 'band' | null)[];

@@ -17,3 +17,7 @@ State is plain flags (`morning:*`) plus the generated teacher's id, so it needs 
 
 ## Decisions taken as approved
 Disclosure shares only that the hero awakened and how it felt. The guardian knows only if they witnessed it or are told. The existing ceremony boundary (paving plus two tiles) stays for now. A secret not yet told can be told later; told knowledge stays.
+
+## Audit corrections
+A classmate asked after the hero had told the teacher now asks and is told by the hero (no unprompted knowledge). A permission answer belongs to the classmate asked (`morning:asked`); a replacement witness asks afresh, or says nothing if the teacher already has it with leave. The lesson is offered again each day. Scene wording no longer assumes "last night" or morning.
+**Rollback exception:** reverting the code leaves saves playable, except a save taken while a P2A-1 scene is open, which would reference a missing event: close the scene before rolling back. The older per-action `child_exception` flags are still set at creation so P1B code keeps working with newer saves; the rule in `src/core/opening.ts` is the authority.

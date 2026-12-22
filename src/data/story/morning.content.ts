@@ -13,7 +13,7 @@ const scene = (id: string, title: string, text: string, choices: C[]) => ({
   })),
 });
 const UNTOLD = { notFlag: 'morning:told:teacher' };
-const tellTeacher: C = { text: 'Tell them you awakened last night', reply: '"Thank you for telling me. I will enter it in the class record, and nothing you have not said yourself."', flags: [['morning:told:teacher', 'told'], ['morning:met', true]] };
+const tellTeacher: C = { text: 'Tell them that you awakened', reply: '"Thank you for telling me. I will enter it in the class record, and nothing you have not said yourself."', flags: [['morning:told:teacher', 'told'], ['morning:met', true]] };
 
 export default content('event', [
   // ---------------------------------------------------------------- the classmate who saw it
@@ -24,37 +24,43 @@ export default content('event', [
   ]),
   scene('m_peer_allowed', 'Said and done', '"I told the teacher, just as you said I could."', [{ text: 'Thank you', reply: 'They grin and go back to watching the square.' }]),
   scene('m_peer_confidential', 'Our secret', '"Not a word from me. Promise."', [{ text: 'Good', reply: 'They tap the side of their nose.' }]),
-  scene('m_peer_teacher_knows', 'Already known', '"I hear you told the teacher yourself. Good. It was yours to tell."', [{ text: 'Nod', reply: 'They nod back.' }]),
+  // asked after the hero has already told the teacher: the classmate does not know that, so the hero supplies it
+  scene('m_peer_ask_told', 'What I saw', '"I was standing right there when it happened to you. The teacher always asks. May I tell them?"', [
+    { text: 'I told them myself already', reply: '"Oh. Good. Then it was yours to tell."', flags: [['morning:permission', 'self']], rel: 1 },
+    { text: 'Yes, you can say you saw it', reply: '"I will, and only that."', flags: [['morning:permission', 'allowed']], rel: 1 },
+    { text: 'Better not. Leave it with me', reply: '"All right."', flags: [['morning:permission', 'confidential']], rel: 1 },
+  ]),
+  scene('m_peer_self', 'Your own news', '"You said you told the teacher yourself. I will leave it there."', [{ text: 'Nod', reply: 'They nod back.' }]),
   // ---------------------------------------------------------------- the guardian
   scene('m_guard_saw', 'By the fire of morning', '"I saw it take you in the square. You do not have to explain a thing. How do you feel?"', [
     { text: 'Strange. Good strange', reply: '"Strange is honest. We will take it a day at a time."', flags: [['morning:guardian', 'talked']], rel: 1 },
     { text: 'I want to keep it to myself for now', reply: '"Then keep it as long as you like. I am here."', flags: [['morning:guardian', 'talked']], rel: 1 },
   ]),
-  scene('m_guard_unknown', 'Early riser', '"You are up early. How was your night?"', [
+  scene('m_guard_unknown', 'Early riser', '"There you are. How have you been since the turn of the year?"', [
     { text: 'I awakened', reply: 'They go very still, then hold you. "Then I am glad you told me."', flags: [['morning:told:guardian', 'told'], ['morning:guardian', 'talked']], rel: 1 },
     { text: 'Quiet. Nothing to tell', reply: '"Quiet nights are good ones too." They do not press.', flags: [['morning:guardian', 'talked']], rel: 1 },
   ]),
   scene('m_guard_again', 'If there is anything', '"You know you can tell me anything, whenever you like."', [
-    { text: 'Actually, I awakened last night', reply: '"Oh." A long breath. "Thank you for telling me."', flags: [['morning:told:guardian', 'told']] },
+    { text: 'Actually, I have awakened', reply: '"Oh." A long breath. "Thank you for telling me."', flags: [['morning:told:guardian', 'told']] },
     { text: 'Not today', reply: '"Not today, then."' },
   ]),
   scene('m_guard_known', 'Breakfast talk', '"Eat something before you run off. Big nights leave a person hungry."', [{ text: 'I will', reply: '"See that you do."' }]),
   // ---------------------------------------------------------------- the teacher: first meeting
-  scene('m_teach_first', 'A teacher outdoors', '"Good morning. I hold a free lesson for anyone who wants it, this morning and every morning after. No fee, no examination."', [
+  scene('m_teach_first', 'A teacher outdoors', '"Hello there. I hold a free lesson for anyone who wants it, once a day. No fee, no examination."', [
     { ...tellTeacher, rel: 1 },
-    { text: 'Just say good morning', reply: '"Good morning to you. Come to the lesson whenever you are ready."', flags: [['morning:met', true]], rel: 1 },
+    { text: 'Just say hello', reply: '"Hello to you. Come to the lesson whenever you are ready."', flags: [['morning:met', true]], rel: 1 },
     { text: 'Not now', reply: '"The lesson keeps."' },
   ]),
-  scene('m_teach_first_relayed', 'A teacher outdoors', '"Good morning. A classmate told me, with your leave, that you awakened last night. I hold a free lesson for anyone who wants it."', [
+  scene('m_teach_first_relayed', 'A teacher outdoors', '"Hello there. A classmate told me, with your leave, that you awakened. I hold a free lesson for anyone who wants it, once a day."', [
     { text: 'It is true', reply: '"Then the class record has it, and nothing more than you let be said."', flags: [['morning:met', true], ['morning:ack', true]], rel: 1 },
     { text: 'I would rather not talk about it', reply: '"Then we will not. The record holds only that you awakened."', flags: [['morning:met', true], ['morning:ack', true]], rel: 1 },
   ]),
   // ---------------------------------------------------------------- the teacher: later visits
-  scene('m_teach_relayed_later', 'Word from a classmate', '"A classmate told me, with your leave, that you awakened last night. I wanted you to know that I know."', [
+  scene('m_teach_relayed_later', 'Word from a classmate', '"A classmate told me, with your leave, that you awakened. I wanted you to know that I know."', [
     { text: 'It is true', reply: '"Thank you. It is in the class record."', flags: [['morning:ack', true]], rel: 1 },
     { text: 'I would rather not talk about it', reply: '"Of course."', flags: [['morning:ack', true]], rel: 1 },
   ]),
-  scene('m_teach_wait', 'The lesson keeps', '"The lesson is ready whenever you are. (Open the menu and choose Attend the lesson.)"', [
+  scene('m_teach_wait', 'The lesson keeps', '"The lesson is ready whenever you are. (Open the menu and choose Attend the free lesson.)"', [
     { text: 'I will be there', reply: '"Good."' }, { ...tellTeacher, show: UNTOLD },
   ]),
   scene('m_orchard', 'Why does the road end there?', 'After the lesson the teacher draws the orchard road on a slate. "It runs straight, and then it simply stops among the trees. Why would a road do that? Would you like to find out?"', [

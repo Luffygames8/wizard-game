@@ -98,7 +98,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   const openingEntries = awakeningState(s)?.opening ? [
     ...(!awakened && can('opening_wait_awakening') ? [{ id: 'wait_awakening' as const, label: 'Wait until the awakening', icon: 'star', hint: heroPlace(s).kind === 'plaza' ? 'Here: you will be at the ceremony' : 'Here: you will be away from the ceremony' }] : []),
     ...(can('opening_go_home') ? [{ id: 'go_home' as const, label: 'Go home and sleep until morning', icon: 'star' }] : []),
-    ...(s.flags['morning:met'] && !s.flags['morning:lesson'] && teacherId(s) && s.location === 'millbrook' && hour >= MORNING_HOURS[0] && hour < MORNING_HOURS[1] && can('child_lessons') ? [{ id: 'lesson' as const, label: 'Attend the free lesson', icon: 'journal' }] : []),
+    ...(s.flags['morning:met'] && teacherId(s) && s.location === 'millbrook' && hour >= MORNING_HOURS[0] && hour < MORNING_HOURS[1] && can('child_lessons') ? [{ id: 'lesson' as const, label: 'Attend the free lesson', icon: 'journal' }] : []),
     { id: 'awakening' as const, label: 'Awakening', icon: 'journal' },
   ] : [];
   const pausedWorld = menuOpen || !!page || !!picker;

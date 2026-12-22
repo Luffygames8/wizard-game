@@ -21,7 +21,7 @@ const walk = async (p, ...points) => { for (const [tx, ty] of points) { let ok =
 const clickTitle = async (p, re) => { await p.getByRole('button', { name: re }).click(); if ((await p.getByRole('button', { name: /Tap again/ }).count()) > 0) await p.getByRole('button', { name: /Tap again/ }).click(); };
 const openMenu = async p => { await p.getByRole('button', { name: 'Start menu' }).click(); await sleep(250); };
 const menu = async (p, label) => { await openMenu(p); await p.getByRole('menuitem', { name: label }).click(); await sleep(700); };
-const hasEntry = async (p, label) => { await openMenu(p); const n = await p.getByRole('menuitem', { name: label }).count(); await p.keyboard.press('Escape'); await sleep(250); return n > 0; };
+const hasEntry = async (p, label) => { await openMenu(p); const n = await p.getByRole('menuitem', { name: label }).count(); await p.getByRole('button', { name: 'Cancel (B)' }).click(); await sleep(250); return n > 0; };
 /** face the person from the neighbouring tile with the D-pad, press A, choose Talk; returns the pending scene id */
 const talk = async (p, standAt, towards, via = []) => {
   if (!(await walk(p, ...via, standAt))) { const v = (await snap(p)).view; return `could not walk to ${standAt}: at ${v.player.x},${v.player.y} npcs ${JSON.stringify(v.npcs.map(n => [n.x, n.y]))}`; }
@@ -42,7 +42,7 @@ try {
     // ---------------- public path
     await clickTitle(page, /NEW character/); await ready(page);
     check(`${T} the D-pad reaches the square`, await walk(page, [19, 8]));
-    await openMenu(page); check(`${T} the wait entry says this spot is at the ceremony`, /at the ceremony/.test(await page.getByRole('menuitem', { name: 'Wait until the awakening' }).innerText())); await page.keyboard.press('Escape'); await sleep(200);
+    await openMenu(page); check(`${T} the wait entry says this spot is at the ceremony`, /at the ceremony/.test(await page.getByRole('menuitem', { name: 'Wait until the awakening' }).innerText())); await page.getByRole('button', { name: 'Cancel (B)' }).click(); await sleep(200);
     await menu(page, 'Wait until the awakening'); const talents = JSON.stringify((await snap(page)).awakening.people.hero.innate);
     await menu(page, 'Go home and sleep until morning'); let s = await snap(page);
     check(`${T} morning is 06:00, hero not moved, three people outdoors`, s.view.clock === '06:00' && s.view.player.x === 19 && s.view.player.y === 8 && s.view.npcs.length >= 3, JSON.stringify([s.view.clock, s.view.npcs.length]));
@@ -54,18 +54,18 @@ try {
     await menu(page, 'Attend the free lesson'); s = await snap(page); check(`${T} the lesson is followed by the orchard question`, s.scene === 'm_orchard', s.scene); check(`${T} the question fits the screen`, (await fits(page)) === '', await fits(page));
     await page.screenshot({ path: `${OUT}/${orient}_3_orchard.png` }); await reload(page); check(`${T} the question survives a reload`, (await snap(page)).scene === 'm_orchard');
     await choose(page, /Yes, I would like to/); await reload(page); check(`${T} the answer survives reload`, (await snap(page)).flags['morning:orchard'] === 'accepted');
-    check(`${T} no second lesson is offered`, !(await hasEntry(page, 'Attend the free lesson')));
+    check(`${T} no second lesson today`, !(await hasEntry(page, 'Attend the free lesson')));
     await walk(page, [14, 10], [18, 10]); check(`${T} returning to the teacher, they remember`, (await talk(page, ...TEACHER, [[14, 13]])) === 'm_teach_accepted'); await choose(page, /I am ready/);
     // ---------------- private path, same character
     await page.reload(); await sleep(600); await clickTitle(page, /REPLAY the same character/); await ready(page);
-    await walk(page, [15, 16]); await openMenu(page); check(`${T} away from the square the entry says so`, /away from the ceremony/.test(await page.getByRole('menuitem', { name: 'Wait until the awakening' }).innerText())); await page.keyboard.press('Escape'); await sleep(200);
+    await walk(page, [15, 16]); await openMenu(page); check(`${T} away from the square the entry says so`, /away from the ceremony/.test(await page.getByRole('menuitem', { name: 'Wait until the awakening' }).innerText())); await page.getByRole('button', { name: 'Cancel (B)' }).click(); await sleep(200);
     await menu(page, 'Wait until the awakening'); check(`${T} same character: identical innate result`, JSON.stringify((await snap(page)).awakening.people.hero.innate) === talents);
     await menu(page, 'Go home and sleep until morning'); s = await snap(page); check(`${T} no classmate appears when none saw it`, !s.view.npcs.some(n => s.awakening.peers.includes(n.id)));
     check(`${T} the guardian asks, knowing nothing`, (await talk(page, ...GUARD, [[15, 10], [18, 10]])) === 'm_guard_unknown'); await choose(page, /Quiet\. Nothing to tell/);
-    check(`${T} the teacher gives a neutral introduction`, (await talk(page, ...TEACHER, [[18, 10], [14, 10], [14, 13]])) === 'm_teach_first'); await choose(page, /Just say good morning/);
+    check(`${T} the teacher gives a neutral introduction`, (await talk(page, ...TEACHER, [[18, 10], [14, 10], [14, 13]])) === 'm_teach_first'); await choose(page, /Just say hello/);
     await menu(page, 'Attend the free lesson'); await choose(page, /No, not me/); await reload(page);
     s = await snap(page); check(`${T} declined, and the teacher still knows nothing`, s.flags['morning:orchard'] === 'declined' && !s.flags['morning:told:teacher']);
-    check(`${T} the declined question can be reconsidered`, (await talk(page, ...TEACHER, [[14, 13]])) === 'm_teach_reconsider'); await choose(page, /Tell them you awakened/); await reload(page);
+    check(`${T} the declined question can be reconsidered`, (await talk(page, ...TEACHER, [[14, 13]])) === 'm_teach_reconsider'); await choose(page, /Tell them that you awakened/); await reload(page);
     s = await snap(page); check(`${T} later disclosure is remembered`, s.flags['morning:told:teacher'] === 'told');
     check(`${T} they then accept`, (await talk(page, ...TEACHER)) === 'm_teach_reconsider'); await choose(page, /I want to find out/); check(`${T} accepted after declining`, (await snap(page)).flags['morning:orchard'] === 'accepted');
     check(`${T} an empty or small wallet never blocked anything`, (await snap(page)).gold <= 6);
@@ -74,7 +74,7 @@ try {
     await walk(page, [19, 8]); await menu(page, 'Wait until the awakening'); await menu(page, 'Go home and sleep until morning');
     await talk(page, ...PEER); await choose(page, /No\. Keep it between us/); await reload(page);
     check(`${T} confidentiality survives reload`, (await snap(page)).flags['morning:permission'] === 'confidential');
-    check(`${T} the teacher does not know`, (await talk(page, ...TEACHER, [[14, 13]])) === 'm_teach_first'); await choose(page, /Tell them you awakened/);
+    check(`${T} the teacher does not know`, (await talk(page, ...TEACHER, [[14, 13]])) === 'm_teach_first'); await choose(page, /Tell them that you awakened/);
     s = await snap(page); check(`${T} telling them yourself is remembered`, s.flags['morning:told:teacher'] === 'told' && s.flags['morning:permission'] === 'confidential');
     await ctx.close();
   }

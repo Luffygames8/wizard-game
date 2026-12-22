@@ -56,7 +56,7 @@ describe('knowledge is only what was seen, told or relayed', () => {
   });
   it('no scene states a talent tier', () => {
     const tiers = /ordinary|promising|gifted|exceptional|prodigy|genius|once in an age|legendary|mythical|\btier\b/i;
-    for (const id of ['m_peer_ask', 'm_peer_allowed', 'm_peer_confidential', 'm_peer_teacher_knows', 'm_guard_saw', 'm_guard_unknown', 'm_guard_again', 'm_guard_known', 'm_teach_first', 'm_teach_first_relayed', 'm_teach_relayed_later', 'm_teach_wait', 'm_orchard', 'm_teach_reconsider', 'm_teach_accepted']) expect(JSON.stringify(get('event', id)), id).not.toMatch(tiers);
+    for (const id of ['m_peer_ask', 'm_peer_allowed', 'm_peer_confidential', 'm_peer_ask_told', 'm_peer_self', 'm_guard_saw', 'm_guard_unknown', 'm_guard_again', 'm_guard_known', 'm_teach_first', 'm_teach_first_relayed', 'm_teach_relayed_later', 'm_teach_wait', 'm_orchard', 'm_teach_reconsider', 'm_teach_accepted']) expect(JSON.stringify(get('event', id)), id).not.toMatch(tiers);
     expect(find('event', 'm_orchard')!.decks).toEqual(['opening:story']);
   });
 });
@@ -80,26 +80,26 @@ describe('private path, confidentiality and later disclosure', () => {
   it('confidentiality after a witness: the teacher does not know, is never told by the peer, and can be told later by the hero; it cannot be unsaid', () => {
     let s = morning(true); const peer = witnessPeerId(s)!, teacher = teacherId(s)!;
     talk(s, peer); pick(s, 'No. Keep it'); s = load(s); expect(knowledgeOf(s, teacher)).toBe('unknown'); expect(talk(s, peer)).toBe('m_peer_confidential'); pick(s, 'Good');
-    expect(talk(s, teacher)).toBe('m_teach_first'); pick(s, 'Just say good morning'); expect(knowledgeOf(s, teacher)).toBe('unknown');
-    expect(talk(s, teacher)).toBe('m_teach_wait'); pick(s, 'Tell them you awakened'); s = load(s); expect(knowledgeOf(s, teacher)).toBe('told');
+    expect(talk(s, teacher)).toBe('m_teach_first'); pick(s, 'Just say hello'); expect(knowledgeOf(s, teacher)).toBe('unknown');
+    expect(talk(s, teacher)).toBe('m_teach_wait'); pick(s, 'Tell them that you awakened'); s = load(s); expect(knowledgeOf(s, teacher)).toBe('told');
     talk(s, teacher); expect(choiceViews(s).some(c => c.text.startsWith('Tell them'))).toBe(false); pick(s, 'I will be there'); expect(knowledgeOf(s, teacher)).toBe('told');
   });
   it('missed: the hero may stay private through the lesson, or disclose later; same character, identical talents as the attended run', () => {
     let s = morning(false); const a = morning(true); expect(s.hero.char!.talent).toEqual(a.hero.char!.talent);
     const teacher = teacherId(s)!, g = guardianId(s)!;
     talk(s, g); pick(s, 'Quiet. Nothing'); s = load(s); expect(knowledgeOf(s, g)).toBe('unknown');
-    talk(s, teacher); pick(s, 'Just say good morning'); lesson(s); pick(s, 'No, not me'); s = load(s); expect(knowledgeOf(s, teacher)).toBe('unknown');
-    expect(talk(s, teacher)).toBe('m_teach_reconsider'); pick(s, 'Tell them you awakened'); expect(knowledgeOf(s, teacher)).toBe('told');
+    talk(s, teacher); pick(s, 'Just say hello'); lesson(s); pick(s, 'No, not me'); s = load(s); expect(knowledgeOf(s, teacher)).toBe('unknown');
+    expect(talk(s, teacher)).toBe('m_teach_reconsider'); pick(s, 'Tell them that you awakened'); expect(knowledgeOf(s, teacher)).toBe('told');
     expect(talk(s, g)).toBe('m_guard_again'); pick(s, 'Actually'); expect(knowledgeOf(s, g)).toBe('told'); expect(talk(s, g)).toBe('m_guard_known');
   });
   it('declining and later accepting the orchard; thinking about it can also be revisited', () => {
     for (const first of ['No, not me', 'Let me think']) {
-      let s = morning(true); const t = teacherId(s)!; talk(s, t); pick(s, 'Just say good morning'); lesson(s); pick(s, first); s = load(s);
+      let s = morning(true); const t = teacherId(s)!; talk(s, t); pick(s, 'Just say hello'); lesson(s); pick(s, first); s = load(s);
       expect(talk(s, t)).toBe('m_teach_reconsider'); pick(s, 'I want to find out'); expect(s.flags['morning:orchard']).toBe('accepted'); expect(talk(s, t)).toBe('m_teach_accepted');
     }
   });
   it('permission given after meeting the teacher still produces the acknowledgment once', () => {
-    const s = morning(true); const t = teacherId(s)!, p = witnessPeerId(s)!; talk(s, t); pick(s, 'Just say good morning'); talk(s, p); pick(s, 'Yes, tell them');
+    const s = morning(true); const t = teacherId(s)!, p = witnessPeerId(s)!; talk(s, t); pick(s, 'Just say hello'); talk(s, p); pick(s, 'Yes, tell them');
     expect(talk(s, t)).toBe('m_teach_relayed_later'); pick(s, 'It is true'); expect(talk(s, t)).toBe('m_teach_wait'); pick(s, 'I will be there');
   });
 });
@@ -111,7 +111,7 @@ describe('unavailable witness and empty wallet', () => {
     expect(npcsOnMap(s, 'millbrook').some(n => awakeningState(s)!.peers.includes(n.id))).toBe(false);
   });
   it('an empty wallet can do everything', () => {
-    const s = morning(true); s.gold = 0; const t = teacherId(s)!; talk(s, witnessPeerId(s)!); pick(s, 'No. Keep it'); talk(s, t); pick(s, 'Just say good morning'); lesson(s); pick(s, 'Yes'); expect(s.gold).toBe(0);
+    const s = morning(true); s.gold = 0; const t = teacherId(s)!; talk(s, witnessPeerId(s)!); pick(s, 'No. Keep it'); talk(s, t); pick(s, 'Just say hello'); lesson(s); pick(s, 'Yes'); expect(s.gold).toBe(0);
   });
   it('the hero standing on someone’s spot: they step aside', () => {
     const s = morning(true); at(s, 19, 8); expect(npcsOnMap(s, 'millbrook').some(n => n.x === 19 && n.y === 8)).toBe(false);
@@ -128,7 +128,30 @@ describe('compatibility: earlier opening saves continue', () => {
       if (!awakeningState(s)!.people.hero) { const r = doAction(s, 'opening_wait_awakening'); expect(r.ok, r.msg).toBe(true); }   // P1 saves had no permission flag: the central rule grants it
       if (calendar(s).hour < 6 || calendar(s).hour >= 20) { const r = doAction(s, 'opening_go_home'); expect(r.ok, r.msg).toBe(true); }
       else doAction(s, 'spatial_wait', { hours: 1 });
-      expect(teacherId(s)).toBeTruthy(); expect(talk(s, teacherId(s)!)).toBe(sceneFor(deserialize(serialize(s, 0)), teacherId(s)!) ?? s.pending?.id);
+      expect(teacherId(s)).toBeTruthy(); expect(talk(s, teacherId(s)!)).toBe('m_teach_first');
     });
   }
+});
+
+describe('audit fixes: nobody claims what they were not told', () => {
+  it('a classmate asked after the hero told the teacher asks, is told by the hero, and never states it on their own', () => {
+    const s = morning(true); const p = witnessPeerId(s)!, t = teacherId(s)!; talk(s, t); pick(s, 'Tell them that you awakened');
+    expect(talk(s, p)).toBe('m_peer_ask_told'); expect(JSON.stringify(get('event', 'm_peer_ask_told').text)).not.toMatch(/you told/i);
+    pick(s, 'I told them myself'); expect(knowledgeOf(s, t)).toBe('told'); expect(talk(s, p)).toBe('m_peer_self');
+  });
+  it('an answer belongs to the classmate who was asked: a replacement witness asks afresh and claims no promise', () => {
+    for (const answer of ['No. Keep it', 'Yes, tell them']) {
+      const s = morning(true); const a = witnessPeerId(s)!; talk(s, a); pick(s, answer); s.npcs[a].alive = false; const b = witnessPeerId(s)!; expect(b).not.toBe(a);
+      if (answer === 'No. Keep it') { expect(talk(s, b)).toBe('m_peer_ask'); pick(s, 'Let me think'); expect(s.flags['morning:permission']).toBeUndefined(); }
+      else expect(sceneFor(s, b)).toBeUndefined();   // the teacher already has it, with leave
+    }
+  });
+  it('the teacher offers a lesson again the next day, and no random childhood event ever interrupts', () => {
+    const s = morning(true); const t = teacherId(s)!; talk(s, t); pick(s, 'Just say hello'); lesson(s); pick(s, 'Yes'); 
+    for (let d = 0; d < 40; d++) { advanceMinutes(s, 24 * HOUR); lesson(s); expect(s.pending, `day ${d}`).toBeFalsy(); }
+  });
+  it('the three people are outdoors only from six to twenty', () => {
+    const s = morning(true); const t = teacherId(s)!; const present = () => npcsOnMap(s, 'millbrook').some(n => n.id === t);
+    expect(present()).toBe(true); advanceMinutes(s, 14 * HOUR - 1); expect(calendar(s).hour).toBe(19); expect(present()).toBe(true); advanceMinutes(s, 1); expect(present()).toBe(false); advanceMinutes(s, 9 * HOUR + 59); expect(calendar(s).hour).toBe(5); expect(present()).toBe(false); advanceMinutes(s, 1); expect(present()).toBe(true);
+  });
 });

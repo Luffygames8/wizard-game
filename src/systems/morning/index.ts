@@ -46,10 +46,13 @@ export function sceneFor(s: RunState, npcId: string): string | undefined {
     return knowledgeOf(s, npcId) === 'unknown' ? 'm_guard_again' : 'm_guard_known';
   }
   if (npcId === witnessPeerId(s)) {
-    const p = flag(s, 'permission');
+    // an answer belongs to the classmate who was asked: a different witness never claims it
+    const p = flag(s, 'asked') === npcId ? flag(s, 'permission') : undefined;
     if (p === 'allowed') return 'm_peer_allowed';
     if (p === 'confidential') return 'm_peer_confidential';
-    return flag(s, 'told:teacher') === 'told' ? 'm_peer_teacher_knows' : 'm_peer_ask';
+    if (p === 'self') return 'm_peer_self';
+    if (flag(s, 'asked') !== npcId && flag(s, 'told:teacher') === 'relayed') return undefined;   // someone else already told the teacher with leave
+    return flag(s, 'told:teacher') === 'told' ? 'm_peer_ask_told' : 'm_peer_ask';
   }
   return undefined;
 }
@@ -79,8 +82,10 @@ export function install() {
   registerSeasonHook('morning', 56, ensureTeacher);
   registerPostAction('morning', s => {
     ensureTeacher(s);   // opening saves made before this system existed get their teacher at the next action
+    // remember who is asking permission: a fresh question to a new classmate starts without the old answer
+    if (actionInFlight()?.id === 'spatial_talk' && s.pending?.npc && /^m_peer_ask/.test(s.pending.id) && flag(s, 'asked') !== s.pending.npc) { s.flags['morning:asked'] = s.pending.npc; delete s.flags['morning:permission']; }
     // the existing free lesson, once, after meeting the teacher: then the orchard question
-    if (actionInFlight()?.id === 'child_lessons' && isOpeningLife(s) && flag(s, 'met') && !flag(s, 'lesson') && !s.pending && inTown(s, teacherId(s))) {
+    if (actionInFlight()?.id === 'child_lessons' && isOpeningLife(s) && flag(s, 'met') && !flag(s, 'lesson') && !s.pending && s.location === CEREMONY_SITE.location && inTown(s, teacherId(s))) {
       s.flags['morning:lesson'] = true; startEvent(s, 'm_orchard', teacherId(s));
     }
   });
