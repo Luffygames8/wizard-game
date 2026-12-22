@@ -53,6 +53,7 @@ export type Interaction =
   | { kind: 'talk'; npc: { id: string; name: string; role: string }; bark?: string; entries: ActionMenuEntry[] }
   | { kind: 'facility'; facility: { id: string; name: string; label?: string }; entries: ActionMenuEntry[] }
   | { kind: 'sign'; text: string }
+  | { kind: 'look'; spot: string }
   | { kind: 'gate'; to: string; view: ActionView };
 
 export interface TapPlan { path: Facing[]; /** after the path, face this way and interact */ then?: Facing }

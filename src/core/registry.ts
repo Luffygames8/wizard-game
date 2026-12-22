@@ -40,6 +40,8 @@ export interface ActionDef<P = any> {
   run: (s: RunState, p: P, ctx: Ctx) => ActionResult;
   /** parameter choices for this action right now (UI pickers, bots). Availability is checked separately. */
   options?: (s: RunState) => ActionOption<P>[];
+  /** performed only by acting on something in the world: never listed in a menu, not even as blocked */
+  unlisted?: boolean;
 }
 /**
  * Attach the options provider of an action (registered before or after this call). Systems call this from their
@@ -65,6 +67,8 @@ interface Registry {
   presenceProviders: { id: string; fn: (s: RunState, mapId: string) => { id: string; name: string; role: string; x: number; y: number; facing: 'n' | 's' | 'e' | 'w' }[] }[];
   /** a story system's choice of scene when the hero talks to a particular person (an event id), consulted before any random draw; must be a pure function of the run */
   talkProviders: { id: string; fn: (s: RunState, npcId: string) => string | undefined }[];
+  /** a story system's short scene for something on the map the hero looks at (an event id); must be a pure function of the run */
+  lookProviders: { id: string; fn: (s: RunState, spot: string) => string | undefined }[];
   postAction: { id: string; fn: (s: RunState) => void }[];
   /** run when the hero walks through a door onto another map (no action is involved, so post-action hooks do not run) */
   mapArrivals: { id: string; fn: (s: RunState, mapId: string) => void }[];
@@ -78,7 +82,7 @@ interface Registry {
   npcResolver?: (s: RunState, sel: any) => string | undefined;
 }
 export const REG: Registry = {
-  conditions: new Map(), effects: new Map(), actions: new Map(), actionOptions: new Map(), seasonHooks: [], presenceProviders: [], talkProviders: [], postAction: [], mapArrivals: [], checkProviders: new Map(),
+  conditions: new Map(), effects: new Map(), actions: new Map(), actionOptions: new Map(), seasonHooks: [], presenceProviders: [], talkProviders: [], lookProviders: [], postAction: [], mapArrivals: [], checkProviders: new Map(),
   oddsRevealers: [], lossChecks: [], modProviders: [], runStart: [], deckProviders: [], meterHooks: [],
 };
 
@@ -99,6 +103,7 @@ export function registerSeasonHook(id: string, order: number, fn: (s: RunState) 
   REG.seasonHooks.push({ id, order, fn }); REG.seasonHooks.sort((a, b) => a.order - b.order);
 }
 export function registerTalkProvider(id: string, fn: Registry['talkProviders'][number]['fn']) { REG.talkProviders.push({ id, fn }); }
+export function registerLookProvider(id: string, fn: Registry['lookProviders'][number]['fn']) { REG.lookProviders.push({ id, fn }); }
 export function registerPresenceProvider(id: string, fn: Registry['presenceProviders'][number]['fn']) { REG.presenceProviders.push({ id, fn }); }
 export function registerMapArrival(id: string, fn: Registry['mapArrivals'][number]['fn']) { REG.mapArrivals.push({ id, fn }); }
 export function registerPostAction(id: string, fn: (s: RunState) => void) { REG.postAction.push({ id, fn }); }

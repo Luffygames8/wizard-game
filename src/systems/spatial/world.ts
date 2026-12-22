@@ -87,6 +87,7 @@ export function interact(s: RunState): Interaction {
     return { kind: 'facility', facility: { id: mk.def.facility, name: f?.name ?? mk.def.facility, label: mk.def.label }, entries };
   }
   if (mk?.def.type === 'sign') return { kind: 'sign', text: mk.def.text };
+  if (mk?.def.type === 'look') return REG.lookProviders.some(p => p.fn(s, mk.id)) ? { kind: 'look', spot: mk.id } : { kind: 'sign', text: mk.def.text };
   return { kind: 'none' };
 }
 

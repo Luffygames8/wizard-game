@@ -73,7 +73,14 @@ export function drawMark(c: Ctx, m: ViewMark, t: number) {
   const x = m.x * T, y = m.y * T; const pulse = Math.floor(t / 350) % 2;
   const fill = (color: string, ox: number, oy: number, w: number, h: number) => { c.fillStyle = color; c.fillRect(x + ox, y + oy, w, h); };
   switch (m.type) {
+    case 'look':
+      if (m.id === 'road_end') { fill('#77746a', 10, 1, 3, 3); fill('#99968a', 11, 6, 3, 3); fill('#77746a', 10, 11, 3, 3); fill('#99968a', 10, 1, 3, 1); fill('#99968a', 10, 11, 3, 1); break; }
+      if (m.id === 'old_steps') { fill('#4a4740', 1, 0, 14, 16); for (let i = 0; i < 4; i++) { fill('#aaa79a', 2, i * 4, 12, 3); fill('#85827a', 6, i * 4, 4, 2); } break; }
+      // the forked rock: two prongs, the left one taller
+      fill('#3c3f44', 1, 7, 14, 9); fill('#7d828a', 2, 8, 12, 7); fill('#3c3f44', 2, -5, 6, 13); fill('#7d828a', 3, -4, 4, 12); fill('#3c3f44', 9, 0, 5, 8); fill('#7d828a', 10, 1, 3, 7); fill('#a6abb3', 3, -4, 2, 6); fill('#a6abb3', 10, 1, 1, 4);
+      break;
     case 'door':
+      if (m.id === 'orchard_gate') { fill('#5a3a1e', 2, 1, 3, 15); fill('#5a3a1e', 11, 1, 3, 15); fill('#8a5a30', 2, 1, 3, 2); fill('#8a5a30', 11, 1, 3, 2); fill('#7a5230', 4, 5, 2, 2); fill('#7a5230', 4, 10, 2, 2); break; }
       fill('#2a1a10', 2, 0, 12, 16); fill('#6a4526', 3, 1, 10, 15); fill('#8a5a30', 4, 2, 8, 6); fill('#8a5a30', 4, 9, 8, 6); fill('#f0d060', 10, 9, 2, 2);
       fill('#2a1a10', 3, 0, 10, 1);
       break;

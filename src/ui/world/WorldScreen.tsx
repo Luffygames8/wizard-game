@@ -107,6 +107,7 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
     const doInteract = (): string => {
       const c = L.current.p; const i = interact(c.s);
       if (i.kind === 'none') return 'none';           // nothing there: no message
+      if (i.kind === 'look') { c.perform('spatial_look', { spot: i.spot }); return i.kind; }   // straight to the scene: no panel in between
       setPanel(i.kind === 'gate' ? { kind: 'gate', to: i.to } : { kind: 'interact' });
       return i.kind;
     };
@@ -228,6 +229,7 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
       case 'talk': return `A: talk to ${h.npc.name}`;
       case 'facility': return `A: ${h.facility.label ?? h.facility.name}`;
       case 'sign': return 'A: read the sign';
+      case 'look': return 'A: look closer';
       case 'gate': return `A: go to ${find('location', h.to)?.name ?? h.to}`;
       default: return null;
     }

@@ -757,6 +757,8 @@ export const MapMark = z.discriminatedUnion('type', [
   /** an object or counter: solid, used from an adjacent tile facing it; opens the actions of `facility` */
   z.object({ type: z.literal('facility'), id: Id, facility: Id, label: text.optional() }).strict(),
   z.object({ type: z.literal('sign'), id: Id, text }).strict(),
+  /** something to look at: solid. A story system may offer a short scene for it (`registerLookProvider`); for anyone else it reads `text` like a sign */
+  z.object({ type: z.literal('look'), id: Id, text }).strict(),
 ]);
 const MapKind = z.enum(['settlement', 'interior', 'route', 'wild', 'dungeonRoom']);
 export const GameMap = z.object({

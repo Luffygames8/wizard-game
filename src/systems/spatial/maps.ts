@@ -55,7 +55,7 @@ export function compileMap(def: MapDef): CompiledMap {
         used.add(ch);
         const cm: CompiledMark = { id: mark.id, letter: ch, type: mark.type, x, y, def: mark };
         marks.push(cm); byPos.set(key(width, x, y), cm); byId.set(mark.id, cm);
-        solid[key(width, x, y)] = mark.type === 'facility' || mark.type === 'sign' || tileset.tiles[tileset.base]?.solid ? 1 : 0; // objects block; doors, exits, spawns and anchors sit on the base tile
+        solid[key(width, x, y)] = mark.type === 'facility' || mark.type === 'sign' || mark.type === 'look' || tileset.tiles[tileset.base]?.solid ? 1 : 0; // objects block; doors, exits, spawns and anchors sit on the base tile
       } else {
         const t = tileset.tiles[ch];
         if (!t) throw new Error(`map ${def.id}: unknown character "${ch}" at ${x},${y}`);

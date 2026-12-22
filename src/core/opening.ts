@@ -7,7 +7,7 @@ import { COMING_OF_AGE } from './run';
 import { calendar } from './clock';
 import { find } from './db';
 
-export const OPENING_ACTIONS: ReadonlySet<string> = new Set(['sleep', 'spatial_wait', 'merchant_buy', 'sell_to_merchant', 'spatial_talk', 'opening_wait_awakening', 'opening_go_home']);
+export const OPENING_ACTIONS: ReadonlySet<string> = new Set(['sleep', 'spatial_wait', 'merchant_buy', 'sell_to_merchant', 'spatial_talk', 'spatial_look', 'opening_wait_awakening', 'opening_go_home']);
 export const isOpeningLife = (s: RunState) => !!s.flags['opening:life'];
 export const openingAllows = (s: RunState, actionId: string) => isOpeningLife(s) && OPENING_ACTIONS.has(actionId);
 /**

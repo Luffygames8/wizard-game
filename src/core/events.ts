@@ -92,6 +92,14 @@ function pickOutcome(s: RunState, list: Outcome[] | undefined, ctx: Ctx): Outcom
   return weighted(s, ok, o => o.weight ?? 1);
 }
 
+/** An authored scene's one outcome. A check or a second eligible outcome would be silently ignored, so both are refused loudly. */
+function soleOutcome(s: RunState, id: string, c: Choice, ctx: Ctx): Outcome | undefined {
+  if (!Array.isArray(c.outcomes) || c.check) throw new Error(`event ${id}: an authored opening scene cannot use a check`);
+  const ok = c.outcomes.filter(o => evalCond(s, o.cond, ctx));
+  if (ok.length !== 1) throw new Error(`event ${id}: an authored opening scene needs exactly one eligible outcome per choice`);
+  return ok[0];
+}
+
 /** Resolve a choice. Leaves s.pending.result for the UI; call closeEvent to continue. */
 export function choose(s: RunState, index: number) {
   if (!s.pending || s.pending.result) throw new Error('no event awaiting a choice');
@@ -102,13 +110,15 @@ export function choose(s: RunState, index: number) {
   if (!view || !view.enabled) throw new Error(`choice ${index} is not available: ${view?.why ?? 'hidden'}`);
   const ctx = newCtx({ npc: s.pending.npc, source: `event:${ev.id}` });
   const src: FrameSource = { kind: 'event', id: ev.id, eventKind: ev.kind, once: ev.once, title: ev.title };
+  const authored = ev.decks.includes('opening:story') ? soleOutcome(s, ev.id, c, ctx) : undefined;
   withActivity(s, src, () => {
     if (c.fatigue) ctx.scale = noteActivity(s, c.fatigue);
     applyEffects(s, c.cost, ctx);
     let tier: CheckTier | undefined; let roll: { die: number; bonus: number; dc: number } | undefined;
     let outcome: Outcome | undefined;
-    // authored opening scenes have one outcome per choice: take it without a draw, so talking never moves the run's random stream
-    if (Array.isArray(c.outcomes)) outcome = ev.decks.includes('opening:story') ? c.outcomes.find(o => evalCond(s, o.cond, ctx)) : pickOutcome(s, c.outcomes, ctx);
+    // authored opening scenes are resolved without a draw, so talking never moves the run's random stream
+    if (authored) outcome = authored;
+    else if (Array.isArray(c.outcomes)) outcome = pickOutcome(s, c.outcomes, ctx);
     else {
       if (!c.check) throw new Error(`event ${ev.id} choice ${index}: tiered outcomes need a check`);
       const r = rollCheck(s, c.check);

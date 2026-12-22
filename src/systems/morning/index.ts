@@ -9,6 +9,7 @@ import {
 } from '../../core';
 import { generateNpc } from '../social/npcs';
 import { awakeningState, CEREMONY_SITE } from '../awakening';
+import { installOrchard, orchardScene } from './orchard';
 
 export const MORNING_HOURS = TEACHER_HOURS;
 const flag = (s: RunState, k: string) => s.flags[`morning:${k}`];
@@ -55,7 +56,7 @@ export function sceneFor(s: RunState, npcId: string): string | undefined {
     if (!flag(s, 'met')) return knowledgeOf(s, npcId) === 'relayed' ? 'm_teach_first_relayed' : 'm_teach_first';
     if (knowledgeOf(s, npcId) === 'relayed' && !flag(s, 'ack')) return 'm_teach_relayed_later';
     const o = flag(s, 'orchard');
-    if (o === 'accepted') return 'm_teach_accepted';
+    if (o === 'accepted') return orchardScene(s);
     if (o === 'declined' || o === 'later') return 'm_teach_reconsider';
     return flag(s, 'lesson') ? 'm_orchard' : 'm_teach_wait';
   }
@@ -122,6 +123,7 @@ export function install() {
     }
   });
   registerTalkProvider('morning', sceneFor);
+  installOrchard(teacherId, s => inTown(s, teacherId(s)));
   registerPresenceProvider('morning', (s, mapId) => {
     if (s.location !== CEREMONY_SITE.location || !isOpeningLife(s) || !record(s)) return [];
     const sp = s.sys.spatial as { map?: string; x?: number; y?: number } | undefined;

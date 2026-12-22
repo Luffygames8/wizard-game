@@ -19,3 +19,23 @@ Scope: a small optional investigation for opening-test lives: the teacher hands 
 
 ## Deferred to P2B-2 (decision recorded)
 A mention **in front of the class** would mean deciding who hears it and what classmates then know: a new knowledge rule, not a line of dialogue. P2B-1 keeps the report and the private acknowledgement as state (`orchard:report`, `orchard:ack`); P2B-2 can ask permission and add the class mention.
+
+## Design as built
+State: `orchard:materials`, `orchard:seen:road|steps|rock`, `orchard:match`, `orchard:report` (`landing`, `elsewhere`, `unsure`, `more`), `orchard:ack`. Content-only additions: a `look` map mark, an `oldroad` tile (deliberately not `paving`, so the orchard never counts as the ceremony square), one map and a gate. Code: `spatial_look` (enforced by position), a look-provider hook, `src/systems/morning/orchard.ts`. The P2A-2 scene `m_teach_accepted` now hands over the copy (same id, so saves with it open continue). Authored `opening:story` choices are resolved by their single eligible outcome; a check or a second eligible outcome throws.
+
+## Rollback
+**The limitation:** a save taken while a scene is open refers to that scene by id. If a rollback removes the scene, answering it throws `missing event "..."`. Confirmed on the old code (`0aa6b68`) with a save made with an orchard look open.
+
+**Safe procedure:** roll back the behaviour but **keep the scene files** (`src/data/story/orchard.content.ts`, and `morning.content.ts` with every scene id it had). The scenes only set flags, so an open one is answered and closes, and nothing leads to another. Confirmed on `0aa6b68` plus `orchard.content.ts`: both test saves loaded and finished. A save made standing in the orchard is safe either way: the hero is moved to the Millbrook arrival point.
+
+**Smallest future correction (not implemented):** on load, discard a `pending` whose event id is unknown (queued unknown ids are already skipped). About three lines in `src/core/save.ts` plus a test. It protects only rollbacks to a build that already contains it, so it is worth adding early.
+
+## Known limits
+The report and reconsideration scenes have up to six choices, more than a phone screen shows at once: the list scrolls by touch. Orchard art is placeholder drawing.
+
+## Audit corrections (independent Opus audit: no blocker, one major, six minor; all fixed)
+- **Major:** each look wrote a permanent Activity Log line (and a toast), so repeated looking could push a life's history out of the 300-entry log. Cause: the look scenes' kind had been set to `mystery` to change their tag. They are `npc` again, and the box shows no tag for an authored scene with no speaker. Tests now compare the log.
+- A successor who inherited the flags could look "with the copy in hand": looks now need the hero's own awakening record. (The wider flag inheritance predates this work and is unchanged.)
+- Wording no longer states an explanation as fact, or claims the hero has been to the orchard.
+- An authored choice with no eligible outcome is now refused like one with two, before anything is paid or applied.
+- `spatial_look` is never listed in a menu, including states where other blocked actions are.

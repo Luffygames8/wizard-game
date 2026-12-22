@@ -45,7 +45,7 @@ export function actionView(s: RunState, id: string, params?: unknown): ActionVie
   return { id, name: a.name, category: a.category, desc: a.desc, slots, minutes, ok: av === true, why: av === true ? undefined : av, repeatMult: repeatMult(next), hasOptions: !!optionsOf(id) };
 }
 export function listActions(s: RunState): ActionView[] {
-  return [...REG.actions.keys()].map(id => actionView(s, id)).filter(v => v.ok || v.why !== 'hidden');
+  return [...REG.actions.keys()].filter(id => !REG.actions.get(id)!.unlisted).map(id => actionView(s, id)).filter(v => v.ok || v.why !== 'hidden');
 }
 
 export interface ActionOptionView extends ActionView { label: string; params: unknown; hint?: string; group?: string }
@@ -64,6 +64,7 @@ export interface ActionMenuEntry extends ActionView { options?: ActionOptionView
 export function actionMenu(s: RunState): ActionMenuEntry[] {
   const out: ActionMenuEntry[] = [];
   for (const id of REG.actions.keys()) {
+    if (REG.actions.get(id)!.unlisted) continue;
     const v: ActionMenuEntry = actionView(s, id);
     if (v.hasOptions) {
       let opts: ActionOptionView[] = [];

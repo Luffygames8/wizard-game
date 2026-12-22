@@ -1,6 +1,6 @@
-/** The only two engine actions this system adds. Both are hidden unless a UI asks for them (no params / no spatial state), so the menu and the bots never see them. */
+/** The engine actions this system adds. Both are hidden unless a UI asks for them (no params / no spatial state), so the menu and the bots never see them. */
 import { REG, drawEvent, minutesUntilHour, registerAction, registerActionOptions, startEvent, HOUR, type RunState } from '../../core';
-import { hasMap } from './maps';
+import { hasMap, mapById } from './maps';
 
 export function installActions() {
   registerAction<{ npc: string }>({
@@ -23,6 +23,20 @@ export function installActions() {
       startEvent(s, ev, n.id);
       return { ok: true };
     },
+  });
+
+  // looking at something on the map: only from a tile beside it, enforced here so no interface can skip the walk
+  const lookScene = (s: RunState, spot: string) => { for (const p of REG.lookProviders) { const id = p.fn(s, spot); if (id) return id; } return undefined; };
+  registerAction<{ spot: string }>({
+    id: 'spatial_look', name: 'Look', category: 'self', slots: 0, minutes: 0, unlisted: true,
+    desc: 'Look closely at something in front of you.',
+    available: (s, p) => {
+      const st = s.sys.spatial as { map?: string; x?: number; y?: number } | undefined;
+      if (!p?.spot || !st?.map || !lookScene(s, p.spot)) return 'hidden';
+      const m = mapById(st.map); const k = m?.byId.get(p.spot);
+      return m?.location === s.location && k?.def.type === 'look' && Math.abs((st.x ?? -9) - k.x) + Math.abs((st.y ?? -9) - k.y) === 1 ? true : 'You are not close enough.';
+    },
+    run: (s, p) => { startEvent(s, lookScene(s, p!.spot)!); return { ok: true }; },
   });
 
   registerAction<{ hours?: number; until?: number }>({

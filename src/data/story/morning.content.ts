@@ -74,8 +74,10 @@ export default content('event', [
     { text: 'Still thinking', reply: '"No hurry."', flags: [['morning:orchard', 'later']] },
     { ...tellTeacher, show: UNTOLD },
   ]),
-  scene('m_teach_accepted', 'Orchard business', '"I have not forgotten: you said you would look into the orchard road. I am putting together what you will need."', [
-    { text: 'I am ready when you are', reply: '"Soon."' }, { ...tellTeacher, show: UNTOLD },
+  // P2B-1: the promised materials. The copy is a flag and this description, not an item.
+  scene('m_teach_accepted', 'Orchard business', '"I have not forgotten: you said you would look into the orchard road. I have what you will need, when you want it."', [
+    { text: 'I am ready when you are', reply: 'They hand you a classroom copy of an old cave painting: a tall rock split into two prongs, and rows of wavy blue lines around its foot. "It shows this country as someone saw it long ago. The orchard gate is west of the inn path. Look before you decide anything."', flags: [['orchard:materials', true]] },
+    { text: 'Not just yet', reply: '"It will wait."' }, { ...tellTeacher, show: UNTOLD },
   ]),
   // ---------------------------------------------------------------- classmates: ordinary talk, no effects, nothing about the awakening
   scene('m_mate_curious_new', 'Questions', '"Have you seen the slate? I want to know what goes on it next."', [{ text: 'Nod', reply: 'You leave them to it.' }]),
