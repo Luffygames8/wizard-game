@@ -21,14 +21,14 @@ function optionRows(entryName: string | undefined, opts: ActionOptionView[], sho
 }
 
 /** A person: Talk first (it opens an ordinary event), then only brief things the engine offers with them (a gift). Long engagements are not offered here. */
-function TalkPanel({ inter, onClose, onTalk, perform }: { inter: Extract<Interaction, { kind: 'talk' }>; onClose: () => void; onTalk: (npc: string) => void; perform: Perform }) {
+function TalkPanel({ tag, inter, onClose, onTalk, perform }: { tag: string; inter: Extract<Interaction, { kind: 'talk' }>; onClose: () => void; onTalk: (npc: string) => void; perform: Perform }) {
   const rows: (MenuEntry & { go: () => void })[] = [{ id: 'talk', label: 'Talk', go: () => onTalk(inter.npc.id) }];
   for (const e of inter.entries) {
     if (e.options?.length) for (const o of e.options) rows.push({ id: `${e.id}:${o.label}`, label: o.label, hint: e.name, meta: cost(o.minutes) || undefined, disabled: !o.ok, why: o.why, go: () => perform(e.id, o.params) });
     else rows.push({ id: e.id, label: e.name, meta: cost(e.minutes) || undefined, disabled: !e.ok, why: e.why, go: () => perform(e.id) });
   }
   return (
-    <BottomPanel title={inter.npc.name} tag={inter.npc.role} onClose={onClose}>
+    <BottomPanel title={inter.npc.name} tag={tag} onClose={onClose}>
       {inter.bark && <p className="rpg-quote">&ldquo;{inter.bark}&rdquo;</p>}
       <ChoiceRows items={rows} onCancel={onClose} onPick={e => (e as (typeof rows)[number]).go()} />
     </BottomPanel>
@@ -107,7 +107,7 @@ function SignPanel({ text, onClose }: { text: string; onClose: () => void }) {
 }
 
 export function InteractPanel({ s, inter, onClose, perform, onTalk }: { s: RunState; inter: Interaction; onClose: () => void; perform: Perform; onTalk: (npc: string) => void }) {
-  if (inter.kind === 'talk') return <TalkPanel inter={inter} onClose={onClose} onTalk={onTalk} perform={perform} />;
+  if (inter.kind === 'talk') return <TalkPanel tag={s.flags['opening:life'] && s.npcs[inter.npc.id]?.young ? 'classmate' : inter.npc.role} inter={inter} onClose={onClose} onTalk={onTalk} perform={perform} />;
   if (inter.kind === 'sign') return <SignPanel text={inter.text} onClose={onClose} />;
   if (inter.kind === 'facility') {
     const acts = find('facility', inter.facility.id)?.actions ?? [];

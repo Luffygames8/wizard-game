@@ -1,5 +1,5 @@
 /** The only two engine actions this system adds. Both are hidden unless a UI asks for them (no params / no spatial state), so the menu and the bots never see them. */
-import { drawEvent, minutesUntilHour, registerAction, registerActionOptions, startEvent, HOUR, type RunState } from '../../core';
+import { REG, drawEvent, minutesUntilHour, registerAction, registerActionOptions, startEvent, HOUR, type RunState } from '../../core';
 import { hasMap } from './maps';
 
 export function installActions() {
@@ -15,6 +15,8 @@ export function installActions() {
     },
     run: (s, p) => {
       const n = s.npcs[p!.npc];
+      // a story scene chosen from saved state comes first (no random draw)
+      for (const t of REG.talkProviders) { const scene = t.fn(s, n.id); if (scene) { startEvent(s, scene, n.id); return { ok: true }; } }
       // the event pool is the NPC's own deck and their role's deck, drawn with the run's seeded RNG inside doAction
       const ev = drawEvent(s, { only: [`talk:${n.defId ?? n.id}`, `talk:role:${n.role}`] });
       if (!ev) return { ok: true, msg: `${n.name} has nothing new to say.` };

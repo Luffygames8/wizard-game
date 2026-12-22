@@ -25,7 +25,7 @@ function Dialogue({ s, onChoose, onClose, onDecline }: { s: RunState; onChoose: 
     }), ...(stuck ? [{ id: 'leave', label: cs.length ? 'Leave it for now' : 'Continue', data: { kind: 'leave' } as Act }] : [])];
   return (
     <DialogueBox<Act>
-      kind={npc ? 'dialogue' : 'event'} title={npc ? npc.name : ev.title} tag={npc ? npc.role : ev.kind}
+      kind={npc ? 'dialogue' : 'event'} title={npc ? npc.name : ev.title} tag={npc ? (s.flags['opening:life'] && npc.young ? 'classmate' : npc.role) : ev.kind}
       portrait={npc ? { name: npc.name } : undefined}
       subtitle={npc ? ev.title : undefined}
       bond={npc && s.relations[npc.id] ? TIER_NAMES[tierOf(s, npc.id)] : undefined}

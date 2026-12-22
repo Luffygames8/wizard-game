@@ -12,6 +12,7 @@ export * from './clock';
 export * from './modes';
 export * from './checks';
 export * from './actions';
+export * from './opening';
 export * from './events';
 export * from './run';
 export * from './meta';

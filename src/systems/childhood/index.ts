@@ -10,7 +10,7 @@ import { z } from 'zod';
 import {
   registerAction, registerActionOptions, registerCondition, registerMode, registerRunStart, registerSeasonHook, registerItemHolder,
   find, all, get, sys, log, chance, rint, weighted, pick, applyEffects, newCtx, addRel, drawEvent, startEvent, gainCharXp,
-  character, revealTalent, setNpcAge, applyProfession, ageYears, ageStage, DAY, HOUR, SEASON_MINUTES, SLOT_MINUTES, COMING_OF_AGE, TALENT_LEVELS,
+  character, revealTalent, setNpcAge, applyProfession, ageYears, ageStage, DAY, HOUR, SEASON_MINUTES, SLOT_MINUTES, COMING_OF_AGE, TALENT_LEVELS, isOpeningLife, openingAllows,
   type RunState,
 } from '../../core';
 import { generateNpc } from '../social/npcs';
@@ -103,6 +103,7 @@ function practise(s: RunState, d: Discipline, amount: number) {
   gainCharXp(s, Math.round(20 * amount), 'training');
 }
 function maybeEvent(s: RunState, p = 0.35) {
+  if (isOpeningLife(s)) return;   // no random childhood event interrupts an opening life's authored scenes (ordinary lives draw exactly as before)
   if (!chance(s, p)) return;
   const id = drawEvent(s, { only: ['childhood'] });
   if (id) startEvent(s, id);
@@ -118,7 +119,7 @@ export function install() {
   registerMode({
     id: 'childhood', name: 'Childhood', priority: 40, active: inChildhood,
     // from 10, children may apply to academies (by letter or referral)
-    allows: (s, a) => (a.id === 'opening_wait_awakening' && !s.flags['opening:life'] ? 'hidden' : a.category === 'childhood' || (a.category === 'academy' && ageYears(s) >= 10 && !s.flags['opening:short_steps']) || a.id === 'end_season' || a.id === 'use_item' || a.id === 'allocate_stat' || s.flags[`child_exception:${a.id}`]
+    allows: (s, a) => ((a.id === 'opening_wait_awakening' || a.id === 'opening_go_home') && !isOpeningLife(s) ? 'hidden' : openingAllows(s, a.id) || a.category === 'childhood' || (a.category === 'academy' && ageYears(s) >= 10 && !s.flags['opening:short_steps']) || a.id === 'end_season' || a.id === 'use_item' || a.id === 'allocate_stat' || s.flags[`child_exception:${a.id}`]
       ? true : 'Children cannot do that yet.'),
   });
   registerCondition('family', (s, a: string | string[]) => (Array.isArray(a) ? a : [a]).includes(s.hero.family ?? ''), { owner: O, schema: z.union([z.string(), z.array(z.string())]) });
