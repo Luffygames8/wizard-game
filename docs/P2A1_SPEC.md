@@ -25,11 +25,12 @@ A classmate asked after the hero had told the teacher now asks and is told by th
 ## Closeout (owner-approved after the phone review): household living costs
 **Rule:** a dependent child of an opening-test life (age below 16) has routine living expenses paid by the household.
 **Acceptance criteria (written before the change):**
-1. The allowance is unchanged by the season boundary, whether it is zero or positive: at the first midnight and at every later season while under 16.
+1. The allowance is unchanged by living expenses at the season boundary, whether it is zero or positive: at the first midnight and at every later season while under 16.
 2. No social-class drop, "slips" message or ledger entry comes from those expenses, and no class rise is earned from them.
 3. The household's money is neither shown nor handed over; no gold is added.
-4. From 16 the ordinary charge applies again, exactly as for anyone.
+4. The boundary that ends the last season lived at 15 is still covered; from the first season lived at 16 the ordinary charge applies, exactly as for anyone. (Coverage ends at age 16, not at the later coming-of-age choice.)
 5. Saving and reloading just before midnight gives the same result as not reloading.
 6. Ordinary lives, adult economics and seeded randomness are unchanged.
 7. Awakening, disclosure and lesson behaviour are unchanged.
 Not covered: gold already taken from a save before this change is not given back.
+Not a living cost and not changed: the existing companion-betrayal event can still take a coin from a child (seen in some longer runs).

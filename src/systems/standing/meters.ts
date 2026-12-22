@@ -130,7 +130,7 @@ function seasonPrestige(s: RunState) {
 }
 function seasonLifestyle(s: RunState) {
   if (!find('meter', 'social_class') || s.flags.imprisoned) return;
-  if (householdSupports(s)) return;   // no charge, no class change: the allowance stays the child's own
+  if (householdSupports(s, 1)) return;   // the season that just ended was lived as a child (including the one ending on the 16th birthday): no charge, no class change: the allowance stays the child's own
   const S = st(s);
   const cls = socialClass(s);
   const cost = lifestyleUpkeep(s);
