@@ -11,7 +11,6 @@ import {
 import { chooseRoom, closeRoom, dismissReport, delveView } from '../../systems/dungeons';
 import { hasMap } from '../../systems/spatial';
 import { awakeningState, heroPlace } from '../../systems/awakening';
-import { MORNING_HOURS, teacherId } from '../../systems/morning';
 import AwakeningPage from '../rpg/AwakeningPage';
 import WorldScreen from '../world/WorldScreen';
 import { loadSettings, saveSettings, type UiSettings } from '../settings';
@@ -94,11 +93,9 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   const changeSettings = (next: UiSettings) => { setSettings(next); saveSettings(next); };
   // the opening test's two contextual entries: the result (always, for review) and waiting for midnight (only while the awakening is still to come)
   const can = (id: string) => menuList.some(a => a.id === id && a.ok);
-  const hour = Math.floor(calendar(s).hour);
   const openingEntries = awakeningState(s)?.opening ? [
     ...(!awakened && can('opening_wait_awakening') ? [{ id: 'wait_awakening' as const, label: 'Wait until the awakening', icon: 'star', hint: heroPlace(s).kind === 'plaza' ? 'Here: you will be at the ceremony' : 'Here: you will be away from the ceremony' }] : []),
     ...(can('opening_go_home') ? [{ id: 'go_home' as const, label: 'Go home and sleep until morning', icon: 'star' }] : []),
-    ...(s.flags['morning:met'] && teacherId(s) && s.location === 'millbrook' && hour >= MORNING_HOURS[0] && hour < MORNING_HOURS[1] && can('child_lessons') ? [{ id: 'lesson' as const, label: 'Attend the free lesson', icon: 'journal' }] : []),
     { id: 'awakening' as const, label: 'Awakening', icon: 'journal' },
   ] : [];
   const pausedWorld = menuOpen || !!page || !!picker;
@@ -129,7 +126,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
           </div>
         )}
 
-      {menuOpen && !page && <StartMenu onClose={closeAll} extra={openingEntries} onPage={p => { setMenuOpen(false); if (p === 'wait_awakening') { perform('opening_wait_awakening'); return; } if (p === 'go_home') { perform('opening_go_home'); return; } if (p === 'lesson') { perform('child_lessons'); return; } setPage(p); }} />}
+      {menuOpen && !page && <StartMenu onClose={closeAll} extra={openingEntries} onPage={p => { setMenuOpen(false); if (p === 'wait_awakening') { perform('opening_wait_awakening'); return; } if (p === 'go_home') { perform('opening_go_home'); return; } setPage(p); }} />}
       {page === 'awakening' && <AwakeningPage s={s} onBack={backToMenu} />}
       {page === 'character' && <CharacterPage s={s} onBack={backToMenu} perform={perform} />}
       {page === 'bag' && <BagPage s={s} onBack={backToMenu} perform={perform} view={settings.bagView} onView={v => { const next = { ...settings, bagView: v }; setSettings(next); saveSettings(next); }} />}

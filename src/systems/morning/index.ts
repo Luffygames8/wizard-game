@@ -4,13 +4,13 @@
  * Scenes are chosen from saved state (never drawn); the teacher is generated from a derived stream, so no ordinary life and no random stream is touched.
  */
 import {
-  actionInFlight, calendar, isOpeningLife, minutesUntilHour, registerAction, registerPostAction, registerPresenceProvider, registerSeasonHook, registerTalkProvider, rint,
+  actionInFlight, calendar, CLASS_HOURS, isOpeningLife, markPos, SCHOOL, TEACHER_HOURS, minutesUntilHour, registerAction, registerPostAction, registerPresenceProvider, registerSeasonHook, registerTalkProvider, rint,
   setNpcAge, startEvent, withDerivedRng, type RunState,
 } from '../../core';
 import { generateNpc } from '../social/npcs';
 import { awakeningState, CEREMONY_SITE } from '../awakening';
 
-export const MORNING_HOURS = [6, 20] as const;
+export const MORNING_HOURS = TEACHER_HOURS;
 const flag = (s: RunState, k: string) => s.flags[`morning:${k}`];
 const inTown = (s: RunState, id: string | undefined) => !!id && !!s.npcs[id]?.alive && s.npcs[id].location === CEREMONY_SITE.location;
 const record = (s: RunState) => awakeningState(s)?.people.hero;
@@ -29,6 +29,24 @@ export function knowledgeOf(s: RunState, npcId: string): Knowledge {
   const role = npcId === teacherId(s) ? 'teacher' : npcId === guardianId(s) ? 'guardian' : undefined;
   const v = role ? flag(s, `told:${role}`) : undefined; return v === 'told' || v === 'relayed' ? v : 'unknown';
 }
+
+/** Four classmate voices, chosen by who the classmate already is (personality), one each in cohort order: no randomness, nothing saved. */
+export const VOICES: [string, string[]][] = [
+  ['curious', ['curious', 'reckless', 'ambitious']], ['careful', ['cautious', 'honest', 'loyal', 'pious']],
+  ['cheery', ['cheerful', 'kind', 'greedy']], ['wry', ['grim', 'proud', 'scheming', 'vengeful']],
+];
+export function voiceOf(s: RunState, npcId: string): string | undefined {
+  const taken = new Set<string>();
+  for (const id of awakeningState(s)?.peers ?? []) {
+    const traits = s.npcs[id]?.personality ?? [];
+    const v = (VOICES.find(([n, t]) => !taken.has(n) && traits.some(x => t.includes(x))) ?? VOICES.find(([n]) => !taken.has(n)) ?? VOICES[0])[0];
+    if (id === npcId) return v;
+    taken.add(v);
+  }
+  return undefined;
+}
+/** Ordinary talk with a classmate: it says nothing about the awakening and gives nothing. */
+const smallTalk = (s: RunState, npcId: string) => (inTown(s, npcId) && voiceOf(s, npcId) ? `m_mate_${voiceOf(s, npcId)}_${flag(s, 'lesson') ? 'after' : 'new'}` : undefined);
 
 /** The scene a conversation with this person opens now, or nothing (ordinary small talk). Pure: reads saved state only. */
 export function sceneFor(s: RunState, npcId: string): string | undefined {
@@ -51,15 +69,28 @@ export function sceneFor(s: RunState, npcId: string): string | undefined {
     if (p === 'allowed') return 'm_peer_allowed';
     if (p === 'confidential') return 'm_peer_confidential';
     if (p === 'self') return 'm_peer_self';
-    if (flag(s, 'asked') !== npcId && flag(s, 'told:teacher') === 'relayed') return undefined;   // someone else already told the teacher with leave
+    if (flag(s, 'asked') !== npcId && flag(s, 'told:teacher') === 'relayed') return smallTalk(s, npcId);   // someone else already told the teacher with leave
     return flag(s, 'told:teacher') === 'told' ? 'm_peer_ask_told' : 'm_peer_ask';
   }
-  return undefined;
+  return awakeningState(s)!.peers.includes(npcId) ? smallTalk(s, npcId) : undefined;
 }
 
-/** Where the morning's people stand (paving tiles off the main paths), with a neighbouring tile to use if the hero is standing there. */
-const SPOTS = { guardian: [[19, 8], [20, 8]], peer: [[13, 13], [12, 13]], teacher: [[18, 13], [19, 13]] } as const;
-const morningHours = (s: RunState) => { const h = calendar(s).hour; return h >= MORNING_HOURS[0] && h < MORNING_HOURS[1]; };
+/** Where people stand outdoors (paving off the main paths), with a neighbouring tile to use if the hero is standing there. */
+const SPOTS = { guardian: [[19, 8], [20, 8]], peer: [[13, 13], [12, 13]] } as const;
+const within = (s: RunState, [from, to]: readonly [number, number]) => { const h = calendar(s).hour; return h >= from && h < to; };
+/** A schoolroom anchor, or the tile beside it (towards the wall) when the hero is standing on it. */
+function roomSpot(anchor: string): [readonly [number, number], readonly [number, number]] {
+  const p = markPos(SCHOOL.map, anchor)!; const left = !anchor.startsWith('teacher') && p.x < 5;
+  return [[p.x, p.y], [left ? p.x - 1 : p.x + 1, p.y]];
+}
+/** Everyone this system draws on a map now: each person is on exactly one map at any hour. */
+function placed(s: RunState, mapId: string): [string | undefined, readonly [readonly [number, number], readonly [number, number]]][] {
+  if (!within(s, TEACHER_HOURS)) return [];
+  const inClass = within(s, CLASS_HOURS); const peers = awakeningState(s)!.peers;
+  if (mapId === 'millbrook') return [[guardianId(s), SPOTS.guardian], ...(inClass ? [] : [[witnessPeerId(s), SPOTS.peer] as [string | undefined, typeof SPOTS.peer]])];
+  if (mapId === SCHOOL.map) return [[teacherId(s), roomSpot('teacher')], ...(inClass ? peers.map((id, i) => [id, roomSpot(`pupil${i + 1}`)] as [string, ReturnType<typeof roomSpot>]).slice(0, 4) : [])];
+  return [];
+}
 
 function ensureTeacher(s: RunState) {
   if (!isOpeningLife(s) || !record(s) || teacherId(s)) return;
@@ -91,11 +122,10 @@ export function install() {
   });
   registerTalkProvider('morning', sceneFor);
   registerPresenceProvider('morning', (s, mapId) => {
-    if (mapId !== 'millbrook' || s.location !== CEREMONY_SITE.location || !isOpeningLife(s) || !record(s) || !morningHours(s)) return [];
+    if (s.location !== CEREMONY_SITE.location || !isOpeningLife(s) || !record(s)) return [];
     const sp = s.sys.spatial as { map?: string; x?: number; y?: number } | undefined;
-    const who = [['guardian', guardianId(s)], ['peer', witnessPeerId(s)], ['teacher', teacherId(s)]] as const;
-    return who.filter(([, id]) => inTown(s, id)).map(([role, id]) => {
-      const [a, b] = SPOTS[role]; const [x, y] = sp?.map === mapId && sp.x === a[0] && sp.y === a[1] ? b : a; const n = s.npcs[id!];
+    return placed(s, mapId).filter(([id]) => inTown(s, id)).map(([id, [a, b]]) => {
+      const [x, y] = sp?.map === mapId && sp.x === a[0] && sp.y === a[1] ? b : a; const n = s.npcs[id!];
       return { id: n.id, name: n.name, role: n.role, x, y, facing: 's' as const };
     });
   });

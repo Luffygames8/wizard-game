@@ -5,6 +5,7 @@ import { advanceMinutes, ageYears, deserialize, doAction, HOUR, newRun, serializ
 import { newOpeningRun, ALLOWANCE_BY_CLASS } from '../awakening';
 import { metaFor } from '../../sim/sim';
 import { lifestyleUpkeep } from './meters';
+import { ensureSpatial } from '../spatial';
 
 boot();
 const META = metaFor('all');
@@ -44,7 +45,7 @@ describe('a dependent child of an opening life', () => {
   });
   it('the awakening, disclosure and lesson still work, and the lesson costs nothing', () => {
     const s = open('commoner'); const gold = s.gold; expect(doAction(s, 'opening_wait_awakening').ok).toBe(true); expect(doAction(s, 'opening_go_home').ok).toBe(true);
-    expect((s.sys.awakening as { people: { hero?: unknown } }).people.hero).toBeTruthy(); expect(doAction(s, 'child_lessons').ok).toBe(true); expect(s.gold).toBe(gold);
+    expect((s.sys.awakening as { people: { hero?: unknown } }).people.hero).toBeTruthy(); s.flags['morning:met'] = true; ensureSpatial(s); const st = s.sys.spatial as { map: string; x: number; y: number }; st.map = 'millbrook_school'; st.x = 4; st.y = 6; expect(doAction(s, 'child_lessons').ok).toBe(true); expect(s.gold).toBe(gold);
   });
 });
 

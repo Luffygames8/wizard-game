@@ -6,7 +6,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import { boot } from '../../core/boot';
 import { REG } from '../../core/registry';
-import { choiceViews, choose, closeEvent, newRun, serialize, deserialize, advanceMinutes, calendar, ageYears, doAction, actionMenu, HOUR, DAY, SEASON_MINUTES, find } from '../../core';
+import { choiceViews, choose, closeEvent, newRun, serialize, deserialize, advanceMinutes, minutesUntilHour, calendar, ageYears, doAction, actionMenu, HOUR, DAY, SEASON_MINUTES, find } from '../../core';
 import { metaFor } from '../../sim/sim';
 import { ensureSpatial, spatial, mapById, isSolidTile } from './spatial-helper';
 import { newOpeningRun, awakeningState, heroBornTurn, birthYearOf, AWAKENING_AGE, ADULT_AGE, SUCCESSION_MIN_AGE, ALLOWANCE_BY_CLASS, type AwakeningState } from './index';
@@ -23,6 +23,8 @@ const inn = (s: ReturnType<typeof newRun>) => { const m = mapById('millbrook_inn
 const toMidnight = (s: ReturnType<typeof newRun>) => advanceMinutes(s, 6 * HOUR);   // from 18:00 to the boundary
 /** control: the same life with the awakening season hook removed from the registry */
 const withoutHook = <T,>(f: () => T): T => { const i = REG.seasonHooks.findIndex(h => h.id === 'awakening'); const [h] = REG.seasonHooks.splice(i, 1); try { return f(); } finally { REG.seasonHooks.push(h); REG.seasonHooks.sort((a, b) => a.order - b.order); } };
+/** the next day at `hour`, teacher met, standing beside the hero's seat in the schoolroom (the only place a lesson can be taken since P2A-2) */
+const schoolDay = (s: ReturnType<typeof newRun>, hour = 9) => { advanceMinutes(s, minutesUntilHour(s, hour) || DAY); s.flags['morning:met'] = true; at(s, 'millbrook_school', 4, 6); };
 /** answer whatever event an action started, so the next action is judged on its own rules */
 const settle = (s: ReturnType<typeof newRun>) => { for (let i = 0; i < 6 && s.pending; i++) { if (s.pending.result) closeEvent(s); else choose(s, Math.max(0, choiceViews(s).findIndex(c => c.enabled))); } };
 const child_lessons_taken = (s: ReturnType<typeof newRun>) => (s.sys.childhood as { lessons: number }).lessons;
@@ -128,18 +130,19 @@ describe('legacy lives, constants, rollback (G, I, T7, T11, T12)', () => {
   it('T10/K: every opening action is shorter than a day (lessons 3 hours), except the deliberate end-of-season', () => {
     const s = open(47); const menu = actionMenu(s).filter(a => a.ok && a.id !== 'end_season'); expect(menu.length).toBeGreaterThanOrEqual(2);
     for (const a of menu) expect(a.minutes, a.id).toBeLessThan(DAY);
-    const t0 = JSON.stringify(s.clock); const r = doAction(s, 'child_lessons'); expect(r.ok, r.msg).toBe(true); expect(s.clock.turn).toBe(3); settle(s);
-    expect(actionMenu(s).find(a => a.id === 'child_lessons')!.ok).toBe(false);   // one lesson a day
-    advanceMinutes(s, DAY); expect(actionMenu(s).find(a => a.id === 'child_lessons')!.ok).toBe(true); void t0;
+    expect(doAction(s, 'child_lessons').ok).toBe(false);   // P2A-2: no teacher and no seat on the final evening
+    toMidnight(s); schoolDay(s); const day = s.clock.turn; const r = doAction(s, 'child_lessons'); expect(r.ok, r.msg).toBe(true); expect(s.clock.turn).toBe(day); settle(s);
+    expect(actionMenu(s).find(a => a.id === 'child_lessons')!.minutes).toBeLessThan(DAY); expect(actionMenu(s).find(a => a.id === 'child_lessons')!.ok).toBe(false);   // one lesson a day
+    schoolDay(s); expect(actionMenu(s).find(a => a.id === 'child_lessons')!.ok).toBe(true);
   });
   it('M1 (audit): an opening life cannot farm gold or XP: chores, play, wandering, practice, mentors and academies are refused; only the daily lesson works, so a month of tries earns nothing', () => {
-    const s = open(53); const gold0 = s.gold;
-    for (let d = 0; d < 30; d++) { for (const id of ['child_chores', 'child_play', 'child_wander', 'child_mentor', 'academy_apply']) { const r = doAction(s, id); expect(r.ok, id).toBe(false); } doAction(s, 'child_lessons'); settle(s); advanceMinutes(s, DAY); }
-    expect(s.gold).toBeLessThanOrEqual(gold0); expect(child_lessons_taken(s)).toBeLessThanOrEqual(30);
+    const s = open(53); const gold0 = s.gold; toMidnight(s);
+    for (let d = 0; d < 30; d++) { for (const id of ['child_chores', 'child_play', 'child_wander', 'child_mentor', 'academy_apply']) { const r = doAction(s, id); expect(r.ok, id).toBe(false); } schoolDay(s); const l = doAction(s, 'child_lessons'); expect(l.ok, l.msg).toBe(true); settle(s); }
+    expect(s.gold).toBeLessThanOrEqual(gold0); expect(child_lessons_taken(s)).toBe(30);
     expect(doAction(s, 'child_practice', { d: 'magic' }).ok).toBe(false);
   });
   it('lessonDay survives save and reload (the additive private state of the exception) and the one-a-day rule still holds after a reload', () => {
-    const s = open(55); doAction(s, 'child_lessons'); settle(s); const t = deserialize(serialize(s, 0));
+    const s = open(55); toMidnight(s); schoolDay(s); expect(doAction(s, 'child_lessons').ok).toBe(true); settle(s); const t = deserialize(serialize(s, 0));
     expect((t.sys.childhood as { lessonDay?: number }).lessonDay).toBe((s.sys.childhood as { lessonDay?: number }).lessonDay); expect(doAction(t, 'child_lessons').ok).toBe(false);
   });
   it('J2: travel, borrowing and deadly work are refused for an opening life with the standing reason; old child fixtures keep season-long steps', () => {
@@ -159,7 +162,7 @@ describe('legacy lives, constants, rollback (G, I, T7, T11, T12)', () => {
     for (const phase of ['before', 'after'] as const) {
       const s = open(51); at(s, ...PLAZA); if (phase === 'after') toMidnight(s); const text = serialize(s, 0);
       const t = deserialize(text); expect(t.version).toBe(12);
-      withoutHook(() => { advanceMinutes(t, SEASON_MINUTES); const u = deserialize(serialize(t, 0)); expect(u.version).toBe(12); expect(u.sys.awakening).toBeTruthy(); settle(u); const r = doAction(u, 'child_lessons'); expect(r.ok, r.msg).toBe(true); const again = deserialize(serialize(u, 0)); expect(again.version).toBe(12); });
+      withoutHook(() => { advanceMinutes(t, SEASON_MINUTES); const u = deserialize(serialize(t, 0)); expect(u.version).toBe(12); expect(u.sys.awakening).toBeTruthy(); settle(u); const r = doAction(u, 'spatial_wait', { hours: 1 }); expect(r.ok, r.msg).toBe(true); const again = deserialize(serialize(u, 0)); expect(again.version).toBe(12); });
       expect(Object.keys(JSON.parse(text).run).sort().filter(k => !['sys', 'flags'].includes(k))).toEqual(Object.keys(JSON.parse(serialize(newRun({ mode: 'custom', seed: 99, race: 'human', startAge: 10 }, META), 0)).run).sort().filter(k => !['sys', 'flags'].includes(k)));
     }
   });

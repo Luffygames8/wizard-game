@@ -10,7 +10,7 @@ import { z } from 'zod';
 import {
   registerAction, registerActionOptions, registerCondition, registerMode, registerRunStart, registerSeasonHook, registerItemHolder,
   find, all, get, sys, log, chance, rint, weighted, pick, applyEffects, newCtx, addRel, drawEvent, startEvent, gainCharXp,
-  character, revealTalent, setNpcAge, applyProfession, ageYears, ageStage, DAY, HOUR, SEASON_MINUTES, SLOT_MINUTES, COMING_OF_AGE, TALENT_LEVELS, isOpeningLife, openingAllows,
+  character, revealTalent, setNpcAge, applyProfession, ageYears, ageStage, DAY, HOUR, SEASON_MINUTES, SLOT_MINUTES, COMING_OF_AGE, TALENT_LEVELS, isOpeningLife, openingAllows, openingLessonBlock,
   type RunState,
 } from '../../core';
 import { generateNpc } from '../social/npcs';
@@ -149,7 +149,7 @@ export function install() {
     } });
   ACT({ id: 'child_lessons', name: 'Lessons', desc: 'Basic education: what kind depends on your family and where you live.', minAge: 4,
     // opening-test lives take lessons by the hour, so one lesson a day keeps short steps from becoming a way to farm them
-    avail: s => (s.flags['opening:short_steps'] && (child(s).lessonDay ?? -1) === dayNumber(s) ? 'You have had your lesson today.' : true),
+    avail: s => (!s.flags['opening:short_steps'] ? true : (child(s).lessonDay ?? -1) === dayNumber(s) ? 'You have had your lesson today.' : openingLessonBlock(s) ?? true),
     run: s => {
       if (s.flags['opening:short_steps']) child(s).lessonDay = dayNumber(s);
       const ch = child(s); const sc = schoolingFor(s); const c = character(s);

@@ -4,6 +4,8 @@
  */
 import type { RunState } from './state';
 import { COMING_OF_AGE } from './run';
+import { calendar } from './clock';
+import { find } from './db';
 
 export const OPENING_ACTIONS: ReadonlySet<string> = new Set(['sleep', 'spatial_wait', 'merchant_buy', 'sell_to_merchant', 'spatial_talk', 'opening_wait_awakening', 'opening_go_home']);
 export const isOpeningLife = (s: RunState) => !!s.flags['opening:life'];
@@ -13,3 +15,25 @@ export const openingAllows = (s: RunState, actionId: string) => isOpeningLife(s)
  * `seasonsAgo` asks about an earlier season: a season boundary settles the season that just ENDED, and `ageSeasons` has already been advanced when the hooks run.
  */
 export const householdSupports = (s: RunState, seasonsAgo = 0) => isOpeningLife(s) && Math.floor((s.hero.ageSeasons - seasonsAgo) / 4) < COMING_OF_AGE;
+
+/** The schoolroom (P2A-2). The hero's seat is a mark in the map content, so its place is read from there, never repeated here. */
+export const SCHOOL = { map: 'millbrook_school', seat: 'school_seat' } as const;
+/** When the teacher is in the room (a lesson may start; one already started runs to its end) and when the classmates are. */
+export const TEACHER_HOURS = [6, 20] as const;
+export const CLASS_HOURS = [8, 14] as const;
+export function markPos(mapId: string, markId: string): { x: number; y: number } | undefined {
+  const def = find('map', mapId) as { rows?: string[]; marks?: Record<string, { id: string }> } | undefined;
+  const letter = Object.entries(def?.marks ?? {}).find(([, m]) => m.id === markId)?.[0];
+  if (!letter) return undefined;
+  for (const [y, row] of (def!.rows ?? []).entries()) { const x = row.indexOf(letter); if (x >= 0) return { x, y }; }
+  return undefined;
+}
+/** Why an opening child cannot start a lesson here and now (the daily limit is checked by the action itself). Enforced by the action, so no interface can skip it. */
+export function openingLessonBlock(s: RunState): string | undefined {
+  const sp = s.sys.spatial as { map?: string; x?: number; y?: number } | undefined; const seat = markPos(SCHOOL.map, SCHOOL.seat);
+  if (sp?.map !== SCHOOL.map || !seat || Math.abs((sp.x ?? -9) - seat.x) + Math.abs((sp.y ?? -9) - seat.y) !== 1) return 'Lessons are taken at your seat in the schoolroom.';
+  const hour = calendar(s).hour; const teacher = s.npcs[s.flags['morning:teacher'] as string];
+  if (hour < TEACHER_HOURS[0] || hour >= TEACHER_HOURS[1] || !teacher?.alive || teacher.location !== s.location) return 'No one is teaching now. The teacher is here from six until eight in the evening.';
+  if (!s.flags['morning:met']) return 'Speak with the teacher first.';
+  return undefined;
+}

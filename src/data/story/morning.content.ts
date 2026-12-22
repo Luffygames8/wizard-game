@@ -46,12 +46,12 @@ export default content('event', [
   ]),
   scene('m_guard_known', 'Breakfast talk', '"Eat something before you run off. Big nights leave a person hungry."', [{ text: 'I will', reply: '"See that you do."' }]),
   // ---------------------------------------------------------------- the teacher: first meeting
-  scene('m_teach_first', 'A teacher outdoors', '"Hello there. I hold a free lesson for anyone who wants it, once a day. No fee, no examination."', [
+  scene('m_teach_first', 'The teacher', '"Hello there. I hold a free lesson for anyone who wants it, once a day: no fee, no examination. The seat in the middle of the room is yours when you want it."', [
     { ...tellTeacher, rel: 1 },
-    { text: 'Just say hello', reply: '"Hello to you. Come to the lesson whenever you are ready."', flags: [['morning:met', true]], rel: 1 },
+    { text: 'Just say hello', reply: '"Hello to you. When you want a lesson, sit at the middle seat and we will begin."', flags: [['morning:met', true]], rel: 1 },
     { text: 'Not now', reply: '"The lesson keeps."' },
   ]),
-  scene('m_teach_first_relayed', 'A teacher outdoors', '"Hello there. A classmate told me, with your leave, that you awakened. I hold a free lesson for anyone who wants it, once a day."', [
+  scene('m_teach_first_relayed', 'The teacher', '"Hello there. A classmate told me, with your leave, that you awakened. There is a free lesson once a day, at the middle seat."', [
     { text: 'It is true', reply: '"Then the class record has it, and nothing more than you let be said."', flags: [['morning:met', true], ['morning:ack', true]], rel: 1 },
     { text: 'I would rather not talk about it', reply: '"Then we will not. The record holds only that you awakened."', flags: [['morning:met', true], ['morning:ack', true]], rel: 1 },
   ]),
@@ -60,7 +60,7 @@ export default content('event', [
     { text: 'It is true', reply: '"Thank you. It is in the class record."', flags: [['morning:ack', true]], rel: 1 },
     { text: 'I would rather not talk about it', reply: '"Of course."', flags: [['morning:ack', true]], rel: 1 },
   ]),
-  scene('m_teach_wait', 'The lesson keeps', '"The lesson is ready whenever you are. (Open the menu and choose Attend the free lesson.)"', [
+  scene('m_teach_wait', 'The lesson keeps', '"Your seat is the one in the middle of the room. Sit there when you are ready, and we will begin."', [
     { text: 'I will be there', reply: '"Good."' }, { ...tellTeacher, show: UNTOLD },
   ]),
   scene('m_orchard', 'Why does the road end there?', 'After the lesson the teacher draws the orchard road on a slate. "It runs straight, and then it simply stops among the trees. Why would a road do that? Would you like to find out?"', [
@@ -77,4 +77,13 @@ export default content('event', [
   scene('m_teach_accepted', 'Orchard business', '"I have not forgotten: you said you would look into the orchard road. I am putting together what you will need."', [
     { text: 'I am ready when you are', reply: '"Soon."' }, { ...tellTeacher, show: UNTOLD },
   ]),
+  // ---------------------------------------------------------------- classmates: ordinary talk, no effects, nothing about the awakening
+  scene('m_mate_curious_new', 'Questions', '"Did you see the slate by the counter? I want to know what goes on it next."', [{ text: 'Nod', reply: 'You leave them to it.' }]),
+  scene('m_mate_curious_after', 'Questions', '"You sat the whole lesson. Was it hard? Tell me the hardest part."', [{ text: 'Nod', reply: 'You leave them to it.' }]),
+  scene('m_mate_careful_new', 'Steady', '"I like to hear how a thing is done before I try it."', [{ text: 'Nod', reply: 'You leave them to it.' }]),
+  scene('m_mate_careful_after', 'Steady', '"Same seat tomorrow, I expect. It helps to have a habit."', [{ text: 'Nod', reply: 'You leave them to it.' }]),
+  scene('m_mate_cheery_new', 'Good company', '"There you are! The room is less dull with another in it."', [{ text: 'Nod', reply: 'You leave them to it.' }]),
+  scene('m_mate_cheery_after', 'Good company', '"You made it to the end! I nearly dozed off the first time."', [{ text: 'Nod', reply: 'You leave them to it.' }]),
+  scene('m_mate_wry_new', 'Unimpressed', '"Free lessons. Somebody is paying for the chalk, you know."', [{ text: 'Nod', reply: 'You leave them to it.' }]),
+  scene('m_mate_wry_after', 'Unimpressed', '"So, wiser now? You do not look any different."', [{ text: 'Nod', reply: 'You leave them to it.' }]),
 ]);

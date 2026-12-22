@@ -71,8 +71,8 @@ export default [
     'tgtgggggggggggggggggtgrrrrrrgggt',
     'tgggRRRRRRggRRRRgrrrggrrrrrrgtgt',
     'tgggRRRRRRggRRRRgrrrggrrrrrrgggt',
-    'ttggWWDWWWggWWWWgWWWggWWWWWWgggt',
-    'tgggggpggggNgpggggggggggpgggggtt',
+    'ttggWWDWWWggWLWWgWWWggWWWWWWgggt',
+    'tgggggpggggNgpgQggggggggpgggggtt',
     'tgggggpggggssssssssssgggpggggggt',
     'tgtgggpggggssssMsssssgggpggggggt',
     'tgggggpggggs2ss1sssssgggpggggggt',
@@ -95,6 +95,8 @@ export default [
         J: { type: 'facility', id: 'bench', facility: 'bench', label: 'Bench' },
         N: { type: 'sign', id: 'sign', text: 'MILLBROOK. A market town of mills and gossip. East: Aldermere. West: Thornvale. South: Coralreach.' },
         P: { type: 'spawn', id: 'spawn' },
+        L: { type: 'door', id: 'school_door', to: { map: 'millbrook_school', door: 'exit' }, arrive: 's' },
+        Q: { type: 'sign', id: 'school_sign', text: 'SCHOOLROOM. A free lesson daily, for anyone who wants it.' },
         '1': { type: 'anchor', id: 'stall_front', tags: ['market'] },
         '2': { type: 'anchor', id: 'square', tags: ['square'] },
         '3': { type: 'anchor', id: 'garden', tags: ['garden'] },
@@ -108,12 +110,37 @@ export default [
       id: 'millbrook_inn', name: 'The Millbrook inn', location: 'millbrook', template: 'inn_small',
       params: { facilities: [{ facility: 'inn', label: 'Rent the bed' }], exitTo: { map: 'millbrook', door: 'inn_door' } },
     },
+    {
+      // P2A-2: a small schoolroom (existing interior tiles). S is the hero's seat; T and 1-4 are where the teacher and classmates stand.
+      id: 'millbrook_school', name: 'The schoolroom', kind: 'interior', location: 'millbrook', tileset: 'interior',
+      rows: [
+        'WWWWWWWWWW',
+        'W__cccc__W',
+        'W____T___W',
+        'W________W',
+        'W_1t__t2_W',
+        'W___S____W',
+        'W_3t__t4_W',
+        'W________W',
+        'WWWWOWWWWW',
+      ],
+      marks: {
+        T: { type: 'anchor', id: 'teacher', tags: ['teacher'] },
+        '1': { type: 'anchor', id: 'pupil1', tags: ['pupil'] },
+        '2': { type: 'anchor', id: 'pupil2', tags: ['pupil'] },
+        '3': { type: 'anchor', id: 'pupil3', tags: ['pupil'] },
+        '4': { type: 'anchor', id: 'pupil4', tags: ['pupil'] },
+        S: { type: 'facility', id: 'school_seat', facility: 'school_seat', label: 'Your seat' },
+        O: { type: 'door', id: 'exit', arrive: 'n', to: { map: 'millbrook', door: 'school_door' } },
+      },
+    },
   ]),
 
   // Facilities only NARROW the existing action menu; the engine still decides what is allowed.
   content('facility', [
     { id: 'inn', name: 'The inn', actions: ['sleep'], fee: 3 },
     { id: 'bench', name: 'A bench', actions: ['spatial_wait'] },
+    { id: 'school_seat', name: 'The schoolroom', actions: ['child_lessons'] },
     { id: 'market', name: 'Market stall', actions: ['merchant_buy', 'sell_to_merchant'] },
   ]),
 

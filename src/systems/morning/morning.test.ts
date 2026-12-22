@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { boot } from '../../core/boot';
 import { REG } from '../../core/registry';
-import { actionMenu, advanceMinutes, calendar, choiceViews, choose, closeEvent, deserialize, doAction, find, HOUR, newRun, serialize, get, type RunState } from '../../core';
+import { actionMenu, advanceMinutes, minutesUntilHour, calendar, choiceViews, choose, closeEvent, deserialize, doAction, find, HOUR, newRun, serialize, get, type RunState } from '../../core';
 import { metaFor } from '../../sim/sim';
 import { newOpeningRun, awakeningState } from '../awakening';
 import { ensureSpatial, spatial, npcsOnMap } from '../spatial';
@@ -11,7 +11,7 @@ import { knowledgeOf, sceneFor, teacherId, guardianId, witnessPeerId } from './i
 boot();
 const META = metaFor('all');
 type S = RunState;
-const at = (s: S, x: number, y: number) => { ensureSpatial(s); const t = spatial(s)!; t.map = 'millbrook'; t.x = x; t.y = y; };
+const at = (s: S, x: number, y: number, map = 'millbrook') => { ensureSpatial(s); const t = spatial(s)!; t.map = map; t.x = x; t.y = y; };
 const finish = (s: S) => { if (s.pending?.result) closeEvent(s); };
 /** pick the scene's choice whose text contains `part` */
 const pick = (s: S, part: string) => { const v = choiceViews(s).find(c => c.text.includes(part)); if (!v) throw new Error(`no choice "${part}" in ${s.pending?.id}: ${choiceViews(s).map(c => c.text).join(' | ')}`); choose(s, v.index); finish(s); };
@@ -25,14 +25,15 @@ function morning(attend: boolean, seed = 4242) {
 const flags = (s: S) => Object.fromEntries(Object.entries(s.flags).filter(([k]) => k.startsWith('morning:')));
 const relOf = (s: S, id: string) => s.relations[id]?.value ?? 0;
 const lessons = (s: S) => (s.sys.childhood as { lessons: number }).lessons;
-const lesson = (s: S) => { const r = doAction(s, 'child_lessons'); expect(r.ok, r.msg).toBe(true); };
+/** walk-free: stand beside the seat in the schoolroom, then take the lesson */
+const lesson = (s: S) => { at(s, 4, 6, 'millbrook_school'); const r = doAction(s, 'child_lessons'); expect(r.ok, r.msg).toBe(true); };
 const load = (s: S) => deserialize(serialize(s, 0));
 
 describe('morning: getting there and who is present', () => {
-  it('after midnight, going home is free, moves nobody, and leaves you at six with the three people outdoors', () => {
+  it('after midnight, going home is free, moves nobody, and leaves you at six with the guardian and witness outdoors and the teacher in the schoolroom', () => {
     const s = newOpeningRun({ seed: 4242 }, META); at(s, 19, 8); doAction(s, 'opening_wait_awakening'); const gold = s.gold; expect(npcsOnMap(s, 'millbrook').some(n => n.id === teacherId(s))).toBe(false);
     const pos = JSON.stringify(spatial(s)); doAction(s, 'opening_go_home'); expect(JSON.stringify(spatial(s))).toBe(pos); expect(s.gold).toBe(gold); expect(s.pending).toBeFalsy();
-    const ids = npcsOnMap(s, 'millbrook').map(n => n.id); for (const id of [guardianId(s)!, witnessPeerId(s)!, teacherId(s)!]) expect(ids).toContain(id);
+    const ids = npcsOnMap(s, 'millbrook').map(n => n.id); for (const id of [guardianId(s)!, witnessPeerId(s)!]) expect(ids).toContain(id); expect(ids).not.toContain(teacherId(s)); expect(npcsOnMap(s, 'millbrook_school').map(n => n.id)).toEqual([teacherId(s)]);
     expect(s.npcs[teacherId(s)!].bornTurn!).toBeLessThan(0);
   });
   it('ordinary lives: the new actions are hidden, no flags, no teacher; the teacher draws nothing from the main stream', () => {
@@ -120,7 +121,7 @@ describe('unavailable witness and empty wallet', () => {
 
 describe('compatibility: earlier opening saves continue', () => {
   const RAW = import.meta.glob('../../core/__tests__/saves/opening/*.json', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
-  const files = Object.keys(RAW).sort();
+  const files = Object.keys(RAW).filter(f => !f.includes('/p2a1_')).sort();   // P2A-1 saves are covered in school.test.ts
   it('all eight captured P1 and P1B saves are present', () => { expect(files.length).toBe(8); });
   for (const f of files) {
     it(`${f.split('/').pop()}: loads unchanged, then reaches the morning and talks to the teacher`, () => {
@@ -143,15 +144,11 @@ describe('audit fixes: nobody claims what they were not told', () => {
     for (const answer of ['No. Keep it', 'Yes, tell them']) {
       const s = morning(true); const a = witnessPeerId(s)!; talk(s, a); pick(s, answer); s.npcs[a].alive = false; const b = witnessPeerId(s)!; expect(b).not.toBe(a);
       if (answer === 'No. Keep it') { expect(talk(s, b)).toBe('m_peer_ask'); pick(s, 'Let me think'); expect(s.flags['morning:permission']).toBeUndefined(); }
-      else expect(sceneFor(s, b)).toBeUndefined();   // the teacher already has it, with leave
+      else expect(sceneFor(s, b)).toMatch(/^m_mate_/);   // the teacher already has it, with leave: only ordinary talk
     }
   });
   it('the teacher offers a lesson again the next day, and no random childhood event ever interrupts', () => {
     const s = morning(true); const t = teacherId(s)!; talk(s, t); pick(s, 'Just say hello'); lesson(s); pick(s, 'Yes'); 
-    for (let d = 0; d < 40; d++) { advanceMinutes(s, 24 * HOUR); lesson(s); expect(s.pending, `day ${d}`).toBeFalsy(); }
-  });
-  it('the three people are outdoors only from six to twenty', () => {
-    const s = morning(true); const t = teacherId(s)!; const present = () => npcsOnMap(s, 'millbrook').some(n => n.id === t);
-    expect(present()).toBe(true); advanceMinutes(s, 14 * HOUR - 1); expect(calendar(s).hour).toBe(19); expect(present()).toBe(true); advanceMinutes(s, 1); expect(present()).toBe(false); advanceMinutes(s, 9 * HOUR + 59); expect(calendar(s).hour).toBe(5); expect(present()).toBe(false); advanceMinutes(s, 1); expect(present()).toBe(true);
+    for (let d = 0; d < 40; d++) { advanceMinutes(s, minutesUntilHour(s, 9) || 24 * HOUR); lesson(s); expect(s.pending, `day ${d}`).toBeFalsy(); }
   });
 });

@@ -2,7 +2,7 @@
  * The headless spatial layer: view, movement, collision, doors, interaction and tap planning. No DOM, no renderer, no RNG.
  * It changes only the hero's tile (`s.sys.spatial`). Everything with a gameplay consequence goes through doAction / choose.
  */
-import { actionMenu, actionView, calendar, find, type ActionMenuEntry, type RunState } from '../../core';
+import { actionMenu, actionView, calendar, find, isOpeningLife, type ActionMenuEntry, type RunState } from '../../core';
 import { arrivalAt, compileMap, inBounds, isSolid, mapById, mapDef, markAt, nearestWalkable } from './maps';
 import { bark, hourOf, npcsOnMap } from './presence';
 import { ensureSpatial, spatial } from './state';
@@ -81,6 +81,8 @@ export function interact(s: RunState): Interaction {
   if (mk?.def.type === 'facility') {
     const f = find('facility', mk.def.facility);
     const entries = f ? actionMenu(s).filter(e => e.id !== 'spatial_talk' && menuMatches(f.actions, f.categories, e)) : [];
+    // the schoolroom seat means something only to an opening child: anyone else gets no prompt at all rather than an unusable one
+    if (mk.def.facility === 'school_seat' && (!isOpeningLife(s) || !entries.length)) return { kind: 'none' };
     return { kind: 'facility', facility: { id: mk.def.facility, name: f?.name ?? mk.def.facility, label: mk.def.label }, entries };
   }
   if (mk?.def.type === 'sign') return { kind: 'sign', text: mk.def.text };

@@ -86,6 +86,7 @@ export function drawMark(c: Ctx, m: ViewMark, t: number) {
       break;
     }
     case 'facility':
+      if (m.id === 'school_seat') { fill('#3a2410', 4, 3, 8, 6); fill('#8a5a30', 5, 4, 6, 4); fill('#b98a4a', 3, 8, 10, 4); fill('#3a2410', 4, 12, 2, 4); fill('#3a2410', 10, 12, 2, 4); break; }
       if (m.id.includes('bench')) { fill('#3a2410', 0, 5, 16, 3); fill('#8a5a30', 0, 5, 16, 2); fill('#b98a4a', 0, 5, 16, 1); fill('#7a5230', 1, 8, 14, 3); fill('#3a2410', 1, 11, 2, 4); fill('#3a2410', 13, 11, 2, 4); fill('#3a2410', 1, 1, 2, 5); fill('#3a2410', 13, 1, 2, 5); fill('#6a4526', 2, 2, 12, 2); }
       else if (m.id.includes('bed')) { fill('#2a1a10', 0, 3, 16, 12); fill('#d8d0c0', 1, 4, 5, 6); fill('#b03a3a', 6, 4, 9, 10); fill('#d05050', 6, 4, 9, 2); fill('#5a3a1e', 0, 13, 2, 3); fill('#5a3a1e', 14, 13, 2, 3); }
       else {
