@@ -21,3 +21,15 @@ Disclosure shares only that the hero awakened and how it felt. The guardian know
 ## Audit corrections
 A classmate asked after the hero had told the teacher now asks and is told by the hero (no unprompted knowledge). A permission answer belongs to the classmate asked (`morning:asked`); a replacement witness asks afresh, or says nothing if the teacher already has it with leave. The lesson is offered again each day. Scene wording no longer assumes "last night" or morning.
 **Rollback exception:** reverting the code leaves saves playable, except a save taken while a P2A-1 scene is open, which would reference a missing event: close the scene before rolling back. The older per-action `child_exception` flags are still set at creation so P1B code keeps working with newer saves; the rule in `src/core/opening.ts` is the authority.
+
+## Closeout (owner-approved after the phone review): household living costs
+**Rule:** a dependent child of an opening-test life (age below 16) has routine living expenses paid by the household.
+**Acceptance criteria (written before the change):**
+1. The allowance is unchanged by the season boundary, whether it is zero or positive: at the first midnight and at every later season while under 16.
+2. No social-class drop, "slips" message or ledger entry comes from those expenses, and no class rise is earned from them.
+3. The household's money is neither shown nor handed over; no gold is added.
+4. From 16 the ordinary charge applies again, exactly as for anyone.
+5. Saving and reloading just before midnight gives the same result as not reloading.
+6. Ordinary lives, adult economics and seeded randomness are unchanged.
+7. Awakening, disclosure and lesson behaviour are unchanged.
+Not covered: gold already taken from a save before this change is not given back.

@@ -6,7 +6,7 @@
  * Guild Rank (eases class rise), Legacy (feats).
  */
 import {
-  all, find, addMeter, applyEffect, log, bump, newCtx, getMeter, modded, chance, resMax,
+  all, find, addMeter, applyEffect, log, bump, newCtx, getMeter, modded, chance, resMax, householdSupports,
   registerAction, registerDeckProvider, registerMeterHook, registerModProvider, registerSeasonHook,
   type Ctx, type RunState,
 } from '../../core';
@@ -29,7 +29,7 @@ export const prestigeUpkeep = (s: RunState) => {
   const base = p >= 1000 ? 60 : p >= 300 ? 25 : p >= 100 ? 10 : 0;
   return Math.round(modded(s, 'upkeep:prestige', base));
 };
-export const lifestyleUpkeep = (s: RunState) => Math.round(modded(s, 'upkeep:lifestyle', LIFESTYLE[socialClass(s)] ?? 0));
+export const lifestyleUpkeep = (s: RunState) => householdSupports(s) ? 0 : Math.round(modded(s, 'upkeep:lifestyle', LIFESTYLE[socialClass(s)] ?? 0));
 export const maxGuildRank = (s: RunState) => {
   const g = s.meters.guild_rank;
   return g && typeof g === 'object' ? Math.max(0, ...Object.values(g)) : 0;
@@ -130,6 +130,7 @@ function seasonPrestige(s: RunState) {
 }
 function seasonLifestyle(s: RunState) {
   if (!find('meter', 'social_class') || s.flags.imprisoned) return;
+  if (householdSupports(s)) return;   // no charge, no class change: the allowance stays the child's own
   const S = st(s);
   const cls = socialClass(s);
   const cost = lifestyleUpkeep(s);
