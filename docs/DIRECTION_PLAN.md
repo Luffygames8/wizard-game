@@ -6,6 +6,8 @@
 
 ### Session handoff (start here)
 - **Branch:** work and push only on `claude/spatial-prototype`. Stable `claude/gifted-planck-6qmw2c` stays untouched; nothing has been merged; no pull request unless asked. Codex works only on `codex/*`.
+- **Owner acceptance (D37):** the P2B-2 closeout at `064ad20` is accepted, including the classroom timing, permission and save-transfer changes.
+- **Now authorised (D37):** (1) a save-storage safety correction (`docs/STORAGE_SAFETY.md`), in its own commit; (2) **read-only** planning of a first season in Millbrook, returned in chat. No first-season gameplay.
 - **Where things stand:** the opening test (`?opening=1`) runs from a ten-year-old's final winter evening through the awakening (P1, P1B), the morning after (P2A-1), the schoolroom (P2A-2) and the orchard investigation (P2B-1: the teacher hands over a copy of a cave painting; gate west of the inn path; road's end, worn steps, forked rock; a report the teacher remembers; one private word after the next lesson) and the class mention (P2B-2: the teacher asks leave on a later lesson; only classmates in the room when the lesson begins hear it, and leave holds for one conclusion and can be withdrawn; P2B-2 closeout). Saves move between devices as copied text. Save version still 12.
 - **Exact next action:** none. The owner asked for a recommendation for the next milestones (read-only, given in the closeout report); wait for authorisation.
 - **Not authorised:** P2B-3, command combat, new artwork, broader education or academy expansion, Millbrook reconstruction, dynasty simulation, succession changes, a generalised investigation engine, v13, Phase XIV-XVI implementation.
@@ -92,6 +94,7 @@ prototype scope before any implementation.
 | D34 | **P2A-2 accepted, including the removal of the pre-awakening lesson; no phone review required for it. P2B-1 authorised:** a small optional orchard investigation on existing systems; no evidence, deduction or quest engine; stable untouched; P2B-2 not authorised | `docs/P2B1_SPEC.md` |
 | D35 | **P2B-2 authorised (the recommended smallest form):** drop an unknown open scene on load; the teacher may mention the orchard finding in class only with leave, named or not, and only classmates present learn it | `P2B2_SPEC.md` |
 | D36 | **P2B-1 and P2B-2 formally accepted after a successful physical iPhone playtest; limited closeout authorised:** classmates present at lesson start decide who hears; leave is for one conclusion, withdrawable until said; copy-and-paste save transfer on the hosted build | `P2B2_SPEC.md` |
+| D37 | **P2B-2 closeout (`064ad20`) accepted.** A first season in Millbrook is to be developed before the opening becomes the default New Life experience. Authorised: the save-storage safety correction, and read-only planning of the first season. D32, model routing and audit arrangements unchanged | `docs/STORAGE_SAFETY.md` |
 
 ### `CLAUDE.md` and agent instructions: updated (this revision)
 The binding decisions about birth, the Calamity clock and "no sprites, portraits or illustrated maps" are replaced with the approved direction.
