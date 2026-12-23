@@ -14,6 +14,9 @@ type Ask =
   | { kind: 'save' | 'load' | 'delete'; slot: Slot }
   | { kind: 'import'; slot: Slot };
 
+/** The hosted single-page build runs in a sandboxed viewer that ignores downloads, so it offers copying only (set by scripts/build-single-file.mjs). */
+const HOSTED = !!import.meta.env.VITE_HOSTED;
+
 const when = (t?: number) => (t ? new Date(t).toLocaleString() : 'unknown time');
 
 function SlotBody({ i }: { i: SlotInfo }) {
@@ -34,8 +37,10 @@ export function SavesPanel({ s, onLoad }: { s?: RunState; onLoad: (run: RunState
   const [ask, setAsk] = useState<Ask | null>(null);
   const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
   const [exp, setExp] = useState<{ slot: Slot; text: string } | null>(null);
+  const [expNote, setExpNote] = useState<{ text: string; bad?: boolean } | null>(null);
   const [imp, setImp] = useState<{ text: string; preview?: ImportPreview; error?: string; slot: Slot } | null>(null);
   const file = useRef<HTMLInputElement>(null);
+  const expBox = useRef<HTMLTextAreaElement>(null);
   const slots = useMemo(() => describeSlots(store), [tick]); // eslint-disable-line react-hooks/exhaustive-deps
   const info = (slot: Slot) => slots.find(x => x.slot === slot)!;
   const active = getActiveSlot();
@@ -71,12 +76,15 @@ export function SavesPanel({ s, onLoad }: { s?: RunState; onLoad: (run: RunState
       const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
       const a = document.createElement('a'); a.href = url; a.download = `arcane-life-${slot === 'auto' ? 'autosave' : `slot-${slot}`}.json`; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setNote({ text: 'File downloaded (check your downloads).' });
-    } catch { setNote({ text: 'This browser would not download the file. Copy the text instead.', bad: true }); }
+      setExpNote({ text: 'File downloaded (check your downloads).' });
+    } catch { setExpNote({ text: 'This browser would not download the file. Copy the text instead.', bad: true }); }
   };
   const copy = async (text: string) => {
-    try { await navigator.clipboard.writeText(text); setNote({ text: 'Copied to the clipboard.' }); }
-    catch { setNote({ text: 'Copying is blocked here: select the text in the box and copy it yourself.', bad: true }); }
+    const done = () => setExpNote({ text: `Copied all ${text.length.toLocaleString()} characters.` });
+    try { await navigator.clipboard.writeText(text); done(); return; } catch { /* refused: try the older way, then leave the text selected */ }
+    const box = expBox.current;
+    try { if (box) { box.focus(); box.setSelectionRange(0, box.value.length); if (document.execCommand('copy')) { done(); return; } } } catch { /* reported below */ }
+    setExpNote({ text: 'Copying is blocked here. The text in the box is selected: copy it from the menu that appears, or hold inside the box and choose Select All, then Copy.', bad: true });
   };
 
   const askInfo = ask ? info(ask.slot) : undefined;
@@ -101,7 +109,7 @@ export function SavesPanel({ s, onLoad }: { s?: RunState; onLoad: (run: RunState
                 <div className="rpg-slot-btns">
                   {s && slot !== 'auto' && <RpgButton kind="primary" ariaLabel={`Save to ${SLOT_NAMES[slot]}`} onClick={() => (i.state === 'empty' ? doSave(slot) : setAsk({ kind: 'save', slot }))}>Save here</RpgButton>}
                   {i.state === 'ok' && <RpgButton ariaLabel={`Load ${SLOT_NAMES[slot]}`} onClick={() => setAsk({ kind: 'load', slot })}>Load</RpgButton>}
-                  {i.state !== 'empty' && <RpgButton ariaLabel={`Export ${SLOT_NAMES[slot]}`} onClick={() => { const text = exportText(store, slot); setExp(text ? { slot, text } : null); }}>Export</RpgButton>}
+                  {i.state !== 'empty' && <RpgButton ariaLabel={`Export ${SLOT_NAMES[slot]}`} onClick={() => { const text = exportText(store, slot); setExpNote(null); setExp(text ? { slot, text } : null); }}>Export</RpgButton>}
                   {i.state !== 'empty' && <RpgButton kind="danger" ariaLabel={`Delete ${SLOT_NAMES[slot]}`} onClick={() => (isActive ? setNote({ text: `${SLOT_NAMES[slot]} holds the life you are playing, so it cannot be deleted now. Load or start another life first.`, bad: true }) : setAsk({ kind: 'delete', slot }))}>Delete</RpgButton>}
                 </div>
               </li>
@@ -112,13 +120,14 @@ export function SavesPanel({ s, onLoad }: { s?: RunState; onLoad: (run: RunState
 
       {exp && (
         <Panel title={`Export: ${SLOT_NAMES[exp.slot]}`}>
-          <p className="small muted">This text is the whole save. Keep it somewhere safe; Import brings it back.</p>
-          <textarea className="rpg-textarea" readOnly value={exp.text} aria-label="Exported save text" onFocus={e => e.currentTarget.select()} rows={4} />
+          <p className="small muted">This text is the whole save ({exp.text.length.toLocaleString()} characters). Copy all of it into a note or message to yourself; Import brings it back, here or on another device.</p>
+          <textarea ref={expBox} className="rpg-textarea" readOnly value={exp.text} aria-label="Exported save text" onFocus={e => e.currentTarget.select()} rows={4} />
           <div className="rpg-row">
             <RpgButton onClick={() => copy(exp.text)}>Copy text</RpgButton>
-            <RpgButton onClick={() => download(exp.slot, exp.text)}>Download file</RpgButton>
+            {!HOSTED && <RpgButton onClick={() => download(exp.slot, exp.text)}>Download file</RpgButton>}
             <RpgButton onClick={() => setExp(null)}>Close</RpgButton>
           </div>
+          {expNote && <p className={`small ${expNote.bad ? 'bad' : 'good'}`} data-testid="export-note" role="status">{expNote.text}</p>}
         </Panel>
       )}
 

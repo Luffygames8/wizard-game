@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
 const require = createRequire(import.meta.url); const { chromium, devices } = require('playwright');
-const OUT = 'art/screens/p2b1'; mkdirSync(OUT, { recursive: true }); const PORT = 4194;
+const OUT = 'art/screens/p2b2'; mkdirSync(OUT, { recursive: true }); const PORT = 4194;
 if (!process.argv.includes('--no-build') && spawnSync('npm', ['run', 'build'], { stdio: 'ignore' }).status !== 0) process.exit(2);
 const srv = spawn('npx', ['vite', 'preview', '--port', String(PORT)], { stdio: 'ignore' }); const sleep = ms => new Promise(r => setTimeout(r, ms));
 for (let i = 0; i < 40; i++) { try { if ((await fetch(`http://localhost:${PORT}/`)).ok) break; } catch { /* wait */ } await sleep(250); }
@@ -139,11 +139,15 @@ try {
     const how = orient === 'portrait' ? 'named' : 'unnamed';
     const nextLesson = async () => {
       await leaveSchool(page); await walk(page, [13, 7], [13, 11], [22, 11]); await press(page, 'Move down'); await pressA(page); await page.getByRole('menuitem', { name: /Wait until morning/ }).click(); await sleep(800);
+      for (let h = 0; h < 2; h++) { await pressA(page); await page.getByRole('menuitem', { name: /Wait an hour/ }).click(); await sleep(800); }   // the class is in from eight
       await walk(page, [13, 11], [13, 7], [13, 6]); await press(page, 'Move up'); await seat(page); await takeLesson(page); return scene(page);
     };
-    { const got = await nextLesson(); check(`${T} a later lesson ends with the question about the class`, got === 'o_ask_class', got); }
+    { const got = await nextLesson(); check(`${T} a later lesson ends with the question about the class`, got === 'o_ask_class_landing', got); }
     await page.screenshot({ path: `${OUT}/${orient}_7_ask.png` }); check(`${T} the question's choices are not clipped and the last is reachable`, (await widthFits(page)) && (await swipeToEnd(page)));
-    await reload(page); check(`${T} the pending question survives reload`, (await scene(page)) === 'o_ask_class'); await choose(page, how === 'named' ? /say it was me/ : /leave my name out/);
+    await reload(page); check(`${T} the pending question survives reload`, (await scene(page)) === 'o_ask_class_landing'); await choose(page, how === 'named' ? /say it was me/ : /leave my name out/);
+    { const got = await report(page); check(`${T} talking while leave is waiting names what was approved`, got === 'o_leave_landing', got); }
+    await page.screenshot({ path: `${OUT}/${orient}_7b_leave.png` }); check(`${T} its choices are reachable`, (await widthFits(page)) && (await swipeToEnd(page)));
+    await reload(page); check(`${T} it survives reload`, (await scene(page)) === 'o_leave_landing'); await choose(page, /Yes, go ahead/);
     { const got = await nextLesson(); check(`${T} then the teacher mentions it in class`, got === `o_class_${how}_landing`, got); }
     await page.screenshot({ path: `${OUT}/${orient}_8_class.png` }); check(`${T} the mention fits the screen`, (await fits(page)) === '', await fits(page));
     await reload(page); check(`${T} the mention survives reload`, (await scene(page)) === `o_class_${how}_landing`); await choose(page, /Listen/);

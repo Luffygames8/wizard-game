@@ -46,12 +46,29 @@ const THOUGHT = {
   unsure: 'What I was told is that nobody can be certain yet. I would have all of you say so when it is true.',
 } as const;
 const HOW = {
-  named: '"One of you has been looking at the old road in the orchard." They nod towards your seat.',
-  unnamed: '"Someone has been looking at the old road in the orchard." Their eyes do not settle on anyone.',
+  named: '"One of you has been looking at the old road in the orchard." They nodded towards your seat.',
+  unnamed: '"Someone has been looking at the old road in the orchard." Their eyes did not settle on anyone.',
 } as const;
 const mentions = Object.entries(HOW).flatMap(([how, opening]) => Object.entries(THOUGHT).map(([report, thought]) =>
-  scene(`o_class_${how}_${report}`, 'In front of the class', `As the lesson ends, the teacher taps the slate. ${opening} "${thought}"`, [{ text: 'Listen', reply: 'The teacher wipes the slate, and the class gets up.' }])));
-const leave = (text: string, reply: string, value: string): C => ({ text, reply, flags: [['orchard:class', value]] });
+  scene(`o_class_${how}_${report}`, 'In front of the class', `Before today's lesson began, while the class was still settling, the teacher tapped the slate. ${opening} "${thought}"`, [{ text: 'Listen', reply: 'The teacher wiped the slate, and the lesson began.' }])));
+const leave = (text: string, reply: string, value: string, report?: string): C => ({ text, reply, flags: [['orchard:class', value], ...(report ? [['orchard:class:for', report] as [string, string]] : [])] });
+/** The conclusion as the hero would hear it repeated back. */
+const YOURS = { landing: 'that boats may once have landed there', elsewhere: 'that the road may have led somewhere that is gone', unsure: 'that you cannot be certain yet' } as const;
+const answers = (report?: string): C[] => [
+  leave('Yes, and say it was me', '"Then I will, one of these mornings."', 'named', report),
+  leave('Yes, but leave my name out', '"No name. I will see to it."', 'unnamed', report),
+  leave('No, keep it between us', '"Between us, then. It is no less good for that."', 'no'),
+  { text: 'Ask me another time', reply: '"I will."' },
+];
+const permissions = Object.entries(YOURS).flatMap(([report, yours]) => [
+  scene(`o_ask_class_${report}`, 'May I mention it?', `After the lesson the teacher speaks quietly. "About the orchard road. You told me ${yours}. I would like to tell the class that, if you will let me."`, answers(report)),
+  scene(`o_leave_${report}`, 'Before I tell them', `"I have your leave to tell the class ${yours}, and I have not done it yet."`, [
+    { text: 'Yes, go ahead', reply: '"I will, one of these mornings."' },
+    leave('No, please do not mention it', '"Then I will not. It stays between us."', 'no'),
+    { text: 'I want to think about my answer again', reply: '"Then I will say nothing until you have. Come and tell me."', flags: [['orchard:class', '']] },
+    tellTeacher,
+  ]),
+]);
 
 export default content('event', [
   // ---------------------------------------------------------------- the three things in the orchard
@@ -79,12 +96,9 @@ export default content('event', [
     { text: 'Thank you', reply: 'They nod and go back to the slate.', flags: [['orchard:ack', true]] },
   ]),
   // ---------------------------------------------------------------- the class (P2B-2)
-  scene('o_ask_class', 'May I mention it?', 'After the lesson the teacher speaks quietly. "About the orchard road. I would like to tell the class what was found, if you will let me."', [
-    leave('Yes, and say it was me', '"Then I will, one of these mornings."', 'named'),
-    leave('Yes, but leave my name out', '"No name. I will see to it."', 'unnamed'),
-    leave('No, keep it between us', '"Between us, then. It is no less good for that."', 'no'),
-    { text: 'Ask me another time', reply: '"I will."' },
-  ]),
+  // the question as first built: only so that a save with it open can still be answered
+  scene('o_ask_class', 'May I mention it?', 'After the lesson the teacher speaks quietly. "About the orchard road. I would like to tell the class what was found, if you will let me."', answers()),
+  ...permissions,
   ...mentions,
   scene('o_mate_named', 'About the orchard road', '"So that was you, out at the orchard road. I had never thought to look at where it stops."', [{ text: 'Nod', reply: 'You leave them to it.' }]),
   scene('o_mate_unnamed', 'About the orchard road', '"Did you hear that about the orchard road? Somebody has been out there looking. I wonder who."', [{ text: 'Say nothing', reply: 'You leave them to it.' }]),

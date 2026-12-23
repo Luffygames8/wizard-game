@@ -4,7 +4,7 @@
 import { withActivity } from './activity';
 import { REG, optionsOf, type Ctx } from './registry';
 import type { RunState } from './state';
-import { advanceMinutes, SLOT_MINUTES } from './clock';
+import { advanceMinutes, calendar, SLOT_MINUTES } from './clock';
 import { modeAllows, syncMode } from './modes';
 import { runLossChecks } from './run';
 import { newCtx } from './effects';
@@ -82,9 +82,9 @@ export function actionMenu(s: RunState): ActionMenuEntry[] {
 
 /**
  * The action being performed right now, with the place it started from. An action's `run` may move the hero (travel sets the destination) BEFORE its duration is
- * spent, so anything that fires while the time passes (a season hook at midnight) needs this to know the hero is still on the road. Ephemeral: never saved.
+ * spent, so anything that fires while the time passes (a season hook at midnight) needs this to know the hero is still on the road. Ephemeral: never saved. `began` is the hour it started.
  */
-let inFlight: { id: string; params: unknown; from: string } | null = null;
+let inFlight: { id: string; params: unknown; from: string; began: number } | null = null;
 export const actionInFlight = () => inFlight;
 
 /** Perform an action: check availability, apply diminishing returns, run it, spend time, run post-action hooks and loss checks. */
@@ -96,7 +96,7 @@ export function doAction(s: RunState, id: string, params?: unknown): { ok: boole
   const fk = typeof a.fatigueKey === 'function' ? a.fatigueKey(s, params) : a.fatigueKey;
   const ctx = newCtx({ scale: noteActivity(s, fk), source: id });
   // one committed decision: the Activity Log reads what it changed (nothing is written for a refused action)
-  const outer = inFlight; inFlight = { id, params, from: s.location };
+  const outer = inFlight; inFlight = { id, params, from: s.location, began: calendar(s).hour };
   try { return withActivity(s, { kind: 'action', id, category: a.category, params }, () => {
     const r = a.run(s, params, ctx);
     if (!r.ok) return { ok: false, msg: r.msg } as { ok: boolean; msg?: string; ctx?: Ctx };

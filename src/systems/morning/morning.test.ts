@@ -121,7 +121,7 @@ describe('unavailable witness and empty wallet', () => {
 
 describe('compatibility: earlier opening saves continue', () => {
   const RAW = import.meta.glob('../../core/__tests__/saves/opening/*.json', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
-  const files = Object.keys(RAW).filter(f => !/\/p2(a[12]|b1)_/.test(f)).sort();   // P2A-1 saves are covered in school.test.ts, P2A-2 saves in orchard.test.ts, P2B-1 saves in mention.test.ts
+  const files = Object.keys(RAW).filter(f => !/\/p2(a[12]|b[12])_/.test(f)).sort();   // P2A-1 saves are covered in school.test.ts, P2A-2 saves in orchard.test.ts, P2B-1 and P2B-2 saves in mention.test.ts
   it('all eight captured P1 and P1B saves are present', () => { expect(files.length).toBe(8); });
   for (const f of files) {
     it(`${f.split('/').pop()}: loads unchanged, then reaches the morning and talks to the teacher`, () => {
