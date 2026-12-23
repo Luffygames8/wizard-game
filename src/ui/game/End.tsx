@@ -1,7 +1,8 @@
 /** End of a life: cause, age, itemized Legacy, credited to meta exactly once. */
 import { useMemo } from 'react';
 import { find, npcAge, type RunState } from '../../core';
-import { finishLife, getMeta, nameOf } from './engine';
+import { finishLife, getMeta, nameOf, store } from './engine';
+import { META_KEY } from '../../core';
 import { successors, succeed } from '../../systems/succession';
 
 const PART_NAMES: Record<string, string> = {
@@ -33,6 +34,7 @@ export default function End({ run: s, onDone, onLegacy, onSucceed }: { run: RunS
           ))}
           <div className="row between"><b>Total</b><b className="gold-text">{r?.legacy.total ?? 0}</b></div>
           <p className="small muted">{awarded ? `Added to your Legacy. You now have ${meta.legacy} to spend.` : 'Already recorded.'}</p>
+          {store.held(META_KEY) && <p className="small bad">This Legacy is held in memory only: it is lost when this page closes, and the text export of a life does not include it.</p>}
         </div>
         {heirs.length > 0 && (
           <div className="card stack">

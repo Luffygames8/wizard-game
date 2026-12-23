@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { RunState } from '../../core';
-import { autoHoldsLife, continueSummary, getMeta, hasContinue, nameOf, bootIssues, storagePersistent } from './engine';
+import { autoHoldsLife, continueSummary, getMeta, hasContinue, nameOf, bootIssues } from './engine';
+import { useStorageHealth } from './useStorageHealth';
 import { PageFrame, RpgButton } from '../rpg/components';
 import { SavesPanel } from '../rpg/SavesPanel';
 import { installKeyRouting } from '../rpg/input';
@@ -13,6 +14,7 @@ const OPENING_ENTRY = (typeof location !== 'undefined' && new URLSearchParams(lo
 
 export default function Title({ onNew, onContinue, onLegacy, onPrototype, onPrototypeKit, onArtTest, onOpening, onOpeningReplay, onLoadRun }: { onNew: () => void; onContinue: () => void; onLegacy: () => void; onPrototype: () => void; onPrototypeKit: () => void; onArtTest: () => void; onOpening: () => void; onOpeningReplay: () => void; onLoadRun: (run: RunState) => void }) {
   const meta = getMeta();
+  const health = useStorageHealth();
   const [saves, setSaves] = useState(false);
   // reading a slot parses its save, so do it once per visit to this screen rather than on every render
   const { can, sum, autoFull } = useMemo(() => ({ can: hasContinue(), sum: continueSummary(), autoFull: autoHoldsLife() }), [saves]); // eslint-disable-line react-hooks/exhaustive-deps   // starting a new life replaces the autosave, so only that needs a second tap
@@ -52,7 +54,7 @@ export default function Title({ onNew, onContinue, onLegacy, onPrototype, onProt
         {DEV_KIT && <button className={`btn proto-btn${armed ? ' armed' : ''}`} onClick={() => { if (autoFull && armedWhich !== 'plain') { setArmed('plain'); return; } onPrototype(); }}>{armedWhich === 'plain' ? 'Tap again to replace your autosave' : 'Spatial prototype (Millbrook)'}<span className="btn-sub">{armedWhich === 'plain' ? 'Your Autosave slot will be overwritten.' : autoFull ? 'Technical prototype: walk around a mapped town. Starts a new quick life (asks before replacing your autosave).' : 'Technical prototype: walk around a mapped town. Starts a new quick life.'}</span></button>}
         {DEV_KIT && <button className={`btn proto-btn${armedWhich === 'art' ? ' armed' : ''}`} onClick={() => { if (autoFull && armedWhich !== 'art') { setArmed('art'); return; } onArtTest(); }}>{armedWhich === 'art' ? 'Tap again to replace your autosave' : 'Art integration test (Millbrook mill quarter)'}<span className="btn-sub">{armedWhich === 'art' ? 'Your Autosave slot will be overwritten.' : 'Evaluation build: the processed artwork inside the real game (terrain, a watermill, an inn, trees, props and an animated hero). Starts a new quick life.'}</span></button>}
         {DEV_KIT && <button className={`btn proto-btn${armedWhich === 'kit' ? ' armed' : ''}`} onClick={() => { if (autoFull && armedWhich !== 'kit') { setArmed('kit'); return; } onPrototypeKit(); }}>{armedWhich === 'kit' ? 'Tap again to replace your autosave' : 'Prototype with test kit (dev)'}<span className="btn-sub">{armedWhich === 'kit' ? 'Your Autosave slot will be overwritten.' : 'Development testing only: the same quick life with a representative bag (gear, consumables, materials, tomes, key and one-of-a-kind items). Normal lives are unaffected.'}</span></button>}
-        <div className={`small center ${storagePersistent ? 'muted' : 'bad'}`}>Saves: {storagePersistent ? 'kept in this browser' : 'TEMPORARY (this page blocks storage; progress is lost on reload)'}</div>
+        <div className={`small center ${health === 'ok' ? 'muted' : 'bad'}`} data-testid="save-state">Saves: {health === 'ok' ? 'kept in this browser' : health === 'unavailable' ? 'TEMPORARY (this page blocks storage; progress is lost on reload)' : 'NOT WORKING (the browser is refusing to save; new progress may be lost on reload)'}</div>
         <a className="small muted center" href="#dev">Developer shell</a>
       </div>
     </div>

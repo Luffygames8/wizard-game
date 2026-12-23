@@ -1,6 +1,6 @@
 /** UI-side glue: boot once, storage, meta, saves and small formatting helpers. No React here. */
 import {
-  browserStorage, loadMeta, saveMeta, saveRun, deleteRun, recordRun, find,
+  browserStorage, loadMeta, saveRun, recordRun, find, serialize, slotKey, META_KEY,
   type RunState, type Slot, type MetaState, type Effect,
 } from '../../core';
 import { boot } from '../../core/boot';
@@ -9,12 +9,10 @@ import { formatDuration, SLOT_MINUTES } from '../../core/clock';
 
 export const bootIssues = boot();
 export const store = browserStorage();
-/** False when the page blocks localStorage (some sandboxed viewers): saves then live in memory only and are lost on reload. */
-export const storagePersistent = (() => { try { const ls = globalThis.localStorage; ls.setItem('__probe', '1'); ls.removeItem('__probe'); return true; } catch { return false; } })();
-
 let meta: MetaState = loadMeta(store);
 export const getMeta = () => meta;
-export function persistMeta() { try { saveMeta(store, meta); } catch { /* storage full: keep playing */ } }
+/** False when Legacy and unlocks did not reach the browser (they are then held in memory only). */
+export function persistMeta(): boolean { return store.keep(META_KEY, JSON.stringify(meta)); }
 export function reloadMeta() { meta = loadMeta(store); return meta; }
 
 /**
@@ -23,7 +21,7 @@ export function reloadMeta() { meta = loadMeta(store); return meta; }
  */
 let activeSlot: Slot = 'auto';
 export const getActiveSlot = () => activeSlot;
-export const setActiveSlot = (slot: Slot) => { activeSlot = slot; try { store.set(ACTIVE_KEY, slot); } catch { /* storage blocked: Continue falls back to the newest slot */ } };
+export const setActiveSlot = (slot: Slot) => { activeSlot = slot; store.keep(ACTIVE_KEY, slot); };
 
 export function hasContinue(): boolean { return !!continueSlot(store); }
 export function continueSummary() { const c = continueSlot(store); return c && { name: c.name!, race: c.race!, className: c.className!, ageYears: c.ageYears!, slot: c.slot }; }
@@ -33,12 +31,17 @@ export function loadAuto(): RunState | null { const c = continueSlot(store); if 
 export function loadChosen(slot: Slot): RunState { const s = loadSlot(store, slot); setActiveSlot(slot); return s; }
 /** True when starting a new life would replace a life that only the autosave holds. */
 export function autoHoldsLife(): boolean { return describeSlots(store).find(x => x.slot === 'auto')?.state !== 'empty'; }
-export function autosave(s: RunState) {
+/** With no storage at all there is no older save in the browser to protect. */
+const nothingStored = () => store.health() === 'unavailable';
+
+/** Returns whether the moment reached the browser. When it did not, it is held in memory and the storage notice says so. */
+export function autosave(s: RunState): boolean {
   try {
     // A finished life clears the autosave; in a manual slot the ended state is written, so the dead life shows as ended and cannot be continued.
-    if (s.status === 'ended' && activeSlot === 'auto') deleteRun(store, 'auto');
-    else saveRun(store, activeSlot, s);
-  } catch { /* quota or private mode: ignore */ }
+    const saved = store.keep(slotKey(activeSlot), serialize(s));
+    // only once the browser is known to be accepting writes: otherwise the last saved moment stays where it is
+    return s.status === 'ended' && activeSlot === 'auto' && (saved || nothingStored()) ? store.discard(slotKey('auto')) : saved;
+  } catch (e) { console.error(e); return false; }
 }
 /** Writes the current moment to a manual slot as a checkpoint; the active slot does not change. Returns an error text, or null on success. */
 export function saveToSlot(s: RunState, slot: Slot): string | null {
@@ -47,8 +50,8 @@ export function saveToSlot(s: RunState, slot: Slot): string | null {
 /** Credit a finished life to meta once; returns legacy awarded (0 if already recorded). */
 export function finishLife(s: RunState): number {
   const n = recordRun(meta, s);
-  persistMeta();
-  try { if (activeSlot === 'auto') deleteRun(store, 'auto'); } catch { /* ignore */ }
+  // the autosave goes only once the Legacy it earned is safely stored
+  if ((persistMeta() || nothingStored()) && activeSlot === 'auto') store.discard(slotKey('auto'));
   return n;
 }
 

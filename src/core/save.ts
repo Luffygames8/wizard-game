@@ -3,6 +3,7 @@ import { newCharacter, levelFromRanks } from './character';
 import type { RunState } from './state';
 import { all, find } from './db';
 import { WEAPON_GRADES } from '../data/schemas';
+import { durableStorage, type DurableStorage } from './storage';
 
 export interface Storage { get(k: string): string | null; set(k: string, v: string): void; remove(k: string): void; keys(): string[] }
 
@@ -10,13 +11,8 @@ export function memoryStorage(init: Record<string, string> = {}): Storage {
   const m = new Map(Object.entries(init));
   return { get: k => m.get(k) ?? null, set: (k, v) => void m.set(k, v), remove: k => void m.delete(k), keys: () => [...m.keys()] };
 }
-export function browserStorage(): Storage {
-  try {
-    const ls = globalThis.localStorage;
-    ls.setItem('__probe', '1'); ls.removeItem('__probe');
-    return { get: k => ls.getItem(k), set: (k, v) => ls.setItem(k, v), remove: k => ls.removeItem(k), keys: () => Object.keys(ls) };
-  } catch { return memoryStorage(); }
-}
+/** The game's storage: see storage.ts for what happens when the browser cannot save. */
+export function browserStorage(): DurableStorage { return durableStorage(() => globalThis.localStorage); }
 
 export const SAVE_VERSION = 12;
 export const SLOTS = ['auto', '1', '2', '3'] as const;

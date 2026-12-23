@@ -3,7 +3,8 @@ import { Component, createContext, useCallback, useContext, useRef, useState, ty
 import type { RunState } from '../../core';
 import { advanceMinutes, newRun } from '../../core';
 import { enterMap } from '../../systems/spatial';
-import { autosave, getMeta, loadAuto, setActiveSlot, storagePersistent } from './engine';
+import { autosave, getMeta, loadAuto, setActiveSlot, store } from './engine';
+import StorageNotice from './StorageNotice';
 import Title from './Title';
 import { applyTestKit } from '../../dev/testKit';
 import Create from './Create';
@@ -30,7 +31,7 @@ class Boundary extends Component<{ children: ReactNode; onReset: () => void }, {
       <div className="screen pad stack">
         <h2>Something went wrong</h2>
         <p className="muted small">{this.state.err.message}</p>
-        <p className="small">Your last autosave is kept. You can go back to the title screen and continue.</p>
+        <p className="small">{store.health() === 'ok' ? 'Your last autosave is kept. You can go back to the title screen and continue.' : 'Saving is not working, so keep this page open: you can go back to the title screen and continue.'}</p>
         <button className="btn primary" onClick={() => { this.setState({ err: undefined }); this.props.onReset(); }}>Back to title</button>
       </div>
     );
@@ -70,7 +71,6 @@ export default function App() {
       if (kit) applyTestKit(run);
       if (artTest) enterMap(run, 'millbrook_mill');   // the artwork integration test area (a standalone map of Millbrook); a refusal leaves the ordinary start
       setActiveSlot('auto'); autosave(run); go({ id: 'play', run });
-      if (!storagePersistent) toast('Saving is unavailable on this page: progress lasts only until you close or reload it.', 'bad');
     } catch (e) { toast(`Could not start the prototype: ${(e as Error).message}`, 'bad'); }
   };
 
@@ -96,6 +96,7 @@ export default function App() {
   return (
     <ToastCtx.Provider value={{ toast }}>
       <Boundary onReset={() => go({ id: 'title' })}>{body}</Boundary>
+      <StorageNotice run={screen.id === 'play' ? screen.run : undefined} onRecovered={() => toast('Saving works again.', 'good')} />
       <div className="toasts">{toasts.map(t => <div key={t.id} className={`toast toast-${t.tone}`}>{t.text}</div>)}</div>
     </ToastCtx.Provider>
   );

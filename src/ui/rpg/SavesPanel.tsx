@@ -5,28 +5,27 @@
  */
 import { useMemo, useRef, useState } from 'react';
 import type { Slot, RunState } from '../../core';
-import { SLOTS, deleteRun } from '../../core';
+import { SLOTS, deleteRun, slotKey } from '../../core';
 import { store, getActiveSlot, loadChosen, saveToSlot, autosave } from '../game/engine';
 import { MANUAL_SLOTS, SLOT_NAMES, describeSlots, exportText, friendlyError, lifeLine, placeLine, previewImport, type ImportPreview, type SlotInfo } from '../game/saves';
 import { ConfirmBox, Panel, RpgButton } from './components';
+import { ExportBox } from './ExportBox';
+import { useStorageHealth } from '../game/useStorageHealth';
 
 type Ask =
   | { kind: 'save' | 'load' | 'delete'; slot: Slot }
   | { kind: 'import'; slot: Slot };
 
-/** The hosted single-page build runs in a sandboxed viewer that ignores downloads, so it offers copying only (set by scripts/build-single-file.mjs). */
-const HOSTED = !!import.meta.env.VITE_HOSTED;
-
 const when = (t?: number) => (t ? new Date(t).toLocaleString() : 'unknown time');
 
-function SlotBody({ i }: { i: SlotInfo }) {
+function SlotBody({ i, held }: { i: SlotInfo; held: boolean }) {
   if (i.state === 'empty') return <p className="small muted">Empty.</p>;
   if (i.state === 'damaged') return <p className="small bad">This save cannot be read ({i.error}) It can still be exported or deleted.</p>;
   return (
     <>
       <div className="rpg-slot-main">{lifeLine(i)}</div>
       <div className="small">{placeLine(i)}</div>
-      <div className="small muted">Saved {when(i.savedAt)}{i.state === 'ended' ? ' · this life has ended' : ''}</div>
+      <div className={`small ${held ? 'bad' : 'muted'}`}>{held ? 'Memory only, not saved' : 'Saved'} {when(i.savedAt)}{i.state === 'ended' ? ' · this life has ended' : ''}</div>
     </>
   );
 }
@@ -36,19 +35,19 @@ export function SavesPanel({ s, onLoad }: { s?: RunState; onLoad: (run: RunState
   const refresh = () => setTick(n => n + 1);
   const [ask, setAsk] = useState<Ask | null>(null);
   const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
-  const [exp, setExp] = useState<{ slot: Slot; text: string } | null>(null);
-  const [expNote, setExpNote] = useState<{ text: string; bad?: boolean } | null>(null);
+  const opened = useRef(0);   // each press of Export starts a fresh box, with no old "copied" message
+  const [exp, setExp] = useState<{ slot: Slot; text: string; n: number } | null>(null);
   const [imp, setImp] = useState<{ text: string; preview?: ImportPreview; error?: string; slot: Slot } | null>(null);
   const file = useRef<HTMLInputElement>(null);
-  const expBox = useRef<HTMLTextAreaElement>(null);
-  const slots = useMemo(() => describeSlots(store), [tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  const health = useStorageHealth();   // also re-reads the cards when saving stops or starts working
+  const slots = useMemo(() => describeSlots(store), [tick, health]); // eslint-disable-line react-hooks/exhaustive-deps
   const info = (slot: Slot) => slots.find(x => x.slot === slot)!;
   const active = getActiveSlot();
 
   const doSave = (slot: Slot) => {
     if (!s) return;
     const err = saveToSlot(s, slot);
-    setNote(err ? { text: err, bad: true } : { text: `Saved to ${SLOT_NAMES[slot]}.` });
+    setNote(err ? { text: `${err} ${SLOT_NAMES[slot]} was not changed. Export keeps a copy of a life as text.`, bad: true } : store.held(slotKey(slot)) ? { text: `Held in ${SLOT_NAMES[slot]} in memory only: it is lost when this page closes. Export it to keep it.`, bad: true } : { text: `Saved to ${SLOT_NAMES[slot]}.` });
     refresh();
   };
   const doLoad = (slot: Slot) => {
@@ -62,7 +61,9 @@ export function SavesPanel({ s, onLoad }: { s?: RunState; onLoad: (run: RunState
     if (!imp?.preview) return;
     const err = saveToSlot(imp.preview.run, slot);
     if (err) { setNote({ text: `${err} Your existing saves were not changed.`, bad: true }); return; }
-    setNote({ text: `Imported ${imp.preview.info.name} into ${SLOT_NAMES[slot]}. Choose Load to play it.` });
+    setNote(store.held(slotKey(slot))
+      ? { text: `Imported ${imp.preview.info.name} into ${SLOT_NAMES[slot]}, in memory only: it is lost when this page closes. Choose Load to play it, and keep your copied text.`, bad: true }
+      : { text: `Imported ${imp.preview.info.name} into ${SLOT_NAMES[slot]}. Choose Load to play it.` });
     setImp(null); refresh();
   };
   const check = (text: string) => {
@@ -71,29 +72,14 @@ export function SavesPanel({ s, onLoad }: { s?: RunState; onLoad: (run: RunState
     try { preview = previewImport(text); } catch (e) { error = (e as Error).message; }
     setImp(p => ({ slot: p?.slot ?? '1', text, preview, error }));
   };
-  const download = (slot: Slot, text: string) => {
-    try {
-      const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-      const a = document.createElement('a'); a.href = url; a.download = `arcane-life-${slot === 'auto' ? 'autosave' : `slot-${slot}`}.json`; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setExpNote({ text: 'File downloaded (check your downloads).' });
-    } catch { setExpNote({ text: 'This browser would not download the file. Copy the text instead.', bad: true }); }
-  };
-  const copy = async (text: string) => {
-    const done = () => setExpNote({ text: `Copied all ${text.length.toLocaleString()} characters.` });
-    try { await navigator.clipboard.writeText(text); done(); return; } catch { /* refused: try the older way, then leave the text selected */ }
-    const box = expBox.current;
-    try { if (box) { box.focus(); box.setSelectionRange(0, box.value.length); if (document.execCommand('copy')) { done(); return; } } } catch { /* reported below */ }
-    setExpNote({ text: 'Copying is blocked here. The text in the box is selected: copy it from the menu that appears, or hold inside the box and choose Select All, then Copy.', bad: true });
-  };
-
   const askInfo = ask ? info(ask.slot) : undefined;
   const askName = ask ? SLOT_NAMES[ask.slot] : '';
   return (
     <>
       <Panel title="Saved lives">
+        {health !== 'ok' && <p className="small bad" data-testid="saves-unsaved">Saving to this browser is not working. What is marked "memory only" is lost when this page closes: export it to keep it.</p>}
         <p className="small muted" data-testid="autosave-note">
-          {s
+          {health !== 'ok' ? <>Loading a life never overwrites a different one.</> : s
             ? <>The game saves by itself after everything you do, into <b>{SLOT_NAMES[active]}</b>. Saving to another slot keeps a copy of this moment, and loading a slot makes it the one that is kept up to date.</>
             : <>The Autosave slot is written automatically while you play. Slots 1 to 3 are only written when you save to them. Loading a life never overwrites a different one.</>}
         </p>
@@ -105,11 +91,11 @@ export function SavesPanel({ s, onLoad }: { s?: RunState; onLoad: (run: RunState
             return (
               <li key={slot} className={`rpg-slotcard ${isActive ? 'on' : ''}`} data-slot={slot}>
                 <div className="rpg-slot-head"><b>{SLOT_NAMES[slot]}</b>{isActive && <span className="rpg-tag">Playing now</span>}{slot === 'auto' && <span className="rpg-tag dim">Automatic</span>}</div>
-                <SlotBody i={i} />
+                <SlotBody i={i} held={store.held(slotKey(slot))} />
                 <div className="rpg-slot-btns">
                   {s && slot !== 'auto' && <RpgButton kind="primary" ariaLabel={`Save to ${SLOT_NAMES[slot]}`} onClick={() => (i.state === 'empty' ? doSave(slot) : setAsk({ kind: 'save', slot }))}>Save here</RpgButton>}
                   {i.state === 'ok' && <RpgButton ariaLabel={`Load ${SLOT_NAMES[slot]}`} onClick={() => setAsk({ kind: 'load', slot })}>Load</RpgButton>}
-                  {i.state !== 'empty' && <RpgButton ariaLabel={`Export ${SLOT_NAMES[slot]}`} onClick={() => { const text = exportText(store, slot); setExpNote(null); setExp(text ? { slot, text } : null); }}>Export</RpgButton>}
+                  {i.state !== 'empty' && <RpgButton ariaLabel={`Export ${SLOT_NAMES[slot]}`} onClick={() => { const text = exportText(store, slot); setExp(text ? { slot, text, n: ++opened.current } : null); }}>Export</RpgButton>}
                   {i.state !== 'empty' && <RpgButton kind="danger" ariaLabel={`Delete ${SLOT_NAMES[slot]}`} onClick={() => (isActive ? setNote({ text: `${SLOT_NAMES[slot]} holds the life you are playing, so it cannot be deleted now. Load or start another life first.`, bad: true }) : setAsk({ kind: 'delete', slot }))}>Delete</RpgButton>}
                 </div>
               </li>
@@ -120,14 +106,7 @@ export function SavesPanel({ s, onLoad }: { s?: RunState; onLoad: (run: RunState
 
       {exp && (
         <Panel title={`Export: ${SLOT_NAMES[exp.slot]}`}>
-          <p className="small muted">This text is the whole save ({exp.text.length.toLocaleString()} characters). Copy all of it into a note or message to yourself; Import brings it back, here or on another device.</p>
-          <textarea ref={expBox} className="rpg-textarea" readOnly value={exp.text} aria-label="Exported save text" onFocus={e => e.currentTarget.select()} rows={4} />
-          <div className="rpg-row">
-            <RpgButton onClick={() => copy(exp.text)}>Copy text</RpgButton>
-            {!HOSTED && <RpgButton onClick={() => download(exp.slot, exp.text)}>Download file</RpgButton>}
-            <RpgButton onClick={() => setExp(null)}>Close</RpgButton>
-          </div>
-          {expNote && <p className={`small ${expNote.bad ? 'bad' : 'good'}`} data-testid="export-note" role="status">{expNote.text}</p>}
+          <ExportBox key={exp.n} text={exp.text} fileName={`arcane-life-${exp.slot === 'auto' ? 'autosave' : `slot-${exp.slot}`}.json`} onClose={() => setExp(null)} />
         </Panel>
       )}
 
@@ -159,7 +138,7 @@ export function SavesPanel({ s, onLoad }: { s?: RunState; onLoad: (run: RunState
       )}
 
       {ask?.kind === 'save' && askInfo && <ConfirmBox title={`Replace ${askName}?`} text={<>{askName} holds {askInfo.state === 'damaged' ? 'a damaged save' : lifeLine(askInfo)}. It will be replaced by this moment of {s?.hero.name}. This cannot be undone.</>} yes="Replace" danger onYes={() => { const sl = ask.slot; setAsk(null); doSave(sl); }} onNo={() => setAsk(null)} />}
-      {ask?.kind === 'load' && askInfo && <ConfirmBox title={`Load ${askName}?`} text={<>Play {lifeLine(askInfo)}.{s ? <> Your current life stays saved in {SLOT_NAMES[active]}.</> : null} {askName} will be kept up to date as you play.</>} yes="Load" onYes={() => { const sl = ask.slot; setAsk(null); doLoad(sl); }} onNo={() => setAsk(null)} />}
+      {ask?.kind === 'load' && askInfo && <ConfirmBox title={`Load ${askName}?`} text={<>Play {lifeLine(askInfo)}.{s ? (store.held(slotKey(active)) ? <> Your current life is in {SLOT_NAMES[active]} in memory only.</> : health === 'ok' ? <> Your current life stays saved in {SLOT_NAMES[active]}.</> : null) : null} {askName} will be kept up to date as you play.</>} yes="Load" onYes={() => { const sl = ask.slot; setAsk(null); doLoad(sl); }} onNo={() => setAsk(null)} />}
       {ask?.kind === 'delete' && askInfo && <ConfirmBox title={`Delete ${askName}?`} text={<>{askInfo.state === 'damaged' ? 'This damaged save' : lifeLine(askInfo)} will be erased for good. Export it first if you might want it back.</>} yes="Delete" danger onYes={() => { const sl = ask.slot; setAsk(null); doDelete(sl); }} onNo={() => setAsk(null)} />}
       {ask?.kind === 'import' && askInfo && <ConfirmBox title={`Replace ${askName}?`} text={<>{askName} holds {askInfo.state === 'damaged' ? 'a damaged save' : lifeLine(askInfo)}. Importing will replace it. This cannot be undone.</>} yes="Replace" danger onYes={() => { const sl = ask.slot; setAsk(null); doImport(sl); }} onNo={() => setAsk(null)} />}
     </>

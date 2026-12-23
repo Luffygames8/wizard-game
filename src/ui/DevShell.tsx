@@ -5,7 +5,7 @@
 import { useMemo, useReducer, useState } from 'react';
 import {
   newRun, listActions, doAction, choiceViews, choose, closeEvent, get, find, seasonName, year, ageYears,
-  browserStorage, loadMeta, saveMeta, recordRun, saveRun, type RunState,
+  browserStorage, loadMeta, recordRun, serialize, slotKey, META_KEY, type RunState,
 } from '../core';
 import { boot } from '../core/boot';
 
@@ -17,7 +17,7 @@ export default function DevShell() {
   const [, force] = useReducer(x => x + 1, 0);
   const [err, setErr] = useState('');
   const meta = useMemo(() => loadMeta(store), []);
-  const act = (f: () => void) => { try { f(); setErr(''); } catch (e) { setErr(String((e as Error).message)); } if (s) { if (s.status === 'ended') { recordRun(meta, s); saveMeta(store, meta); } else saveRun(store, 'auto', s); } force(); };
+  const act = (f: () => void) => { try { f(); setErr(''); } catch (e) { setErr(String((e as Error).message)); } if (s) { if (s.status === 'ended') { recordRun(meta, s); store.keep(META_KEY, JSON.stringify(meta)); } else store.keep(slotKey('auto'), serialize(s)); } force(); };
 
   if (!s) return (
     <div className="dev">

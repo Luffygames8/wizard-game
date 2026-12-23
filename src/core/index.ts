@@ -26,3 +26,4 @@ export * from './items';
 export * from './npcage';
 export * from './activity';
 export { installCore } from './builtins';
+export * from './storage';

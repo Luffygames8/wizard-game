@@ -16,7 +16,7 @@ export default function Legacy({ onBack }: { onBack: () => void }) {
   const shown = list.filter(u => kind === 'all' || u.kind === kind)
     .sort((a, b) => Number(meta.unlocks.includes(a.id)) - Number(meta.unlocks.includes(b.id)) || a.cost - b.cost);
   const buy = (id: string) => {
-    if (buyUnlock(meta, id)) { persistMeta(); toast('Unlocked.', 'good'); } else toast('Cannot buy that yet.', 'bad');
+    if (buyUnlock(meta, id)) { if (persistMeta()) toast('Unlocked.', 'good'); else toast('Unlocked for now, but not saved: it is lost when this page closes.', 'bad'); } else toast('Cannot buy that yet.', 'bad');
     force();
   };
   return (
