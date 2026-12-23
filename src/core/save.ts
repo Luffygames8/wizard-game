@@ -185,6 +185,13 @@ export function serialize(s: RunState, now = Date.now()): string {
   const f: SaveFile = { format: 'arcane-life', version: SAVE_VERSION, savedAt: now, summary: summarize(s), run: s };
   return JSON.stringify(f);
 }
+/**
+ * A scene open in a save that this build does not have (a rolled-back or removed event) could never be answered: drop it rather than leave the run stuck.
+ * Nothing is applied or re-drawn. Skipped while no event content is loaded at all, so an unbooted caller cannot mistake every scene for a missing one.
+ */
+function dropUnknownPending(r: RunState) {
+  if (r.pending && all('event').length && !find('event', r.pending.id)) r.pending = undefined;
+}
 export function deserialize(text: string): RunState {
   let f = JSON.parse(text);
   if (!f || f.format !== 'arcane-life') {
@@ -199,6 +206,7 @@ export function deserialize(text: string): RunState {
   if (f.version > SAVE_VERSION) throw new Error('This save comes from a newer version of the game.');
   const r = f.run as RunState;
   if (!r || r.version !== SAVE_VERSION || !r.hero || !r.clock) throw new Error('Save is damaged.');
+  dropUnknownPending(r);
   return r;
 }
 export function saveRun(store: Storage, slot: Slot, s: RunState) { store.set(key(slot), serialize(s)); }
