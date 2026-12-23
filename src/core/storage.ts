@@ -41,21 +41,22 @@ export function durableStorage(access: () => Backend | null | undefined): Durabl
     if (v === null) backend!.removeItem(k); else backend!.setItem(k, v);
     cache.set(k, v); mem.delete(k);
   };
-  /** After a write got through: try again to write what is held. What is still held keeps the state at 'failing'. */
-  const recover = () => {
-    blocked = false;
-    for (const [k, v] of [...mem]) { try { write(k, v); } catch { /* stays held */ } }
-  };
   const probe = () => { try { backend!.setItem(PROBE, 'x'); backend!.removeItem(PROBE); return true; } catch { return false; } };
+  /** After an operation got through: write what is held (what stays held keeps the state 'failing'). Only a successful WRITE shows that the browser
+   *  accepts writes again: a removal does not, so it is followed by a probe. */
+  const recover = (wrote: boolean) => {
+    if (blocked && (wrote || probe())) blocked = false;
+    for (const [k, v] of [...mem]) { try { write(k, v); if (v !== null) blocked = false; } catch { /* stays held */ } }
+  };
   // a refused strict write changes nothing and is reported to its caller, so it says nothing about whether the life being played is saved
   const strict = (k: string, v: string | null) => {
     if (!backend) { if (v === null) mem.delete(k); else mem.set(k, v); return; }
-    write(k, v); recover(); changed();
+    write(k, v); recover(v !== null); changed();
   };
   const lenient = (k: string, v: string | null) => {
     if (!backend) { if (v === null) mem.delete(k); else mem.set(k, v); return false; }
     try { write(k, v); } catch { mem.set(k, v); changed(); return false; }
-    recover(); changed(); return true;
+    recover(v !== null); changed(); return true;
   };
 
   if (backend && !probe()) blocked = true;
@@ -85,7 +86,7 @@ export function durableStorage(access: () => Backend | null | undefined): Durabl
     held: k => mem.get(k) != null,
     retry() {
       if (!backend) return false;
-      if (mem.size || (blocked && probe())) recover();
+      recover(false);
       changed(); return health() === 'ok';
     },
     subscribe(fn) { listeners.add(fn); return () => void listeners.delete(fn); },

@@ -110,6 +110,11 @@ describe('writes that start failing during play', () => {
     expect(st.keep('meta', 'FRESH')).toBe(false); expect(() => st.set('meta', 'FRESH')).toThrow();
     st.keep('other', '1'); expect(b.data.get('meta')).toBe('REAL'); expect(st.health()).toBe('failing');
   });
+  it('deleting something while writes are refused is not taken as recovery', () => {
+    const b = fake({ a: '1' }); b.writesFail = true; const st = durableStorage(() => b);
+    st.remove('a'); expect(b.data.has('a')).toBe(false); expect(st.health()).toBe('failing');
+    b.writesFail = false; expect(st.retry()).toBe(true);
+  });
   it('storage revoked entirely: the last value seen is still readable and new ones are held', () => {
     const b = fake(); const st = durableStorage(() => b); st.set('a', '1'); b.readsFail = b.writesFail = true;
     expect(st.get('a')).toBe('1'); expect(st.keep('a', '2')).toBe(false); expect(st.get('a')).toBe('2'); expect(st.health()).toBe('failing');

@@ -424,3 +424,7 @@
 /* top centre is free in the world and in every title bar; below the Start menu and the panels (30), so it never takes their taps */
 .storage-mark { position: fixed; z-index: 25; top: calc(max(env(safe-area-inset-top), 8px) + 2px); left: 50%; transform: translateX(-50%); min-height: 36px; padding: 4px 10px; white-space: nowrap;
   border-radius: 8px; border: 2px solid #ffd27a; background: #5a1c14; color: #fff3d6; font: 700 13px/1.1 'Atkinson Hyperlegible', system-ui, sans-serif; }
+/* while the marker shows, title bars make room for it above their own content, and the world's top labels drop below it */
+#root:has(.storage-mark) .rpg-pagebar, #root:has(.storage-mark) .fullpage-bar, #root:has(.storage-mark) .create-head { padding-top: calc(48px + env(safe-area-inset-top)); }
+#root:has(.storage-mark) .world-prompt { top: calc(max(env(safe-area-inset-top), 10px) + 40px); }
+#root:has(.storage-mark) .world-arrival { top: calc(max(env(safe-area-inset-top), 10px) + 46px); }

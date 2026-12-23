@@ -62,11 +62,12 @@ try {
       for (const sel of ['.dpad', '.act-btns']) { const r = await page.locator(sel).first().boundingBox().catch(() => null); if (overlap(m, r)) covered.push(sel); }
       check(`${T} blocked: the marker does not cover the world controls`, !covered.length, covered.join());
       await shot(page, `${o}_2_blocked_world`);
-      const clear = async (what, loc) => { const r = await loc.first().boundingBox().catch(() => null); check(`${T} blocked: the marker is clear of ${what}`, !!r && !overlap(await mark(page).boundingBox(), r), JSON.stringify(r)); };
+      // what is drawn, not the element box: a title stretches across its whole bar
+      const clear = async (what, loc) => { const r = await loc.first().evaluate(e => { const g = document.createRange(); g.selectNodeContents(e); const q = g.getBoundingClientRect(); return { x: q.x, y: q.y, width: q.width, height: q.height }; }).catch(() => null); check(`${T} blocked: the marker is clear of ${what}`, !!r && !overlap(await mark(page).boundingBox(), r), JSON.stringify(r)); };
       for (const [entry, sel, what] of [['Bag', '.rpg-pagebar > *', 'the Bag title bar'], ['Character', '.rpg-pagebar > *', 'the Character title bar']]) {
         await startEntry(page, new RegExp(`^${entry}`)); const items = page.locator(sel);
         for (let i = 0; i < await items.count(); i++) await clear(`${what} item ${i}`, items.nth(i));
-        await page.getByRole('button', { name: /Back/ }).first().click(); await sleep(300); await page.keyboard.press('Escape'); await sleep(300);
+        await shot(page, `${o}_5_${entry}`); await page.getByRole('button', { name: /Back/ }).first().click(); await sleep(300); await page.keyboard.press('Escape'); await sleep(300);
       }
       await page.getByRole('button', { name: 'Start menu' }).click(); await sleep(300);
       const items = page.getByRole('menuitem'); let blockedItem = '';
