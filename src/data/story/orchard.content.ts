@@ -39,6 +39,20 @@ const look = (id: string, title: string, text: string, choice: string, reply: st
   // kind stays 'npc' like other talk: a 'mystery' would write an Activity Log line at every look
   scene(id, title, text, [{ text: choice, reply, flags: flags.map(f => [f, true] as [string, boolean]) }]);
 
+/** What the teacher says aloud for each report: a thought, never a known thing. */
+const THOUGHT = {
+  landing: 'The thought is that boats may once have landed there. It is a thought, not a known thing, and I would not call it one.',
+  elsewhere: 'The thought is that the road may have led somewhere that is gone. It is a thought, not a known thing.',
+  unsure: 'What I was told is that nobody can be certain yet. I would have all of you say so when it is true.',
+} as const;
+const HOW = {
+  named: '"One of you has been looking at the old road in the orchard." They nod towards your seat.',
+  unnamed: '"Someone has been looking at the old road in the orchard." Their eyes do not settle on anyone.',
+} as const;
+const mentions = Object.entries(HOW).flatMap(([how, opening]) => Object.entries(THOUGHT).map(([report, thought]) =>
+  scene(`o_class_${how}_${report}`, 'In front of the class', `As the lesson ends, the teacher taps the slate. ${opening} "${thought}"`, [{ text: 'Listen', reply: 'The teacher wipes the slate, and the class gets up.' }])));
+const leave = (text: string, reply: string, value: string): C => ({ text, reply, flags: [['orchard:class', value]] });
+
 export default content('event', [
   // ---------------------------------------------------------------- the three things in the orchard
   look('o_look_road', 'Where the road stops', 'The old cobbled road runs on between the trees, and then it stops. Past the last stones there is only grass and trunks.',
@@ -64,4 +78,14 @@ export default content('event', [
   scene('o_lesson_ack', 'A quiet word', 'As the lesson ends, the teacher stops beside your seat. "That was careful looking, out at the orchard. I wanted to say so."', [
     { text: 'Thank you', reply: 'They nod and go back to the slate.', flags: [['orchard:ack', true]] },
   ]),
+  // ---------------------------------------------------------------- the class (P2B-2)
+  scene('o_ask_class', 'May I mention it?', 'After the lesson the teacher speaks quietly. "About the orchard road. I would like to tell the class what was found, if you will let me."', [
+    leave('Yes, and say it was me', '"Then I will, one of these mornings."', 'named'),
+    leave('Yes, but leave my name out', '"No name. I will see to it."', 'unnamed'),
+    leave('No, keep it between us', '"Between us, then. It is no less good for that."', 'no'),
+    { text: 'Ask me another time', reply: '"I will."' },
+  ]),
+  ...mentions,
+  scene('o_mate_named', 'About the orchard road', '"So that was you, out at the orchard road. I had never thought to look at where it stops."', [{ text: 'Nod', reply: 'You leave them to it.' }]),
+  scene('o_mate_unnamed', 'About the orchard road', '"Did you hear that about the orchard road? Somebody has been out there looking. I wonder who."', [{ text: 'Say nothing', reply: 'You leave them to it.' }]),
 ]);

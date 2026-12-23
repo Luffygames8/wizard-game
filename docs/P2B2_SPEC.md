@@ -16,3 +16,17 @@ Scope, as recommended at the end of P2B-1 and authorised: (1) a save waiting on 
 ## Decisions made (routine, open to the owner's change)
 - What classmates know afterwards is only what was said aloud: the finding, and the hero's part if named.
 - The question is separate from the private word, so saves already past that word are asked too.
+
+## As built
+Flags: `orchard:class` (`named`, `unnamed`, `no`), `orchard:heard` (ids of the classmates who were there), `orchard:chat:<id>`. New scenes in `orchard.content.ts`: `o_ask_class`, six `o_class_<named|unnamed>_<report>`, `o_mate_named`, `o_mate_unnamed`. The unknown-scene guard is `dropUnknownPending` in `src/core/save.ts`, committed first (`f218341`).
+
+## Known limits
+- Lessons take three hours, so only one begun before 11:00 ends with the class still in; someone who always studies later never hears the mention. The teacher's only hint is "one of these mornings".
+- A witness still waiting for an answer about the awakening asks that first and keeps asking until answered.
+- **Rollback:** go back no further than `f218341`; earlier builds cannot load a save with one of the new scenes open.
+
+## Audit
+Independent Opus audit: no blocker or major, no code defect; five minor test and documentation gaps, all closed.
+
+## Verification
+Typecheck, unit tests, build, skills and assets checks, terrain hashes, `spatial-smoke`, `touch-verify`, `opening-verify`, `morning-verify`, `orchard-verify` (129 checks, portrait and landscape, named and unnamed). Emulated devices only.

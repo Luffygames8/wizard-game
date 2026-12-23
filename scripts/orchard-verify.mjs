@@ -135,6 +135,31 @@ try {
     check(`${T} the next lesson ends with the quiet word`, (await scene(page)) === 'o_lesson_ack', await scene(page)); await page.screenshot({ path: `${OUT}/${orient}_6_ack.png` });
     await reload(page); check(`${T} the pending word survives reload`, (await scene(page)) === 'o_lesson_ack'); await choose(page, /Thank you/);
     s = await snap(page); check(`${T} acknowledged once; nothing told to anyone, no money moved`, s.flags['orchard:ack'] === true && !s.flags['morning:told:teacher'] && s.gold === money, JSON.stringify([s.gold, money]));
+    // ---------------- P2B-2: leave to mention it, then the mention, then a classmate (portrait names the hero, landscape does not)
+    const how = orient === 'portrait' ? 'named' : 'unnamed';
+    const nextLesson = async () => {
+      await leaveSchool(page); await walk(page, [13, 7], [13, 11], [22, 11]); await press(page, 'Move down'); await pressA(page); await page.getByRole('menuitem', { name: /Wait until morning/ }).click(); await sleep(800);
+      await walk(page, [13, 11], [13, 7], [13, 6]); await press(page, 'Move up'); await seat(page); await takeLesson(page); return scene(page);
+    };
+    { const got = await nextLesson(); check(`${T} a later lesson ends with the question about the class`, got === 'o_ask_class', got); }
+    await page.screenshot({ path: `${OUT}/${orient}_7_ask.png` }); check(`${T} the question's choices are not clipped and the last is reachable`, (await widthFits(page)) && (await swipeToEnd(page)));
+    await reload(page); check(`${T} the pending question survives reload`, (await scene(page)) === 'o_ask_class'); await choose(page, how === 'named' ? /say it was me/ : /leave my name out/);
+    { const got = await nextLesson(); check(`${T} then the teacher mentions it in class`, got === `o_class_${how}_landing`, got); }
+    await page.screenshot({ path: `${OUT}/${orient}_8_class.png` }); check(`${T} the mention fits the screen`, (await fits(page)) === '', await fits(page));
+    await reload(page); check(`${T} the mention survives reload`, (await scene(page)) === `o_class_${how}_landing`); await choose(page, /Listen/);
+    {
+      s = await snap(page); const heard = String(s.flags['orchard:heard'] ?? '').split(','); const near = s.view.npcs.filter(n => heard.includes(n.id));
+      check(`${T} the classmates in the room are the ones who heard`, near.length > 0 && near.length === heard.length && s.gold === money, JSON.stringify([heard, s.view.npcs.map(n => n.id)]));
+      let got = 'no classmate reached';
+      for (const n of near) {
+        if (!(await tapTile(page, n.x, n.y))) continue;
+        if ((await page.getByRole('menuitem', { name: 'Talk' }).count()) > 0) { await page.getByRole('menuitem', { name: 'Talk' }).click(); await sleep(600); }
+        got = await scene(page); if (got) break;
+      }
+      if (/^m_peer_ask/.test(got ?? '')) { check(`${T} the witness asks about the awakening first`, true); await page.getByRole('menuitem').first().click(); await sleep(400); await page.getByRole('menuitem', { name: 'Continue' }).click(); await sleep(400); got = 'asked'; const n = near[1]; await tapTile(page, n.x, n.y); if ((await page.getByRole('menuitem', { name: 'Talk' }).count()) > 0) { await page.getByRole('menuitem', { name: 'Talk' }).click(); await sleep(600); } got = await scene(page); }
+      check(`${T} a classmate brings it up`, got === `o_mate_${how}`, got); await page.screenshot({ path: `${OUT}/${orient}_9_mate.png` });
+      if (got === `o_mate_${how}`) await choose(page, /Nod|Say nothing/);
+    }
     // ---------------- declined, then reconsidered (replay of the same character)
     await page.reload(); await sleep(600); await begin(page, T, /REPLAY the same character/, /No, not me/);
     { const got = await report(page); check(`${T} declined: the question can be reopened`, got === 'm_teach_reconsider', got); } await choose(page, /I want to find out/);

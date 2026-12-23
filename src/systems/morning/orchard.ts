@@ -1,6 +1,7 @@
 /**
  * P2B-1 "The Orchard Investigation" (opening-test lives only; docs/P2B1_SPEC.md). Saved state is plain `orchard:*` flags: what the hero was given, what they have seen and
- * what they last told the teacher. Nothing is drawn, rewarded or timed, and nobody but the teacher hears any of it.
+ * what they last told the teacher. Nothing is drawn, rewarded or timed. Only the teacher hears it, unless the hero later lets it be mentioned in class (P2B-2,
+ * docs/P2B2_SPEC.md): then the classmates in the room at that moment know what was said aloud, and nobody else.
  */
 import { actionInFlight, isOpeningLife, registerLookProvider, registerPostAction, startEvent, type RunState } from '../../core';
 import { awakeningState, CEREMONY_SITE } from '../awakening';
@@ -24,10 +25,32 @@ function lookScene(s: RunState, spot: string): string | undefined {
   return undefined;
 }
 
-export function installOrchard(teacherId: (s: RunState) => string | undefined, teacherHere: (s: RunState) => boolean) {
+const heard = (s: RunState) => (s.flags['orchard:heard'] as string | undefined)?.split(',') ?? [];
+/** A classmate who heard the mention brings it up in their next ordinary talk, once. */
+export function mentionScene(s: RunState, npcId: string): string | undefined {
+  return heard(s).includes(npcId) && !has(s, `chat:${npcId}`) ? `o_mate_${s.flags['orchard:class']}` : undefined;
+}
+
+/** What follows a lesson once a finding has been reported: the private word, then (another day) the question, then (another day) the mention. One at most. */
+function afterLesson(s: RunState, classmates: string[]): string | undefined {
+  const report = s.flags['orchard:report'] as string | undefined; if (!report) return undefined;
+  if (!has(s, 'ack')) return 'o_lesson_ack';
+  if (report === 'more') return undefined;   // there is nothing yet to mention
+  const leave = s.flags['orchard:class'] as string | undefined;
+  if (!leave) return 'o_ask_class';
+  if (leave === 'no' || has(s, 'heard') || !classmates.length) return undefined;
+  s.flags['orchard:heard'] = classmates.join(',');
+  return `o_class_${leave}_${report}`;
+}
+
+export function installOrchard(teacherId: (s: RunState) => string | undefined, teacherHere: (s: RunState) => boolean, classmates: (s: RunState) => string[]) {
   registerLookProvider('orchard', lookScene);
-  // after a later lesson, one private word about the report, once
   registerPostAction('orchard', s => {
-    if (actionInFlight()?.id === 'child_lessons' && isOpeningLife(s) && s.flags['orchard:report'] && !has(s, 'ack') && !s.pending && s.location === CEREMONY_SITE.location && teacherHere(s)) startEvent(s, 'o_lesson_ack', teacherId(s));
+    // the mention counts as brought up once that conversation has opened
+    if (actionInFlight()?.id === 'spatial_talk' && s.pending?.npc && s.pending.id.startsWith('o_mate_')) s.flags[`orchard:chat:${s.pending.npc}`] = true;
+    if (actionInFlight()?.id === 'child_lessons' && isOpeningLife(s) && awakeningState(s)?.people.hero && !s.pending && s.location === CEREMONY_SITE.location && teacherHere(s)) {
+      const scene = afterLesson(s, classmates(s));
+      if (scene) startEvent(s, scene, teacherId(s));
+    }
   });
 }

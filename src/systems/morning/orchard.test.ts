@@ -141,7 +141,7 @@ describe('the lesson afterwards', () => {
   const reported = () => { const s = equipped(); lookAt(s, 'road_end'); talk(s); pick(s, CONCLUDE.unsure); advanceMinutes(s, 24 * HOUR); at(s, 4, 6, 'millbrook_school'); return s; };
   it('ends with one quiet word, once, surviving a reload', () => {
     let s = reported(); expect(doAction(s, 'child_lessons').ok).toBe(true); expect(s.pending?.id).toBe('o_lesson_ack'); s = load(s); pick(s, 'Thank you');
-    advanceMinutes(s, 24 * HOUR); at(s, 4, 6, 'millbrook_school'); expect(doAction(s, 'child_lessons').ok).toBe(true); expect(s.pending).toBeFalsy();
+    advanceMinutes(s, 24 * HOUR); at(s, 4, 6, 'millbrook_school'); expect(doAction(s, 'child_lessons').ok).toBe(true); expect(s.pending?.id).toBe('o_ask_class');   // P2B-2 asks about the class instead (mention.test.ts)
   });
   it('says nothing without a report, and today’s lesson rule is unchanged', () => {
     const s = equipped(); lookAt(s, 'road_end'); advanceMinutes(s, 24 * HOUR); at(s, 4, 6, 'millbrook_school'); expect(doAction(s, 'child_lessons').ok).toBe(true); expect(s.pending).toBeFalsy();
