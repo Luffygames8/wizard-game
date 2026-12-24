@@ -56,3 +56,10 @@ Left as is: a lesson can still be taken at 16 or later until a profession is cho
 
 ## Not done, by design
 S2-S6, errands and money, specialised training, the assessment, random childhood events, the default New Life flow, new art.
+
+## Verification (commit `0f28e73`)
+Typecheck; 1324 unit tests; production build; skills and asset checks; terrain hashes identical; spatial smoke 221/221; touch 78/78; opening 46; morning and
+schoolroom 79; orchard 135; `scripts/s1-verify.mjs` 61 (portrait and landscape, visible controls); save transfer 15; storage safety 103. The 12-run simulator had no
+crashes; it was run before the last audit fixes, which do not touch ordinary lives. Screenshots: `art/screens/s1/`.
+**Not verified:** a physical device; how the writing and pacing feel to a player; succession from an opening life end to end. Children are drawn with adult sprites,
+and the mill wheel the curious classmate talks about is not drawn on the town map (they stand by the pond).
