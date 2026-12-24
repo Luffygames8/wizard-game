@@ -87,7 +87,7 @@ export default [
     'tggggggggggggggppggcccccgggggggt',
     'tgtgggggwwwwwggppggcc3ccgggggggt',
     'tgggggggwwwwwggppggcccccgggggtgt',
-    'tggggtggwwwwwggppggfffffggtggggt',
+    'tggkgtggwwwwwggppggfffffggtggggt',
     'tggggggggtgggggppggggggggggggggt',
     'tttttttttttttttStttttttttttttttt',
       ],
@@ -105,6 +105,8 @@ export default [
         '2': { type: 'anchor', id: 'square', tags: ['square'] },
         '3': { type: 'anchor', id: 'garden', tags: ['garden'] },
         '4': { type: 'anchor', id: 'green', tags: ['green'] },
+        // S1: a low stone the curious classmate asks about
+        k: { type: 'look', id: 'marked_stone', text: 'A low grey stone with something cut into it.' },
         X: { type: 'exit', id: 'to_thornvale', travel: 'thornvale', arrive: 'e' },
         E: { type: 'exit', id: 'to_aldermere', travel: 'aldermere', arrive: 'w' },
         S: { type: 'exit', id: 'to_coralreach', travel: 'coralreach', arrive: 'n' },

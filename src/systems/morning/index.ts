@@ -10,6 +10,7 @@ import {
 import { generateNpc } from '../social/npcs';
 import { awakeningState, CEREMONY_SITE } from '../awakening';
 import { installOrchard, mentionScene, orchardScene } from './orchard';
+import { AFTERNOON_SPOTS, afternoonScene, installAfternoons, isAfternoon, type AfternoonVoice } from './afterschool';
 
 export const MORNING_HOURS = TEACHER_HOURS;
 const flag = (s: RunState, k: string) => s.flags[`morning:${k}`];
@@ -52,9 +53,10 @@ const smallTalk = (s: RunState, npcId: string) => (inTown(s, npcId) && voiceOf(s
 /** The scene a conversation with this person opens now, or nothing (ordinary small talk). Pure: reads saved state only. */
 export function sceneFor(s: RunState, npcId: string): string | undefined {
   const scene = dueScene(s, npcId);
+  if (!isOpeningLife(s) || !record(s) || !inTown(s, npcId)) return scene;
   // a classmate who heard the orchard mention says so once, but never in place of the question about the awakening
-  if (isOpeningLife(s) && record(s) && inTown(s, npcId) && !scene?.startsWith('m_peer_ask')) return mentionScene(s, npcId) ?? scene;
-  return scene;
+  const mention = scene?.startsWith('m_peer_ask') ? undefined : mentionScene(s, npcId);
+  return mention ?? afternoonScene(s, npcId, voiceOf(s, npcId), scene);
 }
 function dueScene(s: RunState, npcId: string): string | undefined {
   if (!isOpeningLife(s) || !record(s)) return undefined;
@@ -96,7 +98,12 @@ function roomSpot(anchor: string): [readonly [number, number], readonly [number,
 function placed(s: RunState, mapId: string): [string | undefined, readonly [readonly [number, number], readonly [number, number]]][] {
   if (!within(s, TEACHER_HOURS)) return [];
   const inClass = within(s, CLASS_HOURS); const peers = awakeningState(s)!.peers;
-  if (mapId === 'millbrook') return [[guardianId(s), SPOTS.guardian], ...(inClass ? [] : [[witnessPeerId(s), SPOTS.peer] as [string | undefined, typeof SPOTS.peer]])];
+  if (mapId === 'millbrook') {
+    // S1: in the afternoon the curious and the cheery classmate have places of their own (a witness among them is there, not at the witness's spot)
+    const after = isAfternoon(s) ? (Object.keys(AFTERNOON_SPOTS) as AfternoonVoice[]).map(v => [peers.find(id => voiceOf(s, id) === v), AFTERNOON_SPOTS[v]] as const) : [];
+    const witness = witnessPeerId(s);
+    return [[guardianId(s), SPOTS.guardian], ...(inClass || after.some(([id]) => id === witness) ? [] : [[witness, SPOTS.peer] as [string | undefined, typeof SPOTS.peer]]), ...after.map(([id, p]) => [id, p] as [string | undefined, typeof p])];
+  }
   if (mapId === SCHOOL.map) return [[teacherId(s), roomSpot('teacher')], ...inClassroom(s).map(id => [id, roomSpot(`pupil${peers.indexOf(id) + 1}`)] as [string, ReturnType<typeof roomSpot>])];
   return [];
 }
@@ -132,6 +139,7 @@ export function install() {
   });
   registerTalkProvider('morning', sceneFor);
   installOrchard(teacherId, s => inTown(s, teacherId(s)), inClassroom);
+  installAfternoons();
   registerPresenceProvider('morning', (s, mapId) => {
     if (s.location !== CEREMONY_SITE.location || !isOpeningLife(s) || !record(s)) return [];
     const sp = s.sys.spatial as { map?: string; x?: number; y?: number } | undefined;

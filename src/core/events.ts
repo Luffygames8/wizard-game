@@ -157,10 +157,13 @@ export function declineEvent(s: RunState) {
 
 /** Dismiss the result screen and start the next queued event, if any. */
 export function closeEvent(s: RunState) {
+  const speaker = s.pending?.npc;
   s.pending = undefined;
   while (s.queue.length && s.status === 'active') {
     const next = s.queue.shift()!;
-    if (find('event', next)) { startEvent(s, next); break; }
+    const ev = find('event', next);
+    // an authored opening follow-up is the same conversation, so it keeps the person spoken to
+    if (ev) { startEvent(s, next, ev.decks.includes('opening:story') ? speaker : undefined); break; }
   }
 }
 

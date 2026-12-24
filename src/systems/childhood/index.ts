@@ -8,12 +8,13 @@
 import { rollBirthTraits } from '../paths';
 import { z } from 'zod';
 import {
-  registerAction, registerActionOptions, registerCondition, registerMode, registerRunStart, registerSeasonHook, registerItemHolder,
+  registerAction, registerActionOptions, registerCondition, registerEffect, advanceMinutes, registerMode, registerRunStart, registerSeasonHook, registerItemHolder,
   find, all, get, sys, log, chance, rint, weighted, pick, applyEffects, newCtx, addRel, drawEvent, startEvent, gainCharXp,
   character, revealTalent, setNpcAge, applyProfession, ageYears, ageStage, DAY, HOUR, SEASON_MINUTES, SLOT_MINUTES, COMING_OF_AGE, TALENT_LEVELS, isOpeningLife, openingAllows, openingLessonBlock,
   type RunState,
 } from '../../core';
 import { generateNpc } from '../social/npcs';
+import { ATTR_PER_SEASON, LESSON_BASE, LESSONS_PER_ATTR, ledgerOf, practiceCredit, sessionXp, sharedTime } from './ledger';
 
 void registerItemHolder;
 const O = 'childhood';
@@ -57,6 +58,14 @@ export function schoolingFor(s: RunState): { id: string; name: string; teaches: 
   return chance(s, 0.5) ? { id: 'temple_school', name: 'the temple charity school', teaches: 'faith', quality: 1 } : { id: 'home', name: 'whatever your family can teach', teaches: 'exploration', quality: 1 };
 }
 
+type Schooling = ReturnType<typeof schoolingFor>;
+const SCHOOLING: Record<string, Schooling> = {
+  crypt_school: { id: 'crypt_school', name: 'the crypt-school of the ossuary scribes', teaches: 'research', quality: 2 },
+  tutor: { id: 'tutor', name: 'a private tutor', teaches: 'research', quality: 3 },
+  village_school: { id: 'village_school', name: 'the village school', teaches: 'research', quality: 2 },
+  temple_school: { id: 'temple_school', name: 'the temple charity school', teaches: 'faith', quality: 1 },
+  home: { id: 'home', name: 'whatever your family can teach', teaches: 'exploration', quality: 1 },
+};
 /** Most an attribute can grow from childhood activities (events can add more). */
 export const CHILD_ATTR_CAP = 3;
 function grow(s: RunState, attr: string, p = 1) {
@@ -95,13 +104,29 @@ export function birth(s: RunState) {
   log(s, `${s.hero.name} is born into a ${find('family', s.hero.family)?.name?.toLowerCase() ?? 'humble'} family.`, 'info');
 }
 
-function practise(s: RunState, d: Discipline, amount: number) {
+/** Add to the practice tally: talent and mentorship apply here, once. Character XP is the caller's business. */
+function addPractice(s: RunState, d: Discipline, amount: number) {
   const ch = child(s); const c = character(s);
   const mult = [1, 1.15, 1.3, 1.5, 1.75, 2.05, 2.4][c.talent[d] ?? 0];
   ch.practice[d] = (ch.practice[d] ?? 0) + amount * mult * (ch.mentor && find('location', s.location) ? 1.25 : 1);
   if (ch.practice[d] >= 3 && !c.talentKnown.includes(d)) revealTalent(s, d);
+}
+function practise(s: RunState, d: Discipline, amount: number) {
+  addPractice(s, d, amount);
   gainCharXp(s, Math.round(20 * amount), 'training');
 }
+/** S1: an opening child's lesson, paid once through the ledger (docs/S1_SPEC.md). Returns whether anything was gained. */
+function countedLesson(s: RunState, sc: { teaches: Discipline; quality: number }): boolean {
+  const ch = child(s); const L = ledgerOf(s, ch);
+  const xp = sessionXp(s, L);
+  const credit = practiceCredit(L, sc.teaches, LESSON_BASE[sc.quality] ?? LESSON_BASE[2]);
+  if (credit > 0) addPractice(s, sc.teaches, credit);
+  L.lessons++;
+  if (L.attr < ATTR_PER_SEASON && L.lessons >= (5 - sc.quality) * LESSONS_PER_ATTR && (ch.attrGains.intellect ?? 0) < CHILD_ATTR_CAP) { grow(s, 'intellect'); L.attr++; }
+  return xp > 0 || credit > 0;
+}
+/** The day an activity was last done (the one-a-day rule). */
+const activityDone = (s: RunState, id: string) => (child(s) as { ledger?: { done?: Record<string, number> } }).ledger?.done?.[id];
 function maybeEvent(s: RunState, p = 0.35) {
   if (isOpeningLife(s)) return;   // no random childhood event interrupts an opening life's authored scenes (ordinary lives draw exactly as before)
   if (!chance(s, p)) return;
@@ -124,6 +149,18 @@ export function install() {
   });
   registerCondition('family', (s, a: string | string[]) => (Array.isArray(a) ? a : [a]).includes(s.hero.family ?? ''), { owner: O, schema: z.union([z.string(), z.array(z.string())]) });
   registerCondition('familyClass', (s, a: { min?: number; max?: number }) => fam(s) >= (a.min ?? -99) && fam(s) <= (a.max ?? 99), { owner: O, schema: z.object({ min: z.number().optional(), max: z.number().optional() }) });
+  // S1: a shared activity with a classmate (docs/S1_SPEC.md). The one place such an activity pays; a limit stops the pay, never the activity.
+  registerEffect('childActivity', (s, e, c) => {
+    if (!isOpeningLife(s) || !inChildhood(s)) return;
+    const L = ledgerOf(s, child(s));
+    L.done[e.id] = dayNumber(s);
+    s.flags[`after:tell:${e.id}`] = dayNumber(s);   // the classmate brings it up on a later day
+    if (c.npc) { const got = sharedTime(s, L, c.npc, e.id); if (got) c.notes.push(`${s.npcs[c.npc]?.name ?? c.npc}: +${got}`); }
+    sessionXp(s, L);   // no discipline practice: lessons are the only training until specialised activities exist
+    advanceMinutes(s, e.minutes);
+  }, { owner: O, schema: z.object({ op: z.literal('childActivity'), id: z.string(), minutes: z.number().int().positive() }).strict() });
+  /** the activity has not been done yet today */
+  registerCondition('childOpen', (s, id: string) => activityDone(s, id) !== dayNumber(s), { owner: O, schema: z.string() });
   registerRunStart('childhood:birth', 50, s => { if (!s.hero.class) birth(s); });
 
   ACT({ id: 'child_grow', name: 'Grow up at home', desc: 'A year in your family\'s care. What the household is shapes who you become.', minAge: 0, maxAge: 3,
@@ -152,9 +189,12 @@ export function install() {
     avail: s => (!s.flags['opening:short_steps'] ? true : (child(s).lessonDay ?? -1) === dayNumber(s) ? 'You have had your lesson today.' : openingLessonBlock(s) ?? true),
     run: s => {
       if (s.flags['opening:short_steps']) child(s).lessonDay = dayNumber(s);
-      const ch = child(s); const sc = schoolingFor(s); const c = character(s);
+      const ch = child(s); const c = character(s);
+      // S1: an opening child keeps the schooling they started with (poorer households drew it afresh each lesson, which doubled what they could practise)
+      const sc = (isOpeningLife(s) && ch.schooling ? SCHOOLING[ch.schooling] : undefined) ?? schoolingFor(s);
       if (ch.schooling !== sc.id) { ch.schooling = sc.id; c.education.push({ kind: sc.id === 'tutor' ? 'tutor' : sc.id === 'home' ? 'home' : 'school', place: s.location, fromTurn: s.clock.turn }); }
       ch.lessons++;
+      if (isOpeningLife(s)) return countedLesson(s, sc) ? `Lessons with ${sc.name}.` : `You go over familiar ground with ${sc.name}.`;
       if (ch.lessons % (5 - sc.quality) === 0) grow(s, 'intellect');
       practise(s, sc.teaches, 0.5 + 0.25 * sc.quality);
       gainCharXp(s, 20 + 10 * sc.quality, 'study');

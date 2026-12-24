@@ -99,6 +99,8 @@ export interface EffectOps {
   smithXp: { amount: number; source?: string };
   charXp: { amount: number; source?: string };
   revealTalent: { discipline: string };
+  /** S1: an opening child's shared activity: pays through the childhood reward ledger and takes `minutes` */
+  childActivity: { id: string; minutes: number };
   achievement: { id: string };
   material: { id: string; qty?: number };
   weapon: { id: string };                                    // grant a weapon (base or unique template)
@@ -151,6 +153,8 @@ export interface CondLeaves {
   service: string;                                           // current location offers a service
   season: string | string[]; time: string | string[];
   age: { min?: number; max?: number };
+  /** S1: the activity has not been done today */
+  childOpen: string;
   ageStage: string | string[]; charLevel: { min?: number; max?: number }; family: string | string[]; familyClass: { min?: number; max?: number };
   year: { min?: number; max?: number };
   item: string | { id: string; qty?: number }; itemTag: string;
