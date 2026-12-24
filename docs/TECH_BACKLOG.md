@@ -27,6 +27,18 @@ Items the owner has decided or flagged, collected so they are not lost. Nothing 
 14. Asset pipeline (manifest, atlas packer, autotile, scenery mark type, 9-slice UI): after the owner's asset sheets and an explicit authorisation of the integration test. The image-processing library (Sharp or equivalent) is approved as a development-time dependency only. Palette: shared core plus extensions, no rigid colour cap (`docs/ART_DIRECTION.md` sections 6-8). First a small representative integration test (grass, path transitions, cobblestone, river and banks, a tree, a timber-framed building, a character sprite, an icon, a UI frame), then the library.
 15. Millbrook reconstruction from the concept: after assets, as its own authorised step.
 
+## Storage safety: low limitations (recorded at the owner's acceptance of `78f6646`, for future review)
+- The "Save and leave" confirmation adds no warning of its own when the browser cannot save (the "Not saved" marker is the warning).
+- A stored value whose read failed stays unsaved until the page is reloaded (deliberate: it is never written over unread).
+- DevShell (development only) reports nothing when a write is refused.
+- Failures were injected in Chromium only: no real private-browsing or full-storage phone.
+
+## First season (recorded at S1, not started)
+- **Relationships over years.** The +25 routine limit is per season, so routine activities alone reach the 100 maximum in about a year. Before later seasons pay, decide a
+  lifetime ceiling for routine activity (for example, "close friend" at 60 needs an authored shared event).
+- **Lesson wording for poorer households.** Lessons in the schoolroom are still named by household schooling ("whatever your family can teach", "the temple charity school").
+  Decide whether the schoolroom lesson is the same school for every opening child.
+
 ## Interface
 16. (DONE, see `docs/ACTIVITY_LOG.md`) Step 6, the categorised Activity Log (`s.sys.activity`, `notable()`, architect then auditor), starts once the owner has passed Step 5 on a phone. It records battles, purchases and sales, items acquired or used, training results, attribute and proficiency gains, new abilities, educational accomplishments, crafting and research results, discoveries, quest developments, significant relationships and narrative events; never walking, menu navigation, generic time passage or internal calculations; consolidates related outcomes; limits notifications; stays separate from the future Chronicle.
 17. Development test kit: gated to development builds, the prototype artifact or `?kit=1`; must never ship in a release build.
