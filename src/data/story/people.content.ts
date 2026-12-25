@@ -22,6 +22,8 @@ const ack = (id: string, activity: string, next: string, text: string) => scene(
   { text: 'See you', reply: '"Mind how you go."', effects: [{ op: 'forget', key: `tell:${activity}` }] },
 ]);
 
+/** S3: the further scene after five sessions together, or at once for the child's own focus. */
+const toPractice = (d: string): Effect => ({ op: 'if', cond: { any: [{ knows: { key: `sessions:${d}`, min: 5 } }, { flagIs: { id: 'practise:focus', value: d } }] }, then: [then(`pr_${d}_more`)], else: [then(`pr_${d}`)] });
 // ==================================================================== the guardian: helping at home
 type Pick = { id: string; say: string; reply: string; later: string };
 type Help = { id: string; activity: 'home_task' | 'home_trade'; title: string; text: string; picks: Pick[]; show: Cond };
@@ -87,6 +89,10 @@ const helpMenu = scene('g_help', 'At home', '"There is always something," they s
   { text: 'Learn the work that feeds us', reply: '"Wash your hands first."', show: { childOpen: 'home_trade' }, effects: trades.map(h => when(h.show, h.id)) },
   { text: 'Not today', reply: '"Then off you go."' },
 ]);
+const observance = scene('g_observance', 'By the lamp', 'They turn down the other light and wait for you to settle.', [
+  { text: 'Sit down with them', reply: '"Good."', effects: [{ op: 'if', cond: { any: [{ knows: { key: 'sessions:faith', min: 5 } }, { flagIs: { id: 'practise:focus', value: 'faith' } }] }, then: [then('pr_faith_more')], else: [then('pr_faith')] }] },
+  { text: 'Not tonight', reply: '"Another night."' },
+]);
 const HOME_NEWS: [string, Cond, string][] = [
   ['bare', { familyClass: { max: 0 } }, '"Thin," they say, because they do not lie to you. "But there is supper tonight, and that is my worry and not yours."'],
   ['lean', { familyClass: { min: 1, max: 1 } }, '"Getting by. The rent in grain is paid. If the weather holds we will have a little over."'],
@@ -132,7 +138,13 @@ const teacher = [
     { text: 'Did you find out?', show: { all: [{ knows: { key: 'question' } }, { toldBefore: 'question' }] }, reply: '"I did what I could."',
       effects: QUESTIONS.map(q => when({ knows: { key: 'question', is: q.id } }, `t_answer_${q.id}`)) },
     { text: 'Something has caught my interest', show: { any: INTERESTS.map(fresh) }, reply: '"Tell me."', effects: [then('t_interest')] },
+    { text: 'Can we practise something?', show: { all: [SAT, { childOpen: 'practice' }] }, reply: '"What shall it be?"', effects: [then('t_practise')] },
     { text: 'Goodbye', reply: '"Come when you like."' },
+  ]),
+  scene('t_practise', 'After lessons', '"Which?"', [
+    { text: 'Study', reply: '"Sit here by the light."', effects: [toPractice('research')] },
+    { text: 'Quiet attention', reply: '"Shut the door, then."', effects: [toPractice('magic')] },
+    { text: 'Not now', reply: '"It keeps."' },
   ]),
   note('t_prog_none', '"You have not sat down with me yet. That is allowed. The seat will be there when you want it."'),
   note('t_prog_some', '"You have made a start. You look before you answer, when you remember to."'),
@@ -153,6 +165,7 @@ const teacher = [
 const oldTalk = (npc: string, text: string, reply: string): C => ({ text, reply, effects: [{ op: 'routineTalk', event: `sp_talk_${npc}` }] });
 const offer = (activity: string, text: string, reply: string, next: string): C => ({ text, reply, show: { not: { knows: { key: `mem:${activity}` } } }, effects: [then(next)] });
 const NOD: C = { text: 'Nod and move on', reply: 'They return to what they were doing.' };
+const practiseWith = (activity: string, d: string, text: string, reply: string): C => ({ text, reply, show: { all: [{ knows: { key: `mem:${activity}` } }, { childOpen: 'practice' }] }, effects: [toPractice(d)] });
 
 // ---------------------------------------------------------------- Odo, the miller
 const ODO = [
@@ -165,6 +178,7 @@ const odo = [
     oldTalk('miller_odo', 'Ask how business is', '"Slow on the roads, steady in the square. Folk still need bread. They always do."'),
     { text: 'Ask about the mill', reply: '"My gran raised the wheel a hand\'s width after the big flood. Everyone laughed. Next flood, hers was the only one turning."' },
     offer('odo_weigh', 'Help him check a sack', '"Hands clean? Near enough."', 'pa_odo_weigh'),
+    practiseWith('odo_weigh', 'smithing', 'Help with the mill ironwork', '"Under the floor with you."'),
     NOD,
   ]),
   scene('pa_odo_weigh', 'A light sack', 'You hang the weights while he calls them. The farmer\'s sack comes up a good two handfuls short. Odo looks at you sideways. "Well, young judge?"', [
@@ -185,6 +199,7 @@ const hollis = [
     oldTalk('reeve_hollis', 'Ask what the town needs', '"Hands at harvest and a straight answer when I ask a question. You would be surprised how rare both are."'),
     { text: 'Ask what a reeve does', reply: '"I collect what the crown is owed and argue about the rest. Mostly I write things down, so that next year nobody can say they were never said."' },
     offer('hollis_race', 'Ask why she is frowning', '"Two households and one mill race. Sit, if you can sit still."', 'pa_hollis_race'),
+    practiseWith('hollis_race', 'exploration', 'Walk the bounds with her', '"Boots on, then."'),
     NOD,
   ]),
   scene('pa_hollis_race', 'The mill race', '"The Kettles want the race in the morning to wash fleeces. The Thornes want it the same morning for their beans. Both have asked me to stop the other. What would you do?"', [
@@ -209,6 +224,7 @@ const wren = [
     oldTalk('herbalist_wren', 'Ask about the garden', '"Sage keeps, mint spreads, and rue is not for beginners. Come back at harvest if you want to learn the rest."'),
     { text: 'Ask what the cuttings are for', reply: '"Apothecaries in Aldermere. They pay for leaves and complain about stalks. I send stalks."' },
     offer('wren_leaves', 'Look at two leaves with her', '"Come along the row. Touch nothing yet."', 'pa_wren_look'),
+    practiseWith('wren_leaves', 'alchemy', 'Practise with the herbs', '"Wash first."'),
     NOD,
   ]),
   scene('pa_wren_look', 'Two leaves', 'She holds up two sprigs. "One is sage. One would make you sorry. What do you do first?"', [
@@ -231,6 +247,7 @@ const bramble = [
     oldTalk('tamer_bramble', 'Ask about the creature', '"She is deciding whether you are worth knowing. Do not take it personally. It took her a year to decide about me."'),
     { text: 'Ask how he got so patient', reply: '"A boar. You cannot hurry a boar. I tried once, when I was young and had both ears whole."' },
     offer('bramble_wait', 'Wait with him for her', '"Sit, then. Downwind."', 'pa_bramble_wait'),
+    practiseWith('bramble_wait', 'bond', 'Help look after the animals', '"Carry that."'),
     NOD,
   ]),
   scene('pa_bramble_wait', 'Waiting', 'You sit on the grass beside the stump. A small brown face watches from three strides off. Bramble says nothing at all. What do you do?', [
@@ -239,4 +256,4 @@ const bramble = [
   ...WAIT.map(w => ack(`pa_ack_bramble_wait_${w.id}`, 'bramble_wait', 'pa_bramble', `"She was looking for you," says Bramble. "You ${w.later}. She has not made up her mind. Neither have I."`)),
 ];
 
-export default content('event', [helpMenu, homeNews, tellDay, ...home, ...teacher, ...odo, ...hollis, ...wren, ...bramble]);
+export default content('event', [helpMenu, observance, homeNews, tellDay, ...home, ...teacher, ...odo, ...hollis, ...wren, ...bramble]);

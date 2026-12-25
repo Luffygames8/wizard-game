@@ -14,12 +14,20 @@ import {
   type RunState,
 } from '../../core';
 import { generateNpc } from '../social/npcs';
-import { ATTR_PER_SEASON, LESSON_BASE, LESSONS_PER_ATTR, TALK_SEASONS, ledgerOf, practiceCredit, routineGain, sessionXp, sharedTime } from './ledger';
+import { ATTR_PER_SEASON, LESSON_BASE, LESSONS_PER_ATTR, PRACTICE_BASE, RECOGNISED_AT, TALK_SEASONS, ledgerOf, practiceCredit, routineGain, sessionXp, sharedTime } from './ledger';
 
 void registerItemHolder;
 const O = 'childhood';
 export const DISCIPLINES = ['magic', 'martial', 'alchemy', 'smithing', 'bond', 'faith', 'exploration', 'research'] as const;
 export type Discipline = (typeof DISCIPLINES)[number];
+/** S3: what each interest is called to the child, and how far a practice tally has come. No level and no cap: names only, the top one at 25. */
+export const INTEREST_NAMES: Record<Discipline, string> = { research: 'Study', magic: 'Quiet attention', alchemy: 'Herbs', bond: 'Animals', smithing: 'Mill ironwork', exploration: 'Walking the bounds', faith: 'The evening observance', martial: 'Staff and footwork' };
+export const INTEREST_STAGES: [number, string][] = [[25, 'Marked'], [10, 'Practised'], [4, 'Finding the way'], [0, 'Begun']];
+export function interestsView(s: RunState): { id: Discipline; name: string; stage: string; focus: boolean }[] {
+  if (!isOpeningLife(s)) return [];
+  const practice = (s.sys.childhood as { practice?: Record<string, number> } | undefined)?.practice ?? {};
+  return DISCIPLINES.filter(d => (practice[d] ?? 0) > 0).map(d => ({ id: d, name: INTEREST_NAMES[d], stage: INTEREST_STAGES.find(([n]) => practice[d] >= n)![1], focus: s.flags['practise:focus'] === d }));
+}
 /** Which profession each discipline points towards at coming of age. */
 const PROFESSION_FOR: Partial<Record<Discipline, string>> = { magic: 'wizard', martial: 'swordsman', alchemy: 'alchemist', smithing: 'blacksmith', bond: 'beast_tamer' };
 
@@ -176,6 +184,21 @@ export function install() {
     const got = routineGain(s, ledgerOf(s, child(s)), id, 1);
     if (got) c.notes.push(`${s.npcs[id]?.name ?? id}: +${got}`);
   }, { owner: O, schema: z.object({ op: z.literal('routineTalk'), event: z.string() }).strict() });
+  // S3: one practice session a day, with a person, paid once through the ledger (docs/S3_SPEC.md)
+  registerEffect('childPractice', (s, e, c) => {
+    if (!isOpeningLife(s) || !inChildhood(s)) return;
+    const L = ledgerOf(s, child(s));
+    L.done.practice = dayNumber(s);
+    if (c.npc) {
+      const got = sharedTime(s, L, c.npc, `practice:${e.discipline}`); if (got) c.notes.push(`${s.npcs[c.npc]?.name ?? c.npc}: +${got}`);
+      const k = `know:${c.npc}:sessions:${e.discipline}`; const n = ((s.flags[k] as number | undefined) ?? 0) + 1; s.flags[k] = n;
+      if (RECOGNISED_AT.includes(n)) s.queue.unshift(`pr_rec_${e.discipline}_${n}`);
+    }
+    sessionXp(s, L);
+    const credit = practiceCredit(L, e.discipline, PRACTICE_BASE);
+    if (credit > 0) addPractice(s, e.discipline as Discipline, credit);
+    advanceMinutes(s, e.minutes);
+  }, { owner: O, schema: z.object({ op: z.literal('childPractice'), discipline: z.enum(DISCIPLINES), minutes: z.number().int().positive() }).strict() });
   /** the activity has not been done yet today */
   registerCondition('childOpen', (s, id: string) => activityDone(s, id) !== dayNumber(s), { owner: O, schema: z.string() });
   registerRunStart('childhood:birth', 50, s => { if (!s.hero.class) birth(s); });

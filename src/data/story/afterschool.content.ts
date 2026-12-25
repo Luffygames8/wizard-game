@@ -137,6 +137,8 @@ function offer(voice: 'curious' | 'cheery', ask: Ask) {
     : scene(id, 'After school', '"There you are! Nobody should spend an afternoon alone. What shall we do?"', [
       { text: 'A game on the green', show: { childOpen: 'game' }, reply: '"Come on, then!"', effects: [then('as_game_role')] },
       { text: 'A tall tale', show: { childOpen: 'tale' }, reply: '"Sit. No, there. Better."', effects: [then('as_tale_hero')] },
+      // S3: offered once a game has been played together
+      { text: 'Sticks on the green', show: { all: [{ flag: 'after:mem:game' }, { childOpen: 'practice' }] }, reply: '"Yes!"', effects: [{ op: 'if', cond: { any: [{ knows: { key: 'sessions:martial', min: 5 } }, { flagIs: { id: 'practise:focus', value: 'martial' } }] }, then: [then('pr_martial_more')], else: [then('pr_martial')] }] },
       ...about,
       { text: 'Just talk', reply: 'You hear all about a goose that has taken against the baker.' },
       { text: 'Not today', reply: '"Tomorrow, maybe!"' },

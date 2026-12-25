@@ -3,8 +3,9 @@
  * picks the scene from saved state. Nothing here states a talent tier. Effects are plain flags plus one small relationship change per first decision.
  */
 import { content } from '../schemas';
+import type { Cond } from '../schemas';
 
-type C = { text: string; reply: string; flags?: [string, string | boolean][]; rel?: number; show?: { notFlag: string } | { openingChild: boolean }; then?: string };
+type C = { text: string; reply: string; flags?: [string, string | boolean][]; rel?: number; show?: Cond; then?: string };
 const scene = (id: string, title: string, text: string, choices: C[]) => ({
   id, title, text, decks: ['opening:story'], kind: 'npc' as const,
   choices: choices.map(c => ({
@@ -20,6 +21,7 @@ const atHome: C[] = [
   { text: 'Can I help at home?', reply: 'They look pleased, and try not to.', show: CHILD, then: 'g_help' },
   { text: 'How are things at home?', reply: 'They think before they answer.', show: CHILD, then: 'g_home' },
   { text: 'Let me tell you about my days', reply: 'They sit down to hear it.', show: CHILD, then: 'g_tell' },
+  { text: 'May I keep the evening observance with you?', reply: 'They make room beside the little lamp.', show: { all: [CHILD, { childOpen: 'practice' }] }, then: 'g_observance' },
 ];
 const tellTeacher: C = { text: 'Tell them that you awakened', reply: '"Thank you for telling me. I will enter it in the class record, and nothing you have not said yourself."', flags: [['morning:told:teacher', 'told'], ['morning:met', true]] };
 

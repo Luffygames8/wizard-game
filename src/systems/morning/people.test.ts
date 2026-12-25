@@ -139,12 +139,12 @@ describe('the four adults', () => {
     const titles = new Set<string>(); const offers = new Set<string>();
     for (const npc of ADULT_IDS) for (let n = 0; n < 3; n++) {
       let s = morning(); const who = ADULTS[npc];
-      expect(talk(s, npc)).toBe(`pa_${who.key}`); expect(offered(s)).toContain('Nod and move on'); expect(offered(s)).toHaveLength(4); titles.add(find('event', s.pending!.id)!.title); offers.add(offered(s)[2]); pick(s, 'Nod and');
+      expect(talk(s, npc)).toBe(`pa_${who.key}`); expect(offered(s)).toContain('Nod and move on'); expect(offered(s)).toHaveLength(4); const offer = offered(s)[2]; titles.add(find('event', s.pending!.id)!.title); offers.add(offer); pick(s, 'Nod and');
       const before = { xp: charXp(s), h: calendar(s).hour };
       shareWith(s, npc, n);
       expect(rel(s, npc)).toBe(5); expect(charXp(s)).toBe(before.xp + 3); expect(calendar(s).hour).toBe(before.h + 1);
       const mem = s.flags[`know:${npc}:mem:${who.activity}`] as string; expect(mem).toBeTruthy();
-      talk(s, npc); expect(offered(s)).toHaveLength(3); pick(s, 'Nod and');
+      talk(s, npc); expect(offered(s)).toHaveLength(4); expect(offered(s)).not.toContain(offer); pick(s, 'Nod and');
       s = load(s); nextDay(s); expect(talk(s, npc)).toBe(`pa_ack_${who.activity}_${mem}`); pick(s, 'Go on'); expect(s.pending!.id).toBe(`pa_${who.key}`); pick(s, 'Nod and');
       expect(talk(s, npc)).toBe(`pa_${who.key}`);
     }

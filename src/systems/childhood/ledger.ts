@@ -16,6 +16,10 @@ export const ATTR_PER_SEASON = 1;
 /** The lesson of a season that gives intellect: (5 - schooling quality) x this. */
 export const LESSONS_PER_ATTR = 8;
 export const LESSON_BASE: Record<number, number> = { 1: 0.35, 2: 0.4, 3: 0.45 };
+/** S3: a practice session is worth what a village lesson is. */
+export const PRACTICE_BASE = 0.4;
+/** S3: the sessions with one person at which they say what they have seen. */
+export const RECOGNISED_AT = [3, 10];
 export const REL_FIRST = 5;
 export const REL_AGAIN = 1;
 export const REL_SEASON_CAP = 25;

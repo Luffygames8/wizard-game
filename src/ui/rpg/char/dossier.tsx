@@ -9,6 +9,7 @@ import type { InstState } from '../../../systems/institutions/state';
 import { standingView } from '../../../systems/standing';
 import { believedOf, type PathsState } from '../../../systems/paths';
 import { nameOf, nice } from '../../game/engine';
+import { interestsView } from '../../../systems/childhood';
 import { sheetTabBody, type T as SheetTab } from '../../game/CharSheet';
 import { SectionHead } from '../components';
 
@@ -57,7 +58,10 @@ function Abilities({ s }: { s: RunState }) {
 function Learning({ s }: { s: RunState }) {
   const c = character(s); const inst = peek<InstState>(s, 'institutions'); const en = inst?.academy; const av = en ? academyView(s, en.id) : undefined;
   const read = s.inventory.filter(i => s.flags[`studied:${i.id}`]);
+  const interests = interestsView(s);
   return <>
+    {interests.length > 0 && <><SectionHead>Your interests</SectionHead>
+      {interests.map(i => <Row key={i.id} k={i.name} v={i.stage} sub={i.focus ? 'your thing' : undefined} />)}</>}
     <SectionHead>Enrolment</SectionHead>
     {av && en ? <Row k={av.name} v={`${en.credits}/${av.creditsToGraduate} credits`} sub={`${en.status}${en.year ? ` · year ${en.year}` : ''}`} /> : <Empty text="Not enrolled anywhere." />}
     <SectionHead>Qualifications</SectionHead>
