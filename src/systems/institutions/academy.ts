@@ -9,6 +9,7 @@ import {
   REG, find, get, applyEffects, newCtx, rollCheck, oddsView, ageYears, log, startEvent,
   registerAction, registerCondition, registerEffect, registerSeasonHook, registerPostAction, registerDeckProvider,
   type RunState, type Ctx,
+  withoutProof,
 } from '../../core';
 import { st, meter, meterVal, type Enrollment } from './state';
 import { readyToGraduate } from './academylife';
@@ -57,7 +58,11 @@ export function doEnroll(s: RunState, id: string, scholarship: number, ctx: Ctx)
   if (S.academy) { ctx.notes.push('Already enrolled elsewhere'); return false; }
   if (S.graduated.includes(id) || S.expelled.includes(id)) { ctx.notes.push('Cannot enroll there again'); return false; }
   S.academy = { id, division: 'academy', credits: 0, status: 'good', strikes: 0, probationPasses: 0, taken: {}, passed: [], fails: 0, capstone: false, clubs: [], scholarship, enrolledTurn: s.clock.turn, year: 1, yearStart: s.clock.turn, prep: 0, absences: 0 };
+  // what was passed before leaving stays passed, so nothing is earned twice
+  const before = S.records?.[id];
+  if (before) { S.academy.credits = before.credits; S.academy.passed = [...before.passed]; }
   // students live at the academy
+  if (!s.hero.class && !S.home && s.location !== a.location) S.home = s.location;
   if (s.location !== a.location && find('location', a.location)) { s.location = a.location; if (!s.discovered.includes(a.location)) s.discovered.push(a.location); }
   s.hero.char?.education.push({ kind: 'academy', place: a.id, fromTurn: s.clock.turn });
   delete S.admitted[id];
@@ -73,6 +78,7 @@ export function expel(s: RunState, why: string) {
   s.flags[`expelled:${e.id}`] = true;
   meter(s, 'prestige', -10 * (a?.tier ?? 1));
   log(s, `Expelled from ${a?.name ?? e.id} (${why}).`, 'bad');
+  takeHome(s);
 }
 /** A strike: first puts you on probation, a second (or a severe one) expels you. */
 export function strike(s: RunState, why: string, severity = 1) {
@@ -119,9 +125,17 @@ export function dropOut(s: RunState) {
   const S = st(s); const e = S.academy; if (!e) return;
   const a = find('academy', e.id);
   S.academy = undefined; S.dropouts.push(e.id);
+  S.rejected[e.id] = s.clock.turn;   // the same wait as after a refused exam
+  (S.records ??= {})[e.id] = { credits: e.credits, passed: [...e.passed] };
   s.flags.dropout = true; s.flags[`dropout:${e.id}`] = true;
   meter(s, 'prestige', -5 * (a?.tier ?? 1));
   log(s, `You leave ${a?.name ?? e.id} without a degree.`, 'bad');
+  takeHome(s);
+}
+/** A child who leaves an academy is taken back where they came from. */
+function takeHome(s: RunState) {
+  const home = st(s).home;
+  if (!s.hero.class && ageYears(s) < 16 && home && s.location !== home) { s.location = home; log(s, 'You are taken home.', 'info'); }
 }
 
 // ------------------------------------------------------------------- views for the UI
@@ -169,7 +183,7 @@ export function installAcademy() {
       if (S.graduated.includes(a.id)) return 'Already graduated';
       if (S.expelled.includes(a.id)) return 'Expelled; they will not have you back';
       if (S.admitted[a.id] !== undefined) return 'Already admitted';
-      if (S.rejected[a.id] !== undefined && s.clock.turn - S.rejected[a.id] < REAPPLY_COOLDOWN) return 'Rejected recently; try again later';
+      if (S.rejected[a.id] !== undefined && s.clock.turn - S.rejected[a.id] < REAPPLY_COOLDOWN) return S.dropouts.includes(a.id) ? 'You left recently; try again later' : 'Rejected recently; try again later';
       return true;
     },
     run: (s, p, ctx) => {
@@ -215,8 +229,9 @@ export function installAcademy() {
     run: (s, p, ctx) => {
       const e = enrollment(s)!; const a = get('academy', e.id); const c = a.courses.find(x => x.id === p.course)!;
       e.taken[c.id] = (e.taken[c.id] ?? 0) + 1;
-      // a passed course revisited still teaches, but is no longer proof of new mastery: with no fee it could otherwise be repeated for rank
-      applyEffects(s, e.passed.includes(c.id) ? c.gains.map(g => ('source' in g ? { ...g, source: 'study' } : g)) as typeof c.gains : c.gains, { ...ctx, scale: ctx.scale * focusMult(s) });
+      // a passed course revisited still teaches (under the same season limits), but proves nothing new: with no fee it could otherwise be repeated for rank
+      const teach = () => applyEffects(s, c.gains, { ...ctx, scale: ctx.scale * focusMult(s) });
+      if (e.passed.includes(c.id)) withoutProof(teach); else teach();
       if (e.passed.includes(c.id)) return { ok: true, msg: `You revisit ${c.name}. No new credits.` };
       let tier: string = 'success';
       if (c.examDc !== undefined) {

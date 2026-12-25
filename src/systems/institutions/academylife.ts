@@ -12,7 +12,7 @@
  */
 import {
   registerAction, registerActionOptions, registerMode, registerSeasonHook, find, get, applyEffects, newCtx, addRel, log, chance,
-  drawEvent, startEvent, seedFromString, withDerivedRng, rint, pick, gainCharXp, WEEK, ageYears, isOpeningLife, type RunState,
+  drawEvent, startEvent, seedFromString, withDerivedRng, rint, pick, gainCharXp, WEEK, ageYears, isOpeningLife, withoutProof, type RunState,
 } from '../../core';
 import { generateNpc } from '../social/npcs';
 import { st, type Enrollment, type FacultyMember } from './state';
@@ -101,7 +101,8 @@ export function installAcademyLife() {
       const f = faculty(s, e.id).find(x => x.npc === p!.npc)!;
       const mentorBonus = e.mentor === f.npc ? 1.5 : 1;
       const scale = (f.teaching / 5) * mentorBonus;
-      applyEffects(s, lectureGains(a, scale), { ...ctx, scale: ctx.scale });
+      // lectures teach; proof of mastery comes from examinations and real work, never from attending
+      withoutProof(() => applyEffects(s, lectureGains(a, scale), { ...ctx, scale: ctx.scale }));
       e.prep = Math.min(8, (e.prep ?? 0) + Math.max(0, Math.round(f.teaching / 3)));
       addRel(s, f.npc, 2);
       gainCharXp(s, Math.round(10 + 3 * f.teaching), 'study');

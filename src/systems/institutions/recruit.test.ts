@@ -67,4 +67,9 @@ describe('recruitment', () => {
     advanceMinutes(s, DAY + (calendar(s).hour < 8 ? 0 : HOUR)); clear(s);
     expect([s.location, st(s).academy, s.flags['opening:short_steps']]).toEqual(['millbrook', undefined, expect.anything()]);
   });
+  it('a child who leaves or is sent away is taken home', () => {
+    const s = morning(3); clear(s); assessed(s); judge(s); clear(s); act(s, 'academy_set_out', { academy: 'royal_arcanum' }); clear(s);
+    const r = act(s, 'academy_drop_out'); expect(r.ok, r.msg).toBe(true);
+    expect(s.location).toBe('millbrook');
+  });
 });

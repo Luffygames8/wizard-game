@@ -1,4 +1,4 @@
-/** v12 -> v13 (education): real v12 saves with academy history, captured before the bump (saves/v12edu); nothing earned is lost and the step can be undone. */
+/** v12 -> v13 (education): v12 saves with academy history, written by the v12 code before the bump (saves/v12edu); nothing earned is lost and the step can be undone. */
 import { describe, it, expect, beforeAll } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { boot } from '../boot';
@@ -34,5 +34,11 @@ describe('v13', () => {
   });
   it('a v13 save reloads unchanged', () => {
     const s = deserialize(raw('graduate')); expect(deserialize(serialize(s, 0))).toEqual(s);
+  });
+  it('gives several graduations their recorded ranks, and a graduation with no record a plain pass', () => {
+    const f = JSON.parse(raw('graduate'));
+    f.run.sys.institutions.graduated = ['royal_arcanum', 'skald_dojo'];
+    f.run.hero.char.education = [{ kind: 'academy', place: 'royal_arcanum', fromTurn: 0, toTurn: 4, result: 'graduated with merit' }];
+    expect(inst(deserialize(JSON.stringify(f))).qualifications).toEqual([{ academy: 'royal_arcanum', division: 'academy', rank: 'merit', turn: 4 }, { academy: 'skald_dojo', division: 'academy', rank: 'pass' }]);
   });
 });

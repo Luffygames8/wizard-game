@@ -179,3 +179,5 @@ Other ids (`item:`, `potion:`, `weapon:`, `tech:`, `ally:`…) give no XP. Ops a
   - stats `contracts`, `contractsWon`
   - meters listed above
 - Calls (guarded): `feat`, `schoolXp`, `martialXp`, `styleXp`, `alchemyXp`, `smithXp`, `beastBond`, plus `potion` / `material` / `ingredient` (guild shop).
+
+- Leaving (drop out): the same wait as after a refused exam; passed courses and credits are remembered; a child is taken home (also on expulsion). Lectures and revisited courses teach but record no accomplishment (`withoutProof`).

@@ -67,13 +67,15 @@ export interface Peer { npc: string; guild: string; rank: number; progress: numb
 export interface ActiveContract { id: string; assignments: Record<string, string>; acceptedTurn: number; deadline: number }
 export interface InstState {
   academy?: Enrollment;
-  /** academy id -> scholarship fraction granted on admission (not yet enrolled) */
+  /** academy id -> legacy scholarship fraction, no longer used (kept for the v13 downgrade) granted on admission (not yet enrolled) */
   admitted: Record<string, number>;
   /** academy id -> turn of rejection (retry after REAPPLY_COOLDOWN seasons) */
   rejected: Record<string, number>;
   graduated: string[];
   /** v13: what each graduation qualifies the holder as; absent until the first one */
   qualifications?: { academy: string; division: string; rank: string; turn?: number }[];
+  /** what was passed at a place that was left, by academy */
+  records?: Record<string, { credits: number; passed: string[] }>;
   /** S11 recruitment: offers of a place, the last sitting they were judged on, and where home is while away. All lazy. */
   letters?: { academy: string; turn: number; until: number }[];
   judged?: number;

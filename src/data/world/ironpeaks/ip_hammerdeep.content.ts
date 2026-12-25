@@ -179,7 +179,7 @@ export default content('event', [
     choices: [
       { text: 'Watch and take notes', cost: [time(1)], outcomes: [{ text: 'You learn more from the mistakes than the pour.', effects: [smithXp(15)] }] },
       {
-        text: 'Sit the entrance trial on the spot', cost: [gold(-15)], check: { dc: 16, using: [SMITH, MIGHT], label: 'academy_exam' },
+        text: 'Sit the entrance trial on the spot', show: { all: [{ enrolled: false }, { not: { flag: 'graduated:anvil_college' } }, { not: { flag: 'expelled:anvil_college' } }] }, check: { dc: 16, using: [SMITH, MIGHT], label: 'academy_exam' },
         outcomes: {
           success: [{ text: 'The examiners mark your name. Your bench is waiting.', effects: [{ op: 'enroll', academy: 'anvil_college' }, prestige(2)] }],
           fail: [{ text: '"Come back with calluses," the examiner says.', effects: [san(-2)] }],

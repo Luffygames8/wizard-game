@@ -74,6 +74,9 @@ export interface GainResult { gained: number; rankUps: number; blocked?: 'cap' |
  * Add XP from a named source. `scale` is the action's diminishing-returns multiplier (ctx.scale).
  * Unknown sources are uncapped (use only for one-time sources like tomes).
  */
+let teachingOnly = 0;
+/** Run `f` as tuition that teaches but proves nothing: the source and its season limit stay, no accomplishment is recorded. */
+export function withoutProof<T>(f: () => T): T { teachingOnly++; try { return f(); } finally { teachingOnly--; } }
 export function gainXp(s: RunState, key: string, amount: number, source: string, scale = 1): GainResult {
   const t = tracks(s)[key];
   if (!t) throw new Error(`no progress track "${key}"`);
@@ -84,7 +87,7 @@ export function gainXp(s: RunState, key: string, amount: number, source: string,
   if (src) amt = capped(s, `${key}:${source}`, amt, src.seasonCap);
   amt = Math.round(amt);
   if (amt <= 0) return { gained: 0, rankUps: 0, blocked: src ? 'season_cap' : undefined };
-  if (PROOF_SOURCES.has(source)) recordAccomplishment(s, key, source);
+  if (!teachingOnly && PROOF_SOURCES.has(source)) recordAccomplishment(s, key, source);
   let rankUps = 0; let gained = 0; let blocked: GainResult['blocked'];
   const cap = rankCap(s, t);
   while (amt > 0) {

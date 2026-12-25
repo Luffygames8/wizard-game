@@ -2,7 +2,7 @@ import { it, expect, beforeEach } from 'vitest';
 import { doAction, evalCond, getMeter, spendTime, applyEffects, newCtx, activeDecks } from '../../core';
 import { world, hero, calls } from './testkit';
 import { st } from './state';
-import { academyView } from './academy';
+import { academyView, admissionAge } from './academy';
 import { get } from '../../core';
 
 beforeEach(world);
@@ -33,9 +33,13 @@ it('a weak candidate is rejected and must wait before re-applying', () => {
 });
 
 it('a recommendation helps the exam once; older students still study with focus', () => {
-  const plain = academyView(smart(), 'arcanum').examOdds;
+  // the recommendation really moves the odds for some candidate
+  expect([...Array(30).keys()].some(i => {
+    const x = hero(), y = hero(); x.hero.attrs.intellect = y.hero.attrs.intellect = i + 1; y.flags.sponsor = true;
+    return academyView(x, 'arcanum').examOdds !== academyView(y, 'arcanum').examOdds;
+  })).toBe(true);
   const s = hero(); s.flags.sponsor = true; s.hero.attrs.intellect = 30;
-  expect(academyView(s, 'arcanum').recommended).toBe(true); expect(typeof plain).toBe('string');
+  expect(academyView(s, 'arcanum').recommended).toBe(true);
   doAction(s, 'academy_apply', { academy: 'arcanum' });
   expect(s.flags.sponsor).toBeUndefined(); expect(academyView(s, 'arcanum').recommended).toBe(false);
   const young = smart(), old = smart();
@@ -127,4 +131,27 @@ it('course gains diminish with repetition (anti-grind)', () => {
   for (let i = 0; i < 5; i++) { const f = getMeter(s, 'fame'); s.clock.slot = 0; doAction(s, 'academy_course', { course: 'theory' }); gains.push(getMeter(s, 'fame') - f); }
   expect(gains[4]).toBeLessThan(gains[0] / 4);
   void newCtx;
+});
+
+it('revisiting a passed course stays under the season limit and proves nothing', () => {
+  const s = smart();
+  applyEffects(s, [{ op: 'enroll', academy: 'arcanum' }]);
+  doAction(s, 'academy_course', { course: 'theory' });
+  const tracks = () => Object.values((s.hero as unknown as { char: { progress: Record<string, { proofs?: number }> } }).char.progress ?? {});
+  for (const t of tracks()) t.proofs = 0;
+  for (let i = 0; i < 6; i++) doAction(s, 'academy_course', { course: 'theory' });
+  expect(tracks().every(t => !t.proofs)).toBe(true);
+});
+
+it('leaving costs a wait, keeps what was passed, and admission has no upper age', () => {
+  const s = smart();
+  applyEffects(s, [{ op: 'enroll', academy: 'arcanum' }]);
+  doAction(s, 'academy_course', { course: 'theory' });
+  doAction(s, 'academy_drop_out');
+  expect(doAction(s, 'academy_apply', { academy: 'arcanum' }).msg).toMatch(/left recently/);
+  spendTime(s, 16);
+  expect(doAction(s, 'academy_apply', { academy: 'arcanum' }).ok).toBe(true);
+  expect([st(s).academy!.credits, st(s).academy!.passed]).toEqual([3, ['theory']]);
+  const old = smart(); old.hero.ageSeasons = 60 * 4;
+  expect(admissionAge(old, get('academy', 'arcanum'))).toBe(true);
 });
