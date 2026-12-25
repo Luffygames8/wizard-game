@@ -172,7 +172,7 @@ export default [
   content('facility', [
     { id: 'inn', name: 'The inn', actions: ['sleep'], fee: 3 },
     { id: 'bench', name: 'A bench', actions: ['spatial_wait'] },
-    { id: 'school_seat', name: 'The schoolroom', actions: ['child_lessons'] },
+    { id: 'school_seat', name: 'The schoolroom', actions: ['child_lessons', 'assessment_sit'] },
     { id: 'market', name: 'Market stall', actions: ['merchant_buy', 'sell_to_merchant'] },
   ]),
 

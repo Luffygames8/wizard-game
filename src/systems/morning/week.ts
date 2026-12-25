@@ -58,7 +58,7 @@ export function liveWeek(s: RunState, plan: WeekPlan): string {
   if (!lessonLeft && !practiceLeft) advanceMinutes(s, minutesUntilHour(s, 6));
   for (let day = 0; day < PLAN_DAYS && !why; day++) {
     to(s, 6); why = halt(s, season); if (why) break;
-    applyEffects(s, [{ op: 'newsDay' }, { op: 'smallDay' }], newCtx({ source: 'week' })); why = halt(s, season); if (why) break;
+    applyEffects(s, [{ op: 'assessmentDay' }, { op: 'newsDay' }, { op: 'smallDay' }], newCtx({ source: 'week' })); why = halt(s, season); if (why) break;
     if (plan.lesson && calendar(s).hour <= LESSON_HOUR && sys(s)?.lessonDay !== dayNumber(s)) {
       if (!teacherIsHere(s)) { why = 'There is no teacher this week.'; break; }
       to(s, LESSON_HOUR);
@@ -80,7 +80,7 @@ export function liveWeek(s: RunState, plan: WeekPlan): string {
     why = halt(s, season);
   }
   // the morning after the last day is a new morning too: whatever it brings must not be skipped by stopping there (issue #2 review)
-  if (!why) { applyEffects(s, [{ op: 'newsDay' }, { op: 'smallDay' }], newCtx({ source: 'week' })); why = halt(s, season); }
+  if (!why) { applyEffects(s, [{ op: 'assessmentDay' }, { op: 'newsDay' }, { op: 'smallDay' }], newCtx({ source: 'week' })); why = halt(s, season); }
   const done = [lessons ? `${lessons} lesson${lessons > 1 ? 's' : ''}` : '', sessions ? `${sessions} session${sessions > 1 ? 's' : ''} of ${name}` : ''].filter(Boolean).join(' and ') || 'a quiet time at home';
   const msg = `Your week: ${done}.${why ? ` ${why}` : ''}`;
   log(s, msg, 'info');

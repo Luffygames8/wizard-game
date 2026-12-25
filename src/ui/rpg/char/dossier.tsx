@@ -1,4 +1,6 @@
 /** The Character screen's compact internal tabs. Everything shown is read from the engine's own state; nothing is invented or hidden-and-revealed here (undiscovered talents and hidden traits stay hidden). */
+import { assessmentState, SKILLS } from '../../../systems/assessment';
+import { INTEREST_NAMES } from '../../../systems/childhood';
 import { useState } from 'react';
 import { all, character, find, getMeter, TALENT_LEVELS, type RunState } from '../../../core';
 import { progressView } from '../../../systems/creation';
@@ -62,7 +64,11 @@ function Learning({ s }: { s: RunState }) {
   return <>
     {interests.length > 0 && <><SectionHead>Your interests</SectionHead>
       {interests.map(i => <Row key={i.id} k={i.name} v={i.stage} sub={i.focus ? 'your thing' : undefined} />)}</>}
-    {!!s.flags['assessment:news'] && <><SectionHead>News</SectionHead><Row k="World Awakening Assessment" v="Announced" /></>}
+    {!!s.flags['assessment:news'] && <><SectionHead>World Awakening Assessment</SectionHead>
+      {!assessmentState(s).results.length && <Row k="Your sitting" v="Not yet sat" />}
+      {assessmentState(s).results.map(r => r.published
+        ? <Row key={r.turn} k={`Place ${r.place} of ${r.of}`} v={SKILLS.filter(d => r.letters[d]).map(d => `${INTEREST_NAMES[d]} ${r.letters[d]}`).join(', ')} />
+        : <Row key={r.turn} k="Sat" v="Awaiting results" />)}</>}
     <SectionHead>Enrolment</SectionHead>
     {av && en ? <Row k={av.name} v={`${en.credits}/${av.creditsToGraduate} credits`} sub={`${en.status}${en.year ? ` · year ${en.year}` : ''}`} /> : <Empty text="Not enrolled anywhere." />}
     <SectionHead>Qualifications</SectionHead>

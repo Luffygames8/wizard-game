@@ -21,7 +21,7 @@ const QUESTIONS: [string, string, string][] = [
   ['cost', 'What does it cost?', '"Nothing. The notice says so twice, which is how you know somebody asked."'],
   ['again', 'What if I do badly?', '"You may sit it again, every two years. One day is not the whole of you."'],
   ['results', 'What do they tell you?', '"A place among everyone who sat, across the world, and a letter from F up to S for each skill."'],
-  ['when', 'When is it, and where?', '"It does not say yet. When it does, I will read it to you."'],
+  ['when', 'When is it, and where?', '"Here, in the schoolroom, next season: a fortnight from the forty-fifth day, mornings. If you miss it they come again the summer after."'],
 ];
 
 export default content('event', [
