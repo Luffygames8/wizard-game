@@ -10,7 +10,9 @@ import { newOpeningRun } from '../src/systems/awakening';
 import { guardianId, teacherId } from '../src/systems/morning';
 import { weekOptions } from '../src/systems/morning/week';
 import { assessmentState, visiting } from '../src/systems/assessment';
-import { offersFor } from '../src/systems/institutions/recruit';
+import { offersFor, openLetters } from '../src/systems/institutions/recruit';
+import { deserialize, serialize } from '../src/core';
+import { st } from '../src/systems/institutions/state';
 import { metaFor } from '../src/sim/sim';
 
 boot();
@@ -58,7 +60,7 @@ function week(s: S, p: Plan) {
 }
 function run(p: Plan, seed: number) {
   const s = newOpeningRun({ seed, family: ['destitute', 'peasant', 'commoner', 'burgher'][seed % 4] }, META); begin(s, p);
-  const got: { visit: number; share: number; offers: number; composite: number; subjects: string; sessions: number; lessons: number; research: number; age: number }[] = [];
+  const got: { visit: number; share: number; eligible: boolean; generated: boolean; delivered: boolean; accepted: boolean; enrolled: boolean; composite: number; subjects: string; sessions: number; lessons: number; research: number; age: number }[] = [];
   let visit = 0, was = false;
   for (let i = 0; i < 2500 && visit < 5; i++) {
     const now = visiting(s) && !!s.flags['assessment:news'];
@@ -69,11 +71,22 @@ function run(p: Plan, seed: number) {
       const rs = assessmentState(s).results; if (rs.length !== before + 1) throw new Error(`visit ${visit}: did not sit (seed ${seed})`);
       const r = rs[rs.length - 1];
       const sessions = p.interest ? (s.sys.childhood as { practice?: Record<string, number> }).practice?.[p.interest] ?? 0 : 0;
-      got.push({ visit, share: r.place / r.of, offers: offersFor(s, { ...r, published: true }).length, composite: r.composite, subjects: Object.keys(r.letters).join('+'), sessions,
-        lessons: (s.sys.childhood as { lessons?: number }).lessons ?? 0, research: (s.sys.childhood as { practice?: Record<string, number> }).practice?.research ?? 0, age: s.hero.ageSeasons / 4 });
+      if (p.interest && sessions <= 0) throw new Error(`${p.interest} was never practised (seed ${seed})`);
+      const eligible = offersFor(s, { ...r, published: true }).length > 0;
+      const row = { visit, share: r.place / r.of, eligible, composite: r.composite, subjects: Object.keys(r.letters).join('+'), sessions,
+        lessons: (s.sys.childhood as { lessons?: number }).lessons ?? 0, research: (s.sys.childhood as { practice?: Record<string, number> }).practice?.research ?? 0, age: s.hero.ageSeasons / 4 };
+      // live on until the results are out and judged: letters are only what actually arrives
+      for (let w = 0; w < 8 && (st(s).judged ?? -1) < r.turn; w++) week(s, p);
+      if ((st(s).judged ?? -1) !== r.turn || !rs[rs.length - 1].published) throw new Error(`sitting ${r.turn} was never published and judged (seed ${seed})`);
+      const sent = openLetters(s).filter(l => l.turn >= r.turn);
+      // take one up on a copy, so that the life itself goes on as before
+      const c = deserialize(serialize(s, 0)); settle(c); const first = openLetters(c)[0];
+      const accepted = !!first && doAction(c, 'academy_set_out', { academy: first.academy }).ok;
+      got.push({ ...row, generated: sent.length > 0, delivered: openLetters(s).length > 0, accepted, enrolled: accepted && st(c).academy?.id === first!.academy });
     }
     was = now; week(s, p);
   }
+  if (got.length !== 3) throw new Error(`only ${got.length} sittings (seed ${seed})`);
   return got;
 }
 const mean = (v: number[]) => +(v.reduce((a, b) => a + b, 0) / v.length).toFixed(2);
@@ -81,6 +94,6 @@ for (const [name, p] of Object.entries(PLANS)) {
   const all = Array.from({ length: SEEDS }, (_, i) => run(p, 500 + i)).flat();
   for (const v of [1, 3, 5]) {
     const g = all.filter(x => x.visit === v); if (!g.length) continue;
-    console.log(`${name} | visit ${v} | n ${g.length} | composite ${mean(g.map(x => x.composite))} | top share (mean) ${mean(g.map(x => x.share))} | with an offer ${g.filter(x => x.offers > 0).length} | shown ${g[0].subjects} | practice tally ${mean(g.map(x => x.sessions))} | lessons ${mean(g.map(x => x.lessons))} | research tally ${mean(g.map(x => x.research))} | age ${mean(g.map(x => x.age))}`);
+    console.log(`${name} | visit ${v} | n ${g.length} | composite ${mean(g.map(x => x.composite))} | top share (mean) ${mean(g.map(x => x.share))} | eligible ${g.filter(x => x.eligible).length} | new letters ${g.filter(x => x.generated).length} | holding letters ${g.filter(x => x.delivered).length} | accepted ${g.filter(x => x.accepted).length} | enrolled ${g.filter(x => x.enrolled).length} | shown ${g[0].subjects} | practice tally ${mean(g.map(x => x.sessions))} | lessons ${mean(g.map(x => x.lessons))} | research tally ${mean(g.map(x => x.research))} | age ${mean(g.map(x => x.age))}`);
   }
 }

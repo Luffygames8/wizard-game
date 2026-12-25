@@ -39,9 +39,13 @@ export function judge(s: RunState) {
   if (r.turn <= (S.judged ?? -1)) return;
   S.judged = r.turn;
   const got = offersFor(s, r);
-  S.letters = [...openLetters(s).filter(l => !got.includes(l.academy)), ...got.map(academy => ({ academy, turn: s.clock.turn, until: s.clock.turn + OFFER_SEASONS }))];
-  if (got.length) log(s, `Letters offering a place have come from ${got.map(id => find('academy', id)!.name).join(', ')}.`, 'gold');
-  const scene = got.length ? 'rc_letters' : 'rc_none';
+  // a letter already held is never taken away: one that writes again is renewed, and new ones only fill what is free
+  const held = openLetters(s), letter = (academy: string) => ({ academy, turn: s.clock.turn, until: s.clock.turn + OFFER_SEASONS });
+  const fresh = got.filter(id => !held.some(l => l.academy === id)).slice(0, Math.max(0, MAX_OFFERS - held.length));
+  S.letters = [...held.map(l => (got.includes(l.academy) ? letter(l.academy) : l)), ...fresh.map(letter)];
+  const came = got.filter(id => S.letters!.some(l => l.academy === id && l.turn === s.clock.turn));
+  if (came.length) log(s, `Letters offering a place have come from ${came.map(id => find('academy', id)!.name).join(', ')}.`, 'gold');
+  const scene = came.length ? 'rc_letters' : 'rc_none';
   if (!find('event', scene)) return;
   if (s.pending) s.queue.push(scene); else startEvent(s, scene);
 }

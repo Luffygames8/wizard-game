@@ -32,6 +32,12 @@ describe('recruitment', () => {
     s.clock.turn += 7; expect(openLetters(s)).toHaveLength(3);   // the eighth and last season
     s.clock.turn += 1; expect(openLetters(s)).toEqual([]);
   });
+  it('never holds more than three live letters, even when a sitting is judged late', () => {
+    const s = morning(3); clear(s); assessed(s, result({ turn: s.clock.turn })); s.clock.turn += 3; judge(s); clear(s);
+    expect(openLetters(s)).toHaveLength(3);
+    s.clock.turn += 5; assessed(s, result({ turn: s.clock.turn, letters: { research: 'F', martial: 'S', smithing: 'A' } })); judge(s);
+    expect(openLetters(s).length).toBeLessThanOrEqual(3);
+  });
   it('takes a child to the academy with no charge, keeps the city and its roads closed, and brings them home', () => {
     const s = morning(3); clear(s); assessed(s); judge(s); clear(s);
     expect(listActionOptions(s, 'academy_set_out').map(o => (o.params as { academy: string }).academy)).toContain('royal_arcanum');
