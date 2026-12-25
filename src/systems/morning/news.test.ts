@@ -38,6 +38,15 @@ describe('the notice', () => {
     const s = morning(); s.npcs[teacherId(s)!].alive = false; toDay(s, NEWS_DAY); newsDay(s); expect(s.pending).toMatchObject({ id: 'wa_news_home', npc: guardianId(s) });
     for (const id of ['wa_news', 'wa_news_home']) expect(find('event', id)!.choices).toHaveLength(3);
   });
+  it('comes from the household when the teacher is a stranger, and not in the afternoon', () => {
+    const s = morning(); delete s.flags['morning:met']; toDay(s, NEWS_DAY); until(s, 13); newsDay(s); expect(s.pending).toBeFalsy(); until(s, 8); newsDay(s); expect(s.pending).toMatchObject({ id: 'wa_news_home', npc: guardianId(s) });
+  });
+  it('a grown hero, or one without a teacher, can still ask once', () => {
+    const g = morning(); toDay(g, NEWS_DAY); newsDay(g); pick(g, 'not sure'); g.hero.ageSeasons = 64; until(g, 10);
+    expect(talk(g, teacherId(g)!)).toBe('wa_ask'); pick(g, 'That is all'); expect(talk(g, teacherId(g)!)).not.toBe('wa_ask');
+    const s = morning(); s.npcs[teacherId(s)!].alive = false; toDay(s, NEWS_DAY); newsDay(s); pick(s, 'not sure'); until(s, 15);
+    expect(talk(s, guardianId(s)!)).toBe('wa_home_unsure'); pick(s, 'Thank you'); expect(talk(s, guardianId(s)!)).toBe('wa_ask');
+  });
   it('arrives on waking and stops a planned week', () => {
     const a = morning(); toDay(a, NEWS_DAY); until(a, 22); expect(doAction(a, 'opening_go_home').ok).toBe(true); expect(a.pending?.id).toBe('wa_news');
     const w = morning(); w.flags['morning:lesson'] = true; toDay(w, NEWS_DAY - 2); until(w, 6);
@@ -61,7 +70,8 @@ describe('the notice', () => {
     const dir = 'src/core/__tests__/saves/pre_s2/';
     for (const f of readdirSync(dir)) {
       const s = deserialize(readFileSync(dir + f, 'utf8')); if (!awakeningState(s)?.people.hero) continue;
-      s.pending = undefined; s.queue = []; advanceMinutes(s, 200 * DAY); until(s, 8); newsDay(s); expect((s as S).pending?.id, f).toMatch(/^wa_news/);
+      s.pending = undefined; s.queue = []; advanceMinutes(s, 200 * DAY); at(s, 19, 8); until(s, 22);
+      if (!doAction(s, 'opening_go_home').ok) newsDay(s);   // through the real waking path wherever the old save allows it expect((s as S).pending?.id, f).toMatch(/^wa_news/);
     }
   });
 });

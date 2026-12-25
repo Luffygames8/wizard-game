@@ -13,15 +13,15 @@ export default content('event', [
   moment('sm_loaf', 'The last of the loaf', 'There is one heel of bread. Your guardian pushes it across the table and says they ate earlier.', [
     ['Break it in two', 'They look at the half for a while, and then eat it.', true], ['Eat it slowly', '"Good," they say, and seem to mean it.'], ['Say you are not hungry either', '"Liar," they say, fondly, and it stays on the table until you both give in.']]),
   moment('sm_boots', 'The boots', 'Your guardian holds up your old boots against your foot and sighs at what they find.', [
-    ['Offer to make them last', 'You grease them together and stuff the toes. They will do till the thaw.', true], ['Ask about the new ones', '"After the dues," they say. It is not a no.'], ['Walk about to show they still fit', 'You limp. They are not fooled, but they laugh.']]),
+    ['Offer to make them last', 'You grease them together and stuff the toes. They will do a while longer.', true], ['Ask about the new ones', '"After the dues," they say. It is not a no.'], ['Walk about to show they still fit', 'You limp. They are not fooled, but they laugh.']]),
   moment('sm_roof', 'A drip', 'It rains in the night. In the morning there is a bowl on the floor and your guardian is looking up.', [
     ['Hold the ladder', 'They patch it and come down muddy and pleased.', true], ['Count the drips for them', 'You reach two hundred and report it with great seriousness.'], ['Move your bed', '"Sensible," they say, and move theirs too.']]),
   moment('sm_ink', 'Spilt ink', 'A pupil knocks the ink across the teacher\'s only clean page. Nobody moves.', [
     ['Help blot it', '"Thank you. It was only a list of who owes me chalk."', true], ['Say it looks like a map', 'The teacher tilts the page. "So it does," they say, and keeps it.', true], ['Stay very still', 'It passes. It usually does.']]),
   moment('sm_goose', 'The goose', 'The goose has cornered your classmate against the baker\'s wall.', [
     ['Flap your coat at it', 'The goose considers you, and leaves with its dignity.', true], ['Fetch a crust', 'It takes the crust and your classmate is free.', true], ['Watch a moment first', '"You could have helped sooner!" But they are laughing.']]),
-  moment('sm_mitten', 'One mitten', 'Your classmate has lost a mitten and is pretending not to mind.', [
-    ['Look for it together', 'It is in the well-bucket. Nobody knows how.', true], ['Lend them one of yours', 'You each have one warm hand and swap at the corner.', true], ['Tell them to ask at the inn', '"Oh. I had not thought of the inn."']]),
+  moment('sm_mitten', 'The lucky stone', 'Your classmate has lost their lucky stone and is pretending not to mind.', [
+    ['Look for it together', 'It is in the well-bucket. Nobody knows how.', true], ['Offer to find a new one', 'You try nine. The tenth will do, they decide, on trial.', true], ['Tell them to ask at the inn', '"Oh. I had not thought of the inn."']]),
   moment('sm_wheel', 'The wheel stops', 'The mill wheel stops in the middle of the morning. Odo is shouting at nobody in particular.', [
     ['Fish out the branch', 'You hook it out from the bank. The wheel groans back to life.', true], ['Ask what you can hold', '"That. Do not move." You do not move for a long time.', true], ['Keep out of the way', 'Wisest, says Odo afterwards, and means it.']]),
   moment('sm_neighbours', 'Two neighbours', 'Two neighbours have brought Reeve Hollis a quarrel about a fence, and she has seen you listening.', [

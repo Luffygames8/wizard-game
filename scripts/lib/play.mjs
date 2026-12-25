@@ -6,8 +6,10 @@ export async function open(OUT, PORT) {
 const require = createRequire(import.meta.url); const { chromium, devices } = require('playwright');
 mkdirSync(OUT, { recursive: true });
 if (!process.argv.includes('--no-build') && spawnSync('npm', ['run', 'build'], { stdio: 'ignore' }).status !== 0) process.exit(2);
-const srv = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' }); const sleep = ms => new Promise(r => setTimeout(r, ms));
+const srv = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore', detached: true }); const sleep = ms => new Promise(r => setTimeout(r, ms));
 for (let i = 0; i < 40; i++) { try { if ((await fetch(`http://localhost:${PORT}/`)).ok) break; } catch { /* wait */ } await sleep(250); }
+process.on('exit', () => { try { process.kill(-srv.pid); } catch { /* already gone */ } });
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => process.exit(130));
 const b = await chromium.launch();
 // a server that could not take its port must not be mistaken for another one serving a different build
 await sleep(1500); if (srv.exitCode !== null) { console.log(`FAIL  port ${PORT} is already in use`); process.exit(2); } let pass = 0, fail = 0; const errors = [];
@@ -88,7 +90,7 @@ const waitUntil = async (p, h) => {
     await clickTitle(page, /NEW character/); await ready(page);
     return { ctx, page };
   };
-  const done = async () => { check('no page errors', errors.length === 0, errors.join(' | ')); await b.close(); srv.kill(); console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0); };
+  const done = async () => { check('no page errors', errors.length === 0, errors.join(' | ')); await b.close(); console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0); };
   return { b, devices, check, sleep, errors, srv, start, done, offerChoices, settle, snap, ready, hold, walk, clickTitle, openMenu, menu, hasEntry, talk, fits, choose, reload, tapTile, mapOf, enterByPad, teacher, seat, lessonRow, takeLesson, closePanel, swipeToEnd, widthFits, flags, scene, press, pressA, onScreenChoices, toOrchard, toTown, fromGateToSchool, leaveSchool, hour, waitUntil };
 }
 export const ORIENTATIONS = [['portrait', { width: 390, height: 664 }], ['landscape', { width: 664, height: 390 }]];

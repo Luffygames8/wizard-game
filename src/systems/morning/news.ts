@@ -4,6 +4,8 @@
 import { z } from 'zod';
 import { actionInFlight, calendar, isOpeningLife, log, registerEffect, registerPostAction, SEASON_MINUTES, startEvent, type RunState } from '../../core';
 import { awakeningState, CEREMONY_SITE } from '../awakening';
+import { isChildTime } from './afterschool';
+import { isMorning } from './small';
 
 export const NEWS_DAY = 60;
 const WAKING = ['opening_go_home', 'sleep', 'spatial_wait'];
@@ -23,10 +25,11 @@ export function newsDue(s: RunState): boolean {
 }
 export function newsDay(s: RunState) {
   if (!newsDue(s) || s.pending || s.queue.length) return;
-  const h = calendar(s).hour; if (h < 6 || h >= 20) return;
+  if (!isMorning(s)) return;
   const teacher = teacherOf(s), guardian = guardianOf(s);
-  const who = inTown(s, teacher) ? teacher : inTown(s, guardian) ? guardian : undefined; if (!who) return;
-  s.flags['assessment:news'] = true;
+  // the teacher does not seek out a child they have never met: the household brings it
+  const who = inTown(s, teacher) && s.flags['morning:met'] ? teacher : inTown(s, guardian) ? guardian : undefined; if (!who) return;
+  s.flags['assessment:news'] = true; s.flags['assessment:day'] = calendar(s).dayOfSeason + s.clock.turn * 1000;
   log(s, 'News: a World Awakening Assessment has been announced.', 'info');
   startEvent(s, who === teacher ? 'wa_news' : 'wa_news_home', who);
 }
@@ -34,6 +37,11 @@ export function newsDay(s: RunState) {
 export function newsScene(s: RunState, npcId: string, base: string | undefined): string | undefined {
   if (!s.flags['assessment:news']) return undefined;
   if (npcId === guardianOf(s) && s.flags['assessment:feeling'] && !s.flags['assessment:home'] && /^m_guard_(known|again)/.test(base ?? '')) return `wa_home_${s.flags['assessment:feeling']}`;
+  // the questions are otherwise reached through the child's talk with the teacher: a grown hero, or one whose teacher is gone, is offered them once
+  if (!s.flags['assessment:asked']) {
+    if (npcId === teacherOf(s) && s.flags['morning:met'] && !isChildTime(s) && !/first|relayed|^m_orchard|^o_leave|^o_report/.test(base ?? '')) return 'wa_ask';
+    if (npcId === guardianOf(s) && !inTown(s, teacherOf(s)) && s.flags['assessment:home'] && /^m_guard_(known|again)/.test(base ?? '')) return 'wa_ask';
+  }
   if (awakeningState(s)?.peers.includes(npcId) && !s.flags['assessment:mate'] && /^m_mate_/.test(base ?? '')) return 'wa_mate';
   return undefined;
 }
@@ -45,6 +53,7 @@ export function installNews(teacher: (s: RunState) => string | undefined, guardi
     if (WAKING.includes(a ?? '')) newsDay(s);
     // the one-off responses are marked as said when their conversation actually opens
     if (a === 'spatial_talk' && s.pending?.id.startsWith('wa_home_')) s.flags['assessment:home'] = true;
+    if (a === 'spatial_talk' && s.pending?.id === 'wa_ask') s.flags['assessment:asked'] = true;
     if (a === 'spatial_talk' && s.pending?.id === 'wa_mate') s.flags['assessment:mate'] = true;
   });
 }

@@ -13,7 +13,7 @@ const NOTICE = 'A rider pinned a printed sheet in the square this morning, and y
 const FEEL: C[] = [
   { text: 'I want to sit it', reply: '"Then we have time to be ready, and no need to be frightened in the meantime."', effects: [feel('eager')] },
   { text: 'I am not sure I want to', reply: '"Nobody is made to. You may decide late, or decide no."', effects: [feel('unsure')] },
-  { text: 'It is a very long word', reply: '"It is. You will be tired of it by summer\'s end."', effects: [feel('young')] },
+  { text: 'It is a very long word', reply: '"It is. You will be tired of it before long."', effects: [feel('young')] },
 ];
 const QUESTIONS: [string, string, string][] = [
   ['who', 'Who may sit it?', '"Those who awakened together. Your year, whatever age you have reached when you go."'],
@@ -34,9 +34,9 @@ export default content('event', [
   ...QUESTIONS.map(([id, title, a]) => scene(`wa_q_${id}`, title, a, [
     { text: 'Another question', reply: '"Go on."', effects: [{ op: 'startEvent', event: 'wa_ask' }] }, { text: 'Thank you', reply: '"You are welcome."' },
   ])),
-  ...([['eager', '"You looked so pleased this morning," your guardian says. "I will not spoil it. Eat first."'],
-    ['unsure', '"You may say no to it," your guardian says. "I will say it to anyone who asks you twice."'],
-    ['young', '"A long word," your guardian agrees gravely. "We shall practise it at supper."']] as const).map(([v, t]) => scene(`wa_home_${v}`, 'At home', t, [
+  ...([['eager', 'You tell your guardian you want to sit it. "I thought you might," they say. "I will not spoil it. Eat first."'],
+    ['unsure', 'You tell your guardian you are not sure. "Then you are not," they say. "I will tell that to anyone who asks you twice."'],
+    ['young', 'You try the long word on your guardian. "A long one," they agree gravely. "We shall practise it at supper."']] as const).map(([v, t]) => scene(`wa_home_${v}`, 'At home', t, [
     { text: 'Thank you', reply: 'They pour you something warm.' },
   ])),
   scene('wa_mate', 'By the wall', '"Did you see the paper?" your classmate says, too quickly. "My cousin says the letters go up to S. I will probably get all the letters."', [

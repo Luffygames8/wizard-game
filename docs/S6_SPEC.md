@@ -4,8 +4,10 @@ Sixth step of the first season (D38, D40). Written before the code. Save version
 
 ## What the player gets
 - From the sixtieth day of the first season after the awakening, on the next new morning, the teacher brings a printed notice of the **World Awakening Assessment**. The child says how it strikes them.
-  A life already past that day (or past the season) gets it on its next morning: nothing is lost by being late. Without a living teacher, the guardian brings it.
+  A life already past that day (or past the season) gets it on its next morning: nothing is lost by being late. Without a living teacher, or one the child has not met, the guardian brings it.
 - Afterwards the teacher will answer: who may sit, how it differs from the ceremony, what it costs, how often it can be sat, how results are given, and what is not yet known.
+- A hero of sixteen or more, or one whose teacher is gone, is offered the same questions once (by the teacher, or by the guardian).
+- The classmate's warm choice adds +1 routine time.
 - The guardian and a classmate each respond once, to what the child said (guardian) or with their own view (classmate).
 - The Character page (Learning) keeps a line saying it was announced. The week plan stops for the notice.
 

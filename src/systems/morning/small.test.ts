@@ -45,6 +45,8 @@ describe('small moments', () => {
     const s = morning(); const ids = () => eligible(s).map(m => m.id);
     expect(ids()).not.toContain('sm_ink'); expect(ids()).not.toContain('sm_wheel'); expect(ids()).not.toContain('sm_oil'); expect(ids()).not.toContain('sm_asked');
     s.flags['morning:lesson'] = true; s.flags['know:hl_miller_odo:mem:odo_weigh'] = 'x'; s.flags[`know:${guardianId(s)}:sessions:faith`] = 1;
+    // a session the teacher never saw is not theirs to ask about (corrected after the S5 audit)
+    expect(ids()).not.toContain('sm_asked'); s.flags[`know:${teacherId(s)}:sessions:research`] = 1;
     expect(ids()).toEqual(expect.arrayContaining(['sm_ink', 'sm_wheel', 'sm_oil', 'sm_asked']));
     s.npcs.hl_miller_odo.alive = false; s.npcs[teacherId(s)!].alive = false; expect(ids()).not.toContain('sm_wheel'); expect(ids()).not.toContain('sm_ink');
   });
@@ -60,6 +62,12 @@ describe('small moments', () => {
       until(s, 22); smallDay(s); expect(s.pending).toBeFalsy();
       until(s, 8); s.queue.push('sm_rain'); smallDay(s); expect(s.pending).toBeFalsy(); s.queue.pop();
       s.hero.ageSeasons = 64; smallDay(s); expect(s.pending).toBeFalsy();
+    }
+  });
+  it('does not arrive at noon, nor on the morning of the notice', () => {
+    for (let seed = 1; seed < 15; seed++) {
+      const s = morning(undefined, seed); advanceMinutes(s, 7 * DAY); until(s, 13); smallDay(s); expect(s.pending).toBeFalsy(); expect(s.flags['small:week']).toBeUndefined();
+      until(s, 8); s.flags['assessment:day'] = calendar(s).dayOfSeason + s.clock.turn * 1000; smallDay(s); expect(s.pending).toBeFalsy();
     }
   });
   it('arrives on waking by hand, and stops a planned week that then goes on', () => {

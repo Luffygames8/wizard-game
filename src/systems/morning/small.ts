@@ -28,7 +28,8 @@ export const MOMENTS: Moment[] = [
   { id: 'sm_swarm', who: `adult:${adult('wren')}`, when: known(adult('wren')) },
   { id: 'sm_stray', who: `adult:${adult('bramble')}`, when: known(adult('bramble')) },
   { id: 'sm_oil', who: 'guardian', when: tried('faith') },
-  { id: 'sm_asked', who: 'teacher', when: s => lesson(s) && tried()(s) },
+  // the teacher asks only about what they themselves have seen or been told
+  { id: 'sm_asked', who: 'teacher', when: s => lesson(s) && Object.keys(s.flags).some(k => { const t = speakerOf(s, 'teacher'); return k.startsWith(`know:${t}:sessions:`) || k.startsWith(`know:${t}:interest:`); }) },
   { id: 'sm_rain', who: 'classmate', when: lesson },
 ];
 /** The chance that a week with something possible brings it. */
@@ -41,11 +42,13 @@ const inTown = (s: RunState, id: string | undefined) => !!id && !!s.npcs[id]?.al
 export function eligible(s: RunState): Moment[] {
   return MOMENTS.filter(m => !s.flags[`small:seen:${m.id}`] && (m.when?.(s) ?? true) && inTown(s, speakerOf(s, m.who)));
 }
+export const isMorning = (s: RunState) => { const h = calendar(s).hour; return h >= 6 && h < 10; };
 /** A new morning may bring a moment. Called after waking or waiting, and by each day of a planned week. */
 export function smallDay(s: RunState) {
   if (!isOpeningLife(s) || !awakeningState(s)?.people.hero || !isChildTime(s) || s.status !== 'active' || s.location !== CEREMONY_SITE.location) return;
   if (s.pending || s.queue.length || !s.flags['morning:met']) return;
-  const h = calendar(s).hour; if (h < 6 || h >= 20) return;
+  // only a new morning brings one (not an hour on the bench at noon), and never the morning that brought the notice
+  if (!isMorning(s) || s.flags['assessment:day'] === calendar(s).dayOfSeason + s.clock.turn * 1000) return;
   const week = weekKey(s); if (s.flags['small:week'] === week) return;
   s.flags['small:week'] = week;
   const choices = eligible(s); if (!choices.length) return;

@@ -54,7 +54,8 @@ export function liveWeek(s: RunState, plan: WeekPlan): string {
   const name = plan.interest ? interestsView(s).find(i => i.id === plan.interest)?.name : undefined;
   // today counts for whatever its hour has not passed; if nothing of the plan is left of it, the week starts tomorrow
   const now = calendar(s).hour;
-  if (!(plan.lesson && now <= LESSON_HOUR) && !(plan.interest && now <= PRACTICE_HOUR)) advanceMinutes(s, minutesUntilHour(s, 6));
+  const lessonLeft = plan.lesson && now <= LESSON_HOUR && sys(s)?.lessonDay !== dayNumber(s); const practiceLeft = plan.interest && now <= PRACTICE_HOUR && sys(s)?.ledger?.done?.practice !== dayNumber(s);
+  if (!lessonLeft && !practiceLeft) advanceMinutes(s, minutesUntilHour(s, 6));
   for (let day = 0; day < PLAN_DAYS && !why; day++) {
     to(s, 6); why = halt(s, season); if (why) break;
     applyEffects(s, [{ op: 'newsDay' }, { op: 'smallDay' }], newCtx({ source: 'week' })); why = halt(s, season); if (why) break;
