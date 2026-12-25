@@ -31,6 +31,8 @@ export function interestsView(s: RunState): { id: Discipline; name: string; stag
   const flags = Object.keys(s.flags); const tried = (d: Discipline) => s.flags['practise:focus'] === d || flags.some(k => k.startsWith('know:') && k.endsWith(`:sessions:${d}`));
   return DISCIPLINES.filter(tried).map(d => ({ id: d, name: INTEREST_NAMES[d], stage: INTEREST_STAGES.find(([n]) => (practice[d] ?? 0) + 1e-6 >= n)![1], focus: s.flags['practise:focus'] === d }));
 }
+/** Practice sessions shared in one interest, with anyone, ever. */
+export const sessionsOf = (s: RunState, d: string) => Object.entries(s.flags).reduce((n, [k, v]) => (k.startsWith('know:') && k.endsWith(`:sessions:${d}`) ? n + Number(v) : n), 0);
 /** Which profession each discipline points towards at coming of age. */
 const PROFESSION_FOR: Partial<Record<Discipline, string>> = { magic: 'wizard', martial: 'swordsman', alchemy: 'alchemist', smithing: 'blacksmith', bond: 'beast_tamer' };
 
@@ -229,6 +231,8 @@ export function install() {
     s.fatigue = { repeats: 0 };
     if (ch.inheritance > 0) { applyEffects(s, [{ op: 'gold', amount: ch.inheritance }], newCtx({ source: 'inheritance' })); ch.inheritance = 0; }
   }, { owner: O, schema: z.object({ op: z.literal('grownUp') }).strict() });
+  // S9: an interest the child has made their own and kept at. Counted in sessions, never in the practice tally, so talent cannot show through it
+  registerCondition('practised', (s, a: { discipline: string; min: number }) => isOpeningLife(s) && s.flags['practise:focus'] === a.discipline && sessionsOf(s, a.discipline) >= a.min, { owner: O, schema: z.object({ discipline: z.enum(DISCIPLINES), min: z.number().int().positive() }).strict() });
   /** the activity has not been done yet today */
   registerCondition('childOpen', (s, id: string) => activityDone(s, id) !== dayNumber(s), { owner: O, schema: z.string() });
   registerRunStart('childhood:birth', 50, s => { if (!s.hero.class) birth(s); });

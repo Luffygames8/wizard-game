@@ -36,6 +36,7 @@ export const MOMENTS: Moment[] = [
   // S8: the years between. Those with a teacher need the schoolroom; the rest are open to a child who never sits a lesson
   ...([
     ['yr_wall', 'guardian', 10], ['yr_den', 'classmate', 10], ['yr_river', 'odo', 10],
+    ['yr_p_well', 'guardian', 11], ['yr_p_sick', 'classmate', 12], ['yr_p_fight', 'classmate', 13], ['yr_p_lost', 'guardian', 14],
     ['yr_bread', 'guardian', 11], ['yr_race', 'classmate', 11], ['yr_letter', 'guardian', 11],
     ['yr_slip', 'wren', 12], ['yr_question', 'teacher', 12], ['yr_accounts', 'guardian', 12], ['yr_dare', 'classmate', 12],
     ['yr_river_back', 'odo', 13, 'river'], ['yr_gone', 'classmate', 13], ['yr_small_one', 'guardian', 13], ['yr_boundary', 'hollis', 13], ['yr_night', 'guardian', 13],

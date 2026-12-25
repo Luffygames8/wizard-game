@@ -167,6 +167,7 @@ export interface CondLeaves {
   age: { min?: number; max?: number };
   /** S1: the activity has not been done today */
   childOpen: string;
+  practised: { discipline: string; min: number };
   /** S2 (opening-test lives): a child of the opening; what the person spoken to remembers; and their trade */
   openingChild: boolean; knows: { key: string; min?: number; is?: string }; toldBefore: string; guardianTrade: string | string[];
   ageStage: string | string[]; charLevel: { min?: number; max?: number }; family: string | string[]; familyClass: { min?: number; max?: number };

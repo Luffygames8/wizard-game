@@ -3,7 +3,7 @@
  * A choice may be remembered by the person it was said to; a later moment with `_<value>` variants speaks from that memory. A warm choice adds at most +1 routine time.
  */
 import { content } from '../schemas';
-import type { Effect } from '../schemas';
+import type { Cond, Effect } from '../schemas';
 
 const WARM: Effect = { op: 'routineRel', amount: 1 };
 /** say, reply, warm, value to remember */
@@ -94,4 +94,29 @@ const LATER = [
     none: '"Three years I have watched you," says the teacher. "What do you want that nobody has offered?"' }),
 ];
 
-export default content('event', [...PLAIN.map(scene), ...LATER]);
+/**
+ * S9: problems anyone can meet in an ordinary way; a child who has made one interest their own, and kept at it, sees one more way. The extra way pays exactly
+ * what the others do: it changes what happens, not what is gained.
+ */
+type P = { id: string; title: string; text: string; ways: Way[]; skilled: [string, string, string][] };
+const PROBLEMS: P[] = [
+  { id: 'yr_p_well', title: 'The bucket in the well', text: 'The well rope has parted and the bucket is at the bottom. Your guardian is looking into the dark.', ways: [
+    ['Fish for it with a hook', 'It takes most of the morning and all of your patience. Up it comes.', true], ['Borrow a bucket', 'The neighbour lends one and tells you about their knees.', true]],
+    skilled: [['smithing', 'Forge a grapnel from the old hasps', 'Three bent tines and a ring. It bites at the second cast. "Keep that," says your guardian.'], ['research', 'Work out where it must have swung', 'You drop a pebble, listen, and put the hook down once, in the right place.']] },
+  { id: 'yr_p_sick', title: 'The goat that will not eat', text: 'A neighbour\'s goat stands with her head low and will not touch her feed.', ways: [
+    ['Walk her about', 'She objects, then belches enormously, and feels much better.', true], ['Run for someone who knows', 'You bring help at a trot. It was the right thing and it was quick.', true]],
+    skilled: [['bond', 'Read how she is standing', 'Weight off the left, ears slack: a stone in the foot, not the gut. You have it out in a moment.'], ['alchemy', 'Look at what she has been eating', 'Ragwort in the hay. You pull it all out before she, or anything else, has more.']] },
+  { id: 'yr_p_lost', title: 'Not home by dark', text: 'A small child has not come home. Lamps are being lit along the street.', ways: [
+    ['Call along the lanes', 'Somebody else finds them asleep in a cart, but you covered three lanes.', true], ['Stay with the mother', 'You keep the fire and say nothing foolish. That is harder than it looks.', true]],
+    skilled: [['exploration', 'Go by the ways a small person would take', 'Under the fence, not round it. You find them by the culvert, cross and unhurt.'], ['magic', 'Be very still and listen', 'Under all the calling there is one thin, cross voice, from the loft over the stable.']] },
+  { id: 'yr_p_fight', title: 'Blows at the pump', text: 'Two bigger children are about to hit each other over a turn at the pump.', ways: [
+    ['Shout for a grown-up', 'You have a remarkable voice. Doors open. It is over.', true], ['Offer to pump for both', 'Nobody can be that angry with someone doing their work for them.', true]],
+    skilled: [['martial', 'Step in where neither can swing', 'You stand just so, between, and neither has room to begin. They look surprised to be finished.'], ['faith', 'Speak as at the lamp, low and even', 'They drop their voices to hear you, and cannot get them up again.']] },
+];
+const PRACTISED_MIN = 10;
+const problems = PROBLEMS.map(p => {
+  const base = scene({ id: p.id, title: p.title, text: p.text, ways: p.ways });
+  return { ...base, choices: [...base.choices, ...p.skilled.map(([d, say, reply]) => ({ text: say, show: { practised: { discipline: d, min: PRACTISED_MIN } } as Cond, outcomes: [{ text: reply, effects: [WARM] }] }))] };
+});
+
+export default content('event', [...PLAIN.map(scene), ...LATER, ...problems]);
