@@ -7,7 +7,7 @@ import { content } from '../schemas';
 const talk = (npc: string, title: string, text: string, listen: string, reply: string, rel = 1) => ({
   id: `sp_talk_${npc.replace(/^hl_/, '')}`, title, text, decks: [`talk:${npc}`], kind: 'npc' as const, cooldown: 6,
   choices: [
-    { text: listen, outcomes: [{ text: reply, effects: [{ op: 'rel' as const, npc: '$npc', amount: rel }] }] },
+    { text: listen, outcomes: [{ text: reply, effects: [{ op: 'routineRel' as const, amount: rel }] }] },
     { text: 'Nod and move on', outcomes: [{ text: 'They return to what they were doing.', effects: [] }] },
   ],
 });

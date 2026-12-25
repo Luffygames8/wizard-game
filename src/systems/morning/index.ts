@@ -10,6 +10,7 @@ import {
 import { generateNpc } from '../social/npcs';
 import { awakeningState, CEREMONY_SITE } from '../awakening';
 import { installOrchard, mentionScene, orchardScene } from './orchard';
+import { adultScene, guardianScene, installPeople } from './people';
 import { AFTERNOON_SPOTS, afternoonScene, installAfternoons, isAfternoon, type AfternoonVoice } from './afterschool';
 
 export const MORNING_HOURS = TEACHER_HOURS;
@@ -54,6 +55,7 @@ const smallTalk = (s: RunState, npcId: string) => (inTown(s, npcId) && voiceOf(s
 export function sceneFor(s: RunState, npcId: string): string | undefined {
   const scene = dueScene(s, npcId);
   if (!isOpeningLife(s) || !record(s) || !inTown(s, npcId)) return scene;
+  const adult = adultScene(s, npcId); if (adult) return adult;
   // a classmate who heard the orchard mention says so once, but never in place of the question about the awakening
   const mention = scene?.startsWith('m_peer_ask') ? undefined : mentionScene(s, npcId);
   return mention ?? afternoonScene(s, npcId, voiceOf(s, npcId), scene);
@@ -70,7 +72,7 @@ function dueScene(s: RunState, npcId: string): string | undefined {
   }
   if (npcId === guardianId(s)) {
     if (!flag(s, 'guardian')) return knowledgeOf(s, npcId) === 'witnessed' ? 'm_guard_saw' : 'm_guard_unknown';
-    return knowledgeOf(s, npcId) === 'unknown' ? 'm_guard_again' : 'm_guard_known';
+    return guardianScene(s, npcId, knowledgeOf(s, npcId) === 'unknown' ? 'm_guard_again' : 'm_guard_known');
   }
   if (npcId === witnessPeerId(s)) {
     // an answer belongs to the classmate who was asked: a different witness never claims it
@@ -132,12 +134,15 @@ export function install() {
     ensureTeacher(s);   // opening saves made before this system existed get their teacher at the next action
     // remember who is asking permission: a fresh question to a new classmate starts without the old answer
     if (actionInFlight()?.id === 'spatial_talk' && s.pending?.npc && /^m_peer_ask/.test(s.pending.id) && flag(s, 'asked') !== s.pending.npc) { s.flags['morning:asked'] = s.pending.npc; delete s.flags['morning:permission']; }
+    // S2: the teacher knows the lessons they themselves taught
+    if (actionInFlight()?.id === 'child_lessons' && isOpeningLife(s) && inTown(s, teacherId(s))) { const k = `know:${teacherId(s)}:lessons`; s.flags[k] = ((s.flags[k] as number | undefined) ?? 0) + 1; }
     // the existing free lesson, once, after meeting the teacher: then the orchard question
     if (actionInFlight()?.id === 'child_lessons' && isOpeningLife(s) && flag(s, 'met') && !flag(s, 'lesson') && !s.pending && s.location === CEREMONY_SITE.location && inTown(s, teacherId(s))) {
       s.flags['morning:lesson'] = true; startEvent(s, 'm_orchard', teacherId(s));
     }
   });
   registerTalkProvider('morning', sceneFor);
+  installPeople();
   installOrchard(teacherId, s => inTown(s, teacherId(s)), inClassroom);
   installAfternoons();
   registerPresenceProvider('morning', (s, mapId) => {

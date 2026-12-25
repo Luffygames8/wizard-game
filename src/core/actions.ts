@@ -42,7 +42,7 @@ export function actionView(s: RunState, id: string, params?: unknown): ActionVie
   const av = s.status !== 'active' ? 'The run is over.' : s.pending ? 'Finish the current event first.' : mode !== true ? mode : a.available ? a.available(s, params) : true;
   const fk = typeof a.fatigueKey === 'function' ? a.fatigueKey(s, params) : a.fatigueKey;
   const next = fk && s.fatigue.last === fk ? s.fatigue.repeats + 1 : 0;
-  return { id, name: a.name, category: a.category, desc: a.desc, slots, minutes, ok: av === true, why: av === true ? undefined : av, repeatMult: repeatMult(next), hasOptions: !!optionsOf(id) };
+  return { id, name: a.name, category: a.category, desc: typeof a.desc === 'function' ? a.desc(s) : a.desc, slots, minutes, ok: av === true, why: av === true ? undefined : av, repeatMult: repeatMult(next), hasOptions: !!optionsOf(id) };
 }
 export function listActions(s: RunState): ActionView[] {
   return [...REG.actions.keys()].filter(id => !REG.actions.get(id)!.unlisted).map(id => actionView(s, id)).filter(v => v.ok || v.why !== 'hidden');

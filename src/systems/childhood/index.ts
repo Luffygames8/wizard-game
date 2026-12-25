@@ -14,7 +14,7 @@ import {
   type RunState,
 } from '../../core';
 import { generateNpc } from '../social/npcs';
-import { ATTR_PER_SEASON, LESSON_BASE, LESSONS_PER_ATTR, ledgerOf, practiceCredit, sessionXp, sharedTime } from './ledger';
+import { ATTR_PER_SEASON, LESSON_BASE, LESSONS_PER_ATTR, TALK_SEASONS, ledgerOf, practiceCredit, routineGain, sessionXp, sharedTime } from './ledger';
 
 void registerItemHolder;
 const O = 'childhood';
@@ -133,7 +133,7 @@ function maybeEvent(s: RunState, p = 0.35) {
   const id = drawEvent(s, { only: ['childhood'] });
   if (id) startEvent(s, id);
 }
-const ACT = (o: { id: string; name: string; desc: string; minAge: number; maxAge?: number; run: (s: RunState) => string; avail?: (s: RunState) => true | string }) =>
+const ACT = (o: { id: string; name: string; desc: string | ((s: RunState) => string); minAge: number; maxAge?: number; run: (s: RunState) => string; avail?: (s: RunState) => true | string }) =>
   registerAction({
     id: o.id, name: o.name, desc: o.desc, category: 'childhood', slots: 1, minutes: childStepMinutes, fatigueKey: o.id,
     available: s => (!inChildhood(s) ? 'hidden' : ageYears(s) < o.minAge || (o.maxAge !== undefined && ageYears(s) > o.maxAge) ? 'hidden' : openingOnlyLessons(s, o.id) ?? (o.avail ? o.avail(s) : true)),
@@ -159,6 +159,23 @@ export function install() {
     sessionXp(s, L);   // no discipline practice: lessons are the only training until specialised activities exist
     advanceMinutes(s, e.minutes);
   }, { owner: O, schema: z.object({ op: z.literal('childActivity'), id: z.string(), minutes: z.number().int().positive() }).strict() });
+  // an ordinary townsperson's old question: the same +amount as before for everyone; for an opening life it is routine time (season limit and ceiling)
+  registerEffect('routineRel', (s, e, c) => {
+    const id = c.npc; if (!id) return;
+    let got = e.amount;
+    if (isOpeningLife(s)) got = routineGain(s, ledgerOf(s, child(s)), id, e.amount);
+    else addRel(s, id, e.amount);
+    if (got) c.notes.push(`${s.npcs[id]?.name ?? id}: +${got}`);
+  }, { owner: O, schema: z.object({ op: z.literal('routineRel'), amount: z.number().int().positive() }).strict() });
+  // the same question asked inside an S2 scene: it pays when the old event would have been open again (the old event's `seen` mark is the record of it)
+  registerEffect('routineTalk', (s, e, c) => {
+    const id = c.npc; if (!id || !isOpeningLife(s)) return;
+    const last = s.seen[e.event];
+    if (last !== undefined && s.clock.turn - last < TALK_SEASONS) return;
+    s.seen[e.event] = s.clock.turn;
+    const got = routineGain(s, ledgerOf(s, child(s)), id, 1);
+    if (got) c.notes.push(`${s.npcs[id]?.name ?? id}: +${got}`);
+  }, { owner: O, schema: z.object({ op: z.literal('routineTalk'), event: z.string() }).strict() });
   /** the activity has not been done yet today */
   registerCondition('childOpen', (s, id: string) => activityDone(s, id) !== dayNumber(s), { owner: O, schema: z.string() });
   registerRunStart('childhood:birth', 50, s => { if (!s.hero.class) birth(s); });
@@ -184,17 +201,17 @@ export function install() {
       gainCharXp(s, 15, 'life');
       return 'Games in the lanes until someone\'s mother calls.';
     } });
-  ACT({ id: 'child_lessons', name: 'Lessons', desc: 'Basic education: what kind depends on your family and where you live.', minAge: 4,
+  ACT({ id: 'child_lessons', name: 'Lessons', desc: s => (isOpeningLife(s) ? 'The free lesson at the village school: the same for every child in the room.' : 'Basic education: what kind depends on your family and where you live.'), minAge: 4,
     // opening-test lives take lessons by the hour, so one lesson a day keeps short steps from becoming a way to farm them
     avail: s => (!s.flags['opening:short_steps'] ? true : (child(s).lessonDay ?? -1) === dayNumber(s) ? 'You have had your lesson today.' : openingLessonBlock(s) ?? true),
     run: s => {
       if (s.flags['opening:short_steps']) child(s).lessonDay = dayNumber(s);
       const ch = child(s); const c = character(s);
-      // S1: an opening child keeps the schooling they started with (poorer households drew it afresh each lesson, which doubled what they could practise)
-      const sc = (isOpeningLife(s) && ch.schooling ? SCHOOLING[ch.schooling] : undefined) ?? schoolingFor(s);
+      // S2: an opening life is taught in the Millbrook schoolroom, and everyone in that room gets the same village schooling (ordinary lives are unchanged)
+      const sc = isOpeningLife(s) ? SCHOOLING.village_school : schoolingFor(s);
       if (ch.schooling !== sc.id) { ch.schooling = sc.id; c.education.push({ kind: sc.id === 'tutor' ? 'tutor' : sc.id === 'home' ? 'home' : 'school', place: s.location, fromTurn: s.clock.turn }); }
       ch.lessons++;
-      if (isOpeningLife(s)) return countedLesson(s, sc) ? `Lessons with ${sc.name}.` : `You go over familiar ground with ${sc.name}.`;
+      if (isOpeningLife(s)) return countedLesson(s, sc) ? `A lesson at ${sc.name}.` : `You go over familiar ground at ${sc.name}.`;
       if (ch.lessons % (5 - sc.quality) === 0) grow(s, 'intellect');
       practise(s, sc.teaches, 0.5 + 0.25 * sc.quality);
       gainCharXp(s, 20 + 10 * sc.quality, 'study');

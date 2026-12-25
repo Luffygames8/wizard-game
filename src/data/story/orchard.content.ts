@@ -5,17 +5,19 @@
 import { content } from '../schemas';
 import type { Cond } from '../schemas';
 
-type C = { text: string; reply: string; flags?: [string, string | boolean][]; rel?: number; show?: Cond };
+type C = { text: string; reply: string; flags?: [string, string | boolean][]; rel?: number; show?: Cond; then?: string };
 const scene = (id: string, title: string, text: string, choices: C[]) => ({
   id, title, text, decks: ['opening:story'], kind: 'npc' as const,
   choices: choices.map(c => ({
     text: c.text, ...(c.show ? { show: c.show } : {}),
-    outcomes: [{ text: c.reply, effects: [...(c.flags ?? []).map(([f, v]) => ({ op: 'flag' as const, id: f, value: v })), ...(c.rel ? [{ op: 'rel' as const, npc: '$npc', amount: c.rel }] : [])] }],
+    outcomes: [{ text: c.reply, effects: [...(c.flags ?? []).map(([f, v]) => ({ op: 'flag' as const, id: f, value: v })), ...(c.rel ? [{ op: 'rel' as const, npc: '$npc', amount: c.rel }] : []), ...(c.then ? [{ op: 'startEvent' as const, event: c.then }] : [])] }],
   })),
 });
 
 const SEEN = { road: { flag: 'orchard:seen:road' }, steps: { flag: 'orchard:seen:steps' }, match: { flag: 'orchard:match' } } as const;
 const UNTOLD = { notFlag: 'morning:told:teacher' };
+// S2: the way to ordinary talk, beside whatever the orchard scene asks
+const talkTeacher: C = { text: 'Talk about something else', reply: '"Of course."', show: { openingChild: true }, then: 't_talk' };
 const tellTeacher: C = { text: 'Tell them that you awakened', reply: '"Thank you for telling me. I will enter it in the class record, and nothing you have not said yourself."', flags: [['morning:told:teacher', 'told'], ['morning:met', true]], show: UNTOLD };
 
 /** The conclusions on offer. Which appear depends on what the hero has actually seen; `rel` is given only with the first report. */
@@ -33,7 +35,7 @@ const conclusions = (rel?: number): C[] => {
   ];
 };
 const again = (id: string, recall: string) => scene(`o_again_${id}`, 'About the orchard', `${recall} Has your thinking moved?`, [
-  ...conclusions(), { text: 'Leave it as it is', reply: '"Then it stands. You can always bring it back to me."' }, tellTeacher,
+  ...conclusions(), { text: 'Leave it as it is', reply: '"Then it stands. You can always bring it back to me."' }, tellTeacher, talkTeacher,
 ]);
 const look = (id: string, title: string, text: string, choice: string, reply: string, ...flags: string[]) =>
   // kind stays 'npc' like other talk: a 'mystery' would write an Activity Log line at every look
@@ -83,10 +85,10 @@ export default content('event', [
   // ---------------------------------------------------------------- the teacher
   scene('o_nothing', 'The orchard road', '"Go and look first. The gate is west of the inn path. There is no hurry at all."', [
     { text: 'What was in the copy again?', reply: '"A tall rock split in two, and wavy blue lines around its foot. Take it with you and see what you see."' },
-    { text: 'I will go and look', reply: '"Good."' }, tellTeacher,
+    { text: 'I will go and look', reply: '"Good."' }, tellTeacher, talkTeacher,
   ]),
   scene('o_report', 'What did you find?', '"Have you been out to the orchard? Tell me what you saw, and what you make of it. Keep the two apart if you can."', [
-    ...conclusions(1), { text: 'Not ready to say', reply: '"Then take your time."' }, tellTeacher,
+    ...conclusions(1), { text: 'Not ready to say', reply: '"Then take your time."' }, tellTeacher, talkTeacher,
   ]),
   again('landing', '"You told me you thought boats may once have landed there."'),
   again('elsewhere', '"You told me the road may have led somewhere that is gone."'),

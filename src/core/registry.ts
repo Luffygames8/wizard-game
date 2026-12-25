@@ -26,7 +26,7 @@ export interface ActionResult { ok: boolean; msg?: string }
 /** One concrete way to perform an action (a parameter choice offered to the UI / bots). */
 export interface ActionOption<P = any> { label: string; params: P; hint?: string; group?: string }
 export interface ActionDef<P = any> {
-  id: string; name: string; category: string; desc?: string;
+  id: string; name: string; category: string; desc?: string | ((s: RunState) => string);
   /** time cost in slots (4 slots = 1 season) */
   slots: number | ((s: RunState, p: P) => number);
   /** real duration in minutes; when given it replaces `slots` (roadmap §5.1: context-dependent durations) */

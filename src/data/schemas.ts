@@ -101,6 +101,12 @@ export interface EffectOps {
   revealTalent: { discipline: string };
   /** S1: an opening child's shared activity: pays through the childhood reward ledger and takes `minutes` */
   childActivity: { id: string; minutes: number };
+  /** S2: an ordinary +amount; routine (season limit and ceiling) for an opening life */
+  routineRel: { amount: number };
+  routineTalk: { event: string };
+  /** S2: what this person and the hero shared, kept against their own id; no value = the day it happened */
+  remember: { key: string; value?: string };
+  forget: { key: string };
   achievement: { id: string };
   material: { id: string; qty?: number };
   weapon: { id: string };                                    // grant a weapon (base or unique template)
@@ -155,6 +161,8 @@ export interface CondLeaves {
   age: { min?: number; max?: number };
   /** S1: the activity has not been done today */
   childOpen: string;
+  /** S2 (opening-test lives): a child of the opening; what the person spoken to remembers; and their trade */
+  openingChild: boolean; knows: { key: string; min?: number; is?: string }; toldBefore: string; guardianTrade: string | string[];
   ageStage: string | string[]; charLevel: { min?: number; max?: number }; family: string | string[]; familyClass: { min?: number; max?: number };
   year: { min?: number; max?: number };
   item: string | { id: string; qty?: number }; itemTag: string;
@@ -296,7 +304,8 @@ export const Event = z.object({
   cooldown: z.number().optional(),
   npc: NpcSelector.optional(),
   art: ArtRef.optional(),
-  choices: z.array(Choice).min(1).max(6),
+  /** seven only for the teacher's orchard scenes, which keep every earlier answer and add ordinary talk (S2) */
+  choices: z.array(Choice).min(1).max(7),
 }).strict();
 export type EventDef = z.infer<typeof Event>;
 export const EventChain = z.object({

@@ -19,6 +19,10 @@ export const LESSON_BASE: Record<number, number> = { 1: 0.35, 2: 0.4, 3: 0.45 };
 export const REL_FIRST = 5;
 export const REL_AGAIN = 1;
 export const REL_SEASON_CAP = 25;
+/** S2: routine time may raise a relationship to this and never past it (the resulting value). Authored scenes and events are not routine. */
+export const REL_ROUTINE_MAX = 60;
+/** S2: the old ordinary question of a townsperson pays at most once in this many seasons (the cooldown of the event it replaces). */
+export const TALK_SEASONS = 6;
 
 export interface Ledger {
   season: number; week: number;
@@ -68,7 +72,11 @@ export function sharedTime(s: RunState, L: Ledger, npc: string, activity: string
   const want = first ? REL_FIRST : L.relWeek[k] !== week ? REL_AGAIN : 0;
   if (first) L.ever.push(k);
   L.relWeek[k] = week;
-  const gain = Math.max(0, Math.min(want, REL_SEASON_CAP - (L.rel[npc] ?? 0)));
+  return routineGain(s, L, npc, want);
+}
+/** The one place a routine gain is added: the season limit per person, then the ceiling on the resulting value. It never lowers anything. */
+export function routineGain(s: RunState, L: Ledger, npc: string, want: number): number {
+  const gain = Math.max(0, Math.min(want, REL_SEASON_CAP - (L.rel[npc] ?? 0), REL_ROUTINE_MAX - (s.relations[npc]?.value ?? 0)));
   if (gain) { L.rel[npc] = (L.rel[npc] ?? 0) + gain; addRel(s, npc, gain); }
   return gain;
 }
