@@ -22,6 +22,7 @@ const at = (s: S, x: number, y: number, map = 'millbrook') => { ensureSpatial(s)
 const until = (s: S, h: number) => advanceMinutes(s, ((h - calendar(s).hour + 24) % 24) * HOUR);
 const seen: Record<string, number> = {};
 let dead = 0;
+const exceptions: string[] = [];
 /** finish whatever is open, taking the choices a curious child would; soft locks are counted */
 function settle(s: S, wants: string[] = []) {
   for (let i = 0; i < 12 && s.pending; i++) {
@@ -37,9 +38,9 @@ const talk = (s: S, id: string | undefined, wants: string[] = []) => { if (id &&
 const ADULTS: [string, string][] = [['hl_miller_odo', 'sack'], ['hl_reeve_hollis', 'frowning'], ['hl_herbalist_wren', 'two leaves'], ['hl_tamer_bramble', 'Wait with him']];
 
 /** the first days by hand: meet people, one lesson, share what each adult offers, try the interests */
-function begin(s: S) {
+function begin(s: S, school: boolean) {
   until(s, 9); talk(s, teacherId(s), ['Just say hello']); talk(s, guardianId(s), ['Strange', 'Quiet']);
-  at(s, 4, 6, 'millbrook_school'); if (doAction(s, 'child_lessons').ok) settle(s, ['No, not me']); at(s, 19, 8);
+  if (school) { at(s, 4, 6, 'millbrook_school'); if (doAction(s, 'child_lessons').ok) settle(s, ['No, not me']); at(s, 19, 8); }
   for (const [id, offer] of ADULTS) talk(s, id, [offer, 'Tell the farmer', 'an hour each', 'Turn them over', 'grey-green', 'look somewhere else']);
 }
 /** one day's practice by hand, so that an interest can then be planned */
@@ -70,10 +71,9 @@ const stat = (s: S) => ({
 });
 function run(name: string, seed: number, family: string, days: number) {
   const plan = PLANS[name]; const s = newOpeningRun({ seed, family }, META); at(s, 19, 8); doAction(s, 'opening_wait_awakening'); doAction(s, 'opening_go_home');
-  const start = stat(s); begin(s); for (const d of plan.interests) { until(s, 6); tryInterest(s, d); }
+  const start = stat(s); begin(s, plan.lesson); for (const d of plan.interests) { until(s, 6); tryInterest(s, d); }
   const t0 = s.clock.turn; let weeks = 0, stuck = 0, stops = 0;
   const elapsed = () => (s.clock.turn - t0) * DAY_ONE_SEASON + calendar(s).dayOfSeason;
-  let newsDay: number | undefined;
   while (elapsed() < days && s.status === 'active') {
     settle(s); at(s, 19, 8);
     const before = elapsed(); const o = weekOptions(s);
@@ -82,11 +82,16 @@ function run(name: string, seed: number, family: string, days: number) {
     const r = typeof o === 'string' ? { ok: false } : doAction(s, 'child_week', { lesson: plan.lesson && o.lessonOffered, ...(have ? { interest: have } : {}) });
     if (r.ok) { weeks++; if (s.pending) stops++; }
     else { until(s, 22); doAction(s, 'opening_go_home'); if (elapsed() === before) advanceMinutes(s, 24 * HOUR); stuck++; }
-    if (s.flags['assessment:news'] && newsDay === undefined) newsDay = elapsed();
     settle(s);
   }
   const end = stat(s);
-  return { minRel: end.minRel, betrayals: end.betrayals, xp: end.xp - start.xp, level: end.level, gold: end.gold - start.gold, attrs: end.attrs - start.attrs, practice: end.practice, maxRel: end.maxRel, moments: end.moments, news: end.news, newsDay: newsDay ?? 0, interests: end.interests, weeks, stops, byHand: stuck };
+  // the day of the season the game itself recorded for the notice; every exception to "day 60 of the first season" is listed, never averaged away
+  const recorded = s.flags['assessment:day'] as number | undefined;
+  const newsDay = recorded === undefined ? 0 : recorded - t0 * 1000;
+  if (newsDay !== 60) exceptions.push(`${name} / ${family} / seed ${seed} / ${days} days: notice ${recorded === undefined ? 'never arrived' : `on day ${newsDay}`}`);
+  const lessons = (s.sys.childhood as { lessons?: number }).lessons ?? 0;
+  if (!plan.lesson && lessons) throw new Error(`${name} took ${lessons} lessons`);
+  return { minRel: end.minRel, betrayals: end.betrayals, xp: end.xp - start.xp, level: end.level, gold: end.gold - start.gold, attrs: end.attrs - start.attrs, practice: end.practice, maxRel: end.maxRel, moments: end.moments, news: end.news, newsDay, interests: end.interests, weeks, stops, byHand: stuck };
 }
 const mean = (v: number[]) => +(v.reduce((a, b) => a + b, 0) / v.length).toFixed(1);
 const row = (rs: ReturnType<typeof run>[]) => Object.fromEntries(Object.keys(rs[0]).map(k => [k, k === 'maxRel' || k === 'practice' ? +Math.max(...rs.map(r => (r as Record<string, number>)[k])).toFixed(1) : mean(rs.map(r => (r as Record<string, number>)[k]))]));
@@ -99,4 +104,5 @@ for (const [label, days] of [['One season', DAY_ONE_SEASON], [`${YEARS} years`, 
 const fam: Record<string, object> = {};
 for (const f of FAMILIES) fam[f] = row(Array.from({ length: SEEDS }, (_, i) => run('Lessons + one interest', 200 + i, f, DAY_ONE_SEASON)));
 console.log('\nBy household, one season'); console.table(fam);
+console.log(exceptions.length ? `notice exceptions (${exceptions.length}):\n${exceptions.join('\n')}` : 'notice: day 60 in every run, no exceptions');
 console.log('soft locks:', dead, '| moments seen:', Object.keys(seen).filter(k => k.startsWith('sm_')).length, 'of 13 | scenes opened:', Object.keys(seen).length);

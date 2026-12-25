@@ -9,14 +9,14 @@ Opening-test lives (`?opening=1`) only. Save version 12. Balance figures come fr
 | Lessons only | 117 | 1 | 0 | 17.5 | 43 | 7.5 | 0 |
 | Lessons + one interest | 117 | 1 | 0 | 14 | 60 | 7.5 | 0 |
 | Lessons + rotating interests | 117 | 1 | 0 | 9.5 | 54 | 7.5 | 0 |
-| Interest only | 117 | 0 | 0 | 17.5 | 43 | 7.5 | 0 |
+| Interest only (no lesson at all) | 117 | 0 | 0 | 17.5 | 43 | 7.1 | 0 |
 
 - Households are identical. The limits hold whatever the mix, and nothing earns gold. No soft locks.
-- The Assessment notice arrives on day 60 in every run.
+- The Assessment notice arrives on day 60 in every run: the script checks the recorded day of each seed, household, routine and span, and lists any exception (there were none).
 - A planned week is interrupted often in the first season (about half of them): moments, first recognitions, the notice. Later seasons interrupt far less.
 
 ## Balance, childhood to sixteen
-About 2,675 XP (level 7), up to 3 attribute points, practice tallies up to about 400. No betrayal before sixteen; ordinary grown-up betrayal can occur afterwards, as it always has.
+About 2,675 XP (level 7), up to 3 attribute points, practice tallies up to about 400. No betrayal before sixteen (checked by `season.test.ts`, 25 seeds; the table's figures cover the whole seven years); ordinary grown-up betrayal can occur afterwards, as it always has.
 
 ## Independent audit (Opus, read-only, the season as a whole)
 No blocker, no soft lock or save problem; all 44 older saves lived on to sixteen. Ordinary lives came out identical to the S1 baseline.
