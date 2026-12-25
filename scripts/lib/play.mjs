@@ -6,9 +6,11 @@ export async function open(OUT, PORT) {
 const require = createRequire(import.meta.url); const { chromium, devices } = require('playwright');
 mkdirSync(OUT, { recursive: true });
 if (!process.argv.includes('--no-build') && spawnSync('npm', ['run', 'build'], { stdio: 'ignore' }).status !== 0) process.exit(2);
-const srv = spawn('npx', ['vite', 'preview', '--port', String(PORT)], { stdio: 'ignore' }); const sleep = ms => new Promise(r => setTimeout(r, ms));
+const srv = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' }); const sleep = ms => new Promise(r => setTimeout(r, ms));
 for (let i = 0; i < 40; i++) { try { if ((await fetch(`http://localhost:${PORT}/`)).ok) break; } catch { /* wait */ } await sleep(250); }
-const b = await chromium.launch(); let pass = 0, fail = 0; const errors = [];
+const b = await chromium.launch();
+// a server that could not take its port must not be mistaken for another one serving a different build
+await sleep(1500); if (srv.exitCode !== null) { console.log(`FAIL  port ${PORT} is already in use`); process.exit(2); } let pass = 0, fail = 0; const errors = [];
 const check = (name, ok, detail = '') => { if (ok) pass++; else fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok ? '' : '  ' + String(detail).slice(0, 300)}`); };
 const snap = p => p.evaluate(() => window.__arcane.snapshot());
 const ready = async p => { await p.waitForFunction(() => window.__arcane); await p.evaluate(() => window.__arcane.ready); await sleep(500); };

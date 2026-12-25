@@ -84,6 +84,15 @@ describe('planning a week', () => {
   it('waits for a schoolroom follow-up that needs the child in person', () => {
     const s = ready(); s.flags['orchard:report'] = 'unsure'; expect(weekOptions(s)).toBe('Something at the schoolroom needs you in person first.');
     s.flags['orchard:ack'] = true; s.flags['orchard:class'] = 'no'; expect(typeof weekOptions(s)).toBe('object');
+    // leave given and the class not yet told: the telling happens only after a lesson taken in person
+    s.flags['orchard:class'] = 'named'; expect(typeof weekOptions(s)).toBe('string');
+    s.flags['orchard:heard'] = 'x'; expect(typeof weekOptions(s)).toBe('object');
+    delete s.flags['orchard:ack']; s.npcs[teacherId(s)!].alive = false; expect(typeof weekOptions(s), 'no teacher: the afternoons stay plannable').toBe('object');
+  });
+  it('uses what is left of today, and starts tomorrow when nothing is', () => {
+    const late = ready(); until(late, 11); const day = calendar(late).dayOfSeason; const n = sys(late).lessons;
+    expect(live(late).ok).toBe(true); expect(late.pending?.id).toBe('pr_rec_faith_3'); expect(calendar(late).dayOfSeason, 'today\'s session counted').toBe(day + 1); expect(sys(late).lessons).toBe(n + 1);
+    const night = ready(); until(night, 18); const m = sys(night).lessons; live(night, { lesson: true }); expect(sys(night).lessons).toBe(m + 7);
   });
   it('draws no random numbers', () => {
     const s = ready(); const rng = s.rng; live(s, { lesson: true }); expect(s.rng).toBe(rng);

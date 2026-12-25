@@ -33,7 +33,8 @@ export function weekOptions(s: RunState): WeekOptions | string {
   const interests = interestsView(s).flatMap(i => { const who = leadFor(s, i.id); return who ? [{ id: i.id, name: i.name, with: s.npcs[who].name }] : []; });
   if (!lessonOffered && !interests.length) return 'hidden';
   if (s.pending || s.queue.length) return 'Something is waiting for you first.';
-  if (lessonHasNews(s)) return 'Something at the schoolroom needs you in person first.';
+  // only while there is a teacher to tell it: without one the follow-up can never happen and must not block the afternoons
+  if (teacherIsHere(s) && lessonHasNews(s, !!awakeningState(s)?.peers.some(id => inTown(s, id)))) return 'Something at the schoolroom needs you in person first.';
   return { lessonOffered, interests };
 }
 
@@ -51,19 +52,20 @@ function halt(s: RunState, season: number): string | undefined {
 export function liveWeek(s: RunState, plan: WeekPlan): string {
   const season = s.clock.turn; let lessons = 0, sessions = 0; let why: string | undefined;
   const name = plan.interest ? interestsView(s).find(i => i.id === plan.interest)?.name : undefined;
-  // today still counts when nothing has started yet
-  if (calendar(s).hour >= LESSON_HOUR) advanceMinutes(s, minutesUntilHour(s, 6));
+  // today counts for whatever its hour has not passed; if nothing of the plan is left of it, the week starts tomorrow
+  const now = calendar(s).hour;
+  if (!(plan.lesson && now <= LESSON_HOUR) && !(plan.interest && now <= PRACTICE_HOUR)) advanceMinutes(s, minutesUntilHour(s, 6));
   for (let day = 0; day < PLAN_DAYS && !why; day++) {
     to(s, 6); why = halt(s, season); if (why) break;
-    applyEffects(s, [{ op: 'smallDay' }], newCtx({ source: 'week' })); why = halt(s, season); if (why) break;
-    if (plan.lesson && sys(s)?.lessonDay !== dayNumber(s)) {
+    applyEffects(s, [{ op: 'newsDay' }, { op: 'smallDay' }], newCtx({ source: 'week' })); why = halt(s, season); if (why) break;
+    if (plan.lesson && calendar(s).hour <= LESSON_HOUR && sys(s)?.lessonDay !== dayNumber(s)) {
       if (!teacherIsHere(s)) { why = 'There is no teacher this week.'; break; }
       to(s, LESSON_HOUR);
       applyEffects(s, [{ op: 'childLesson', minutes: 180 }], newCtx({ source: 'week' })); lessons++;
       const k = `know:${teacherOf(s)}:lessons`; s.flags[k] = ((s.flags[k] as number | undefined) ?? 0) + 1;
       why = halt(s, season); if (why) break;
     }
-    if (plan.interest && sys(s)?.ledger?.done?.practice !== dayNumber(s)) {
+    if (plan.interest && calendar(s).hour <= PRACTICE_HOUR && sys(s)?.ledger?.done?.practice !== dayNumber(s)) {
       const who = leadFor(s, plan.interest);
       if (!who) { why = 'There is no one to practise with any more.'; break; }
       to(s, PRACTICE_HOUR);

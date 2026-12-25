@@ -42,7 +42,7 @@ export function mentionScene(s: RunState, npcId: string): string | undefined {
 }
 
 /** A follow-up that only a lesson taken in person can open (S4: the week plan will not skip past it). */
-export const lessonHasNews = (s: RunState) => !!s.flags['orchard:report'] && (!has(s, 'ack') || (s.flags['orchard:report'] !== 'more' && !s.flags['orchard:class']));
+export const lessonHasNews = (s: RunState, classmates: boolean) => !!s.flags['orchard:report'] && (!has(s, 'ack') || (s.flags['orchard:report'] !== 'more' && !s.flags['orchard:class']) || (waiting(s) && classmates));
 
 /** What follows a lesson once a finding has been reported: the private word, then (another day) the question, then (another day) the mention. One at most. */
 function afterLesson(s: RunState, classmates: string[]): string | undefined {

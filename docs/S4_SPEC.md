@@ -16,7 +16,7 @@ It cannot start while something at the schoolroom needs the child in person (the
 First meetings and first sessions are never planned: an interest appears only after it has been tried by hand.
 
 ## Done means
-1. The entry appears only when it can do something; the page shows only tried interests with a living, present person.
+1. The entry appears once there is something tried to plan (when something must be done in person first, the page says so); the page shows only tried interests with a living, present person.
 2. A planned week gives exactly what the same days by hand give (XP, practice, relationship, lesson count).
 3. Every interruption above stops the week and says why; nothing already done is lost; reload mid-interruption continues.
 4. One-a-day rules hold if part of today was already done. Ordinary lives never see the entry; random streams are untouched.
