@@ -89,7 +89,7 @@ const settle = async (p, T, shot) => { check(`${T} ${shot}: choices are not clip
 const rel = async p => (await snap(p)).flags;
 /** S5: a new morning may bring a small moment (seeded chance); it is answered so the script can go on */
 const answerMoment = async p => {
-  if (!/^sm_/.test((await snap(p)).scene ?? '')) return;
+  if (!/^(sm|yr)_/.test((await snap(p)).scene ?? '')) return;
   await p.locator('.rpg-sheet-body [role=menuitem]').first().click(); await sleep(400); await p.getByRole('menuitem', { name: 'Continue' }).or(p.getByRole('button', { name: 'Continue' })).first().click(); await sleep(400);
 };
 try {

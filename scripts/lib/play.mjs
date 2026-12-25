@@ -76,7 +76,7 @@ const leaveSchool = async p => { await walk(p, [5, 5], [5, 7], [4, 7]); await pr
 const hour = async p => (await snap(p)).view.hour;
 /** S5: a new morning may bring a small moment (its own seeded chance); answer it so the script can go on */
 const answerMoment = async p => {
-  if (!/^sm_/.test((await scene(p)) ?? '')) return;
+  if (!/^(sm|yr)_/.test((await scene(p)) ?? '')) return;
   await p.locator('.rpg-sheet-body [role=menuitem]').first().click(); await sleep(400); await p.getByRole('menuitem', { name: 'Continue' }).or(p.getByRole('button', { name: 'Continue' })).first().click(); await sleep(400);
 };
 /** walk to the town bench and wait an hour at a time until the clock reaches `h` */
