@@ -426,11 +426,14 @@ function institutions(s: RunState, cfg: ClassCfg): Scored[] {
     const av = academyView(s, cfg.academy);
     if (!av.enrolled && !av.graduated && !av.expelled) {
       if (av.admitted && can(s, 'academy_enroll', { academy: cfg.academy })) out.push({ d: { id: 'academy_enroll', params: { academy: cfg.academy } }, score: 50 });
-      else if (!av.admitted && can(s, 'academy_apply', { academy: cfg.academy }) && believedP({ mode: 'band', pSuccess: 0, band: av.examOdds } as any) >= 0.5) out.push({ d: { id: 'academy_apply', params: { academy: cfg.academy } }, score: 45 });
+      else if (!av.admitted && !(s.sys.institutions as { dropouts?: string[] } | undefined)?.dropouts?.includes(cfg.academy) && can(s, 'academy_apply', { academy: cfg.academy }) && believedP({ mode: 'band', pSuccess: 0, band: av.examOdds } as any) >= 0.5) out.push({ d: { id: 'academy_apply', params: { academy: cfg.academy } }, score: 45 });
     } else if (av.enrolled) {
       const courses = candidatesFor(s, 'academy_course').filter(c => !av.courses.find(x => x.id === c.params.course)?.passed);
       if (courses.length) out.push(sc(s, courses[0], 33));
-      if (can(s, 'academy_capstone')) out.push({ d: { id: 'academy_capstone' }, score: 45 });
+      // one look at the capstone a season (the bot otherwise takes "postpone" again and again), and no one stays enrolled for ever
+      const enr = (s.sys.institutions as { academy?: { enrolledTurn: number } }).academy;
+      if (can(s, 'academy_capstone') && s.seen[find('academy', cfg.academy)?.capstone ?? ''] !== s.clock.turn) out.push({ d: { id: 'academy_capstone' }, score: 45 });
+      if (enr && s.clock.turn - enr.enrolledTurn > 24 && can(s, 'academy_drop_out')) out.push({ d: { id: 'academy_drop_out' }, score: 60 });
     }
   }
   return out;
