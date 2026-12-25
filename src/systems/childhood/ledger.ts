@@ -82,5 +82,7 @@ export function sharedTime(s: RunState, L: Ledger, npc: string, activity: string
 export function routineGain(s: RunState, L: Ledger, npc: string, want: number): number {
   const gain = Math.max(0, Math.min(want, REL_SEASON_CAP - (L.rel[npc] ?? 0), REL_ROUTINE_MAX - (s.relations[npc]?.value ?? 0)));
   if (gain) { L.rel[npc] = (L.rel[npc] ?? 0) + gain; addRel(s, npc, gain); }
+  // time together with nothing left to gain is still time together: without this a bond at the ceiling would count as neglected and drift down
+  else if (s.relations[npc]) s.relations[npc].lastTurn = s.clock.turn;
   return gain;
 }

@@ -34,7 +34,7 @@ export function weekOptions(s: RunState): WeekOptions | string {
   if (!lessonOffered && !interests.length) return 'hidden';
   if (s.pending || s.queue.length) return 'Something is waiting for you first.';
   // only while there is a teacher to tell it: without one the follow-up can never happen and must not block the afternoons
-  if (teacherIsHere(s) && lessonHasNews(s, !!awakeningState(s)?.peers.some(id => inTown(s, id)))) return 'Something at the schoolroom needs you in person first.';
+  if (teacherIsHere(s) && lessonHasNews(s, !!awakeningState(s)?.peers.some(id => inTown(s, id)))) return 'Something at the schoolroom needs you in person first: go to a morning lesson.';
   return { lessonOffered, interests };
 }
 
@@ -90,7 +90,7 @@ export function liveWeek(s: RunState, plan: WeekPlan): string {
 export function installWeek(teacher: (s: RunState) => string | undefined, teacherPresent: (s: RunState) => boolean) {
   teacherOf = teacher; teacherIsHere = teacherPresent;
   registerAction<WeekPlan>({
-    id: 'child_week', name: 'Plan the week', category: 'childhood', slots: 0, minutes: () => 0,
+    id: 'child_week', name: 'Plan the week', category: 'childhood', unlisted: true, slots: 0, minutes: () => 0,
     desc: 'Live seven days of a routine you choose.',
     available: (s, p) => {
       if (!p) return 'hidden';

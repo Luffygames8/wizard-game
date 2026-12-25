@@ -28,13 +28,13 @@ type Pick = { id: string; say: string; reply: string; later: string };
 type Help = { id: string; activity: 'home_task' | 'home_trade'; title: string; text: string; picks: Pick[]; show: Cond };
 const HELPS: Help[] = [
   { id: 'g_task_lean', activity: 'home_task', title: 'Before the rain', show: { familyClass: { max: 1 } },
-    text: '"Rain by dark," they say, looking up. "The roof lets in over the bed, the meal sack is torn, and the wood is still out. I have two hands. What do you take?"',
+    text: '"It looks like rain," they say, looking up. "The roof lets in over the bed, the meal sack is torn, and the wood is still out. I have two hands. What do you take?"',
     picks: [
       { id: 'drip', say: 'The bed, before it gets wet', reply: 'You drag it clear and set the big pot under the drip. They stuff moss in the gap. Everyone sleeps dry.', later: 'went for the bed first' },
       { id: 'meal', say: 'The torn sack of meal', reply: 'You stitch it crooked and tight. "Nothing lost," they say, and weigh it in their hands.', later: 'saved the meal first' },
       { id: 'wood', say: 'The wood', reply: 'You carry until your arms shake. The last load comes in as the first drops fall.', later: 'got the wood in first' },
     ] },
-  { id: 'g_task_stores', activity: 'home_task', title: 'The winter shelves', show: { familyClass: { min: 2 } },
+  { id: 'g_task_stores', activity: 'home_task', title: 'The store shelves', show: { familyClass: { min: 2 } },
     text: '"Something has been at the shelves," they say. "Help me put the stores in order. How would you go about it?"',
     picks: [
       { id: 'oldest', say: 'Oldest to the front', reply: 'You shift every jar. At the back is a honey crock they had quite forgotten.', later: 'put the oldest to the front' },
@@ -121,7 +121,7 @@ const QUESTIONS = [
 ] as const;
 const INTERESTS: { id: string; say: string; reply: string; when: Cond }[] = [
   { id: 'wheel', say: 'How the mill wheel turns', reply: '"Then watch it with the sluice open and shut, and write down both."', when: { flag: 'after:mem:wheel' } },
-  { id: 'plants', say: 'Plants, and telling them apart', reply: '"Draw the leaf before you name it. Wren will correct your names; let her."', when: { flag: 'know:hl_herbalist_wren:mem:wren_leaves' } },
+  { id: 'plants', say: 'Plants, and telling them apart', reply: '"Draw the leaf before you name it. Anyone who gathers will correct your names; let them."', when: { flag: 'know:hl_herbalist_wren:mem:wren_leaves' } },
   { id: 'animals', say: 'How animals make up their minds', reply: '"Then note what they did, not what you think they felt. The second can come after."', when: { flag: 'know:hl_tamer_bramble:mem:bramble_wait' } },
   { id: 'weights', say: 'Weights and measures', reply: '"A fine thing to care about. Half the quarrels in this town are a measure nobody checked."', when: { flag: 'know:hl_miller_odo:mem:odo_weigh' } },
   { id: 'town', say: 'How the town settles things', reply: '"Listen to both sides before you have a favourite. It is harder than it sounds."', when: { flag: 'know:hl_reeve_hollis:mem:hollis_race' } },

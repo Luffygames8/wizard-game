@@ -82,7 +82,7 @@ describe('planning a week', () => {
     const g = ready(); g.hero.ageSeasons = 64; expect(weekOptions(g)).toBe('hidden');
   });
   it('waits for a schoolroom follow-up that needs the child in person', () => {
-    const s = ready(); s.flags['orchard:report'] = 'unsure'; expect(weekOptions(s)).toBe('Something at the schoolroom needs you in person first.');
+    const s = ready(); s.flags['orchard:report'] = 'unsure'; expect(weekOptions(s)).toContain('go to a morning lesson');
     s.flags['orchard:ack'] = true; s.flags['orchard:class'] = 'no'; expect(typeof weekOptions(s)).toBe('object');
     // leave given and the class not yet told: the telling happens only after a lesson taken in person
     s.flags['orchard:class'] = 'named'; expect(typeof weekOptions(s)).toBe('string');

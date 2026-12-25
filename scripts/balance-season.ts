@@ -65,6 +65,7 @@ const stat = (s: S) => ({
   attrs: Object.values(s.hero.attrs).reduce((a, b) => a + b, 0),
   practice: Math.max(0, ...Object.values((s.sys.childhood as { practice?: Record<string, number> }).practice ?? {})),
   maxRel: Math.max(0, ...Object.values(s.relations).map(r => r.value)), moments: Object.keys(s.flags).filter(k => k.startsWith('small:seen:')).length,
+  minRel: Math.min(0, ...Object.values(s.relations).map(r => r.value)), betrayals: s.stats.betrayals ?? 0,
   news: s.flags['assessment:news'] ? 1 : 0, interests: interestsView(s).length, age: ageYears(s),
 });
 function run(name: string, seed: number, family: string, days: number) {
@@ -85,7 +86,7 @@ function run(name: string, seed: number, family: string, days: number) {
     settle(s);
   }
   const end = stat(s);
-  return { xp: end.xp - start.xp, level: end.level, gold: end.gold - start.gold, attrs: end.attrs - start.attrs, practice: end.practice, maxRel: end.maxRel, moments: end.moments, news: end.news, newsDay: newsDay ?? 0, interests: end.interests, weeks, stops, byHand: stuck };
+  return { minRel: end.minRel, betrayals: end.betrayals, xp: end.xp - start.xp, level: end.level, gold: end.gold - start.gold, attrs: end.attrs - start.attrs, practice: end.practice, maxRel: end.maxRel, moments: end.moments, news: end.news, newsDay: newsDay ?? 0, interests: end.interests, weeks, stops, byHand: stuck };
 }
 const mean = (v: number[]) => +(v.reduce((a, b) => a + b, 0) / v.length).toFixed(1);
 const row = (rs: ReturnType<typeof run>[]) => Object.fromEntries(Object.keys(rs[0]).map(k => [k, k === 'maxRel' || k === 'practice' ? +Math.max(...rs.map(r => (r as Record<string, number>)[k])).toFixed(1) : mean(rs.map(r => (r as Record<string, number>)[k]))]));

@@ -24,7 +24,8 @@ export type Discipline = (typeof DISCIPLINES)[number];
 export const INTEREST_NAMES: Record<Discipline, string> = { research: 'Study', magic: 'Quiet attention', alchemy: 'Herbs', bond: 'Animals', smithing: 'Mill ironwork', exploration: 'Walking the bounds', faith: 'The lamp observance', martial: 'Staff and footwork' };
 export const INTEREST_STAGES: [number, string][] = [[25, 'Marked'], [10, 'Practised'], [4, 'Finding the way'], [0, 'Begun']];
 export function interestsView(s: RunState): { id: Discipline; name: string; stage: string; focus: boolean }[] {
-  if (!isOpeningLife(s)) return [];
+  // only the child who lived it: a successor keeps the world's flags but never the predecessor's experience
+  if (!isOpeningLife(s) || !(s.sys.awakening as { people?: { hero?: unknown } } | undefined)?.people?.hero) return [];
   const practice = (s.sys.childhood as { practice?: Record<string, number> } | undefined)?.practice ?? {};
   // "tried" means a practice session was shared (lesson credit alone is not an interest), even when the season's credit was already spent
   const flags = Object.keys(s.flags); const tried = (d: Discipline) => s.flags['practise:focus'] === d || flags.some(k => k.startsWith('know:') && k.endsWith(`:sessions:${d}`));

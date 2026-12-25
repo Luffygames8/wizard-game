@@ -34,7 +34,7 @@ export default content('event', [
   ...QUESTIONS.map(([id, title, a]) => scene(`wa_q_${id}`, title, a, [
     { text: 'Another question', reply: '"Go on."', effects: [{ op: 'startEvent', event: 'wa_ask' }] }, { text: 'Thank you', reply: '"You are welcome."' },
   ])),
-  ...([['eager', 'You tell your guardian you want to sit it. "I thought you might," they say. "I will not spoil it. Eat first."'],
+  ...([['eager', 'You tell your guardian you want to sit it. "Do you, now," they say, and look pleased to be told. "I will not spoil it. Eat first."'],
     ['unsure', 'You tell your guardian you are not sure. "Then you are not," they say. "I will tell that to anyone who asks you twice."'],
     ['young', 'You try the long word on your guardian. "A long one," they agree gravely. "We shall practise it at supper."']] as const).map(([v, t]) => scene(`wa_home_${v}`, 'At home', t, [
     { text: 'Thank you', reply: 'They pour you something warm.' },

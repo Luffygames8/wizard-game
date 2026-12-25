@@ -45,7 +45,8 @@ describe('the notice', () => {
     const g = morning(); toDay(g, NEWS_DAY); newsDay(g); pick(g, 'not sure'); g.hero.ageSeasons = 64; until(g, 10);
     expect(talk(g, teacherId(g)!)).toBe('wa_ask'); pick(g, 'That is all'); expect(talk(g, teacherId(g)!)).not.toBe('wa_ask');
     const s = morning(); s.npcs[teacherId(s)!].alive = false; toDay(s, NEWS_DAY); newsDay(s); pick(s, 'not sure'); until(s, 15);
-    expect(talk(s, guardianId(s)!)).toBe('wa_home_unsure'); pick(s, 'Thank you'); expect(talk(s, guardianId(s)!)).toBe('wa_ask');
+    // the guardian brought the notice and heard the answer then, so the next talk offers the questions
+    expect(talk(s, guardianId(s)!)).toBe('wa_ask');
   });
   it('is not skipped when it falls on the morning after a planned week ends', () => {
     const s = morning(); s.flags['morning:lesson'] = true; toDay(s, NEWS_DAY - 8); until(s, 6); expect(calendar(s).dayOfSeason, "starts seven days before").toBe(NEWS_DAY - 7);

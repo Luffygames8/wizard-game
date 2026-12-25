@@ -16,7 +16,7 @@ export default content('event', [
     ['Offer to make them last', 'You grease them together and stuff the toes. They will do a while longer.', true], ['Ask about the new ones', '"After the dues," they say. It is not a no.'], ['Walk about to show they still fit', 'You limp. They are not fooled, but they laugh.']]),
   moment('sm_roof', 'A drip', 'It rains in the night. In the morning there is a bowl on the floor and your guardian is looking up.', [
     ['Hold the ladder', 'They patch it and come down muddy and pleased.', true], ['Count the drips for them', 'You reach two hundred and report it with great seriousness.'], ['Move your bed', '"Sensible," they say, and move theirs too.']]),
-  moment('sm_ink', 'Spilt ink', 'A pupil knocks the ink across the teacher\'s only clean page. Nobody moves.', [
+  moment('sm_ink', 'Spilt ink', 'The teacher, carrying an open inkpot across the square, stumbles. Their only clean page takes all of it.', [
     ['Help blot it', '"Thank you. It was only a list of who owes me chalk."', true], ['Say it looks like a map', 'The teacher tilts the page. "So it does," they say, and keeps it.', true], ['Stay very still', 'It passes. It usually does.']]),
   moment('sm_goose', 'The goose', 'The goose has cornered your classmate against the baker\'s wall.', [
     ['Flap your coat at it', 'The goose considers you, and leaves with its dignity.', true], ['Fetch a crust', 'It takes the crust and your classmate is free.', true], ['Watch a moment first', '"You could have helped sooner!" But they are laughing.']]),

@@ -2,7 +2,7 @@
  * Relationship dynamics (§13): NPCs react to the meters they value, neglected bonds drift toward 0, low-loyalty
  * NPCs may betray you, debts sour friendships, and hostile NPCs act against you each season.
  */
-import { find, getMeter, addMeter, chance, pick, relation, log, applyEffects, REG, newCtx, all, type RunState, type NpcRuntime } from '../../core';
+import { find, getMeter, addMeter, chance, pick, relation, log, applyEffects, REG, newCtx, all, householdSupports, type RunState, type NpcRuntime } from '../../core';
 import { NEGLECT_SEASONS, DECAY_POS, DECAY_NEG, BETRAY_LOYALTY, BETRAY_MAX_P, DEBT_GRACE, COMPANION_UPKEEP } from './config';
 import { soc } from './state';
 import { tierOf, meetsTier } from './tiers';
@@ -67,6 +67,8 @@ export function betrayChance(s: RunState, n: NpcRuntime): number {
 }
 /** Season hook: at most one betrayal per season, deterministic on the run RNG. */
 export function betrayalRoll(s: RunState) {
+  // a dependent child of an opening life is not betrayed or preyed on: the first season builds these very bonds (season audit). Checked before any draw.
+  if (householdSupports(s, 1)) return;
   const ids = Object.keys(s.relations).filter(id => s.npcs[id]?.alive && !s.npcs[id].echo).sort();
   for (const id of ids) {
     const p = betrayChance(s, s.npcs[id]);
@@ -131,6 +133,7 @@ export function hostileDecks(s: RunState): string[] {
  * enemies sabotage / spread rumors / report crimes, a nemesis sends assassins.
  */
 export function hostiles(s: RunState) {
+  if (householdSupports(s, 1)) return;
   const ids = Object.keys(s.relations).filter(id => s.npcs[id]?.alive).sort();
   for (const id of ids) {
     const n = s.npcs[id]; const t = tierOf(s, id); const rel = relation(s, id);

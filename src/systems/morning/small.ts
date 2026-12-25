@@ -3,7 +3,7 @@
  * the same one and no other stream moves. State is two flags; the pay is inside the scenes (+1 routine time at most).
  */
 import { z } from 'zod';
-import { actionInFlight, calendar, isOpeningLife, pick, chance, registerEffect, registerPostAction, startEvent, withDerivedRng, type RunState } from '../../core';
+import { actionInFlight, calendar, seasonName, isOpeningLife, pick, chance, registerEffect, registerPostAction, startEvent, withDerivedRng, type RunState } from '../../core';
 import { awakeningState, CEREMONY_SITE } from '../awakening';
 import { isChildTime } from './afterschool';
 import { ADULTS } from './people';
@@ -25,7 +25,7 @@ export const MOMENTS: Moment[] = [
   { id: 'sm_mitten', who: 'classmate' },
   { id: 'sm_wheel', who: `adult:${adult('odo')}`, when: known(adult('odo')) },
   { id: 'sm_neighbours', who: `adult:${adult('hollis')}`, when: known(adult('hollis')) },
-  { id: 'sm_swarm', who: `adult:${adult('wren')}`, when: known(adult('wren')) },
+  { id: 'sm_swarm', who: `adult:${adult('wren')}`, when: s => known(adult('wren'))(s) && ['spring', 'summer'].includes(seasonName(s)) },   // bees swarm in the warm months
   { id: 'sm_stray', who: `adult:${adult('bramble')}`, when: known(adult('bramble')) },
   { id: 'sm_oil', who: 'guardian', when: tried('faith') },
   // the teacher asks only about what they themselves have seen or been told

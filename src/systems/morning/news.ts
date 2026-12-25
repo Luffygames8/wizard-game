@@ -31,6 +31,8 @@ export function newsDay(s: RunState) {
   const who = inTown(s, teacher) && s.flags['morning:met'] ? teacher : inTown(s, guardian) ? guardian : undefined; if (!who) return;
   s.flags['assessment:news'] = true; s.flags['assessment:day'] = calendar(s).dayOfSeason + s.clock.turn * 1000;
   log(s, 'News: a World Awakening Assessment has been announced.', 'info');
+  // a guardian who brought it has already heard the answer
+  if (who === guardian) s.flags['assessment:home'] = true;
   startEvent(s, who === teacher ? 'wa_news' : 'wa_news_home', who);
 }
 /** What a person says about the notice when talked to, once. Only in place of ordinary talk. */
