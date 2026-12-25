@@ -32,6 +32,11 @@ No blocker, no soft lock or save problem; all 44 older saves lived on to sixteen
 - **"Nobody is made to sit it"** is the notice's wording; D38 says only that the Assessment is free. Confirm before designing it.
 - A named adult can stand on the hero's tile after waiting (pre-existing).
 
+## Final verification
+On `49a0723`: typecheck, 1408 unit tests, build, skills and asset checks, terrain hashes identical, smoke 221/221, touch 78/78, opening 46, morning 79, S1 61, S2 57, S3 27, S4 17, S5 11, S6 21,
+transfer 15, storage 103. The orchard check failed once there because a small moment arrived during an overnight wait that the script did not expect; the script now answers it, and passed four times (135/135).
+No game code changed for that. All browser checks are Chromium with emulated touch; no physical device.
+
 ## Recommended next scope
 1. A phone playthrough of the season: it is now a major integrated milestone.
 2. Coming of age at sixteen: what ends, what carries over, and a scene that says so.
