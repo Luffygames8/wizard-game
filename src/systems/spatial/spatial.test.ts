@@ -216,7 +216,7 @@ describe('tap-to-move planning', () => {
 
 describe('save and load', () => {
   it('restores the spatial position exactly, with no save version bump', () => {
-    expect(SAVE_VERSION).toBe(12);
+    expect(SAVE_VERSION).toBe(13);
     const s = hero(); at(s, 6, 6, 'n'); step(s, 'n'); step(s, 'e');
     const before = pos(s);
     const t = deserialize(serialize(s));

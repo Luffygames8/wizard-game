@@ -161,8 +161,8 @@ describe('legacy lives, constants, rollback (G, I, T7, T11, T12)', () => {
   it('T12: an opening save made before and after the boundary loads with the awakening system absent and plays on as an ordinary v12 life', () => {
     for (const phase of ['before', 'after'] as const) {
       const s = open(51); at(s, ...PLAZA); if (phase === 'after') toMidnight(s); const text = serialize(s, 0);
-      const t = deserialize(text); expect(t.version).toBe(12);
-      withoutHook(() => { advanceMinutes(t, SEASON_MINUTES); const u = deserialize(serialize(t, 0)); expect(u.version).toBe(12); expect(u.sys.awakening).toBeTruthy(); settle(u); const r = doAction(u, 'spatial_wait', { hours: 1 }); expect(r.ok, r.msg).toBe(true); if (phase === 'after') { schoolDay(u); const l = doAction(u, 'child_lessons'); expect(l.ok, l.msg).toBe(true); settle(u); } const again = deserialize(serialize(u, 0)); expect(again.version).toBe(12); });
+      const t = deserialize(text); expect(t.version).toBe(13);
+      withoutHook(() => { advanceMinutes(t, SEASON_MINUTES); const u = deserialize(serialize(t, 0)); expect(u.version).toBe(13); expect(u.sys.awakening).toBeTruthy(); settle(u); const r = doAction(u, 'spatial_wait', { hours: 1 }); expect(r.ok, r.msg).toBe(true); if (phase === 'after') { schoolDay(u); const l = doAction(u, 'child_lessons'); expect(l.ok, l.msg).toBe(true); settle(u); } const again = deserialize(serialize(u, 0)); expect(again.version).toBe(13); });
       expect(Object.keys(JSON.parse(text).run).sort().filter(k => !['sys', 'flags'].includes(k))).toEqual(Object.keys(JSON.parse(serialize(newRun({ mode: 'custom', seed: 99, race: 'human', startAge: 10 }, META), 0)).run).sort().filter(k => !['sys', 'flags'].includes(k)));
     }
   });

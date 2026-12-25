@@ -6,7 +6,7 @@
 import { it, expect, describe } from 'vitest';
 import { boot } from '../boot';
 import { newRun } from '../run';
-import { deserialize, serialize, SAVE_VERSION } from '../save';
+import { deserialize, downgradeV13, serialize, SAVE_VERSION } from '../save';
 import { doAction, actionMenu } from '../actions';
 import { choiceViews, choose, closeEvent } from '../events';
 import { ageYears } from '../clock';
@@ -27,8 +27,8 @@ describe('v12 fixtures: coverage', () => {
       'guild_adult_swordsman', 'delve_beast_tamer', 'elder_blacksmith', 'regional_chain_progress', 'legend_chain_mid', 'victory_prompt_open',
       'spatial_millbrook', 'spatial_millbrook_mill', 'successor_life', 'ended_death', 'ended_old_age']) expect(files, n).toContain(`v12_${n}.json`);
   });
-  it('every fixture really is a version 12 save, written with SAVE_VERSION 12 (no v13 exists yet)', () => {
-    expect(SAVE_VERSION).toBe(12);
+  it('every fixture really is a version 12 save, written before v13', () => {
+    expect(SAVE_VERSION).toBe(13);
     for (const f of files) { const j = JSON.parse(raw(f)); expect(j.version, f).toBe(12); expect(j.run.version, f).toBe(12); }
   });
   it('the age-10 fixture is exactly ten, in youth stage and childhood mode (what the opening will start from)', () => {
@@ -45,9 +45,9 @@ describe('v12 fixtures: load, round-trip, play on', () => {
       expect(s.hero.ageSeasons).toBe(o.hero.ageSeasons); expect(s.gold).toBe(o.gold); expect(s.status).toBe(o.status); expect(s.gameMode).toBe(o.gameMode);
       expect(s.clock).toEqual(o.clock); expect(s.location).toBe(o.location); expect(s.seed).toBe(o.seed);
     });
-    it(`${f}: save then load is lossless and idempotent (the loaded run equals the file, a second pass changes nothing)`, () => {
+    it(`${f}: save then load is lossless and idempotent (the loaded run equals the file but for the v13 additions, a second pass changes nothing)`, () => {
       const s = deserialize(raw(f)); const t1 = serialize(s, 0); const t2 = serialize(deserialize(t1), 0);
-      expect(stable(JSON.parse(t1)), 'deserialize+serialize equals the original file').toEqual(stable(JSON.parse(raw(f))));
+      expect(stable(downgradeV13(JSON.parse(t1))), 'deserialize+serialize, taken back to v12, equals the original file').toEqual(stable(JSON.parse(raw(f))));
       expect(t2, 'a second round trip is byte-identical').toBe(t1);
     });
   }

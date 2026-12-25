@@ -14,7 +14,7 @@ export function memoryStorage(init: Record<string, string> = {}): Storage {
 /** The game's storage: see storage.ts for what happens when the browser cannot save. */
 export function browserStorage(): DurableStorage { return durableStorage(() => globalThis.localStorage); }
 
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 export const SLOTS = ['auto', '1', '2', '3'] as const;
 export type Slot = (typeof SLOTS)[number];
 const key = (slot: Slot) => `arcane-life:run:v2:${slot}`;
@@ -168,7 +168,36 @@ const MIGRATIONS: Record<number, (f: any) => any> = {
     if (r.sys?.social) delete r.sys.social.pactDoom;
     return { ...f, version: 12, run: r };
   },
+  /**
+   * v12 -> v13 (education): academies have divisions and a graduation is a qualification. An existing enrolment is in the academy division and every graduation becomes a
+   * qualification with the rank recorded at the time. Purely added: nothing is removed or reworded, so `downgradeV13` restores a v12 run exactly.
+   */
+  12: (f: any) => {
+    const r = f.run;
+    r.version = 13;
+    const I = r.sys?.institutions;
+    if (I?.academy) I.academy.division ??= 'academy';
+    if (I?.graduated?.length) {
+      const education = (r.hero?.char?.education ?? []) as { kind: string; place: string; toTurn?: number; result?: string }[];
+      I.qualifications ??= (I.graduated as string[]).map(academy => {
+        const e = education.find(x => x.kind === 'academy' && x.place === academy && x.result);
+        const only = I.graduated.length === 1 && typeof r.flags?.graduation_rank === 'string' ? r.flags.graduation_rank : 'pass';
+        const rank = e?.result === 'graduated with honours' ? 'honours' : e?.result === 'graduated with merit' ? 'merit' : e?.result === 'graduated' ? 'pass' : only;
+        return { academy, division: 'academy', rank, ...(e?.toTurn !== undefined ? { turn: e.toTurn } : {}) };
+      });
+    }
+    return { ...f, version: 13, run: r };
+  },
 };
+/** Takes a v13 run back to v12 (the reverse of the education migration): see scripts/downgrade-v13.ts. */
+export function downgradeV13(file: any): any {
+  if (file?.version !== 13) throw new Error('Only a version 13 save can be taken back to 12.');
+  const f = JSON.parse(JSON.stringify(file));
+  f.version = 12; f.run.version = 12;
+  const I = f.run.sys?.institutions;
+  if (I) { delete I.qualifications; if (I.academy) delete I.academy.division; }
+  return f;
+}
 /** The four legendary counter-chains (formerly the Calamity counter chains). Their ids never change: saves refer to them. */
 export const LEGEND_CHAINS = ['chain_lich', 'chain_void', 'chain_dragon', 'chain_plague'];
 /** Old badge (1 Copper .. 6 Guildmaster) -> new rank (1 F .. 7 S). */

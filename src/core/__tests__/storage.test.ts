@@ -128,5 +128,5 @@ describe('writes that start failing during play', () => {
 
 it('the save format and version are unchanged', () => {
   const b = fake(); const st = durableStorage(() => b); const run = life(6, 'Format'); st.keep(slotKey('auto'), serialize(run, 0));
-  expect(SAVE_VERSION).toBe(12); expect(slotKey('auto')).toBe('arcane-life:run:v2:auto'); expect(b.data.get(slotKey('auto'))).toBe(serialize(run, 0));
+  expect(SAVE_VERSION).toBe(13); expect(slotKey('auto')).toBe('arcane-life:run:v2:auto'); expect(b.data.get(slotKey('auto'))).toBe(serialize(run, 0));
 });

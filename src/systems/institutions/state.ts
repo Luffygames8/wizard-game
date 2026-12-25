@@ -5,6 +5,8 @@ export const SYS = 'institutions';
 
 export interface Enrollment {
   id: string;
+  /** v13: which division of the institution; only the academy exists today */
+  division?: string;
   credits: number;
   status: 'good' | 'probation';
   /** misconduct / failure strikes; 2 = expulsion */
@@ -70,6 +72,8 @@ export interface InstState {
   /** academy id -> turn of rejection (retry after REAPPLY_COOLDOWN seasons) */
   rejected: Record<string, number>;
   graduated: string[];
+  /** v13: what each graduation qualifies the holder as; absent until the first one */
+  qualifications?: { academy: string; division: string; rank: string; turn?: number }[];
   expelled: string[];
   dropouts: string[];
   guild?: GuildMembership;

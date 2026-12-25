@@ -87,7 +87,7 @@ describe('save migration v11 -> v12 on the real v11 fixtures', () => {
   for (const n of names) {
     it(`${n}: the clock, stagnation and the calamity flags are gone; chains, victories and records are untouched`, () => {
       const o = JSON.parse(raw(n)).run; const s = deserialize(raw(n));
-      expect(s.version).toBe(12);
+      expect(s.version).toBe(13);
       expect('calamity' in s).toBe(false); expect(s.res.stagnation).toBeUndefined(); expect(s.stats._lastVariety).toBeUndefined();
       for (const k of ['doom_max', 'calamity_trigger_age', 'calamity_foreshadowed']) expect(s.flags[k], k).toBeUndefined();
       expect(s.chains).toEqual(o.chains);
@@ -149,7 +149,7 @@ describe('save migration v11 -> v12 on the real v11 fixtures', () => {
   });
   it('a migrated save re-saves at v12 and loads again', () => {
     const s = deserialize(raw('chain_dragon_mid'));
-    expect(JSON.parse(serialize(s)).version).toBe(12);
+    expect(JSON.parse(serialize(s)).version).toBe(13);
     expect(deserialize(serialize(s)).chains).toEqual(s.chains);
   });
 });

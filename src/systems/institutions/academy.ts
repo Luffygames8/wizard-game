@@ -56,7 +56,7 @@ export function doEnroll(s: RunState, id: string, scholarship: number, ctx: Ctx)
   if (!a) return false;
   if (S.academy) { ctx.notes.push('Already enrolled elsewhere'); return false; }
   if (S.graduated.includes(id) || S.expelled.includes(id)) { ctx.notes.push('Cannot enroll there again'); return false; }
-  S.academy = { id, credits: 0, status: 'good', strikes: 0, probationPasses: 0, taken: {}, passed: [], fails: 0, capstone: false, clubs: [], scholarship, enrolledTurn: s.clock.turn, year: 1, yearStart: s.clock.turn, prep: 0, absences: 0 };
+  S.academy = { id, division: 'academy', credits: 0, status: 'good', strikes: 0, probationPasses: 0, taken: {}, passed: [], fails: 0, capstone: false, clubs: [], scholarship, enrolledTurn: s.clock.turn, year: 1, yearStart: s.clock.turn, prep: 0, absences: 0 };
   // students live at the academy
   if (s.location !== a.location && find('location', a.location)) { s.location = a.location; if (!s.discovered.includes(a.location)) s.discovered.push(a.location); }
   s.hero.char?.education.push({ kind: 'academy', place: a.id, fromTurn: s.clock.turn });
@@ -108,6 +108,7 @@ export function checkGraduation(s: RunState) {
   }
   const rank = graduationRank(e, a.creditsToGraduate);
   s.flags.graduation_rank = rank;
+  (S.qualifications ??= []).push({ academy: a.id, division: e.division ?? 'academy', rank, turn: s.clock.turn });
   if (rank === 'honours') meter(s, 'prestige', 5 * a.tier);
   for (const ed of s.hero.char?.education ?? []) if (ed.kind === 'academy' && ed.place === a.id && ed.toTurn === undefined) { ed.toTurn = s.clock.turn; ed.result = rank === 'pass' ? 'graduated' : `graduated with ${rank}`; }
   if (e.mentor) { meter(s, 'prestige', 5); s.flags[`recommendation:${e.mentor}`] = true; }
