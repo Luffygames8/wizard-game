@@ -15,6 +15,7 @@ import { installWeek } from './week';
 import { installSmall } from './small';
 import { ADULTS } from './people';
 import { installNews, newsScene } from './news';
+import { installGrown } from './grown';
 import { AFTERNOON_SPOTS, afternoonScene, installAfternoons, isAfternoon, type AfternoonVoice } from './afterschool';
 
 export const MORNING_HOURS = TEACHER_HOURS;
@@ -152,6 +153,7 @@ export function install() {
   installWeek(teacherId, s => inTown(s, teacherId(s)));
   // before the small moments, so a morning that brings the notice brings nothing else
   installNews(teacherId, guardianId);
+  installGrown(guardianId);
   installSmall((s, who) => (who === 'guardian' ? guardianId(s) : who === 'teacher' ? teacherId(s) : who === 'classmate' ? awakeningState(s)?.peers.find(id => inTown(s, id)) : Object.keys(ADULTS).find(id => `adult:${id}` === who)));
   registerPresenceProvider('morning', (s, mapId) => {
     if (s.location !== CEREMONY_SITE.location || !isOpeningLife(s) || !record(s)) return [];

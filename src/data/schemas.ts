@@ -105,6 +105,8 @@ export interface EffectOps {
   childLesson: { minutes: number };
   smallDay: Record<never, never>;
   newsDay: Record<never, never>;
+  grownUp: Record<never, never>;
+  grownDay: Record<never, never>;
   /** S2: an ordinary +amount; routine (season limit and ceiling) for an opening life */
   routineRel: { amount: number };
   routineTalk: { event: string };

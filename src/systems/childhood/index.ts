@@ -49,7 +49,8 @@ export const child = (s: RunState) => sys<ChildState>(s, O, () => ({ lessons: 0,
 const openingOnlyLessons = (s: RunState, id: string): string | undefined => (s.flags['opening:short_steps'] && id !== 'child_lessons' ? 'Not part of the opening test yet.' : undefined);
 /** The running day count of the world calendar (whole days since turn 0). */
 const dayNumber = (s: RunState) => Math.floor((s.clock.turn * SEASON_MINUTES + s.clock.slot * SLOT_MINUTES + s.clock.minute) / DAY);
-export const inChildhood = (s: RunState) => !s.hero.class && s.status === 'active';
+/** An opening child's childhood ends at sixteen whether or not a calling is taken up (S7); every other life ends it by choosing a profession, as before. */
+export const inChildhood = (s: RunState) => !s.hero.class && s.status === 'active' && !(isOpeningLife(s) && ageYears(s) >= COMING_OF_AGE);
 const fam = (s: RunState) => find('family', s.hero.family)?.socialClass ?? 2;
 const realm = (s: RunState) => find('region', find('location', s.location)?.region)?.realm ?? 'surface';
 
@@ -217,6 +218,17 @@ export function install() {
     if (credit > 0) addPractice(s, e.discipline as Discipline, credit);
     advanceMinutes(s, e.minutes);
   }, { owner: O, schema: z.object({ op: z.literal('childPractice'), discipline: z.enum(DISCIPLINES), minutes: z.number().int().positive() }).strict() });
+  // S7: what changes on the day an opening child is grown. The purse set aside at birth is handed over; the youth layer's short steps end
+  registerEffect('grownUp', s => {
+    if (!isOpeningLife(s) || s.hero.class || ageYears(s) < COMING_OF_AGE || s.flags['grown:marked']) return;
+    const ch = child(s);
+    s.flags['grown:marked'] = s.clock.turn;
+    delete s.flags['opening:short_steps'];
+    for (const e of character(s).education) e.toTurn ??= s.clock.turn;
+    restoreStanding(s);
+    s.fatigue = { repeats: 0 };
+    if (ch.inheritance > 0) { applyEffects(s, [{ op: 'gold', amount: ch.inheritance }], newCtx({ source: 'inheritance' })); ch.inheritance = 0; }
+  }, { owner: O, schema: z.object({ op: z.literal('grownUp') }).strict() });
   /** the activity has not been done yet today */
   registerCondition('childOpen', (s, id: string) => activityDone(s, id) !== dayNumber(s), { owner: O, schema: z.string() });
   registerRunStart('childhood:birth', 50, s => { if (!s.hero.class) birth(s); });
@@ -292,7 +304,7 @@ export function install() {
   registerAction<{ profession: string }>({
     id: 'come_of_age', name: 'Come of age', category: 'childhood', slots: 0, minutes: DAY,
     desc: 'Choose the life you will lead. Your childhood is not lost: it is who you are.',
-    available: (s, p) => (!inChildhood(s) ? 'hidden' : ageYears(s) < COMING_OF_AGE ? 'hidden' : !p?.profession ? 'Choose a profession' : find('class', p.profession) ? true : 'Unknown profession'),
+    available: (s, p) => (s.hero.class || s.status !== 'active' ? 'hidden' : ageYears(s) < COMING_OF_AGE ? 'hidden' : !p?.profession ? 'Choose a profession' : find('class', p.profession) ? true : 'Unknown profession'),
     run: (s, p) => {
       const ch = child(s);
       for (const e of character(s).education) e.toTurn ??= s.clock.turn;
