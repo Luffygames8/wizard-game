@@ -14,10 +14,10 @@ try {
     await enterByPad(page, [[18, 10], [13, 10]]); await teacher(page); await choose(page, /Just say hello/);
     await seat(page); await takeLesson(page); await choose(page, /No, not me/); await leaveSchool(page);
     let id;
-    for (let week = 0; week < 6 && !(id ?? '').startsWith('sm_'); week++) {
+    for (let week = 0; week < 6 && !/^(sm|yr)_/.test(id ?? ''); week++) {
       await menu(page, 'Plan the week'); await page.getByRole('menuitem', { name: /Live the week/ }).click(); await t.sleep(900); id = await scene(page);
     }
-    check(`${T} a small moment arrives in a planned week`, (id ?? '').startsWith('sm_'), `${id}`); await settle(page, T, `${orient}_1_moment`);
+    check(`${T} a small moment arrives in a planned week`, /^(sm|yr)_/.test(id ?? ''), `${id}`); await settle(page, T, `${orient}_1_moment`);
     await reload(page); check(`${T} it survives a reload`, (await scene(page)) === id, await scene(page));
     await page.locator('.rpg-sheet-body [role=menuitem]').first().click(); await t.sleep(400); await page.getByRole('menuitem', { name: 'Continue' }).or(page.getByRole('button', { name: 'Continue' })).first().click(); await t.sleep(500);
     check(`${T} the choice closes it`, !(await scene(page)), await scene(page));

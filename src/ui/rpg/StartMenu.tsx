@@ -1,8 +1,8 @@
-/** The Start menu: a compact green-and-parchment panel over the world. Character, Bag, Map, Journal, Records, Save, Settings. No gameplay actions live here, except the opening test's two contextual entries (the awakening result, and Wait until the awakening), passed in `extra`. */
+/** The Start menu: a compact green-and-parchment panel over the world. Character, Bag, Map, Journal, Records, Save, Settings. No gameplay actions live here, except the opening test's contextual entries (those with no place in the walking world: waiting, going home, planning, offers of a place, a calling), passed in `extra`. */
 import { useState } from 'react';
 import { MenuList, useListInput, type MenuEntry } from './components';
 
-export type StartPage = 'character' | 'bag' | 'map' | 'journal' | 'records' | 'save' | 'settings' | 'awakening' | 'wait_awakening' | 'go_home' | 'week';
+export type StartPage = 'character' | 'bag' | 'map' | 'journal' | 'records' | 'save' | 'settings' | 'awakening' | 'wait_awakening' | 'go_home' | 'week' | 'accept_offer' | 'travel_back' | 'calling';
 export const START_ENTRIES: (MenuEntry & { id: StartPage })[] = [
   { id: 'character', label: 'Character', icon: 'character' },
   { id: 'bag', label: 'Bag', icon: 'bag' },

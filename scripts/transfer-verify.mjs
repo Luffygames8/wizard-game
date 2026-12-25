@@ -49,7 +49,9 @@ try {
     await n.f.getByLabel('Saved text to import').fill(text); await n.f.getByRole('button', { name: 'Check text' }).click(); await sleep(500);
     await n.f.getByRole('button', { name: 'Import', exact: true }).click(); await sleep(500);
     const got = await n.f.evaluate(() => JSON.parse(localStorage.getItem('arcane-life:run:v2:1') ?? 'null')); const want = JSON.parse(fixture);
-    check(`${T} the pasted save arrives whole, same version and state`, got?.version === want.version && JSON.stringify(got.run) === JSON.stringify(want.run));
+    // an older save arrives at the current version: taking the v13 education additions back out must give exactly what was pasted
+    const back = structuredClone(got?.run ?? {}); const inst = back.sys?.institutions; if (inst) { delete inst.qualifications; if (inst.academy) delete inst.academy.division; } back.version = want.run.version;
+    check(`${T} the pasted save arrives whole, at the current version with the same state`, got?.version === (want.version === 12 ? 13 : want.version) && JSON.stringify(back) === JSON.stringify(want.run));
     await n.ctx.close();
   }
   check('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));

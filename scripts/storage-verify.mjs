@@ -78,7 +78,7 @@ try {
       check(`${T} blocked: the notice closes with the keyboard`, (await notice(page).count()) === 0);
       await mark(page).click(); await notice(page).getByRole('button', { name: 'Export this life' }).click(); await sleep(200);
       const text = await page.getByLabel('Exported save text').inputValue(); const got = JSON.parse(text);
-      check(`${T} blocked: the current life can be exported as text`, got.format === 'arcane-life' && got.version === 12 && got.run.hero.name.length > 0);
+      check(`${T} blocked: the current life can be exported as text`, got.format === 'arcane-life' && got.version === 13 && got.run.hero.name.length > 0);
       check(`${T} blocked: export controls are reachable`, await reachable(page)); await shot(page, `${o}_3_export`);
       await ctx.close(); }
     // ---- storage full at startup, with an existing save
@@ -118,7 +118,7 @@ try {
       await mark(page).click(); await notice(page).getByRole('button', { name: 'Try saving again' }).click(); await sleep(500);
       check(`${T} recovery: marker and notice go, and it says saving works again`, (await mark(page).count()) === 0 && (await notice(page).count()) === 0 && /Saving works again/.test(await page.locator('.toasts').innerText()));
       const after = JSON.parse(await page.evaluate(k => localStorage.getItem(k), AUTO));
-      check(`${T} recovery: the held moment is now in the browser`, after.run.clock.turn === now.clock.turn && after.version === 12);
+      check(`${T} recovery: the held moment is now in the browser`, after.run.clock.turn === now.clock.turn && after.version === 13);
       check(`${T} recovery: the card says Saved again`, !/Memory only/.test(await page.locator('[data-slot=auto]').innerText()));
       await page.evaluate(() => window.__full(true)); await page.getByRole('button', { name: 'Save to Slot 2' }).click(); await sleep(400);
       check(`${T} failing again: the manual save says so, and does not claim current play is unsaved`, /Could not save/.test(await page.locator('[role=status].bad').first().innerText()) && (await mark(page).count()) === 0);
