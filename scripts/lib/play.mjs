@@ -74,10 +74,15 @@ const fromGateToSchool = async p => { await walk(p, [6, 7], [6, 10], [13, 10], [
 const leaveSchool = async p => { await walk(p, [5, 5], [5, 7], [4, 7]); await press(p, 'Move down'); return (await mapOf(p)) === 'millbrook'; };
 /** walk next to a sight and use it: by the A button, or by tapping the thing */
 const hour = async p => (await snap(p)).view.hour;
+/** S5: a new morning may bring a small moment (its own seeded chance); answer it so the script can go on */
+const answerMoment = async p => {
+  if (!/^sm_/.test((await scene(p)) ?? '')) return;
+  await p.locator('.rpg-sheet-body [role=menuitem]').first().click(); await sleep(400); await p.getByRole('menuitem', { name: 'Continue' }).or(p.getByRole('button', { name: 'Continue' })).first().click(); await sleep(400);
+};
 /** walk to the town bench and wait an hour at a time until the clock reaches `h` */
 const waitUntil = async (p, h) => {
   await walk(p, [13, 11], [22, 11]); await press(p, 'Move down');
-  for (let i = 0; i < 26; i++) { const now = await hour(p); if (Math.floor(now) === h) return true; await pressA(p); await p.getByRole('menuitem', { name: /Wait an hour/ }).click(); await sleep(500); }
+  for (let i = 0; i < 26; i++) { const now = await hour(p); if (Math.floor(now) === h) return true; await pressA(p); await p.getByRole('menuitem', { name: /Wait an hour/ }).click(); await sleep(500); await answerMoment(p); }
   return false;
 };
 
