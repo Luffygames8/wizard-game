@@ -3,13 +3,15 @@
  * the same one and no other stream moves. State is two flags; the pay is inside the scenes (+1 routine time at most).
  */
 import { z } from 'zod';
-import { actionInFlight, calendar, seasonName, isOpeningLife, pick, chance, registerEffect, registerPostAction, startEvent, withDerivedRng, type RunState } from '../../core';
+import { actionInFlight, ageYears, calendar, seasonName, isOpeningLife, pick, chance, registerEffect, registerPostAction, startEvent, withDerivedRng, type RunState } from '../../core';
 import { awakeningState, CEREMONY_SITE } from '../awakening';
 import { isChildTime } from './afterschool';
 import { ADULTS } from './people';
 
 export type Who = 'guardian' | 'teacher' | 'classmate' | `adult:${string}`;
-export interface Moment { id: string; who: Who; when?: (s: RunState) => boolean }
+export interface Moment { id: string; who: Who; when?: (s: RunState) => boolean; /** S8: opens from this age */ age?: number; /** S8: speaks from what this person kept under this key */ recall?: string }
+/** S8: the fewest days between two of the older moments, so a year's worth is spread across the year. */
+export const YEARS_GAP = 45;
 const family = (s: RunState) => ({ destitute: 0, peasant: 1, commoner: 2, burgher: 3 } as Record<string, number>)[s.hero.family ?? ''] ?? 2;
 const known = (npc: string) => (s: RunState) => Object.keys(s.flags).some(k => k.startsWith(`know:${npc}:mem:`));
 const tried = (d?: string) => (s: RunState) => Object.keys(s.flags).some(k => k.startsWith('know:') && (d ? k.endsWith(`:sessions:${d}`) : k.includes(':sessions:')));
@@ -31,16 +33,33 @@ export const MOMENTS: Moment[] = [
   // the teacher asks only about what they themselves have seen or been told
   { id: 'sm_asked', who: 'teacher', when: s => lesson(s) && Object.keys(s.flags).some(k => { const t = speakerOf(s, 'teacher'); return k.startsWith(`know:${t}:sessions:`) || k.startsWith(`know:${t}:interest:`); }) },
   { id: 'sm_rain', who: 'classmate', when: lesson },
+  // S8: the years between. Those with a teacher need the schoolroom; the rest are open to a child who never sits a lesson
+  ...([
+    ['yr_wall', 'guardian', 10], ['yr_den', 'classmate', 10], ['yr_river', 'odo', 10],
+    ['yr_bread', 'guardian', 11], ['yr_race', 'classmate', 11], ['yr_letter', 'guardian', 11],
+    ['yr_slip', 'wren', 12], ['yr_question', 'teacher', 12], ['yr_accounts', 'guardian', 12], ['yr_dare', 'classmate', 12],
+    ['yr_river_back', 'odo', 13, 'river'], ['yr_gone', 'classmate', 13], ['yr_small_one', 'guardian', 13], ['yr_boundary', 'hollis', 13], ['yr_night', 'guardian', 13],
+    ['yr_wall_back', 'guardian', 14, 'wall'], ['yr_quarrel', 'guardian', 14], ['yr_apprentice', 'classmate', 14], ['yr_lamed', 'bramble', 14],
+    ['yr_den_back', 'classmate', 15, 'den'], ['yr_slip_back', 'wren', 15, 'slip'], ['yr_question_back', 'teacher', 15, 'question'],
+    ['yr_advice', 'guardian', 15], ['yr_last', 'classmate', 15], ['yr_teach_me', 'teacher', 15],
+  ] as [string, string, number, string?][]).map(([id, w, age, recall]) => {
+    const person = w === 'guardian' || w === 'teacher' || w === 'classmate';
+    return { id, age, recall, who: (person ? w : `adult:${adult(w)}`) as Who, when: person ? (w === 'teacher' ? lesson : undefined) : known(adult(w)) };
+  }),
 ];
 /** The chance that a week with something possible brings it. */
 export const WEEKLY = 0.6;
 
 let speakerOf: (s: RunState, who: Who) => string | undefined = () => undefined;
+const dayOf = (s: RunState) => s.clock.turn * 90 + calendar(s).dayOfSeason;
+/** The scene a moment opens for this child: for a recalling one, the variant of what that person kept. */
+export const sceneOf = (s: RunState, m: Moment, npc: string) => (m.recall ? `${m.id}_${(s.flags[`know:${npc}:${m.recall}`] as string | undefined) ?? 'none'}` : m.id);
 const weekKey = (s: RunState) => `${s.clock.turn}:${Math.floor((calendar(s).dayOfSeason - 1) / 7)}`;
 const inTown = (s: RunState, id: string | undefined) => !!id && !!s.npcs[id]?.alive && s.npcs[id].location === CEREMONY_SITE.location;
 
 export function eligible(s: RunState): Moment[] {
-  return MOMENTS.filter(m => !s.flags[`small:seen:${m.id}`] && (m.when?.(s) ?? true) && inTown(s, speakerOf(s, m.who)));
+  const spaced = dayOf(s) - ((s.flags['small:years'] as number | undefined) ?? -YEARS_GAP) >= YEARS_GAP;
+  return MOMENTS.filter(m => !s.flags[`small:seen:${m.id}`] && (m.age === undefined || (spaced && ageYears(s) >= m.age)) && (m.when?.(s) ?? true) && inTown(s, speakerOf(s, m.who)));
 }
 export const isMorning = (s: RunState) => { const h = calendar(s).hour; return h >= 6 && h < 10; };
 /** A new morning may bring a moment. Called after waking or waiting, and by each day of a planned week. */
@@ -55,7 +74,9 @@ export function smallDay(s: RunState) {
   const m = withDerivedRng(s, `small:${week}`, () => (chance(s, WEEKLY) ? pick(s, choices) : undefined));
   if (!m) return;
   s.flags[`small:seen:${m.id}`] = true;
-  startEvent(s, m.id, speakerOf(s, m.who));
+  if (m.age !== undefined) s.flags['small:years'] = dayOf(s);
+  const who = speakerOf(s, m.who)!;
+  startEvent(s, sceneOf(s, m, who), who);
 }
 
 const WAKING = ['opening_go_home', 'sleep', 'spatial_wait'];
