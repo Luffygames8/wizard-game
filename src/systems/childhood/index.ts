@@ -48,6 +48,14 @@ export interface ChildState {
 }
 export const child = (s: RunState) => sys<ChildState>(s, O, () => ({ lessons: 0, friends: [], family: [], practice: {}, omens: [], attrGains: {}, inheritance: 0 }));
 /** Opening-test lives (P1) may take a free lesson, but not the rewards that were sized for season-long steps (chores pay gold, play and wandering give XP): refused with a reason. */
+/** A child in the opening may use academy actions once they hold an offer or a place (institutions state, read as plain data). */
+const academyOpen = (s: RunState, id: string) => !!(s.sys.institutions as { academy?: unknown; home?: string } | undefined)?.academy
+  || id === 'academy_set_out' || id === 'academy_go_home';
+/** Childhood schooling ends here; a place at an academy that is still running does not. */
+function closeSchooling(s: RunState) {
+  const at = (s.sys.institutions as { academy?: { id: string } } | undefined)?.academy?.id;
+  for (const e of character(s).education) if (!(e.kind === 'academy' && e.place === at)) e.toTurn ??= s.clock.turn;
+}
 const openingOnlyLessons = (s: RunState, id: string): string | undefined => (s.flags['opening:short_steps'] && id !== 'child_lessons' ? 'Not part of the opening test yet.' : undefined);
 /** The running day count of the world calendar (whole days since turn 0). */
 const dayNumber = (s: RunState) => Math.floor((s.clock.turn * SEASON_MINUTES + s.clock.slot * SLOT_MINUTES + s.clock.minute) / DAY);
@@ -168,7 +176,7 @@ export function install() {
   registerMode({
     id: 'childhood', name: 'Childhood', priority: 40, active: inChildhood,
     // from 10, children may apply to academies (by letter or referral)
-    allows: (s, a) => ((a.id === 'opening_wait_awakening' || a.id === 'opening_go_home') && !isOpeningLife(s) ? 'hidden' : openingAllows(s, a.id) || a.category === 'childhood' || (a.category === 'academy' && ageYears(s) >= 10 && !s.flags['opening:short_steps']) || a.id === 'end_season' || a.id === 'use_item' || a.id === 'allocate_stat' || s.flags[`child_exception:${a.id}`]
+    allows: (s, a) => ((a.id === 'opening_wait_awakening' || a.id === 'opening_go_home') && !isOpeningLife(s) ? 'hidden' : openingAllows(s, a.id) || a.category === 'childhood' || (a.category === 'academy' && ageYears(s) >= 10 && (!s.flags['opening:short_steps'] || academyOpen(s, a.id))) || a.id === 'end_season' || a.id === 'use_item' || a.id === 'allocate_stat' || s.flags[`child_exception:${a.id}`]
       ? true : 'Children cannot do that yet.'),
   });
   registerCondition('family', (s, a: string | string[]) => (Array.isArray(a) ? a : [a]).includes(s.hero.family ?? ''), { owner: O, schema: z.union([z.string(), z.array(z.string())]) });
@@ -226,7 +234,7 @@ export function install() {
     const ch = child(s);
     s.flags['grown:marked'] = s.clock.turn;
     delete s.flags['opening:short_steps'];
-    for (const e of character(s).education) e.toTurn ??= s.clock.turn;
+    closeSchooling(s);
     restoreStanding(s);
     s.fatigue = { repeats: 0 };
     if (ch.inheritance > 0) { applyEffects(s, [{ op: 'gold', amount: ch.inheritance }], newCtx({ source: 'inheritance' })); ch.inheritance = 0; }
@@ -311,7 +319,7 @@ export function install() {
     available: (s, p) => (s.hero.class || s.status !== 'active' ? 'hidden' : ageYears(s) < COMING_OF_AGE ? 'hidden' : !p?.profession ? 'Choose a profession' : find('class', p.profession) ? true : 'Unknown profession'),
     run: (s, p) => {
       const ch = child(s);
-      for (const e of character(s).education) e.toTurn ??= s.clock.turn;
+      closeSchooling(s);
       // a new chapter: the family's standing and purse pass on
       s.fatigue = { repeats: 0 };
       restoreStanding(s);

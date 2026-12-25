@@ -6,7 +6,7 @@ import { all, character, find, getMeter, TALENT_LEVELS, type RunState } from '..
 import { progressView } from '../../../systems/creation';
 import { knownSchools, usableSpells, rankLabel, schoolName } from '../../../systems/magic';
 import { knownTechniques, level as martialLevel, realmName } from '../../../systems/martial';
-import { guildView, academyView } from '../../../systems/institutions';
+import { guildView, academyView, openLetters } from '../../../systems/institutions';
 import type { InstState } from '../../../systems/institutions/state';
 import { standingView } from '../../../systems/standing';
 import { believedOf, type PathsState } from '../../../systems/paths';
@@ -72,9 +72,14 @@ function Learning({ s }: { s: RunState }) {
     <SectionHead>Enrolment</SectionHead>
     {av && en ? <Row k={av.name} v={`${en.credits}/${av.creditsToGraduate} credits`} sub={`${en.status}${en.year ? ` · year ${en.year}` : ''}`} /> : <Empty text="Not enrolled anywhere." />}
     <SectionHead>Qualifications</SectionHead>
-    {inst?.graduated?.length ? inst.graduated.map(id => <Row key={id} k={nameOf('academy', id)} v="Graduated" />) : <Empty text="No qualifications yet." />}
+    {inst?.graduated?.length ? inst.graduated.map(id => {
+      const q = inst.qualifications?.find(x => x.academy === id);
+      return <Row key={id} k={nameOf('academy', id)} v={q && q.rank !== 'pass' ? `Graduated with ${q.rank}` : 'Graduated'} />;
+    }) : <Empty text="No qualifications yet." />}
+    {openLetters(s).length > 0 && <><SectionHead>Offers of a place</SectionHead>
+      {openLetters(s).map(l => <Row key={l.academy} k={nameOf('academy', l.academy)} v={`${l.until - s.clock.turn} more seasons`} sub="No examination, no charge" />)}</>}
     <SectionHead>Schooling</SectionHead>
-    {c.education.length ? c.education.map((e, i) => <Row key={i} k={nice(e.kind)} v={e.result ?? (e.toTurn === undefined ? 'ongoing' : 'done')} sub={nameOf('location', e.place)} />) : <Empty text="No formal schooling recorded." />}
+    {c.education.length ? c.education.map((e, i) => <Row key={i} k={nice(e.kind)} v={e.result ?? (e.toTurn === undefined ? 'ongoing' : 'done')} sub={nameOf(e.kind === 'academy' ? 'academy' : 'location', e.place)} />) : <Empty text="No formal schooling recorded." />}
     <SectionHead>Books read</SectionHead>
     {read.length ? read.map(i => <Row key={i.id} k={nameOf('item', i.id)} />) : <Empty text="None yet." />}
   </>;

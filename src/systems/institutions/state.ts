@@ -74,6 +74,10 @@ export interface InstState {
   graduated: string[];
   /** v13: what each graduation qualifies the holder as; absent until the first one */
   qualifications?: { academy: string; division: string; rank: string; turn?: number }[];
+  /** S11 recruitment: offers of a place, the last sitting they were judged on, and where home is while away. All lazy. */
+  letters?: { academy: string; turn: number; until: number }[];
+  judged?: number;
+  home?: string;
   expelled: string[];
   dropouts: string[];
   guild?: GuildMembership;

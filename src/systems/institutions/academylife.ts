@@ -12,7 +12,7 @@
  */
 import {
   registerAction, registerActionOptions, registerMode, registerSeasonHook, find, get, applyEffects, newCtx, addRel, log, chance,
-  drawEvent, startEvent, seedFromString, withDerivedRng, rint, pick, gainCharXp, WEEK, type RunState,
+  drawEvent, startEvent, seedFromString, withDerivedRng, rint, pick, gainCharXp, WEEK, ageYears, isOpeningLife, type RunState,
 } from '../../core';
 import { generateNpc } from '../social/npcs';
 import { st, type Enrollment, type FacultyMember } from './state';
@@ -106,7 +106,9 @@ export function installAcademyLife() {
       addRel(s, f.npc, 2);
       gainCharXp(s, Math.round(10 + 3 * f.teaching), 'study');
       applyEffects(s, [{ op: 'res', id: 'stamina', amount: -3 }], ctx);
-      if (chance(s, 0.25)) { const id = drawEvent(s); if (id) startEvent(s, id); }
+      // an opening child's lectures bring only the academy's and its clubs' happenings, never the city's
+      const own = isOpeningLife(s) && ageYears(s) < 16 ? { only: [`academy:${a.id}`, `academy:${a.id}:social`, ...e.clubs.map(c => `club:${c}`)] } : {};
+      if (chance(s, 0.25)) { const id = drawEvent(s, own); if (id) startEvent(s, id); }
       const q = f.teaching >= 8 ? 'brilliant' : f.teaching >= 5 ? 'solid' : f.teaching >= 3 ? 'dry' : 'baffling';
       return { ok: true, msg: `${f.position} ${facultyName(s, f)}'s lectures on ${f.specialty} are ${q}.` };
     },

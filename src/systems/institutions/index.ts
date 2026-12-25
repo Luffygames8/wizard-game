@@ -5,6 +5,7 @@ import { installContracts } from './contracts';
 import { installOptions } from './options';
 import { installAcademyLife } from './academylife';
 import { installAdventurers } from './adventurers';
+import { installRecruit } from './recruit';
 
 export function install() {
   installAcademyLife();
@@ -13,8 +14,10 @@ export function install() {
   installContracts();
   installAdventurers();
   installOptions();
+  installRecruit();
 }
 export { academyView, enrollment } from './academy';
+export { openLetters, offersFor } from './recruit';
 export { guildView, mainGuild, guildRank, promotionNeeds, topRank } from './guilds';
 export { peers, evaluationRank, contractCategory } from './adventurers';
 export { board, contractView, bestAssignments, validateAssignments, contractOdds, payFor } from './contracts';

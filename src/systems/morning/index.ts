@@ -127,7 +127,7 @@ export function install() {
     desc: 'Go home, sleep, and come back out at six. It costs nothing.',
     minutes: s => minutesUntilHour(s, MORNING_HOURS[0]),
     available: s => {
-      if (!isOpeningLife(s) || !record(s)) return 'hidden';
+      if (!isOpeningLife(s) || !record(s) || s.location !== CEREMONY_SITE.location) return 'hidden';
       const h = calendar(s).hour; return h >= MORNING_HOURS[1] || h < MORNING_HOURS[0] ? true : 'It is not night.';
     },
     run: () => ({ ok: true, msg: 'You go home and sleep. It is morning.' }),

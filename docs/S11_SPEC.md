@@ -1,0 +1,31 @@
+# S11: recruitment, and leaving for an academy
+
+Part of the authorised phase that follows the first season (design handoff, issue #2). Builds on S10 (the Assessment) and v13.
+
+## What the player sees
+- When Assessment results arrive, letters offering a place may come with them, or a plain word that none did.
+- An offer needs no examination and no money, and stands for two years (8 seasons). At most three.
+- "Accept an offer and set out": two weeks, escorted. An opening child arrives at the academy, studies there through the menus (academy cities have no walking map), can be taken home in a break or on leave, and travels back.
+- Character page: offers that stand, qualifications with their rank.
+
+## Who is offered what (provisional, for review)
+| Academy tier | Share of the cohort | Least letter |
+|---|---|---|
+| 2 | top 25% | E |
+| 3 | top 8% | D |
+| 5 | top 1% | B |
+
+The letter read is the one the academy teaches: magic academies take the better of magic and research; the others take martial, bond, smithing or alchemy. No academy teaches faith or exploration. Highest tier first, then best letter.
+
+## Edge cases
+- Graduated, expelled or current academies never write again. A new sitting is judged once; standing offers are kept.
+- No offers closes nothing: the entrance examination is still open to anyone of 10 or more who is there (or, for a child, by letter).
+- Growing up or coming of age ends childhood schooling but not a running place.
+- At the academy an opening child's lectures draw only academy and club events; roads, exploring and the city stay closed to them; "Go home and sleep" exists only in Millbrook.
+- Being away from a term without leave is a strike, as for anyone.
+
+## State
+`sys.institutions.letters`, `judged`, `home`: lazily added, so no save bump beyond v13.
+
+## Not included
+Visiting classmates at the academy, academy-specific childhood scenes, moving the family, and ordinary (non-opening) lives sitting the Assessment.
