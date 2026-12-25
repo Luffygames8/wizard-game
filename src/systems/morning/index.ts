@@ -12,6 +12,8 @@ import { awakeningState, CEREMONY_SITE } from '../awakening';
 import { installOrchard, mentionScene, orchardScene } from './orchard';
 import { adultScene, guardianScene, installPeople } from './people';
 import { installWeek } from './week';
+import { installSmall } from './small';
+import { ADULTS } from './people';
 import { AFTERNOON_SPOTS, afternoonScene, installAfternoons, isAfternoon, type AfternoonVoice } from './afterschool';
 
 export const MORNING_HOURS = TEACHER_HOURS;
@@ -147,6 +149,7 @@ export function install() {
   installOrchard(teacherId, s => inTown(s, teacherId(s)), inClassroom);
   installAfternoons();
   installWeek(teacherId, s => inTown(s, teacherId(s)));
+  installSmall((s, who) => (who === 'guardian' ? guardianId(s) : who === 'teacher' ? teacherId(s) : who === 'classmate' ? awakeningState(s)?.peers.find(id => inTown(s, id)) : Object.keys(ADULTS).find(id => `adult:${id}` === who)));
   registerPresenceProvider('morning', (s, mapId) => {
     if (s.location !== CEREMONY_SITE.location || !isOpeningLife(s) || !record(s)) return [];
     const sp = s.sys.spatial as { map?: string; x?: number; y?: number } | undefined;

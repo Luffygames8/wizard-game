@@ -6,6 +6,7 @@ import { metaFor } from '../../sim/sim';
 import { newOpeningRun } from '../awakening';
 import { ensureSpatial, spatial } from '../spatial';
 import { guardianId, teacherId } from './index';
+import { MOMENTS } from './small';
 import { LESSON_HOUR, PRACTICE_HOUR, weekOptions, type WeekPlan } from './week';
 
 boot();
@@ -26,6 +27,8 @@ function ready() {
   talk(s, teacherId(s)!); pick(s, 'Just say hello'); at(s, 4, 6, 'millbrook_school'); expect(doAction(s, 'child_lessons').ok).toBe(true); pick(s, choiceViews(s).slice(-1)[0].text);
   talk(s, guardianId(s)!); pick(s, s.pending!.id === 'm_guard_saw' ? 'Strange' : 'Quiet');
   talk(s, guardianId(s)!); pick(s, 'lamp observance'); pick(s, 'Sit down'); choose(s, choiceViews(s)[0].index); finish(s);
+  // S5's small moments interrupt a week by design (small.test.ts); here they are already behind the child, so each test meets only the interruption it is about
+  for (const m of MOMENTS) s.flags[`small:seen:${m.id}`] = true;
   until(s, 6); return s;
 }
 const plan: WeekPlan = { lesson: true, interest: 'faith' };

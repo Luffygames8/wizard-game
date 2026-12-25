@@ -55,6 +55,7 @@ export function liveWeek(s: RunState, plan: WeekPlan): string {
   if (calendar(s).hour >= LESSON_HOUR) advanceMinutes(s, minutesUntilHour(s, 6));
   for (let day = 0; day < PLAN_DAYS && !why; day++) {
     to(s, 6); why = halt(s, season); if (why) break;
+    applyEffects(s, [{ op: 'smallDay' }], newCtx({ source: 'week' })); why = halt(s, season); if (why) break;
     if (plan.lesson && sys(s)?.lessonDay !== dayNumber(s)) {
       if (!teacherIsHere(s)) { why = 'There is no teacher this week.'; break; }
       to(s, LESSON_HOUR);

@@ -103,6 +103,7 @@ export interface EffectOps {
   childActivity: { id: string; minutes: number };
   childPractice: { discipline: string; minutes: number };
   childLesson: { minutes: number };
+  smallDay: Record<never, never>;
   /** S2: an ordinary +amount; routine (season limit and ceiling) for an opening life */
   routineRel: { amount: number };
   routineTalk: { event: string };
