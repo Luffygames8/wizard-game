@@ -124,7 +124,7 @@ export default content('event', [
         outcomes: [{ text: 'He stops your heart for nine seconds to show the class what leaves. You come back knowing things you cannot unknow.', effects: [hp(-15), san(-10), flag('magic:access:necromancy', true), schoolXp('*', 20, 'study')] }] },
       { text: 'Debate him on the ethics of the dead', badge: 'Undead', show: UNDEAD, check: { dc: 18, using: [{ attr: 'intellect' }, { school: 'necromancy' }], label: 'debate' },
         outcomes: {
-          success: [{ text: 'The skulls rattle approvingly. Orvane offers a reduced tuition if you ever enrol.', effects: [flag('sponsor:ossuary_athenaeum', true), prestige(4)] }],
+          success: [{ text: 'The skulls rattle approvingly. Orvane offers to speak for you if you ever apply.', effects: [flag('sponsor:ossuary_athenaeum', true), prestige(4)] }],
           fail: [{ text: 'He dismantles your argument with footnotes older than your death.', effects: [san(-4)] }],
         } },
       { text: 'Slip out early', outcomes: [{ text: 'Mana theory can wait. Dinner cannot.', effects: [] }] },

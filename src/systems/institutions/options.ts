@@ -1,7 +1,7 @@
 /** Parameter choices for academy, guild and contract actions (UI pickers, bots). Behaviour lives in the other files. */
 import { registerActionOptions, find, all, get, type RunState } from '../../core';
 import { st } from './state';
-import { enrollment, seasonTuition, academyView } from './academy';
+import { enrollment, academyView } from './academy';
 import { entryFee, serviceList, shopPrice, trainCost } from './guilds';
 import { board, contractView } from './contracts';
 
@@ -12,10 +12,10 @@ export function installOptions() {
   // ---------------------------------------------------------------- academy
   registerActionOptions('academy_apply', s => all('academy')
     .filter(a => s.location === a.location || !!here(s)?.services.includes(`academy:${a.id}`))
-    .map(a => ({ label: a.name, params: { academy: a.id }, hint: `Tier ${a.tier} ${a.type} · exam fee ${5 * a.tier} gold · odds ${academyView(s, a.id).examOdds}` })));
-  registerActionOptions('academy_enroll', s => Object.entries(st(s).admitted).filter(([id]) => find('academy', id)).map(([id, sch]) => {
+    .map(a => ({ label: a.name, params: { academy: a.id }, hint: `Tier ${a.tier} ${a.type} · no fee · odds ${academyView(s, a.id).examOdds}` })));
+  registerActionOptions('academy_enroll', s => Object.keys(st(s).admitted).filter(id => find('academy', id)).map(id => {
     const a = get('academy', id);
-    return { label: a.name, params: { academy: id }, hint: `Tuition ${seasonTuition(s, a, sch)} gold per season` };
+    return { label: a.name, params: { academy: id }, hint: 'A place is held for you' };
   }));
   registerActionOptions('academy_course', s => {
     const e = enrollment(s); const a = e && find('academy', e.id);

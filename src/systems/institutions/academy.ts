@@ -1,7 +1,7 @@
 /**
- * Academies (§10): entrance exam, tuition (age-scaled), scholarships & sponsors, courses competing for time slots,
+ * Academies (§10): entrance exam (no fee, no tuition: owner decision D9), recommendations, courses competing for time slots,
  * course exams, credits, probation & expulsion (misconduct flags), clubs, capstone, graduation, dropping out.
- * No age caps: older students pay more and get fewer social bonuses, but study with more focus (XP bonus).
+ * No age caps: older students get fewer social bonuses, but study with more focus (XP bonus).
  */
 import { z } from 'zod';
 import type { CheckSource } from '../../data/schemas';
@@ -11,7 +11,7 @@ import {
   type RunState, type Ctx,
 } from '../../core';
 import { st, meter, meterVal, type Enrollment } from './state';
-import { readyToGraduate, onLeave } from './academylife';
+import { readyToGraduate } from './academylife';
 import { graduationRank } from './grad';
 
 const O = 'institutions';
@@ -35,42 +35,20 @@ export const EXAM_SOURCES: Record<AcademyType, CheckSource[]> = {
 const examCheck = (a: AcademyDef, dc: number, label: string) => ({ dc, using: EXAM_SOURCES[a.type], label });
 
 export const isOlder = (s: RunState) => ageYears(s) >= OLDER_AGE;
-/** Older students pay more: +4% tuition per year past 24, up to ×2.5. */
-export function ageTuitionMult(s: RunState) { const a = ageYears(s); return a >= OLDER_AGE ? Math.min(2.5, 1 + 0.04 * (a - (OLDER_AGE - 1))) : 1; }
 /** Focused study: older students get +25% from course gains. */
 export const focusMult = (s: RunState) => (isOlder(s) ? 1.25 : 1);
 export const maxClubs = (s: RunState) => (isOlder(s) ? 1 : 2);
-export function seasonTuition(s: RunState, a: AcademyDef, scholarship: number) {
-  return Math.round(a.tuition * ageTuitionMult(s) * (1 - scholarship));
-}
 export const enrollment = (s: RunState) => st(s).academy;
-/** What can pay a fee: your gold, or for a child, the family purse set aside for them. */
-export const purse = (s: RunState) => s.gold + (s.hero.class ? 0 : ((s.sys.childhood as { inheritance?: number } | undefined)?.inheritance ?? 0));
-export function payFee(s: RunState, amount: number, ctx: Ctx) {
-  const fromGold = Math.min(s.gold, amount);
-  if (fromGold > 0) applyEffects(s, [{ op: 'gold', amount: -fromGold }], ctx);
-  const rest = amount - fromGold;
-  const ch = s.sys.childhood as { inheritance?: number } | undefined;
-  if (rest > 0 && ch && !s.hero.class) ch.inheritance = Math.max(0, (ch.inheritance ?? 0) - rest);
-}
-/** Admission ages (roadmap §6.9): from 10; Tier 4–5 academies take students only up to 18. */
-export function admissionAge(s: RunState, a: AcademyDef): true | string {
-  const age = ageYears(s);
-  if (age < 10) return 'Too young: academies admit students from age 10';
-  if (a.tier >= 4 && age > 18) return 'This academy only admits students aged 10 to 18';
-  return true;
+/** Admission is open from 10 at every academy; talent and the exam decide, not age or money. */
+export function admissionAge(s: RunState, _a: AcademyDef): true | string {
+  return ageYears(s) < 10 ? 'Too young: academies admit students from age 10' : true;
 }
 const atAcademy = (s: RunState, a: AcademyDef) => s.location === a.location || !!find('location', s.location)?.services.includes(`academy:${a.id}`);
 
-/** Scholarship fraction from exam result, sponsors, talent and Prestige. Consumes sponsor flags. */
-function scholarshipFor(s: RunState, a: AcademyDef, tier: string, margin: number): number {
-  let sch = 0;
-  if (tier === 'crit') sch += 0.5;
-  if (s.flags[`sponsor:${a.id}`] || s.flags.sponsor) { sch += 0.5; delete s.flags[`sponsor:${a.id}`]; delete s.flags.sponsor; }
-  if (s.hero.gift && margin >= 5) sch += 0.25;
-  if (meterVal(s, 'prestige') >= 100) sch += 0.25;
-  return Math.min(0.9, sch);
-}
+/** A master's or patron's word makes the entrance exam a little easier, once. */
+export const RECOMMENDATION = 2;
+const recommended = (s: RunState, a: AcademyDef) => !!(s.flags[`sponsor:${a.id}`] || s.flags.sponsor);
+function useRecommendation(s: RunState, a: AcademyDef) { delete s.flags[`sponsor:${a.id}`]; delete s.flags.sponsor; }
 
 export function doEnroll(s: RunState, id: string, scholarship: number, ctx: Ctx): boolean {
   const S = st(s);
@@ -148,10 +126,10 @@ export function dropOut(s: RunState) {
 // ------------------------------------------------------------------- views for the UI
 export function academyView(s: RunState, id: string) {
   const a = get('academy', id); const S = st(s); const e = S.academy?.id === id ? S.academy : undefined;
-  const ov = oddsView(s, examCheck(a, a.examDc, 'academy_exam'));
+  const ov = oddsView(s, examCheck(a, a.examDc - (recommended(s, a) ? RECOMMENDATION : 0), 'academy_exam'));
   return {
     id, name: a.name, type: a.type, tier: a.tier, here: atAcademy(s, a),
-    tuitionPerSeason: seasonTuition(s, a, e?.scholarship ?? S.admitted[id] ?? 0), older: isOlder(s),
+    older: isOlder(s), recommended: recommended(s, a),
     examOdds: ov.text, admitted: S.admitted[id] !== undefined, enrolled: e, graduated: S.graduated.includes(id), expelled: S.expelled.includes(id),
     courses: a.courses.map(c => ({ ...c, taken: e?.taken[c.id] ?? 0, passed: e?.passed.includes(c.id) ?? false,
       examOdds: c.examDc !== undefined ? oddsView(s, examCheck(a, c.examDc, 'course_exam')).text : undefined })),
@@ -177,7 +155,7 @@ export function installAcademy() {
   // ---------------------------------------------------------------- actions
   registerAction<{ academy: string }>({
     id: 'academy_apply', name: 'Sit the entrance exam', category: 'academy', slots: 1,
-    desc: 'Take an academy’s entrance exam. Tuition depends on tier and age; a great result or a sponsor earns a scholarship.',
+    desc: 'Take an academy’s entrance exam. It costs nothing, and nothing is charged to study there; a recommendation helps.',
     fatigueKey: (_s, p) => `academy_exam:${p?.academy}`,
     available: (s, p) => {
       if (!p?.academy) return 'Choose an academy';
@@ -191,39 +169,33 @@ export function installAcademy() {
       if (S.expelled.includes(a.id)) return 'Expelled; they will not have you back';
       if (S.admitted[a.id] !== undefined) return 'Already admitted';
       if (S.rejected[a.id] !== undefined && s.clock.turn - S.rejected[a.id] < REAPPLY_COOLDOWN) return 'Rejected recently; try again later';
-      if (purse(s) < 5 * a.tier) return `Exam fee: ${5 * a.tier} gold`;
       return true;
     },
     run: (s, p, ctx) => {
       const a = get('academy', p.academy); const S = st(s);
-      payFee(s, 5 * a.tier, ctx);
-      const r = rollCheck(s, examCheck(a, a.examDc, 'academy_exam'));
+      const r = rollCheck(s, examCheck(a, a.examDc - (recommended(s, a) ? RECOMMENDATION : 0), 'academy_exam'));
       if (r.tier === 'fail' || r.tier === 'partial') {
         S.rejected[a.id] = s.clock.turn;
         return { ok: true, msg: `Rejected by ${a.name}${r.tier === 'partial' ? ' (a near miss)' : ''}.` };
       }
-      const sch = scholarshipFor(s, a, r.tier, r.die + r.bonus - r.dc);
-      S.admitted[a.id] = sch;
-      const fee = seasonTuition(s, a, sch);
-      let msg = `Admitted to ${a.name}${sch ? ` with a ${Math.round(sch * 100)}% scholarship` : ''}.`;
-      if (purse(s) >= fee) { payFee(s, fee, ctx); doEnroll(s, a.id, sch, ctx); msg += ` First tuition paid (${fee}).`; }
-      else msg += ` You cannot pay the first tuition (${fee}) yet.`;
+      useRecommendation(s, a);
+      S.admitted[a.id] = 0;
+      const msg = `Admitted to ${a.name}.`;
+      doEnroll(s, a.id, 0, ctx);
       return { ok: true, msg };
     },
   });
   registerAction<{ academy: string }>({
-    id: 'academy_enroll', name: 'Enroll', category: 'academy', slots: 0, desc: 'Pay the first tuition and enroll where you were admitted.',
+    id: 'academy_enroll', name: 'Enroll', category: 'academy', slots: 0, desc: 'Take up your place where you were admitted.',
     available: (s, p) => {
       const S = st(s);
       if (!Object.keys(S.admitted).length) return 'hidden';
       if (!p?.academy || S.admitted[p.academy] === undefined) return 'Choose an academy that admitted you';
       if (S.academy) return 'Already enrolled';
-      const a = get('academy', p.academy);
-      return purse(s) >= seasonTuition(s, a, S.admitted[a.id]) ? true : 'Cannot afford tuition';
+      return true;
     },
     run: (s, p, ctx) => {
-      const a = get('academy', p.academy); const fee = seasonTuition(s, a, st(s).admitted[a.id]);
-      payFee(s, fee, ctx);
+      const a = get('academy', p.academy);
       doEnroll(s, a.id, st(s).admitted[a.id], ctx);
       return { ok: true, msg: `Enrolled at ${a.name}.` };
     },
@@ -242,7 +214,8 @@ export function installAcademy() {
     run: (s, p, ctx) => {
       const e = enrollment(s)!; const a = get('academy', e.id); const c = a.courses.find(x => x.id === p.course)!;
       e.taken[c.id] = (e.taken[c.id] ?? 0) + 1;
-      applyEffects(s, c.gains, { ...ctx, scale: ctx.scale * focusMult(s) });
+      // a passed course revisited still teaches, but is no longer proof of new mastery: with no fee it could otherwise be repeated for rank
+      applyEffects(s, e.passed.includes(c.id) ? c.gains.map(g => ('source' in g ? { ...g, source: 'study' } : g)) as typeof c.gains : c.gains, { ...ctx, scale: ctx.scale * focusMult(s) });
       if (e.passed.includes(c.id)) return { ok: true, msg: `You revisit ${c.name}. No new credits.` };
       let tier: string = 'success';
       if (c.examDc !== undefined) {
@@ -322,16 +295,7 @@ export function installAcademy() {
   });
 
   // ---------------------------------------------------------------- hooks
-  registerSeasonHook('institutions:tuition', 510, s => {
-    processMisconduct(s);
-    const e = enrollment(s); if (!e) return;
-    const a = find('academy', e.id); if (!a) return;
-    if (onLeave(s, e)) return; // no tuition while on approved leave
-    const fee = seasonTuition(s, a, e.scholarship);
-    if (purse(s) >= fee) { payFee(s, fee, newCtx()); return; }
-    log(s, `You cannot pay tuition at ${a.name} (${fee} gold).`, 'bad');
-    strike(s, 'unpaid tuition');
-  });
+  registerSeasonHook('institutions:misconduct', 510, s => processMisconduct(s));
   registerPostAction('institutions:academy', s => { processMisconduct(s); checkGraduation(s); });
   registerDeckProvider(s => {
     const e = enrollment(s); if (!e) return [];

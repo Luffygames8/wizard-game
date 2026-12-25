@@ -23,7 +23,7 @@ export function world() {
   registerContent('region', [{ id: 'rich', name: 'Rich', desc: 'd', realm: 'surface', wealth: 5 }]);
   registerContent('location', [{ id: 'gold_city', name: 'Gold City', desc: 'd', region: 'rich', kind: 'city', tier: 3, connections: {}, danger: 0 }]);
   registerContent('academy', [{
-    id: 'arcanum', name: 'Arcanum', desc: 'd', type: 'magic', location: 'town', tier: 2, tuition: 20, examDc: 12, creditsToGraduate: 6,
+    id: 'arcanum', name: 'Arcanum', desc: 'd', type: 'magic', location: 'town', tier: 2, examDc: 12, creditsToGraduate: 6,
     courses: [
       { id: 'theory', name: 'Theory', credits: 3, slots: 1, gains: [{ op: 'meter', id: 'fame', amount: 8, scale: true }] },
       { id: 'practicum', name: 'Practicum', credits: 3, slots: 2, gains: [], examDc: 14 },

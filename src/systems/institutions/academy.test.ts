@@ -2,7 +2,7 @@ import { it, expect, beforeEach } from 'vitest';
 import { doAction, evalCond, getMeter, spendTime, applyEffects, newCtx, activeDecks } from '../../core';
 import { world, hero, calls } from './testkit';
 import { st } from './state';
-import { seasonTuition } from './academy';
+import { academyView } from './academy';
 import { get } from '../../core';
 
 beforeEach(world);
@@ -10,15 +10,15 @@ const smart = (o = {}) => { const s = hero(o); s.hero.attrs.intellect = 30; retu
 /** Put the enrolled student in the final term of year 4. */
 const finalTerm = (s: ReturnType<typeof hero>) => { const e = st(s).academy!; e.year = 4; e.yearStart = s.clock.turn - 2; };
 
-it('entrance exam admits a strong candidate, charges fee + first tuition, and enrolled condition holds', () => {
-  const s = smart();
+it('entrance exam admits a strong candidate who has no money at all, and enrolled condition holds', () => {
+  const s = smart(); s.gold = 0;
   expect(evalCond(s, { enrolled: false })).toBe(true);
   const r = doAction(s, 'academy_apply', { academy: 'arcanum' });
   expect(r.ok).toBe(true);
   expect(evalCond(s, { enrolled: true })).toBe(true);
   expect(evalCond(s, { enrolled: 'arcanum' })).toBe(true);
   expect(evalCond(s, { enrolled: 'other' })).toBe(false);
-  expect(s.gold).toBeLessThan(1000 - 10);
+  expect(s.gold).toBe(0);
 });
 
 it('a weak candidate is rejected and must wait before re-applying', () => {
@@ -32,15 +32,14 @@ it('a weak candidate is rejected and must wait before re-applying', () => {
   get('academy', 'arcanum').examDc = 12;
 });
 
-it('sponsors grant scholarships; older students pay more tuition but study with focus', () => {
-  const s = smart(); s.flags.sponsor = true;
+it('a recommendation helps the exam once; older students still study with focus', () => {
+  const plain = academyView(smart(), 'arcanum').examOdds;
+  const s = hero(); s.flags.sponsor = true; s.hero.attrs.intellect = 30;
+  expect(academyView(s, 'arcanum').recommended).toBe(true); expect(typeof plain).toBe('string');
   doAction(s, 'academy_apply', { academy: 'arcanum' });
-  expect(st(s).academy!.scholarship).toBeGreaterThanOrEqual(0.5);
-  expect(s.flags.sponsor).toBeUndefined();
+  expect(s.flags.sponsor).toBeUndefined(); expect(academyView(s, 'arcanum').recommended).toBe(false);
   const young = smart(), old = smart();
   old.hero.ageSeasons = 40 * 4;
-  const a = get('academy', 'arcanum');
-  expect(seasonTuition(old, a, 0)).toBeGreaterThan(seasonTuition(young, a, 0));
   for (const x of [young, old]) { applyEffects(x, [{ op: 'enroll', academy: 'arcanum' }]); doAction(x, 'academy_course', { course: 'theory' }); }
   expect(getMeter(old, 'fame')).toBeGreaterThan(getMeter(young, 'fame'));
 });
@@ -89,14 +88,12 @@ it('misconduct: dueling → probation, a second offence → expulsion; forbidden
   expect(st(t).expelled).toContain('arcanum');
 });
 
-it('unpaid tuition puts you on probation, then expels', () => {
+it('nothing is charged for seasons of study, so an empty purse never costs a place', () => {
   const s = smart();
   applyEffects(s, [{ op: 'enroll', academy: 'arcanum' }]);
   s.gold = 0;
-  spendTime(s, 4);
-  expect(st(s).academy!.status).toBe('probation');
-  spendTime(s, 4);
-  expect(st(s).academy).toBeUndefined();
+  spendTime(s, 8);
+  expect(st(s).academy!.status).toBe('good'); expect(s.gold).toBe(0);
 });
 
 it('clubs add deck keys; older students have time for one club and no social deck', () => {

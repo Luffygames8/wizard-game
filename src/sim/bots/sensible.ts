@@ -425,13 +425,12 @@ function institutions(s: RunState, cfg: ClassCfg): Scored[] {
   if (cfg.academy && (s.location === find('academy', cfg.academy)?.location)) {
     const av = academyView(s, cfg.academy);
     if (!av.enrolled && !av.graduated && !av.expelled) {
-      if (av.admitted && can(s, 'academy_enroll', { academy: cfg.academy }) && gold(s) > av.tuitionPerSeason * 6 + reserve(s)) out.push({ d: { id: 'academy_enroll', params: { academy: cfg.academy } }, score: 50 });
-      else if (!av.admitted && can(s, 'academy_apply', { academy: cfg.academy }) && gold(s) > av.tuitionPerSeason * 6 + reserve(s) && believedP({ mode: 'band', pSuccess: 0, band: av.examOdds } as any) >= 0.5) out.push({ d: { id: 'academy_apply', params: { academy: cfg.academy } }, score: 45 });
+      if (av.admitted && can(s, 'academy_enroll', { academy: cfg.academy })) out.push({ d: { id: 'academy_enroll', params: { academy: cfg.academy } }, score: 50 });
+      else if (!av.admitted && can(s, 'academy_apply', { academy: cfg.academy }) && believedP({ mode: 'band', pSuccess: 0, band: av.examOdds } as any) >= 0.5) out.push({ d: { id: 'academy_apply', params: { academy: cfg.academy } }, score: 45 });
     } else if (av.enrolled) {
       const courses = candidatesFor(s, 'academy_course').filter(c => !av.courses.find(x => x.id === c.params.course)?.passed);
       if (courses.length) out.push(sc(s, courses[0], 33));
       if (can(s, 'academy_capstone')) out.push({ d: { id: 'academy_capstone' }, score: 45 });
-      if (gold(s) < av.tuitionPerSeason && can(s, 'academy_drop_out')) out.push({ d: { id: 'academy_drop_out' }, score: 20 });
     }
   }
   return out;

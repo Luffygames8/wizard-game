@@ -8,7 +8,7 @@ Tests: `academy.test.ts` (10), `guilds.test.ts` (8), `contracts.test.ts` (11).
 ### Effect ops
 | op | args | behaviour |
 |---|---|---|
-| `enroll` | `{ academy }` | Enrolls directly (an exam was passed in an event). Uses a scholarship granted earlier by `academy_apply`, if any. No-op if already enrolled, graduated from or expelled by that academy. |
+| `enroll` | `{ academy }` | Enrolls directly (an exam was passed in an event). No-op if already enrolled, graduated from or expelled by that academy. |
 | `credits` | `{ amount }` | Adds credits to the current enrollment (no-op if not enrolled), then checks graduation. |
 | `joinGuild` | `{ guild }` | Joins at rank 1, **replacing** any current main guild (no fee, no joinCond: the content decides). Reputation `guild:<id>` +10; every guild hostile in either direction gets reputation `guild:<hostile>` −15. |
 | `guildRep` | `{ amount }` | Adds promotion progress in the main guild (not scaled). |
@@ -20,8 +20,8 @@ Tests: `academy.test.ts` (10), `guilds.test.ts` (8), `contracts.test.ts` (11).
 
 ### Actions (params)
 Academy (category `academy`):
-- `academy_apply {academy}`: 1 slot, exam fee 5×tier gold. You must be at `academy.location` (or a location with service `academy:<id>`). Check: `examDc` vs academy-type sources (below). Partial or fail → rejected, can re-apply after 4 seasons. Pass → admitted with a scholarship; enrolls at once if you can pay the first tuition, otherwise use `academy_enroll`.
-- `academy_enroll {academy}`: 0 slots. Pays the first tuition and enrolls where you were admitted.
+- `academy_apply {academy}`: 1 slot, no fee. You must be at `academy.location` (or a location with service `academy:<id>`). Check: `examDc` vs academy-type sources (below), 2 easier with a recommendation (`sponsor` flags). Partial or fail → rejected, can re-apply after 4 seasons. Pass → enrolled.
+- `academy_enroll {academy}`: 0 slots. Takes up a place you hold.
 - `academy_course {course, cheat?}`: `Course.slots` time. Applies `Course.gains` with `ctx.scale × focus` (1.25 for older students). If `examDc` is set, there is an exam; `cheat: true` gives −5 DC, but a failed agility/luck check vs 12 means caught cheating. Crit or success → full credits, and the course is passed (credits come only once per course). Partial → half credits, and you can retake it. Fail → 0 credits; 3 fails → probation; a fail while on probation is a strike. Fatigue key `course:<academy>:<course>`.
 - `academy_join_club {club}` (1 slot), `academy_leave_club {club}` (0 slots). The limit is 2 clubs, or 1 for older students.
 - `academy_capstone`: needs ≥75% of the credits. If `Academy.capstone` is an event id, the action starts that event (1 slot), and the event must set flag `capstone:<academyId>`. Otherwise it is a 4-slot check vs examDc+2.
@@ -67,7 +67,7 @@ Contracts (category `work`):
   - Offered contracts are listed anywhere.
 
 ### Season hooks
-- `institutions:tuition` (510): handles misconduct flags, then charges tuition = tuition × age multiplier × (1 − scholarship). If you can't pay, you get a strike.
+- `institutions:misconduct` (510): handles misconduct flags. No tuition or fee of any kind is charged (D9).
 - `institutions:guild` (520):
   - Dues for your rank (×1.25 during a war; leaders pay none). Each unpaid season costs −10 progress and −5 reputation `guild:<id>`; 3 in a row means expulsion.
   - Influence +max(0, rank−2), +6 as leader.
@@ -94,12 +94,8 @@ Contracts (category `work`):
   - beast: tamer / charisma
   - faith: willpower
   - general: intellect / charisma
-- **Scholarship** (max 0.9):
-  - crit +0.5
-  - flag `sponsor` or `sponsor:<academyId>` +0.5 (the flag is consumed)
-  - has a talent and beat the DC by ≥5: +0.25
-  - Prestige ≥100: +0.25
-- **Older students** (age ≥25): tuition ×(1 + 0.04×(age−24)), at most ×2.5. They also get a +25% course gain multiplier, 1 club only, and no `:social` deck.
+- **No tuition, fees or age limit (D9):** admission from age 10 by exam; a recommendation makes the exam 2 easier, once.
+- **Older students** (age ≥25): +25% course gain, 1 club only, and no `:social` deck.
 - **Misconduct** flags (set them from events or other systems; they are consumed):
   - `misconduct:cheating` (also Honor −5) and `misconduct:dueling` are strikes of 1.
   - `misconduct:forbidden_magic` is a strike of 2.
@@ -162,7 +158,7 @@ Other ids (`item:`, `potion:`, `weapon:`, `tech:`, `ally:`…) give no XP. Ops a
 
 ## 4. UI (Phase 5)
 - **Academy screen** (`academyView(s,id)`):
-  - Tuition per season, exam odds word, admitted, enrolled, graduated, expelled.
+  - Exam odds word, admitted, enrolled, graduated, expelled.
   - Courses with credits, slots, passed/taken and exam odds.
   - Clubs, a credits bar toward `creditsToGraduate`, probation badge, capstone button, drop out button (with confirmation).
 - **Guild screen** (`guildView(s)`): rank name, progress vs requirement (`promotion`), dues, services (`usable`, min rank), war banner, leader badge, lead and seize buttons at rank 6.

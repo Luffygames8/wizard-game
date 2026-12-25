@@ -512,7 +512,7 @@ export const Contract = z.object({
 }).strict();
 export const Academy = z.object({
   id: Id, name: text, desc: text, type: z.enum(['magic', 'martial', 'alchemy', 'smithing', 'beast', 'faith', 'general']), location: z.string(),
-  tier: z.number().int().min(1).max(5), tuition: z.number(), examDc: z.number(), creditsToGraduate: z.number(),
+  tier: z.number().int().min(1).max(5), examDc: z.number(), creditsToGraduate: z.number(),
   courses: z.array(z.object({ id: Id, name: text, credits: z.number(), slots: z.number(), gains: Effects, examDc: z.number().optional() }).strict()).min(1),
   clubs: z.array(z.string()).default([]), capstone: z.string().optional(),
 }).strict();

@@ -11,7 +11,7 @@ export default content('academy', [
   {
     id: 'royal_arcanum', name: 'The Royal Arcanum', type: 'magic', location: 'aldermere', tier: 3,
     desc: 'White towers behind the palace where the Crown trains its mages. The entrance exam has broken more nobles’ sons than any war.',
-    tuition: 140, examDc: 16, creditsToGraduate: 30,
+    examDc: 16, creditsToGraduate: 30,
     courses: [
       { id: 'arcane_foundations', name: 'Arcane Foundations', credits: 4, slots: 1, examDc: 12,
         gains: [{ op: 'schoolXp', school: '*', amount: 15, source: 'study' }, { op: 'res', id: 'stamina', amount: -3 }] },
@@ -36,7 +36,7 @@ export default content('academy', [
   {
     id: 'skald_dojo', name: 'The Skald Dojo', type: 'martial', location: 'skaldhold', tier: 2,
     desc: 'A fortress school on Skaldhold’s cliffs where students train barefoot in the snow and recite sagas between bouts.',
-    tuition: 70, examDc: 14, creditsToGraduate: 24,
+    examDc: 14, creditsToGraduate: 24,
     courses: [
       { id: 'snow_drills', name: 'Snow Drills', credits: 3, slots: 1,
         gains: [{ op: 'martialXp', amount: 20, source: 'master' }, { op: 'res', id: 'stamina', amount: -8 }] },
@@ -59,7 +59,7 @@ export default content('academy', [
   {
     id: 'starlight_conservatory', name: 'Starlight Conservatory', type: 'beast', location: 'lumenhal', tier: 2,
     desc: 'Glass domes and moonlit paddocks in the elven city. Students learn to sing to hawks and sit silent beside wolves.',
-    tuition: 90, examDc: 15, creditsToGraduate: 24,
+    examDc: 15, creditsToGraduate: 24,
     courses: [
       { id: 'beast_lore', name: 'Beast Lore', credits: 4, slots: 1, examDc: 13,
         gains: [{ op: 'beastBond', beast: '*', amount: 4 }, { op: 'res', id: 'sanity', amount: -2 }] },
@@ -80,7 +80,7 @@ export default content('academy', [
   {
     id: 'anvil_college', name: 'Anvil College', type: 'smithing', location: 'hammerdeep', tier: 2,
     desc: 'A guild-school carved into the forge-mountain. Every lecture hall has an anvil and every exam ends with something glowing.',
-    tuition: 60, examDc: 14, creditsToGraduate: 24,
+    examDc: 14, creditsToGraduate: 24,
     courses: [
       { id: 'metallurgy', name: 'Metallurgy', credits: 4, slots: 1, examDc: 13,
         gains: [{ op: 'smithXp', amount: 15, source: 'mentor' }, { op: 'res', id: 'stamina', amount: -3 }] },
@@ -101,7 +101,7 @@ export default content('academy', [
   {
     id: 'tidewright_college', name: 'Tidewright College', type: 'alchemy', location: 'saltmere', tier: 2,
     desc: 'A salt-crusted college over the harbour, famous for its brine stills and for how often the east wing is rebuilt.',
-    tuition: 85, examDc: 15, creditsToGraduate: 24,
+    examDc: 15, creditsToGraduate: 24,
     courses: [
       { id: 'principles_of_brewing', name: 'Principles of Brewing', credits: 4, slots: 1, examDc: 12,
         gains: [{ op: 'alchemyXp', amount: 15, source: 'mentor' }, { op: 'res', id: 'toxicity', amount: 2 }] },
@@ -121,8 +121,8 @@ export default content('academy', [
   },
   {
     id: 'ossuary_athenaeum', name: 'The Ossuary Athenaeum', type: 'magic', location: 'duskhallow', tier: 3,
-    desc: 'A library of bones under Duskhallow, where the dead teach the dead and, for a high fee, the living.',
-    tuition: 170, examDc: 17, creditsToGraduate: 28,
+    desc: 'A library of bones under Duskhallow, where the dead teach the dead and, when they find them interesting, the living.',
+    examDc: 17, creditsToGraduate: 28,
     courses: [
       { id: 'grammar_of_the_dead', name: 'Grammar of the Dead', credits: 4, slots: 1, examDc: 14,
         gains: [{ op: 'schoolXp', school: '*', amount: 12, source: 'study' }, { op: 'res', id: 'sanity', amount: -4 }] },

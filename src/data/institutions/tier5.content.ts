@@ -1,7 +1,7 @@
 /**
  * Tier 5 academies and their cities (roadmap §6.9, Phase 4): Aetherfall, the floating scholar-city above the
  * Heartlands, home of the Concordium Arcanum; and Anvilspire, the forge-city atop the Ironpeaks, home of the Grand
- * Forge Collegium. Both are reached from the nearest great city and take the best students from age 10 to 16.
+ * Forge Collegium. Both are reached from the nearest great city and take the best students.
  */
 import { content } from '../schemas';
 
@@ -19,7 +19,7 @@ export default [
   content('academy', [
     { id: 'concordium_arcanum', name: 'The Concordium Arcanum', type: 'magic', location: 'aetherfall', tier: 5,
       desc: 'The greatest school of magic in the world. Its faculty have written half the books in every other academy\'s library.',
-      tuition: 300, examDc: 20, creditsToGraduate: 40,
+      examDc: 20, creditsToGraduate: 40,
       courses: [
         { id: 'concordant_theory', name: 'Concordant Theory', credits: 6, slots: 1, examDc: 16,
           gains: [{ op: 'schoolXp', school: '*', amount: 25, source: 'study' }, { op: 'res', id: 'sanity', amount: -4 }] },
@@ -37,7 +37,7 @@ export default [
       clubs: ['skybridge_runners', 'concordium_debate_hall'] },
     { id: 'grand_forge_collegium', name: 'The Grand Forge Collegium', type: 'smithing', location: 'anvilspire', tier: 5,
       desc: 'Where masterworks are taught and legends are reforged. Every graduate leaves with a maker\'s mark known across the realms.',
-      tuition: 260, examDc: 19, creditsToGraduate: 40,
+      examDc: 19, creditsToGraduate: 40,
       courses: [
         { id: 'deep_metallurgy', name: 'Deep Metallurgy', credits: 6, slots: 1, examDc: 16,
           gains: [{ op: 'smithXp', amount: 25, source: 'mentor' }, { op: 'res', id: 'stamina', amount: -4 }] },

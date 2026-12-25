@@ -142,7 +142,7 @@ export function installAcademyLife() {
 
   registerAction<{ seasons: number }>({
     id: 'academy_request_leave', name: 'Request leave of absence', category: 'academy', slots: 0, minutes: 60,
-    desc: 'Leave the academy for a while with permission. Your records, year and friendships are kept; no tuition is due.',
+    desc: 'Leave the academy for a while with permission. Your records, year and friendships are kept; your place is held.',
     available: (s, p) => {
       const e = enrollment(s); if (!e || onLeave(s, e)) return 'hidden';
       if (e.status !== 'good') return 'Not while on probation';

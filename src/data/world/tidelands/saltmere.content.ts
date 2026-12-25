@@ -275,7 +275,7 @@ export default content('event', [
     choices: [
       { text: 'Sit and listen', cost: [time(1)], fatigue: 'td_lecture', outcomes: [{ text: 'You understand perhaps half. That half is useful.', effects: [{ op: 'alchemyXp', amount: 15, source: 'mentor' }] }] },
       { text: 'Ask a sharp question', check: { dc: 16, using: [{ attr: 'intellect' }, { alchemy: true }], label: 'academic' }, outcomes: {
-        success: [{ text: 'Lenne stops, smiles, and asks your name. "Come and sit the entrance exam. I will see to the fees."', effects: [flag('sponsor:tidewright_college'), relNpc(10)] }],
+        success: [{ text: 'Lenne stops, smiles, and asks your name. "Come and sit the entrance exam. I will speak for you."', effects: [flag('sponsor:tidewright_college'), relNpc(10)] }],
         fail: [{ text: 'Your question is answered in the first chapter of the set text. Students snigger.', effects: [meter('prestige', -1)] }],
       } },
       { text: 'Volunteer for the demonstration', cost: [res('toxicity', 8)], outcomes: [

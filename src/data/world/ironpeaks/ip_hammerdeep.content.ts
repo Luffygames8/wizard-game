@@ -6,7 +6,7 @@ export default content('event', [
   // ------------------------------------------------------------ class events
   {
     id: 'ip_hd_smith_trial_of_okkar', title: 'The Grandmaster\'s Scrap Pile', kind: 'class', decks: ['hammerdeep'], cond: CLASS.smith, rarity: 'uncommon',
-    text: 'Grandmaster Okkar drops a sack of ruined blades at your feet. "Students bring me tuition. You bring me this back as one good knife, and we talk."',
+    text: 'Grandmaster Okkar drops a sack of ruined blades at your feet. "Students bring me excuses. You bring me this back as one good knife, and we talk."',
     npc: { id: 'ip_master_okkar' },
     choices: [
       {
@@ -181,7 +181,7 @@ export default content('event', [
       {
         text: 'Sit the entrance trial on the spot', cost: [gold(-15)], check: { dc: 16, using: [SMITH, MIGHT], label: 'academy_exam' },
         outcomes: {
-          success: [{ text: 'The examiners mark your name. Tuition is due by next season.', effects: [{ op: 'enroll', academy: 'anvil_college' }, prestige(2)] }],
+          success: [{ text: 'The examiners mark your name. Your bench is waiting.', effects: [{ op: 'enroll', academy: 'anvil_college' }, prestige(2)] }],
           fail: [{ text: '"Come back with calluses," the examiner says.', effects: [san(-2)] }],
         },
       },
