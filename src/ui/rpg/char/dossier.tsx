@@ -62,6 +62,7 @@ function Learning({ s }: { s: RunState }) {
   return <>
     {interests.length > 0 && <><SectionHead>Your interests</SectionHead>
       {interests.map(i => <Row key={i.id} k={i.name} v={i.stage} sub={i.focus ? 'your thing' : undefined} />)}</>}
+    {!!s.flags['assessment:news'] && <><SectionHead>News</SectionHead><Row k="World Awakening Assessment" v="Announced" /></>}
     <SectionHead>Enrolment</SectionHead>
     {av && en ? <Row k={av.name} v={`${en.credits}/${av.creditsToGraduate} credits`} sub={`${en.status}${en.year ? ` · year ${en.year}` : ''}`} /> : <Empty text="Not enrolled anywhere." />}
     <SectionHead>Qualifications</SectionHead>

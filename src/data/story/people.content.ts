@@ -138,6 +138,7 @@ const teacher = [
       effects: QUESTIONS.map(q => when({ knows: { key: 'question', is: q.id } }, `t_answer_${q.id}`)) },
     { text: 'Something has caught my interest', show: { any: INTERESTS.map(fresh) }, reply: '"Tell me."', effects: [then('t_interest')] },
     { text: 'Can we practise something?', show: { all: [SAT, { childOpen: 'practice' }] }, reply: '"What shall it be?"', effects: [then('t_practise')] },
+    { text: 'About the Assessment', show: { flag: 'assessment:news' }, reply: '"Ah. The notice."', effects: [then('wa_ask')] },
     { text: 'Goodbye', reply: '"Come when you like."' },
   ]),
   scene('t_practise', 'After lessons', '"Which?"', [

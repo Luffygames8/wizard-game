@@ -104,6 +104,7 @@ export interface EffectOps {
   childPractice: { discipline: string; minutes: number };
   childLesson: { minutes: number };
   smallDay: Record<never, never>;
+  newsDay: Record<never, never>;
   /** S2: an ordinary +amount; routine (season limit and ceiling) for an opening life */
   routineRel: { amount: number };
   routineTalk: { event: string };
@@ -307,8 +308,8 @@ export const Event = z.object({
   cooldown: z.number().optional(),
   npc: NpcSelector.optional(),
   art: ArtRef.optional(),
-  /** seven only for the teacher's orchard scenes, which keep every earlier answer and add ordinary talk (S2) */
-  choices: z.array(Choice).min(1).max(7),
+  /** seven and eight only for the teacher and the Assessment notice, which keep every earlier answer and add ordinary talk (S2, S6) */
+  choices: z.array(Choice).min(1).max(8),
 }).strict();
 export type EventDef = z.infer<typeof Event>;
 export const EventChain = z.object({

@@ -14,6 +14,7 @@ import { adultScene, guardianScene, installPeople } from './people';
 import { installWeek } from './week';
 import { installSmall } from './small';
 import { ADULTS } from './people';
+import { installNews, newsScene } from './news';
 import { AFTERNOON_SPOTS, afternoonScene, installAfternoons, isAfternoon, type AfternoonVoice } from './afterschool';
 
 export const MORNING_HOURS = TEACHER_HOURS;
@@ -61,7 +62,7 @@ export function sceneFor(s: RunState, npcId: string): string | undefined {
   const adult = adultScene(s, npcId); if (adult) return adult;
   // a classmate who heard the orchard mention says so once, but never in place of the question about the awakening
   const mention = scene?.startsWith('m_peer_ask') ? undefined : mentionScene(s, npcId);
-  return mention ?? afternoonScene(s, npcId, voiceOf(s, npcId), scene);
+  return mention ?? newsScene(s, npcId, scene) ?? afternoonScene(s, npcId, voiceOf(s, npcId), scene);
 }
 function dueScene(s: RunState, npcId: string): string | undefined {
   if (!isOpeningLife(s) || !record(s)) return undefined;
@@ -149,6 +150,8 @@ export function install() {
   installOrchard(teacherId, s => inTown(s, teacherId(s)), inClassroom);
   installAfternoons();
   installWeek(teacherId, s => inTown(s, teacherId(s)));
+  // before the small moments, so a morning that brings the notice brings nothing else
+  installNews(teacherId, guardianId);
   installSmall((s, who) => (who === 'guardian' ? guardianId(s) : who === 'teacher' ? teacherId(s) : who === 'classmate' ? awakeningState(s)?.peers.find(id => inTown(s, id)) : Object.keys(ADULTS).find(id => `adult:${id}` === who)));
   registerPresenceProvider('morning', (s, mapId) => {
     if (s.location !== CEREMONY_SITE.location || !isOpeningLife(s) || !record(s)) return [];
