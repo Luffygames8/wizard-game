@@ -14,7 +14,7 @@ const LETTERS = ['F', 'E', 'D', 'C', 'B', 'A', 'S'];
 /** Which shown skills each kind of academy reads. No academy teaches faith or exploration. */
 export const READS: Record<string, string[]> = { magic: ['magic', 'research'], martial: ['martial'], beast: ['bond'], smithing: ['smithing'], alchemy: ['alchemy'] };
 /** tier -> the share of the cohort it looks at, and the least letter it asks for */
-export const BARS: Record<number, [number, string]> = { 2: [0.25, 'E'], 3: [0.08, 'D'], 5: [0.01, 'B'] };
+export const BARS: Record<number, [number, string]> = { 2: [0.3, 'E'], 3: [0.15, 'D'], 5: [0.02, 'B'] };
 export interface Result { turn: number; letters: Record<string, string>; place: number; of: number; published: boolean }
 type Assessed = { results?: Result[] };
 

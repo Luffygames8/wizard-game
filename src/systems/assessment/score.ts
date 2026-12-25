@@ -43,7 +43,7 @@ const erf = (x: number) => {
  */
 export function standing(s: RunState, cohortYear: number, yearsSince: number, score: number): { place: number; of: number } {
   const of = withDerivedRng(s, `assess:field:${cohortYear}`, () => rint(s, 40000, 60000));
-  const mean = Math.min(44, 16 + 6 * yearsSince), sd = 11;
+  const mean = Math.min(24, 12 + 4 * yearsSince), sd = 11;
   const below = 0.5 * (1 + erf((score - mean) / (sd * Math.SQRT2)));
   return { place: clamp(1 + Math.floor(of * (1 - below)), 1, of), of };
 }

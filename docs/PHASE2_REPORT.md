@@ -15,6 +15,7 @@ Source: design handoff on issue #2. Branch `claude/spatial-prototype`; nothing m
 
 ## Independent audits
 - **Fees and v13:** two blockers (uncapped XP from revisiting a course; one trial still charged) and two major findings (leave-and-rejoin loop; proof from lectures). Fixed.
+- **Browser check of the journey:** found that the walking view had no way to accept an offer or take up a calling at all. Fixed.
 - **Recruitment and those fixes:** no blocker. Major: a second offer could overwrite the way home; leave could cause unfair strikes; a child cannot sit an exam although a scene said so; one new test could not fail. All fixed (the scene and spec were corrected rather than widening what a child can do).
 - The second round of fixes has not had its own audit.
 
@@ -25,8 +26,12 @@ Source: design handoff on issue #2. Branch `claude/spatial-prototype`; nothing m
 ## Balance findings
 - The simulator's wizard appeared to fall from 42% to 0% wins when fees went. Cause: the bot sat an unfinishable capstone up to a thousand times. With the bot corrected: 17% over 12 runs. Twelve runs cannot separate this from 42%, so balance after free academies is **not established**.
 
+- **Offers were unreachable as first built.** With bars of 25/8/1% and the cohort mean at 16 + 6 a year, no child living the real first year got an offer (best: top 37%), nor two years later (best: top 37%). Now 30/15/2% and 12 + 4 a year to 24.
+- `scripts/balance-assessment.ts`, 12 lives per row, share with an offer at the first / second (two years) / third (four years) sitting: lessons only 0 / 0 / 0; + lamp observance 0 / 1 / 11; + herbs shown 0 / 6 / 9; + ironwork shown 0 / 2 / 4. The script did not manage to keep the trade interests in the week plan (practice tallies show only research), so those two rows measure showing the skill, not practising it.
+- A child who only takes lessons never gets an offer. That is intended but worth your judgement.
+
 ## Provisional decisions for review
-1. Offer bars: tier 2 top 25% and letter E; tier 3 top 8% and D; tier 5 top 1% and B; at most three; an offer stands two years.
+1. Offer bars: tier 2 top 30% and letter E; tier 3 top 15% and D; tier 5 top 2% and B; at most three; an offer stands two years.
 2. Assessment: talent is not scored; results are a place and letters; retake after two years.
 3. An opening child without an offer cannot sit an entrance exam before sixteen.
 4. Lectures and revisited courses teach but prove nothing; first passes still do.
@@ -41,7 +46,9 @@ Source: design handoff on issue #2. Branch `claude/spatial-prototype`; nothing m
 
 ## Limitations
 - Chromium emulation only; no physical phone. A playthrough of childhood to academy is due.
-- No academy-specific childhood scenes, no classmates visiting, and no browser script yet plays the Assessment, an offer or the journeys.
+- `s11-verify` plays an offer, a lecture, leave and both journeys from a prepared save. No browser script plays the Assessment itself.
+- No academy-specific childhood scenes and no classmates visiting. The academy's menu view lists many adult actions as blocked, which is noisy for a child.
+- A grown opening character in Millbrook has no action list in the walking view; only offers, the journey back and taking up a calling were added to the Start menu. Other ordinary adult actions are reached only through places in the world.
 
 ## Verification
 (filled in from the final run)

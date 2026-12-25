@@ -11,9 +11,9 @@ Part of the authorised phase that follows the first season (design handoff, issu
 ## Who is offered what (provisional, for review)
 | Academy tier | Share of the cohort | Least letter |
 |---|---|---|
-| 2 | top 25% | E |
-| 3 | top 8% | D |
-| 5 | top 1% | B |
+| 2 | top 30% | E |
+| 3 | top 15% | D |
+| 5 | top 2% | B |
 
 The letter read is the one the academy teaches: magic academies take the better of magic and research; the others take martial, bond, smithing or alchemy. No academy teaches faith or exploration. Highest tier first, then best letter.
 
@@ -30,3 +30,5 @@ The letter read is the one the academy teaches: magic academies take the better 
 
 ## Not included
 Visiting classmates at the academy, academy-specific childhood scenes, moving the family, and ordinary (non-opening) lives sitting the Assessment.
+
+The rest of the cohort improves from a mean of 12 at the first sitting by 4 a year, to 24 (`score.ts`). Tuned with `scripts/balance-assessment.ts`: see `PHASE2_REPORT.md`.
