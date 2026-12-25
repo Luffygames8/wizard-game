@@ -21,7 +21,7 @@ const atHome: C[] = [
   { text: 'Can I help at home?', reply: 'They look pleased, and try not to.', show: CHILD, then: 'g_help' },
   { text: 'How are things at home?', reply: 'They think before they answer.', show: CHILD, then: 'g_home' },
   { text: 'Let me tell you about my days', reply: 'They sit down to hear it.', show: CHILD, then: 'g_tell' },
-  { text: 'May I keep the evening observance with you?', reply: 'They make room beside the little lamp.', show: { all: [CHILD, { childOpen: 'practice' }] }, then: 'g_observance' },
+  { text: 'May I keep the lamp observance with you?', reply: 'They make room beside the little lamp.', show: { all: [CHILD, { childOpen: 'practice' }] }, then: 'g_observance' },
 ];
 const tellTeacher: C = { text: 'Tell them that you awakened', reply: '"Thank you for telling me. I will enter it in the class record, and nothing you have not said yourself."', flags: [['morning:told:teacher', 'told'], ['morning:met', true]] };
 

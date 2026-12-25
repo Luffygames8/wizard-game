@@ -3,6 +3,7 @@
  * The `childActivity` effect is the only reward; everything else is plain `after:*` flags. No line assumes anything about anyone's awakening.
  */
 import { content } from '../schemas';
+import { openPractice } from './interests.content';
 import type { Cond, Effect } from '../schemas';
 
 type C = { text: string; reply: string; effects?: Effect[]; show?: Cond };
@@ -138,7 +139,7 @@ function offer(voice: 'curious' | 'cheery', ask: Ask) {
       { text: 'A game on the green', show: { childOpen: 'game' }, reply: '"Come on, then!"', effects: [then('as_game_role')] },
       { text: 'A tall tale', show: { childOpen: 'tale' }, reply: '"Sit. No, there. Better."', effects: [then('as_tale_hero')] },
       // S3: offered once a game has been played together
-      { text: 'Sticks on the green', show: { all: [{ flag: 'after:mem:game' }, { childOpen: 'practice' }] }, reply: '"Yes!"', effects: [{ op: 'if', cond: { any: [{ knows: { key: 'sessions:martial', min: 5 } }, { flagIs: { id: 'practise:focus', value: 'martial' } }] }, then: [then('pr_martial_more')], else: [then('pr_martial')] }] },
+      { text: 'Sticks on the green', show: { all: [{ flag: 'after:mem:game' }, { childOpen: 'practice' }] }, reply: '"Yes!"', effects: [openPractice('martial')] },
       ...about,
       { text: 'Just talk', reply: 'You hear all about a goose that has taken against the baker.' },
       { text: 'Not today', reply: '"Tomorrow, maybe!"' },

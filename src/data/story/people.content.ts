@@ -4,6 +4,7 @@
  * or anything they did not see, do with the hero, or hear from the hero.
  */
 import { content } from '../schemas';
+import { openPractice } from './interests.content';
 import type { Cond, Effect } from '../schemas';
 
 type C = { text: string; reply: string; effects?: Effect[]; show?: Cond };
@@ -22,8 +23,6 @@ const ack = (id: string, activity: string, next: string, text: string) => scene(
   { text: 'See you', reply: '"Mind how you go."', effects: [{ op: 'forget', key: `tell:${activity}` }] },
 ]);
 
-/** S3: the further scene after five sessions together, or at once for the child's own focus. */
-const toPractice = (d: string): Effect => ({ op: 'if', cond: { any: [{ knows: { key: `sessions:${d}`, min: 5 } }, { flagIs: { id: 'practise:focus', value: d } }] }, then: [then(`pr_${d}_more`)], else: [then(`pr_${d}`)] });
 // ==================================================================== the guardian: helping at home
 type Pick = { id: string; say: string; reply: string; later: string };
 type Help = { id: string; activity: 'home_task' | 'home_trade'; title: string; text: string; picks: Pick[]; show: Cond };
@@ -89,8 +88,8 @@ const helpMenu = scene('g_help', 'At home', '"There is always something," they s
   { text: 'Learn the work that feeds us', reply: '"Wash your hands first."', show: { childOpen: 'home_trade' }, effects: trades.map(h => when(h.show, h.id)) },
   { text: 'Not today', reply: '"Then off you go."' },
 ]);
-const observance = scene('g_observance', 'By the lamp', 'They turn down the other light and wait for you to settle.', [
-  { text: 'Sit down with them', reply: '"Good."', effects: [{ op: 'if', cond: { any: [{ knows: { key: 'sessions:faith', min: 5 } }, { flagIs: { id: 'practise:focus', value: 'faith' } }] }, then: [then('pr_faith_more')], else: [then('pr_faith')] }] },
+const observance = scene('g_observance', 'By the lamp', 'They draw the shutter and wait for you to settle.', [
+  { text: 'Sit down with them', reply: '"Good."', effects: [openPractice('faith')] },
   { text: 'Not tonight', reply: '"Another night."' },
 ]);
 const HOME_NEWS: [string, Cond, string][] = [
@@ -142,8 +141,8 @@ const teacher = [
     { text: 'Goodbye', reply: '"Come when you like."' },
   ]),
   scene('t_practise', 'After lessons', '"Which?"', [
-    { text: 'Study', reply: '"Sit here by the light."', effects: [toPractice('research')] },
-    { text: 'Quiet attention', reply: '"Shut the door, then."', effects: [toPractice('magic')] },
+    { text: 'Study', reply: '"Sit here by the light."', effects: [openPractice('research')] },
+    { text: 'Quiet attention', reply: '"Shut the door, then."', effects: [openPractice('magic')] },
     { text: 'Not now', reply: '"It keeps."' },
   ]),
   note('t_prog_none', '"You have not sat down with me yet. That is allowed. The seat will be there when you want it."'),
@@ -165,7 +164,7 @@ const teacher = [
 const oldTalk = (npc: string, text: string, reply: string): C => ({ text, reply, effects: [{ op: 'routineTalk', event: `sp_talk_${npc}` }] });
 const offer = (activity: string, text: string, reply: string, next: string): C => ({ text, reply, show: { not: { knows: { key: `mem:${activity}` } } }, effects: [then(next)] });
 const NOD: C = { text: 'Nod and move on', reply: 'They return to what they were doing.' };
-const practiseWith = (activity: string, d: string, text: string, reply: string): C => ({ text, reply, show: { all: [{ knows: { key: `mem:${activity}` } }, { childOpen: 'practice' }] }, effects: [toPractice(d)] });
+const practiseWith = (activity: string, d: string, text: string, reply: string): C => ({ text, reply, show: { all: [{ knows: { key: `mem:${activity}` } }, { childOpen: 'practice' }] }, effects: [openPractice(d)] });
 
 // ---------------------------------------------------------------- Odo, the miller
 const ODO = [

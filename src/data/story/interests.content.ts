@@ -31,7 +31,7 @@ const DEFS: Def[] = [
     third: '"Three times now you have stayed with a thing after it stopped being fun. That is most of study."',
     tenth: '"You ask what a page is for before you believe it. I did not teach you that half so much as you practised it."' },
   { d: 'magic', title: 'Quiet attention',
-    first: '"No spells," says the teacher, and shuts the door. "Since the turn of the year there is something to notice. Sit, and tell me how you will look for it."',
+    first: '"No spells," says the teacher, and shuts the door. "Sit, and tell me how you will notice what is there when nothing is happening."',
     firstWays: [
       ['Close your eyes and wait', 'Mostly you notice your own knees. Once, briefly, there is something like warmth that is not from the stove.'],
       ['Watch a candle flame', 'The flame leans when nothing moves. It may be the draught. You are not certain.'],
@@ -89,7 +89,7 @@ const DEFS: Def[] = [
       ['Practise on the broken stone first', 'You ruin a corner of the old one and none of the good one.'],
     ],
     third: '"You put tools back where they were. I would marry that habit."',
-    tenth: '"You heard that bad pin before I did. I will deny it at the inn."' },
+    tenth: '"You found the fault before I did. I will deny it at the inn."' },
   { d: 'exploration', title: 'Walking the bounds',
     first: '"Once a year someone walks the parish stones and says whether they have moved," says Reeve Hollis. "They move when a neighbour wants more field. How will you check?"',
     firstWays: [
@@ -100,19 +100,19 @@ const DEFS: Def[] = [
     more: '"Today you lead. I follow, and I do not say a word until we are lost."',
     moreWays: [
       ['Steer by the mill wheel', 'You can hear it most of the way. When you cannot, you know which way you have gone.'],
-      ['Steer by the drawing you made', 'The split tree has lost a limb, and you still know it.'],
+      ['Steer by the old trees', 'One has lost a limb since last year, and you still know it.'],
       ['Stop often and look behind', '"Who taught you that?" You are not sure anyone did. The way home looks different from the way out.'],
     ],
-    third: '"You tell me when you do not know where we are. Keep doing that."',
+    third: '"You look before you say where we are. Keep doing that."',
     tenth: '"I would take your word on a boundary. I would check it, but I would take it."' },
-  { d: 'faith', title: 'The evening observance',
+  { d: 'faith', title: 'The lamp observance',
     first: 'Your guardian trims the little lamp. "We do this the way my own people did. You may join in your own way. How?"',
     firstWays: [
       ['Say the words with them', 'You stumble on the long line, and they slow down without looking.'],
       ['Sit quietly beside them', 'The lamp ticks. Neither of you needs to say anything.'],
       ['Ask who it is for', 'They think a long time. "Those gone, those here. And so I stop rushing."'],
     ],
-    more: '"Tonight you light it," they say, and put the taper in your hand.',
+    more: '"Today you light it," they say, and put the taper in your hand.',
     moreWays: [
       ['Name someone to remember', 'They close their eyes at the name, and then add one of their own.'],
       ['Give thanks for something small', 'You choose the warm end of the loaf. They agree solemnly.'],
@@ -134,15 +134,19 @@ const DEFS: Def[] = [
       ['Call each move aloud to learn it', 'It sounds silly and you do not forget a single one.'],
     ],
     third: '"Three times and you still have all your fingers. You are getting good."',
-    tenth: '"I cannot get round you any more," says your classmate. "Teach me the waiting one."' },
+    tenth: '"I cannot get round you any more," says your classmate. "Show me how."' },
 ];
 
+/** the focus can be taken up again at any later session, so it stays changeable after the tenth */
+const mine = (d: Discipline): C => ({ text: 'This is my thing now', show: { all: [{ knows: { key: `sessions:${d}`, min: 3 } }, { not: { flagIs: { id: 'practise:focus', value: d } } }] }, reply: '"Then we will go further with it."', effects: [{ op: 'flag', id: 'practise:focus', value: d }] });
+/** The one rule for which scene opens: the further work after five sessions together, or at once for the child's own focus. */
+export const openPractice = (d: string): Effect => ({ op: 'if', cond: { any: [{ knows: { key: `sessions:${d}`, min: 5 } }, { flagIs: { id: 'practise:focus', value: d } }] }, then: [{ op: 'startEvent', event: `pr_${d}_more` }], else: [{ op: 'startEvent', event: `pr_${d}` }] });
 const practise = (d: Discipline): Effect => ({ op: 'childPractice', discipline: d, minutes: 120 });
 const focusFlag = (d: Discipline) => ({ flagIs: { id: 'practise:focus', value: d } });
 const NOT_NOW: C = { text: 'Not now', reply: '"Another day."' };
 const scenes = DEFS.flatMap(x => [
-  scene(`pr_${x.d}`, x.title, x.first, [...x.firstWays.map(([text, reply]) => ({ text, reply, effects: [practise(x.d)] })), NOT_NOW]),
-  scene(`pr_${x.d}_more`, x.title, x.more, [...x.moreWays.map(([text, reply]) => ({ text, reply, effects: [practise(x.d)] })), NOT_NOW]),
+  scene(`pr_${x.d}`, x.title, x.first, [...x.firstWays.map(([text, reply]) => ({ text, reply, effects: [practise(x.d)] })), mine(x.d), NOT_NOW]),
+  scene(`pr_${x.d}_more`, x.title, x.more, [...x.moreWays.map(([text, reply]) => ({ text, reply, effects: [practise(x.d)] })), mine(x.d), NOT_NOW]),
   ...([[3, x.third], [10, x.tenth]] as const).map(([n, text]) => scene(`pr_rec_${x.d}_${n}`, `What they have seen: ${x.title.toLowerCase()}`, text, [
     { text: 'I want this to be my thing', show: { not: focusFlag(x.d) }, reply: '"Then we will go further with it."', effects: [{ op: 'flag', id: 'practise:focus', value: x.d }] },
     { text: 'I am still trying things', show: { not: focusFlag(x.d) }, reply: '"Try them all. It will keep."' },

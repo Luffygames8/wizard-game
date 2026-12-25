@@ -21,12 +21,14 @@ const O = 'childhood';
 export const DISCIPLINES = ['magic', 'martial', 'alchemy', 'smithing', 'bond', 'faith', 'exploration', 'research'] as const;
 export type Discipline = (typeof DISCIPLINES)[number];
 /** S3: what each interest is called to the child, and how far a practice tally has come. No level and no cap: names only, the top one at 25. */
-export const INTEREST_NAMES: Record<Discipline, string> = { research: 'Study', magic: 'Quiet attention', alchemy: 'Herbs', bond: 'Animals', smithing: 'Mill ironwork', exploration: 'Walking the bounds', faith: 'The evening observance', martial: 'Staff and footwork' };
+export const INTEREST_NAMES: Record<Discipline, string> = { research: 'Study', magic: 'Quiet attention', alchemy: 'Herbs', bond: 'Animals', smithing: 'Mill ironwork', exploration: 'Walking the bounds', faith: 'The lamp observance', martial: 'Staff and footwork' };
 export const INTEREST_STAGES: [number, string][] = [[25, 'Marked'], [10, 'Practised'], [4, 'Finding the way'], [0, 'Begun']];
 export function interestsView(s: RunState): { id: Discipline; name: string; stage: string; focus: boolean }[] {
   if (!isOpeningLife(s)) return [];
   const practice = (s.sys.childhood as { practice?: Record<string, number> } | undefined)?.practice ?? {};
-  return DISCIPLINES.filter(d => (practice[d] ?? 0) > 0).map(d => ({ id: d, name: INTEREST_NAMES[d], stage: INTEREST_STAGES.find(([n]) => practice[d] >= n)![1], focus: s.flags['practise:focus'] === d }));
+  // "tried" means a practice session was shared (lesson credit alone is not an interest), even when the season's credit was already spent
+  const flags = Object.keys(s.flags); const tried = (d: Discipline) => s.flags['practise:focus'] === d || flags.some(k => k.startsWith('know:') && k.endsWith(`:sessions:${d}`));
+  return DISCIPLINES.filter(tried).map(d => ({ id: d, name: INTEREST_NAMES[d], stage: INTEREST_STAGES.find(([n]) => (practice[d] ?? 0) + 1e-6 >= n)![1], focus: s.flags['practise:focus'] === d }));
 }
 /** Which profession each discipline points towards at coming of age. */
 const PROFESSION_FOR: Partial<Record<Discipline, string>> = { magic: 'wizard', martial: 'swordsman', alchemy: 'alchemist', smithing: 'blacksmith', bond: 'beast_tamer' };

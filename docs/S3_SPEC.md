@@ -13,7 +13,7 @@ One **practice session a day** (two hours), with the person who can introduce it
 | Animals (bond) | Bramble | the waiting was shared |
 | Mill ironwork (smithing) | Odo | the sack was checked |
 | Walking the bounds (exploration) | Reeve Hollis | the mill-race question was shared |
-| The evening observance (faith) | the guardian | the first talk has happened |
+| The lamp observance (faith) | the guardian | the first talk has happened |
 | Staff and footwork (martial) | the cheery classmate | a game on the green was played |
 
 Each session is a short scene with a decision about **how** to go about it. After five sessions with that person the scene moves on to further work.
