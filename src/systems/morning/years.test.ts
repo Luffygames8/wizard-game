@@ -52,6 +52,13 @@ describe('the years between', () => {
       expect(got.some(g => /question|teach_me/.test(g.id))).toBe(false);
     }
   });
+  it('a child who never meets the teacher is left the first year alone, then has the years that follow', () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const s = morning(seed);
+      const got = childhood(s); for (const age of [12, 13, 14, 15]) expect(got.filter(g => g.age === age).length, `seed ${seed} age ${age}`).toBeGreaterThan(0);
+      expect(got.every(g => g.id.startsWith('yr_'))).toBe(true); expect(got.some(g => /question|teach_me/.test(g.id))).toBe(false);
+    }
+  });
   it('speaks from what was chosen', () => {
     const s = known(morning(2)); const m = MOMENTS.find(m => m.id === 'yr_wall_back')!; const who = 'x';
     expect(sceneOf(s, m, who)).toBe('yr_wall_back_none'); s.flags[`know:${who}:wall`] = 'pretty'; expect(sceneOf(s, m, who)).toBe('yr_wall_back_pretty');

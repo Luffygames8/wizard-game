@@ -58,15 +58,20 @@ export const sceneOf = (s: RunState, m: Moment, npc: string) => (m.recall ? `${m
 const weekKey = (s: RunState) => `${s.clock.turn}:${Math.floor((calendar(s).dayOfSeason - 1) / 7)}`;
 const inTown = (s: RunState, id: string | undefined) => !!id && !!s.npcs[id]?.alive && s.npcs[id].location === CEREMONY_SITE.location;
 
+/** A child who never meets the teacher still gets the years' moments, from the second year on. */
+const UNMET_SEASONS = 8;   // the season counter is at 4 on the first morning after the awakening
 export function eligible(s: RunState): Moment[] {
   const spaced = dayOf(s) - ((s.flags['small:years'] as number | undefined) ?? -YEARS_GAP) >= YEARS_GAP;
-  return MOMENTS.filter(m => !s.flags[`small:seen:${m.id}`] && (m.age === undefined || (spaced && ageYears(s) >= m.age)) && (m.when?.(s) ?? true) && inTown(s, speakerOf(s, m.who)));
+  return MOMENTS.filter(m => !s.flags[`small:seen:${m.id}`] && (m.age === undefined || (spaced && ageYears(s) >= m.age)) && (m.when?.(s) ?? true) && inTown(s, speakerOf(s, m.who))
+    // the first season's small moments, and anything from the teacher, wait until the teacher has been met; the years' moments do not
+    && (!!s.flags['morning:met'] || (m.age !== undefined && s.clock.turn >= UNMET_SEASONS && m.who !== 'teacher')));
 }
 export const isMorning = (s: RunState) => { const h = calendar(s).hour; return h >= 6 && h < 10; };
 /** A new morning may bring a moment. Called after waking or waiting, and by each day of a planned week. */
 export function smallDay(s: RunState) {
   if (!isOpeningLife(s) || !awakeningState(s)?.people.hero || !isChildTime(s) || s.status !== 'active' || s.location !== CEREMONY_SITE.location) return;
-  if (s.pending || s.queue.length || !s.flags['morning:met']) return;
+  // the first year is unchanged: nothing until the teacher has been met
+  if (s.pending || s.queue.length || (!s.flags['morning:met'] && s.clock.turn < UNMET_SEASONS)) return;
   // only a new morning brings one (not an hour on the bench at noon), and never the morning that brought the notice
   if (!isMorning(s) || s.flags['assessment:day'] === calendar(s).dayOfSeason + s.clock.turn * 1000) return;
   const week = weekKey(s); if (s.flags['small:week'] === week) return;

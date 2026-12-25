@@ -29,7 +29,8 @@ describe('recruitment', () => {
     clear(s); judge(s); expect(s.pending).toBeUndefined();
     advanceMinutes(s, 8 * SEASON_MINUTES); clear(s); assessed(s, result({ turn: s.clock.turn })); judge(s);
     expect(openLetters(s)).toHaveLength(3); expect(s.pending?.id).toBe('rc_letters');
-    s.clock.turn += 9; expect(openLetters(s)).toEqual([]);
+    s.clock.turn += 7; expect(openLetters(s)).toHaveLength(3);   // the eighth and last season
+    s.clock.turn += 1; expect(openLetters(s)).toEqual([]);
   });
   it('takes a child to the academy with no charge, keeps the city and its roads closed, and brings them home', () => {
     const s = morning(3); clear(s); assessed(s); judge(s); clear(s);

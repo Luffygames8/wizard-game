@@ -28,7 +28,7 @@ export function offersFor(s: RunState, r: Result): string[] {
   }).filter(x => !!x).sort((a, b) => b.tier - a.tier || b.best - a.best || (a.id < b.id ? -1 : 1)).slice(0, MAX_OFFERS).map(x => x.id);
 }
 /** Offers that still stand. */
-export const openLetters = (s: RunState) => ((s.sys.institutions as { letters?: { academy: string; turn: number; until: number }[] } | undefined)?.letters ?? []).filter(l => s.clock.turn <= l.until && !!find('academy', l.academy));
+export const openLetters = (s: RunState) => ((s.sys.institutions as { letters?: { academy: string; turn: number; until: number }[] } | undefined)?.letters ?? []).filter(l => s.clock.turn < l.until && !!find('academy', l.academy));
 
 /** Once for each published sitting: the letters that follow it. */
 export function judge(s: RunState) {
