@@ -119,7 +119,8 @@ function addPractice(s: RunState, d: Discipline, amount: number) {
   const ch = child(s); const c = character(s);
   const mult = [1, 1.15, 1.3, 1.5, 1.75, 2.05, 2.4][c.talent[d] ?? 0];
   ch.practice[d] = (ch.practice[d] ?? 0) + amount * mult * (ch.mentor && find('location', s.location) ? 1.25 : 1);
-  if (ch.practice[d] >= 3 && !c.talentKnown.includes(d)) revealTalent(s, d);
+  // an opening child's credit comes in small shares, so a tally of exactly three can sum a hair short (S3 review); ordinary lives compare as before
+  if (ch.practice[d] >= 3 - (isOpeningLife(s) ? 1e-6 : 0) && !c.talentKnown.includes(d)) revealTalent(s, d);
 }
 function practise(s: RunState, d: Discipline, amount: number) {
   addPractice(s, d, amount);

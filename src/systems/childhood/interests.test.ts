@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { boot } from '../../core/boot';
-import { advanceMinutes, calendar, choiceViews, choose, closeEvent, DAY, deserialize, doAction, find, HOUR, serialize, type RunState } from '../../core';
+import { advanceMinutes, calendar, character, choiceViews, choose, closeEvent, DAY, deserialize, doAction, find, HOUR, serialize, type RunState } from '../../core';
 import { metaFor } from '../../sim/sim';
 import { newOpeningRun } from '../awakening';
 import { ensureSpatial, spatial } from '../spatial';
@@ -111,5 +111,18 @@ describe('practice', () => {
       expect(interestsView(s).map(i => i.id)).toEqual([d]);
     }
     for (const d of ['research', 'magic', 'martial'] as const) expect(find('event', `pr_${d}`)).toBeTruthy();
+  });
+  it('the talent is revealed on the session that brings the tally to three, not one later', () => {
+    const s = morning(); meet(s); const c = character(s); c.talent.faith = 0; c.talentKnown = c.talentKnown.filter(d => d !== 'faith');
+    const first = L(s).week; const perWeek = [2, 3, 2, 2]; let done = 0;
+    for (let w = 0; w < perWeek.length; w++) {
+      while (L(s).week !== first + w) nextDay(s);
+      for (let i = 0; i < perWeek[w]; i++) {
+        nextDay(s); expect(L(s).week, 'the sessions of one week stay in it').toBe(first + w);
+        observe(s); while (s.pending) pick(s, choiceViews(s).slice(-1)[0].text); done++;
+        expect(c.talentKnown.includes('faith'), `after ${done}`).toBe(done === 9);
+      }
+    }
+    expect(sys(s).practice!.faith).toBeCloseTo(3);
   });
 });
