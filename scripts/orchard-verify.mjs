@@ -99,6 +99,11 @@ const begin = async (p, T, button, answer) => {
   await enterByPad(p, [[18, 10], [13, 10]]); await teacher(p); await choose(p, /Just say hello/); await seat(p); await takeLesson(p); await choose(p, answer);
 };
 const report = async p => teacher(p);
+/** S5: a new morning may bring a small moment (seeded chance); it is answered so the script can go on */
+const answerMoment = async p => {
+  if (!/^sm_/.test((await snap(p)).scene ?? '')) return;
+  await p.locator('.rpg-sheet-body [role=menuitem]').first().click(); await sleep(400); await p.getByRole('menuitem', { name: 'Continue' }).or(p.getByRole('button', { name: 'Continue' })).first().click(); await sleep(400);
+};
 try {
   for (const [orient, vp] of [['portrait', { width: 390, height: 664 }], ['landscape', { width: 664, height: 390 }]]) {
     const T = `[${orient}]`;
@@ -130,7 +135,7 @@ try {
     await choose(page, /Leave it as it is/); check(`${T} leaving it keeps the report`, (await flags(page))['orchard:report'] === 'landing' && !(await scene(page)));
     await seat(page); check(`${T} still no second lesson today`, /had your lesson today/.test(await page.locator('body').innerText())); await closePanel(page);
     // the next morning, waiting on the town bench
-    await leaveSchool(page); await walk(page, [13, 7], [13, 11], [22, 11]); await press(page, 'Move down'); await pressA(page); await page.getByRole('menuitem', { name: /Wait until morning/ }).click(); await sleep(800);
+    await leaveSchool(page); await walk(page, [13, 7], [13, 11], [22, 11]); await press(page, 'Move down'); await pressA(page); await page.getByRole('menuitem', { name: /Wait until morning/ }).click(); await sleep(800); await answerMoment(page);
     await walk(page, [13, 11], [13, 7], [13, 6]); await press(page, 'Move up'); await seat(page); await takeLesson(page);
     check(`${T} the next lesson ends with the quiet word`, (await scene(page)) === 'o_lesson_ack', await scene(page)); await page.screenshot({ path: `${OUT}/${orient}_6_ack.png` });
     await reload(page); check(`${T} the pending word survives reload`, (await scene(page)) === 'o_lesson_ack'); await choose(page, /Thank you/);
@@ -138,8 +143,8 @@ try {
     // ---------------- P2B-2: leave to mention it, then the mention, then a classmate (portrait names the hero, landscape does not)
     const how = orient === 'portrait' ? 'named' : 'unnamed';
     const nextLesson = async () => {
-      await leaveSchool(page); await walk(page, [13, 7], [13, 11], [22, 11]); await press(page, 'Move down'); await pressA(page); await page.getByRole('menuitem', { name: /Wait until morning/ }).click(); await sleep(800);
-      for (let h = 0; h < 2; h++) { await pressA(page); await page.getByRole('menuitem', { name: /Wait an hour/ }).click(); await sleep(800); }   // the class is in from eight
+      await leaveSchool(page); await walk(page, [13, 7], [13, 11], [22, 11]); await press(page, 'Move down'); await pressA(page); await page.getByRole('menuitem', { name: /Wait until morning/ }).click(); await sleep(800); await answerMoment(page);
+      for (let h = 0; h < 2; h++) { await pressA(page); await page.getByRole('menuitem', { name: /Wait an hour/ }).click(); await sleep(800); await answerMoment(page); }   // the class is in from eight
       await walk(page, [13, 11], [13, 7], [13, 6]); await press(page, 'Move up'); await seat(page); await takeLesson(page); return scene(page);
     };
     { const got = await nextLesson(); check(`${T} a later lesson ends with the question about the class`, got === 'o_ask_class_landing', got); }

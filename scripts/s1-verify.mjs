@@ -76,7 +76,7 @@ const hour = async p => (await snap(p)).view.hour;
 /** walk to the town bench and wait an hour at a time until the clock reaches `h` */
 const waitUntil = async (p, h) => {
   await walk(p, [13, 11], [22, 11]); await press(p, 'Move down');
-  for (let i = 0; i < 26; i++) { const now = await hour(p); if (Math.floor(now) === h) return true; await pressA(p); await p.getByRole('menuitem', { name: /Wait an hour/ }).click(); await sleep(500); }
+  for (let i = 0; i < 26; i++) { const now = await hour(p); if (Math.floor(now) === h) return true; await pressA(p); await p.getByRole('menuitem', { name: /Wait an hour/ }).click(); await sleep(500); await answerMoment(p); }
   return false;
 };
 const CUR = { at: [13, 18], stand: [13, 17], route: [[14, 11], [14, 17]] }, CHE = { at: [8, 12], stand: [8, 11], route: [] };
@@ -87,6 +87,11 @@ const home = async p => { const { x, y } = (await snap(p)).view.player; if (y > 
 const offerChoices = async p => (await p.locator('.rpg-sheet-body [role=menuitem]').allInnerTexts()).join(' | ');
 const settle = async (p, T, shot) => { check(`${T} ${shot}: choices are not clipped and the last is reachable`, (await widthFits(p)) && (await swipeToEnd(p))); await p.screenshot({ path: `${OUT}/${shot}.png` }); };
 const rel = async p => (await snap(p)).flags;
+/** S5: a new morning may bring a small moment (seeded chance); it is answered so the script can go on */
+const answerMoment = async p => {
+  if (!/^sm_/.test((await snap(p)).scene ?? '')) return;
+  await p.locator('.rpg-sheet-body [role=menuitem]').first().click(); await sleep(400); await p.getByRole('menuitem', { name: 'Continue' }).or(p.getByRole('button', { name: 'Continue' })).first().click(); await sleep(400);
+};
 try {
   for (const [orient, vp] of [['portrait', { width: 390, height: 664 }], ['landscape', { width: 664, height: 390 }]]) {
     const T = `[${orient}]`;
