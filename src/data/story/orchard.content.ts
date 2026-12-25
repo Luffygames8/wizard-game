@@ -68,7 +68,7 @@ const permissions = Object.entries(YOURS).flatMap(([report, yours]) => [
     { text: 'Yes, go ahead', reply: '"I will, one of these mornings."' },
     leave('No, please do not mention it', '"Then I will not. It stays between us."', 'no'),
     { text: 'I want to think about my answer again', reply: '"Then I will say nothing until you have. Come and tell me."', flags: [['orchard:class', '']] },
-    tellTeacher,
+    tellTeacher, talkTeacher,
   ]),
 ]);
 

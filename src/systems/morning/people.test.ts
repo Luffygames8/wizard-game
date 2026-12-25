@@ -125,7 +125,7 @@ describe('the teacher', () => {
     expect(s.flags[`know:${teacher(s)}:interest:plants`]).toBeDefined(); talk(s, teacher(s)); pick(s, 'something else'); expect(offered(s)).not.toContain('Something has caught my interest');
   });
   it('the ordinary talk is offered beside each orchard scene without removing an earlier answer', () => {
-    for (const id of ['m_teach_wait', 'm_teach_reconsider', 'm_teach_accepted', 'o_nothing', 'o_report', 'o_again_landing', 'o_again_elsewhere', 'o_again_unsure', 'o_again_more'])
+    for (const id of ['m_teach_wait', 'm_teach_reconsider', 'm_teach_accepted', 'o_nothing', 'o_report', 'o_again_landing', 'o_again_elsewhere', 'o_again_unsure', 'o_again_more', 'o_leave_landing', 'o_leave_elsewhere', 'o_leave_unsure'])
       expect(find('event', id)!.choices.map(c => c.text), id).toContain('Talk about something else');
   });
   it('no line in the new scenes, and no condition, reads a talent', () => {

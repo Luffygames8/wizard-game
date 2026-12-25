@@ -72,7 +72,7 @@ describe('the mention', () => {
 describe('leave is for one conclusion', () => {
   const allowed = () => { const s = asked(); pick(s, 'say it was me'); return s; };
   it('talking while it waits offers to confirm, withdraw or rethink, surviving a reload', () => {
-    let s = allowed(); expect(talk(s)).toBe('o_leave_elsewhere'); s = load(s); expect(choiceViews(s).length).toBeLessThanOrEqual(4); pick(s, 'go ahead'); expect(s.flags['orchard:class']).toBe('named'); expect(lesson(s)).toBe('o_class_named_elsewhere');
+    let s = allowed(); expect(talk(s)).toBe('o_leave_elsewhere'); s = load(s); expect(choiceViews(s).length).toBeLessThanOrEqual(5); pick(s, 'go ahead'); expect(s.flags['orchard:class']).toBe('named'); expect(lesson(s)).toBe('o_class_named_elsewhere');
     const w = allowed(); talk(w); pick(w, 'do not mention'); for (let i = 0; i < 3; i++) expect(lesson(w)).toBeUndefined(); expect(w.flags['orchard:heard']).toBeUndefined();
     const r = allowed(); talk(r); pick(r, 'think about my answer'); expect(r.flags['orchard:class']).toBeFalsy(); expect(talk(r)).toBe('o_again_elsewhere'); pick(r, 'Leave it'); expect(lesson(r)).toBe('o_ask_class_elsewhere');
   });
