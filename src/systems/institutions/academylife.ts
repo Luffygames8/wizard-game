@@ -167,7 +167,8 @@ export function installAcademyLife() {
     ensureYear(s, e);
     const a = find('academy', e.id); if (!a) return;
     if (onLeave(s, e)) { e.yearStart = (e.yearStart ?? s.clock.turn) + 1; return; } // the academic clock pauses on leave
-    if (e.leaveUntil !== undefined && s.clock.turn >= e.leaveUntil) { e.leaveUntil = undefined; log(s, `Your leave from ${a.name} ends. Classes resume.`, 'info'); }
+    let leaveJustEnded = false;   // the road back takes weeks: the season in which leave ends is not held against anyone
+    if (e.leaveUntil !== undefined && s.clock.turn >= e.leaveUntil) { leaveJustEnded = true; e.leaveUntil = undefined; log(s, `Your leave from ${a.name} ends. Classes resume.`, 'info'); }
     const idx = seasonInYear(s, e);
     if (idx === 0 && s.clock.turn > (e.yearStart ?? 0)) {
       // a year just ended
@@ -182,7 +183,7 @@ export function installAcademyLife() {
       e.yearStart = s.clock.turn;
     }
     if (idx === BREAK_INDEX) log(s, `The break begins at ${a.name}. You are free to leave until next term.`, 'info');
-    else if (idx !== 0 && !atAcademyLoc(s, e)) {
+    else if (idx !== 0 && !leaveJustEnded && !atAcademyLoc(s, e)) {
       e.absences = (e.absences ?? 0) + 1;
       if (e.absences >= 2) { e.absences = 0; strike(s, 'absent from term without leave'); }
       else log(s, `You missed a term at ${a.name} without leave.`, 'bad');

@@ -19,7 +19,8 @@ The letter read is the one the academy teaches: magic academies take the better 
 
 ## Edge cases
 - Graduated, expelled or current academies never write again. A new sitting is judged once; standing offers are kept.
-- No offers closes nothing: the entrance examination is still open to anyone of 10 or more who is there (or, for a child, by letter).
+- No offers closes nothing: the Assessment can be sat again, and the entrance examination is open from sixteen (or coming of age). An opening child without an offer cannot sit it earlier (provisional, for review).
+- The season in which leave ends never counts as an absence. A second place never changes where home is. After a place has ended there is one escorted journey home.
 - Growing up or coming of age ends childhood schooling but not a running place.
 - At the academy an opening child's lectures draw only academy and club events; roads, exploring and the city stay closed to them; "Go home and sleep" exists only in Millbrook.
 - Being away from a term without leave is a strike, as for anyone.

@@ -75,6 +75,7 @@ export function expel(s: RunState, why: string) {
   const S = st(s); const e = S.academy; if (!e) return;
   const a = find('academy', e.id);
   S.expelled.push(e.id); S.academy = undefined;
+  closeRecord(s, e.id, 'expelled');
   s.flags[`expelled:${e.id}`] = true;
   meter(s, 'prestige', -10 * (a?.tier ?? 1));
   log(s, `Expelled from ${a?.name ?? e.id} (${why}).`, 'bad');
@@ -125,12 +126,17 @@ export function dropOut(s: RunState) {
   const S = st(s); const e = S.academy; if (!e) return;
   const a = find('academy', e.id);
   S.academy = undefined; S.dropouts.push(e.id);
+  closeRecord(s, e.id, 'left');
   S.rejected[e.id] = s.clock.turn;   // the same wait as after a refused exam
   (S.records ??= {})[e.id] = { credits: e.credits, passed: [...e.passed] };
   s.flags.dropout = true; s.flags[`dropout:${e.id}`] = true;
   meter(s, 'prestige', -5 * (a?.tier ?? 1));
   log(s, `You leave ${a?.name ?? e.id} without a degree.`, 'bad');
   takeHome(s);
+}
+/** The schooling record of a place that has ended without a degree. */
+function closeRecord(s: RunState, id: string, result: 'left' | 'expelled') {
+  for (const ed of s.hero.char?.education ?? []) if (ed.kind === 'academy' && ed.place === id && ed.toTurn === undefined) { ed.toTurn = s.clock.turn; ed.result = result; }
 }
 /** A child who leaves an academy is taken back where they came from. */
 function takeHome(s: RunState) {

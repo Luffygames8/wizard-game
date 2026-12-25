@@ -14,6 +14,8 @@ export const SITTING_HOURS = [8, 14] as const;
 export const RETAKE_SEASONS = 8;
 export const RESULT_DAYS = 14;
 const PAPER_HOURS = 6;
+/** Where the schoolroom is: the desks are set out there and nowhere else. */
+const SCHOOL_TOWN = 'millbrook';
 
 export interface Result { turn: number; day: number; letters: Partial<Record<Skill, Letter>>; composite: number; place: number; of: number; published: boolean }
 export interface AssessmentState { v: 1; results: Result[] }
@@ -38,7 +40,7 @@ export function mayEnter(s: RunState): boolean {
 }
 const atSeat = (s: RunState) => {
   const sp = s.sys.spatial as { map?: string; x?: number; y?: number } | undefined, seat = markPos(SCHOOL.map, SCHOOL.seat);
-  return sp?.map === SCHOOL.map && !!seat && Math.abs((sp.x ?? -9) - seat.x) + Math.abs((sp.y ?? -9) - seat.y) === 1;
+  return s.location === SCHOOL_TOWN && sp?.map === SCHOOL.map && !!seat && Math.abs((sp.x ?? -9) - seat.x) + Math.abs((sp.y ?? -9) - seat.y) === 1;
 };
 /** Who brings word: the teacher if they are about, else the guardian, else no one (the scene then stands alone). */
 function bringer(s: RunState): string | undefined {
@@ -59,7 +61,7 @@ export function assessmentDay(s: RunState) {
     return;
   }
   const key = `assessment:called:${s.clock.turn}`;
-  if (mayEnter(s) && visiting(s) && !s.flags[key]) { s.flags[key] = true; startEvent(s, 'as_window', bringer(s)); }
+  if (s.location === SCHOOL_TOWN && mayEnter(s) && visiting(s) && !s.flags[key]) { s.flags[key] = true; startEvent(s, 'as_window', bringer(s)); }
 }
 
 export function sit(s: RunState, approach: Approach) {

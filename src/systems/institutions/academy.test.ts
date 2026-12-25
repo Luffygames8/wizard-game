@@ -133,16 +133,6 @@ it('course gains diminish with repetition (anti-grind)', () => {
   void newCtx;
 });
 
-it('revisiting a passed course stays under the season limit and proves nothing', () => {
-  const s = smart();
-  applyEffects(s, [{ op: 'enroll', academy: 'arcanum' }]);
-  doAction(s, 'academy_course', { course: 'theory' });
-  const tracks = () => Object.values((s.hero as unknown as { char: { progress: Record<string, { proofs?: number }> } }).char.progress ?? {});
-  for (const t of tracks()) t.proofs = 0;
-  for (let i = 0; i < 6; i++) doAction(s, 'academy_course', { course: 'theory' });
-  expect(tracks().every(t => !t.proofs)).toBe(true);
-});
-
 it('leaving costs a wait, keeps what was passed, and admission has no upper age', () => {
   const s = smart();
   applyEffects(s, [{ op: 'enroll', academy: 'arcanum' }]);

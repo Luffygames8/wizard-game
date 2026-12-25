@@ -59,7 +59,7 @@ export function installRecruit() {
     },
     run: (s, p, ctx) => {
       const S = st(s); const a = find('academy', p.academy)!;
-      if (s.location !== a.location) S.home = s.location;
+      if (s.location !== a.location) S.home ??= s.location;   // a second place never replaces where they came from
       if (!doEnroll(s, a.id, 0, ctx)) return { ok: false, msg: 'They cannot take you now.' };
       S.letters = (S.letters ?? []).filter(l => l.academy !== a.id);
       if (isOpeningLife(s) && ageYears(s) < 16 && find('event', 'rc_arrival')) startEvent(s, 'rc_arrival');
@@ -76,7 +76,10 @@ export function installRecruit() {
       const e = st(s).academy;
       return e && inTerm(s) ? 'Classes are in session: wait for the break or ask for leave.' : true;
     },
-    run: s => { s.location = st(s).home!; log(s, 'You come home.', 'good'); return { ok: true, msg: 'You come home.' }; },
+    run: s => {
+      const S = st(s); s.location = S.home!; if (!S.academy) delete S.home;   // no place left to travel between: this was the last escorted journey
+      log(s, 'You come home.', 'good'); return { ok: true, msg: 'You come home.' };
+    },
   });
   registerAction({
     id: 'academy_travel_back', name: 'Travel back to the academy', category: 'academy', slots: 0, minutes: () => JOURNEY_DAYS * DAY,
