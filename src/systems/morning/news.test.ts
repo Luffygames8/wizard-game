@@ -47,6 +47,12 @@ describe('the notice', () => {
     const s = morning(); s.npcs[teacherId(s)!].alive = false; toDay(s, NEWS_DAY); newsDay(s); pick(s, 'not sure'); until(s, 15);
     expect(talk(s, guardianId(s)!)).toBe('wa_home_unsure'); pick(s, 'Thank you'); expect(talk(s, guardianId(s)!)).toBe('wa_ask');
   });
+  it('is not skipped when it falls on the morning after a planned week ends', () => {
+    const s = morning(); s.flags['morning:lesson'] = true; toDay(s, NEWS_DAY - 8); until(s, 6); expect(calendar(s).dayOfSeason, "starts seven days before").toBe(NEWS_DAY - 7);
+    const r = doAction(s, 'child_week', { lesson: true }); expect(r.ok, r.msg).toBe(true);
+    expect(calendar(s).dayOfSeason).toBe(NEWS_DAY); expect(s.pending?.id).toBe('wa_news'); expect(r.msg).toContain('Something is waiting');
+    expect(Object.keys(s.flags).filter(k => k === 'assessment:news')).toHaveLength(1);
+  });
   it('arrives on waking and stops a planned week', () => {
     const a = morning(); toDay(a, NEWS_DAY); until(a, 22); expect(doAction(a, 'opening_go_home').ok).toBe(true); expect(a.pending?.id).toBe('wa_news');
     const w = morning(); w.flags['morning:lesson'] = true; toDay(w, NEWS_DAY - 2); until(w, 6);
@@ -68,10 +74,15 @@ describe('the notice', () => {
   it('ordinary lives never hear it, and older saves do on their next morning', () => {
     const o = newRun({ seed: 11, mode: 'custom', race: 'human', family: 'commoner', startAge: 10 }, META); o.location = 'millbrook'; advanceMinutes(o, 400 * DAY); expect(newsDue(o)).toBe(false);
     const dir = 'src/core/__tests__/saves/pre_s2/';
+    let checked = 0;
     for (const f of readdirSync(dir)) {
-      const s = deserialize(readFileSync(dir + f, 'utf8')); if (!awakeningState(s)?.people.hero) continue;
-      s.pending = undefined; s.queue = []; advanceMinutes(s, 200 * DAY); at(s, 19, 8); until(s, 22);
-      if (!doAction(s, 'opening_go_home').ok) newsDay(s);   // through the real waking path wherever the old save allows it expect((s as S).pending?.id, f).toMatch(/^wa_news/);
+      const s = deserialize(readFileSync(dir + f, 'utf8')) as S; if (!awakeningState(s)?.people.hero) continue;
+      s.pending = undefined; s.queue = []; for (const m of MOMENTS) s.flags[`small:seen:${m.id}`] = true;
+      advanceMinutes(s, 200 * DAY); at(s, 19, 8); until(s, 22);
+      // through the real waking path wherever the old save allows it, else on a morning
+      if (!doAction(s, 'opening_go_home').ok) { until(s, 8); newsDay(s); }
+      expect((s as S).pending?.id, f).toMatch(/^wa_news/); checked++;
     }
+    expect(checked).toBeGreaterThan(3);
   });
 });
