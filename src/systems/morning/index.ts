@@ -11,6 +11,7 @@ import { generateNpc } from '../social/npcs';
 import { awakeningState, CEREMONY_SITE } from '../awakening';
 import { installOrchard, mentionScene, orchardScene } from './orchard';
 import { adultScene, guardianScene, installPeople } from './people';
+import { installWeek } from './week';
 import { AFTERNOON_SPOTS, afternoonScene, installAfternoons, isAfternoon, type AfternoonVoice } from './afterschool';
 
 export const MORNING_HOURS = TEACHER_HOURS;
@@ -145,6 +146,7 @@ export function install() {
   installPeople();
   installOrchard(teacherId, s => inTown(s, teacherId(s)), inClassroom);
   installAfternoons();
+  installWeek(teacherId, s => inTown(s, teacherId(s)));
   registerPresenceProvider('morning', (s, mapId) => {
     if (s.location !== CEREMONY_SITE.location || !isOpeningLife(s) || !record(s)) return [];
     const sp = s.sys.spatial as { map?: string; x?: number; y?: number } | undefined;

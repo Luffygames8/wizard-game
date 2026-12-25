@@ -135,6 +135,15 @@ function countedLesson(s: RunState, sc: { teaches: Discipline; quality: number }
   if (L.attr < ATTR_PER_SEASON && L.lessons >= (5 - sc.quality) * LESSONS_PER_ATTR && (ch.attrGains.intellect ?? 0) < CHILD_ATTR_CAP) { grow(s, 'intellect'); L.attr++; }
   return xp > 0 || credit > 0;
 }
+function noteSchooling(s: RunState, sc: { id: string }) {
+  const ch = child(s);
+  if (ch.schooling !== sc.id) { ch.schooling = sc.id; character(s).education.push({ kind: sc.id === 'tutor' ? 'tutor' : sc.id === 'home' ? 'home' : 'school', place: s.location, fromTurn: s.clock.turn }); }
+}
+/** An opening child's lesson, whether taken by hand or as part of a planned week (S4): one record, one reward path. */
+function attendLesson(s: RunState): string {
+  const sc = SCHOOLING.village_school; noteSchooling(s, sc); child(s).lessons++;
+  return countedLesson(s, sc) ? `A lesson at ${sc.name}.` : `You go over familiar ground at ${sc.name}.`;
+}
 /** The day an activity was last done (the one-a-day rule). */
 const activityDone = (s: RunState, id: string) => (child(s) as { ledger?: { done?: Record<string, number> } }).ledger?.done?.[id];
 function maybeEvent(s: RunState, p = 0.35) {
@@ -186,6 +195,11 @@ export function install() {
     const got = routineGain(s, ledgerOf(s, child(s)), id, 1);
     if (got) c.notes.push(`${s.npcs[id]?.name ?? id}: +${got}`);
   }, { owner: O, schema: z.object({ op: z.literal('routineTalk'), event: z.string() }).strict() });
+  // S4: the lesson of a planned day (the manual action does the same through attendLesson)
+  registerEffect('childLesson', (s, e) => {
+    if (!isOpeningLife(s) || !inChildhood(s) || child(s).lessonDay === dayNumber(s)) return;
+    child(s).lessonDay = dayNumber(s); attendLesson(s); advanceMinutes(s, e.minutes);
+  }, { owner: O, schema: z.object({ op: z.literal('childLesson'), minutes: z.number().int().positive() }).strict() });
   // S3: one practice session a day, with a person, paid once through the ledger (docs/S3_SPEC.md)
   registerEffect('childPractice', (s, e, c) => {
     if (!isOpeningLife(s) || !inChildhood(s)) return;
@@ -231,12 +245,11 @@ export function install() {
     avail: s => (!s.flags['opening:short_steps'] ? true : (child(s).lessonDay ?? -1) === dayNumber(s) ? 'You have had your lesson today.' : openingLessonBlock(s) ?? true),
     run: s => {
       if (s.flags['opening:short_steps']) child(s).lessonDay = dayNumber(s);
-      const ch = child(s); const c = character(s);
       // S2: an opening life is taught in the Millbrook schoolroom, and everyone in that room gets the same village schooling (ordinary lives are unchanged)
-      const sc = isOpeningLife(s) ? SCHOOLING.village_school : schoolingFor(s);
-      if (ch.schooling !== sc.id) { ch.schooling = sc.id; c.education.push({ kind: sc.id === 'tutor' ? 'tutor' : sc.id === 'home' ? 'home' : 'school', place: s.location, fromTurn: s.clock.turn }); }
+      if (isOpeningLife(s)) return attendLesson(s);
+      const ch = child(s); const sc = schoolingFor(s);
+      noteSchooling(s, sc);
       ch.lessons++;
-      if (isOpeningLife(s)) return countedLesson(s, sc) ? `A lesson at ${sc.name}.` : `You go over familiar ground at ${sc.name}.`;
       if (ch.lessons % (5 - sc.quality) === 0) grow(s, 'intellect');
       practise(s, sc.teaches, 0.5 + 0.25 * sc.quality);
       gainCharXp(s, 20 + 10 * sc.quality, 'study');

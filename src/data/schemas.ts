@@ -102,6 +102,7 @@ export interface EffectOps {
   /** S1: an opening child's shared activity: pays through the childhood reward ledger and takes `minutes` */
   childActivity: { id: string; minutes: number };
   childPractice: { discipline: string; minutes: number };
+  childLesson: { minutes: number };
   /** S2: an ordinary +amount; routine (season limit and ceiling) for an opening life */
   routineRel: { amount: number };
   routineTalk: { event: string };

@@ -12,6 +12,8 @@ import { chooseRoom, closeRoom, dismissReport, delveView } from '../../systems/d
 import { hasMap } from '../../systems/spatial';
 import { awakeningState, heroPlace } from '../../systems/awakening';
 import AwakeningPage from '../rpg/AwakeningPage';
+import WeekPage from '../rpg/WeekPage';
+import { weekOptions } from '../../systems/morning/week';
 import WorldScreen from '../world/WorldScreen';
 import { loadSettings, saveSettings, type UiSettings } from '../settings';
 import { autosave, ACTION_TABS, CATEGORY_NAMES, slotText, nice } from './engine';
@@ -96,6 +98,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   const openingEntries = awakeningState(s)?.opening ? [
     ...(!awakened && can('opening_wait_awakening') ? [{ id: 'wait_awakening' as const, label: 'Wait until the awakening', icon: 'star', hint: heroPlace(s).kind === 'plaza' ? 'Here: you will be at the ceremony' : 'Here: you will be away from the ceremony' }] : []),
     ...(can('opening_go_home') ? [{ id: 'go_home' as const, label: 'Go home and sleep until morning', icon: 'star' }] : []),
+    ...(safe(() => weekOptions(s)) !== 'hidden' ? [{ id: 'week' as const, label: 'Plan the week', icon: 'star' }] : []),
     { id: 'awakening' as const, label: 'Awakening', icon: 'journal' },
   ] : [];
   const pausedWorld = menuOpen || !!page || !!picker;
@@ -127,6 +130,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
         )}
 
       {menuOpen && !page && <StartMenu onClose={closeAll} extra={openingEntries} onPage={p => { setMenuOpen(false); if (p === 'wait_awakening') { perform('opening_wait_awakening'); return; } if (p === 'go_home') { perform('opening_go_home'); return; } setPage(p); }} />}
+      {page === 'week' && <WeekPage s={s} onBack={backToMenu} onLive={p => { closeAll(); act(() => { const r = doAction(s, 'child_week', p); toast(r.msg ?? 'You cannot do that now.', r.ok ? 'good' : 'bad'); }); }} />}
       {page === 'awakening' && <AwakeningPage s={s} onBack={backToMenu} />}
       {page === 'character' && <CharacterPage s={s} onBack={backToMenu} perform={perform} />}
       {page === 'bag' && <BagPage s={s} onBack={backToMenu} perform={perform} view={settings.bagView} onView={v => { const next = { ...settings, bagView: v }; setSettings(next); saveSettings(next); }} />}

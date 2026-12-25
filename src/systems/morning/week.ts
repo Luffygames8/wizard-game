@@ -1,0 +1,100 @@
+/**
+ * S4 "Plan a Week" (opening-test lives only; docs/S4_SPEC.md). Lives seven days of the child's chosen routine with the same effects as doing each by hand, and stops, keeping
+ * what was done, the moment something needs the child. No random draws and no saved state of its own.
+ */
+import { z } from 'zod';
+import { advanceMinutes, applyEffects, calendar, DAY, isOpeningLife, log, minutesUntilHour, newCtx, registerAction, SEASON_MINUTES, SLOT_MINUTES, startEvent, type RunState } from '../../core';
+import { interestsView, type Discipline } from '../childhood';
+import { awakeningState, CEREMONY_SITE } from '../awakening';
+import { isChildTime } from './afterschool';
+import { lessonHasNews } from './orchard';
+
+export const PLAN_DAYS = 7;
+export const LESSON_HOUR = 10;
+export const PRACTICE_HOUR = 15;
+export interface WeekPlan { lesson: boolean; interest?: Discipline }
+export interface WeekOptions { lessonOffered: boolean; interests: { id: Discipline; name: string; with: string }[] }
+
+let teacherOf: (s: RunState) => string | undefined = () => undefined;
+let teacherIsHere: (s: RunState) => boolean = () => false;
+
+const inTown = (s: RunState, id: string) => !!s.npcs[id]?.alive && s.npcs[id].location === CEREMONY_SITE.location;
+/** Who the child has practised this interest with, and who is still here to do it. Read from what that person remembers, so no mapping of people to interests is needed. */
+export function leadFor(s: RunState, d: Discipline): string | undefined {
+  return Object.keys(s.flags).filter(k => k.startsWith('know:') && k.endsWith(`:sessions:${d}`)).map(k => k.slice(5, -`:sessions:${d}`.length)).find(id => inTown(s, id));
+}
+const dayNumber = (s: RunState) => Math.floor((s.clock.turn * SEASON_MINUTES + s.clock.slot * SLOT_MINUTES + s.clock.minute) / DAY);
+const sys = (s: RunState) => s.sys.childhood as { lessonDay?: number; ledger?: { done?: Record<string, number> } } | undefined;
+
+/** What the plan page may offer, or why there is none. */
+export function weekOptions(s: RunState): WeekOptions | string {
+  if (!isOpeningLife(s) || !awakeningState(s)?.people.hero || !isChildTime(s) || s.status !== 'active' || s.location !== CEREMONY_SITE.location) return 'hidden';
+  const lessonOffered = !!s.flags['morning:lesson'] && teacherIsHere(s);
+  const interests = interestsView(s).flatMap(i => { const who = leadFor(s, i.id); return who ? [{ id: i.id, name: i.name, with: s.npcs[who].name }] : []; });
+  if (!lessonOffered && !interests.length) return 'hidden';
+  if (s.pending || s.queue.length) return 'Something is waiting for you first.';
+  if (lessonHasNews(s)) return 'Something at the schoolroom needs you in person first.';
+  return { lessonOffered, interests };
+}
+
+const to = (s: RunState, hour: number) => { const h = calendar(s).hour; if (h < hour) advanceMinutes(s, minutesUntilHour(s, hour)); };
+
+/** Why the week cannot go on, or nothing. Checked before each step so nothing already done is undone. */
+function halt(s: RunState, season: number): string | undefined {
+  if (s.status !== 'active') return 'Your week ends here.';
+  if (s.pending || s.queue.length) return 'Something is waiting for you.';
+  if (s.clock.turn !== season) return 'A new season has begun.';
+  if (!isChildTime(s)) return 'You are no longer a child.';
+  return undefined;
+}
+
+export function liveWeek(s: RunState, plan: WeekPlan): string {
+  const season = s.clock.turn; let lessons = 0, sessions = 0; let why: string | undefined;
+  const name = plan.interest ? interestsView(s).find(i => i.id === plan.interest)?.name : undefined;
+  // today still counts when nothing has started yet
+  if (calendar(s).hour >= LESSON_HOUR) advanceMinutes(s, minutesUntilHour(s, 6));
+  for (let day = 0; day < PLAN_DAYS && !why; day++) {
+    to(s, 6); why = halt(s, season); if (why) break;
+    if (plan.lesson && sys(s)?.lessonDay !== dayNumber(s)) {
+      if (!teacherIsHere(s)) { why = 'There is no teacher this week.'; break; }
+      to(s, LESSON_HOUR);
+      applyEffects(s, [{ op: 'childLesson', minutes: 180 }], newCtx({ source: 'week' })); lessons++;
+      const k = `know:${teacherOf(s)}:lessons`; s.flags[k] = ((s.flags[k] as number | undefined) ?? 0) + 1;
+      why = halt(s, season); if (why) break;
+    }
+    if (plan.interest && sys(s)?.ledger?.done?.practice !== dayNumber(s)) {
+      const who = leadFor(s, plan.interest);
+      if (!who) { why = 'There is no one to practise with any more.'; break; }
+      to(s, PRACTICE_HOUR);
+      applyEffects(s, [{ op: 'childPractice', discipline: plan.interest, minutes: 120 }], newCtx({ source: 'week', npc: who })); sessions++;
+      // a recognition is that person's to say: it opens with them as the speaker
+      const next = s.queue[0];
+      if (next?.startsWith('pr_rec_')) { s.queue.shift(); startEvent(s, next, who); }
+      why = halt(s, season); if (why) break;
+    }
+    advanceMinutes(s, minutesUntilHour(s, 6));
+    why = halt(s, season);
+  }
+  const done = [lessons ? `${lessons} lesson${lessons > 1 ? 's' : ''}` : '', sessions ? `${sessions} session${sessions > 1 ? 's' : ''} of ${name}` : ''].filter(Boolean).join(' and ') || 'a quiet time at home';
+  const msg = `Your week: ${done}.${why ? ` ${why}` : ''}`;
+  log(s, msg, 'info');
+  return msg;
+}
+
+export function installWeek(teacher: (s: RunState) => string | undefined, teacherPresent: (s: RunState) => boolean) {
+  teacherOf = teacher; teacherIsHere = teacherPresent;
+  registerAction<WeekPlan>({
+    id: 'child_week', name: 'Plan the week', category: 'childhood', slots: 0, minutes: () => 0,
+    desc: 'Live seven days of a routine you choose.',
+    available: (s, p) => {
+      if (!p) return 'hidden';
+      const o = weekOptions(s); if (typeof o === 'string') return o;
+      const plan = z.object({ lesson: z.boolean(), interest: z.string().optional() }).safeParse(p);
+      if (!plan.success || (!p.lesson && !p.interest)) return 'Choose something to do.';
+      if (p.lesson && !o.lessonOffered) return 'There is no lesson to plan.';
+      if (p.interest && !o.interests.some(i => i.id === p.interest)) return 'That has to be tried by hand first.';
+      return true;
+    },
+    run: (s, p) => ({ ok: true, msg: liveWeek(s, p!) }),
+  });
+}
