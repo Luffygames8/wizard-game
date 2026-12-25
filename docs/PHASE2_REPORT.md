@@ -13,6 +13,9 @@ Source: design handoff on issue #2. Branch `claude/spatial-prototype`; nothing m
 | v13 | Academy divisions and qualifications, with a downgrade script | `scripts/downgrade-v13.ts` |
 | S11 | Offers of a place, and journeys to an academy and home | `S11_SPEC.md` |
 
+## Independent reviews
+- **ChatGPT (issue #2):** found the walking view could not accept an offer (also found by the browser check), offers lasting nine seasons, no moments for a child who never met the teacher, and the balance script's faults. All fixed. Its point that a child with no offer cannot sit an entrance exam is left as a decision for you (below).
+
 ## Independent audits
 - **Fees and v13:** two blockers (uncapped XP from revisiting a course; one trial still charged) and two major findings (leave-and-rejoin loop; proof from lectures). Fixed.
 - **Browser check of the journey:** found that the walking view had no way to accept an offer or take up a calling at all. Fixed.
@@ -26,9 +29,19 @@ Source: design handoff on issue #2. Branch `claude/spatial-prototype`; nothing m
 ## Balance findings
 - The simulator's wizard appeared to fall from 42% to 0% wins when fees went. Cause: the bot sat an unfinishable capstone up to a thousand times. With the bot corrected: 17% over 12 runs. Twelve runs cannot separate this from 42%, so balance after free academies is **not established**.
 
-- **Offers were unreachable as first built.** With bars of 25/8/1% and the cohort mean at 16 + 6 a year, no child living the real first year got an offer (best: top 37%), nor two years later (best: top 37%). Now 30/15/2% and 12 + 4 a year to 24.
-- `scripts/balance-assessment.ts`, 12 lives per row, share with an offer at the first / second (two years) / third (four years) sitting: lessons only 0 / 0 / 0; + lamp observance 0 / 1 / 11; + herbs shown 0 / 6 / 9; + ironwork shown 0 / 2 / 4. The script did not manage to keep the trade interests in the week plan (practice tallies show only research), so those two rows measure showing the skill, not practising it.
-- A child who only takes lessons never gets an offer. That is intended but worth your judgement.
+- **Offers were unreachable as first built.** With bars of 25/8/1% and the cohort mean at 16 + 6 a year, ordinary first-year play (best: top 37%) earned nothing. Now 30/15/2% and 12 + 4 a year, to 24 at most.
+- `scripts/balance-assessment.ts`: the same child lives the years through the week plan and sits at the examiners' 1st, 3rd and 5th visits (ages about 11, 13, 15). Lives with an offer, out of 8:
+
+| Plan | 11 | 13 | 15 |
+|---|---|---|---|
+| Lessons only, common paper | 0 | 0 | 0 |
+| Lessons, shows magic unpractised | 0 | 0 | 0 |
+| Lessons + lamp observance (no academy teaches it) | 0 | 1 | 8 |
+| Lessons + ironwork | 0 | 8 | 8 |
+| Lessons + herbs | 0 | 8 | 8 |
+
+- For your judgement: practising a trade makes an offer near certain by 13, and lessons alone never earn one. Eight lives per row, one steady approach; no child who skips lessons was measured.
+- An earlier version of this script neither practised the trades nor retook the paper; its figures are withdrawn.
 
 ## Provisional decisions for review
 1. Offer bars: tier 2 top 30% and letter E; tier 3 top 15% and D; tier 5 top 2% and B; at most three; an offer stands two years.
@@ -51,4 +64,6 @@ Source: design handoff on issue #2. Branch `claude/spatial-prototype`; nothing m
 - A grown opening character in Millbrook has no action list in the walking view; only offers, the journey back and taking up a calling were added to the Start menu. Other ordinary adult actions are reached only through places in the world.
 
 ## Verification
-(filled in from the final run)
+- Full suite on `a30c3d0`: typecheck, 1442 unit tests, build, skills and asset checks, terrain hashes identical, smoke 221/221, touch 78/78, opening 46, morning 79, s1 61, s2 57, s3 27, s5 11, s6 21, s11 11, transfer 15, storage 103. `orchard` and `s4` failed there because the scripts did not dismiss age-10 moments; with the scripts fixed (`772b852`) they passed 135 and 17.
+- On the final code (`52e388b`): typecheck, 1443 unit tests, build, `s5` 11, `s11` 11, `morning` 79. The other browser suites were not repeated after the last two small rule changes.
+- Simulator, 12 wizard runs before the last two rule changes: 16.7% wins, no crashes.

@@ -4,7 +4,7 @@ Part of the authorised phase that follows the first season (design handoff, issu
 
 ## What the player sees
 - When Assessment results arrive, letters offering a place may come with them, or a plain word that none did.
-- An offer needs no examination and no money, and stands for two years (8 seasons). At most three.
+- An offer needs no examination and no money, and stands for two years (8 seasons, counting the one it arrives in). At most three.
 - "Accept an offer and set out": two weeks, escorted. An opening child arrives at the academy, studies there through the menus (academy cities have no walking map), can be taken home in a break or on leave, and travels back.
 - Character page: offers that stand, qualifications with their rank.
 

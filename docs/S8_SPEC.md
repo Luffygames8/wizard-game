@@ -14,3 +14,5 @@ return to a choice made years earlier and speak from it (the wall, the den, the 
 5. No reward beyond the existing +1 routine time.
 
 **Provisional:** moment counts and the 45-day spacing.
+
+A child who never meets the teacher gets no moments in the first year, then the years' moments that do not need the teacher.
