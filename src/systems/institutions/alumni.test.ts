@@ -10,7 +10,7 @@ import { evalCond } from '../../core/conditions';
 import { requirementOptions } from '../../core/capabilities';
 import { all, find, get, openTrack } from '../../core';
 import { st } from './state';
-import { afterOf, eligible, free, leftSchool, seasonOfAfter } from './alumni';
+import { afterOf, eligible, free, leftSchool, seasonOfAfter, settleYear } from './alumni';
 import { campusOf, campusDef, person } from './campus';
 import { board } from './contracts';
 import { career, student, well, ID } from './campus.testkit';
@@ -138,7 +138,7 @@ describe('the other ways of having learned', () => {
     expect(ids(s)).toContain('mentor_line');
   });
   it('lets a successor meet the family’s history and nothing personal', () => {
-    const s = plain(109); s.flags.successor_of = 'Old Master'; s.flags['family:graduated'] = true;
+    const s = plain(109); s.flags.successor_of = 'Old Master'; s.flags['family:graduated:ossuary_athenaeum'] = true;
     const got = ids(s);
     expect(got).toContain('family_name');
     expect(got.filter(i => i.startsWith('orvane') || i.startsWith('self_'))).toEqual(got.filter(i => i.startsWith('self_')));
@@ -187,6 +187,52 @@ describe('the people of the year', () => {
     const s = graduate(114, 0);
     expect(s.clock.turn - leftSchool(s)).toBeLessThan(8);
     expect(find('aftermath', 'wen_early')).toBeDefined();
+  });
+});
+
+describe('what the audit found', () => {
+  it('keeps the friendships of somebody who left early, as they stood on the day they left', () => {
+    let s = career(student(121), { pursuit: 'friends' }, x => (st(x).academy?.year ?? 1) >= 2);
+    s.pending = undefined; s.queue = [];
+    const C = campusOf(s)!;
+    const wen = C.cohort.wen;
+    s.relations[wen] = { ...(s.relations[wen] ?? { value: 0, lastTurn: s.clock.turn }), value: 45 };
+    expect(doAction(s, 'academy_drop_out').ok).toBe(true);
+    expect(afterOf(s)!.parted!.wen.regard).toBe(45);
+    for (let i = 0; i < 16; i++) { s.pending = undefined; s.queue = []; endSeason(s); }
+    expect(campusOf(s)!.left).toBe(true);
+    expect(afterOf(s)!.parted!.wen.regard).toBe(45);
+    expect(afterOf(s)!.fate).toBeDefined();
+  });
+  it('gives a successor no family file from an academy their predecessor never attended', () => {
+    const s = plain(122); s.flags.successor_of = 'Old Master'; s.flags['family:graduated:royal_arcanum'] = true; s.flags['family:graduated'] = true;
+    expect(ids(s).filter(i => i.startsWith('family_'))).toEqual([]);
+  });
+  it('does not let anything be paid for without the money', () => {
+    for (const x of entries()) for (const c of get('event', x.event).choices) for (const o of Object.values(c.outcomes ?? {}).flat()) {
+      expect((o as { effects?: { op: string; amount?: number }[] }).effects?.some(e => e.op === 'gold' && e.amount! < 0) ?? false, `${x.event}: ${c.text}`).toBe(false);
+    }
+  });
+  it('never tells a graduate they were not admitted', () => {
+    const s = graduate(123);
+    (st(s) as { after?: { marks: Record<string, number> } }).after!.marks.method_seen = s.clock.turn - 12;
+    expect(ids(s)).not.toContain('self_method');
+  });
+  it('says nothing from the dead', () => {
+    const s = graduate(124, 3);
+    settleYear(s);
+    const A = afterOf(s)!; A.marks.lectured = s.clock.turn - 8; A.marks.backed_orvane = s.clock.turn - 20;
+    expect(ids(s)).toEqual(expect.arrayContaining(['orvane_student', 'orvane_after']));
+    s.npcs.uw_magister_orvane.alive = false;
+    expect(ids(s).filter(i => i.startsWith('orvane'))).toEqual([]);
+  });
+  it('takes a save of a graduate from before any of this', () => {
+    const s = graduate(125, 1);
+    delete (st(s) as { after?: unknown }).after;
+    const b = deserialize(serialize(s, 1));
+    seasonOfAfter(b);
+    expect(afterOf(b)!.parted).toBeDefined();
+    expect(afterOf(b)!.fate).toBeDefined();
   });
 });
 

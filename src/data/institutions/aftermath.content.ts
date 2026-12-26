@@ -24,7 +24,12 @@ const OA = 'ossuary_athenaeum';
 
 type Way = [string, string, Effect[]?, Cond?, string?];
 type Risk = { text: string; cost?: Effect[]; dc: number; using: CheckSource[]; win: [string, Effect[]]; lose: [string, Effect[]]; show?: Cond; badge?: string };
-const way = ([text, result, effects, show, badge]: Way) => ({ text, ...(show ? { show } : {}), ...(badge ? { badge } : {}), outcomes: [{ text: result, effects: effects ?? [] }] });
+/** Anything paid out is a cost, so that it cannot be chosen without the money. */
+const pays = (e: Effect) => e.op === 'gold' && e.amount < 0;
+const way = ([text, result, effects, show, badge]: Way) => {
+  const cost = (effects ?? []).filter(pays);
+  return { text, ...(show ? { show } : {}), ...(badge ? { badge } : {}), ...(cost.length ? { cost } : {}), outcomes: [{ text: result, effects: (effects ?? []).filter(e => !pays(e)) }] };
+};
 const risk = (r: Risk) => ({ text: r.text, ...(r.cost ? { cost: r.cost } : {}), ...(r.show ? { show: r.show } : {}), ...(r.badge ? { badge: r.badge } : {}), check: { dc: r.dc, using: r.using, label: 'campus' },
   outcomes: { success: [{ text: r.win[0], effects: r.win[1] }], fail: [{ text: r.lose[0], effects: r.lose[1] }] } });
 const scene = (id: string, title: string, text: string, ways: (Way | Risk)[], who?: string) => ({
@@ -40,7 +45,7 @@ export default [
       ['Send a line', '"Well. Busy. You?" It is something.', [rel('wen', 2)]],
       ['Let it lie', 'It stays on the table for a long time.', [rel('wen', -4)]],
     ]),
-    scene('oss_after_wen', 'Wen Again', 'A letter in a remembered hand, spelling unimproved. Wen keeps the vigil now, and there is a family with no one to sing. "Would you? Like before."', [
+    scene('oss_after_wen', 'Wen Again', 'A letter in a remembered hand, spelling unimproved. Wen keeps the vigil now, and there is a family with no one to sing. "Would you come?"', [
       ['Go', 'You stand together and she is still flat.', [rel('wen', 6), meter('piety', 4, 'morrowen'), rep(2), mark('wen_vigil')]],
       ['Bring the long note with you', 'Where she is flat you hold under her, and the family never knows there was a gap.', [rel('wen', 8), faith(8), rep(3), mark('wen_vigil')], craft('the_long_note'), 'The Long Note'],
       ['Send something for the family', 'She writes that they cried, and that she did too.', [rel('wen', 2), meter('morality', 2)]],
@@ -49,7 +54,7 @@ export default [
     scene('oss_after_ilse', 'A Rival’s Offer', 'Ilse has a commission too large for one. "I asked three others first," she says, which you both know is untrue.', [
       ['Work it with her', 'You argue the whole way and do the best work either of you has done.', [rel('ilse', 8), meter('prestige', 3), gold(60)]],
       ['Bid against her', 'You meet across a table, delighted to hate it.', [edge('ilse', 20), rep(2), gold(35), mark('ilse_bid')]],
-      ['Decline', '"Still dull," she says, fondly or not.'],
+      ['Decline', '"Pity," she says, fondly or not.'],
     ]),
     scene('oss_after_tobar', 'A Query', 'Tobar writes, on a numbered slip: a date in your own old notes does not agree with a register. He cannot sleep, being able to.', [
       ['Look it up with him', 'You were right. He is delighted and appalled.', [rel('tobar', 6), research(8)]],
@@ -75,6 +80,7 @@ export default [
       ['Say you were wrong, in public', 'It costs you something. It is remembered, later, as costing you something.', [rep(-4), meter('morality', 4), rel('corin', -2)]],
       { text: 'Defend what you wrote', dc: 16, using: CHA, win: ['Your reading holds, this week.', [rep(3), rel('corin', 6)]], lose: ['It does not hold.', [rep(-8), meter('prestige', -3)]] },
       ['Make Corin take it back and refund the buyer', 'He does, eventually, and does not forgive you for being the one who made him.', [rel('corin', -8), edge('corin', 30), meter('morality', 3)]],
+      ['Say nothing either way', 'The registry draws its own conclusion, slowly, and files it.', []],
     ]),
     scene('alm_dell_salts', 'Grave Salts', 'Dell smells strongly of them. Gravekeeper Mott lets him run a bench of his own now, and he has spoiled a whole week’s batch and cannot see why.', [
       ['Work through it with him', 'It was the water. He writes it on the wall so nobody will have to ask again.', [rel('dell', 8), research(5), mark('dell_bench')]],
@@ -89,7 +95,7 @@ export default [
     scene('alm_wen_years', 'The Register of Names', 'Wen has been keeping every name of the Lower Ossuary she can find. The temple would like to know by whose authority. She asks you to stand with her.', [
       ['Stand with her', 'Two of you are harder to send away than one.', [rel('wen', 10), meter('piety', -3, 'morrowen'), rep(4)]],
       ['Help her make it official', 'It takes a season of evenings. The names are safe, and now other people may add to them.', [rel('wen', 8), research(8), rep(2)]],
-      ['Tell her to let the temple have it', 'She does not. She does not ask you again, either.', [rel('wen', -10)]],
+      ['Tell her to let the temple have it', 'She does not. She does not ask you for that again.', [rel('wen', -10)]],
     ]),
     scene('alm_ilse_chair', 'The Senior Chair', 'The senior chair is vacant. Ilse wants it. So, it turns out, does the board’s idea of who else might be suitable, and your name has been spoken.', [
       ['Stand against her', 'Neither of you gets it. She sends a single line: "Good. Again sometime."', [edge('ilse', 25), meter('prestige', 4), mark('ilse_stood')]],
@@ -129,7 +135,7 @@ export default [
     scene('alm_orvane_student', 'The One Who Stayed Behind', 'The student with the question has found something, and has brought it to you rather than to the faculty. It is either nothing or a great deal.', [
       ['Sit down and look', 'It is a great deal. You put the student’s name first.', [research(14), rep(5), meter('morality', 2)]],
       ['Send them to Orvane', 'Quite proper. You will read about it.', [npc('uw_magister_orvane', 4)]],
-    ]),
+    ], 'uw_magister_orvane'),
     scene('alm_orvane_dispute', 'A Disagreement', 'Orvane has published a reading of an old compact that is, as far as you can see, wrong. His friends are many. He has asked whether you agree.', [
       ['Say that you agree', 'He thanks you. You will both remember that you did not look very hard.', [npc('uw_magister_orvane', 10), meter('prestige', 3), mark('backed_orvane')]],
       { text: 'Say where it is wrong, with the evidence', dc: 15, using: INT, win: ['He reads it twice. "Yes," he says at last, coldly, and then: "Good."', [npc('uw_magister_orvane', -4), research(12), rep(5), meter('morality', 3)]], lose: ['Your evidence is thinner than you thought, and he is not gentle about it.', [npc('uw_magister_orvane', -8), rep(-3)]] },
@@ -138,7 +144,8 @@ export default [
     scene('alm_orvane_after', 'The Compact, Again', 'The old compact has come to law. The reading you put your name beside is the one at issue.', [
       ['Withdraw your support, late as it is', 'It is noticed that it is late.', [npc('uw_magister_orvane', -10), rep(-2), meter('morality', 3)]],
       ['Hold to it', 'It carries the day. Somebody below loses something they were owed.', [npc('uw_magister_orvane', 6), gold(40), meter('morality', -4)]],
-    ]),
+      ['Stay out of it', 'It is decided without you.', []],
+    ], 'uw_magister_orvane'),
     scene('alm_ashveil_call', 'Too Many for One Night', 'Sister Ashveil has more dead than hands this week, and sends for those she taught to do it properly.', [
       ['Go to her', 'You work until the lamps are dry. She sings you your own name at the end, which she does not do for the living.', [npc('uw_sister_ashveil', 8), faith(10), rep(3), res('stamina', -15), offer('oss_c_vigil')]],
       ['Send what you can afford', 'She takes it, and lights more lamps.', [gold(-20), meter('piety', 3, 'morrowen'), npc('uw_sister_ashveil', 3)]],
@@ -172,6 +179,7 @@ export default [
       ['Read them aloud in the voice they were written in', 'Something in the wall sighs, and tells you where the rest are.', [gold(25), research(8), rep(2)], craft('old_tongues'), 'Speaking Old'],
       ['Find the register that names the house', 'Other people gave up on it twice. It was under a different saint.', [gold(35), rep(3)], craft('finding_anything'), 'The Clerk’s Road'],
       { text: 'Puzzle them out', dc: 15, using: INT, win: ['Most of it comes clear.', [gold(20), research(4)]], lose: ['You get one name, and it is the wrong one.', [rep(-1)]] },
+      ['Leave them to argue', 'They are still at it when you go.', []],
       ['Buy the bundle and say nothing', 'They may be worth something one day.', [gold(-10), mark('kept_letters')]],
     ]),
     scene('alm_kept_letters', 'What Was in the Wall', 'On a quiet evening you read the last of the bundle. It is a confession, naming a family that still holds land on the strength of the opposite.', [
@@ -214,6 +222,7 @@ export default [
     scene('alm_expelled_found', 'It Comes Out', 'The one you told otherwise has since dined with a registrar.', [
       ['Own it now', 'It would have cost less the first time.', [rep(-3)]],
       ['Leave town talk to itself', 'It talks.', [rep(-6), meter('prestige', -2)]],
+      ['Let it pass without a word', 'It is talked over, and then something else is.', []],
     ]),
     scene('alm_expelled_tutor', 'A Back Room', 'A woman who was also put out, a long time ago, teaches what she learned afterwards to those she judges will use it. There is no certificate.', [
       ['Take the lessons', 'She teaches like someone with nothing to protect.', [gold(-20), research(14), mark('back_room')]],
@@ -241,7 +250,7 @@ export default [
       ['Charge for the showing', 'He pays.', [gold(50), mark('method_seen')]],
       ['It is not for showing', 'He will think about it for years.', [meter('prestige', 1)]],
     ]),
-    scene('alm_self_method', 'Your Method', 'The Athenaeum, which never admitted you, would like you to explain your method to people it did admit.', [
+    scene('alm_self_method', 'Your Method', 'The Athenaeum, which you never attended, would like you to explain your method to people it did admit.', [
       ['Explain it', 'Two of them understand. It is two more than you expected.', [gold(45), meter('prestige', 4), rep(4), research(8)]],
       ['Invite them to come and watch you work instead', 'One does, and stays a month, carrying things.', [rep(4), meter('morality', 2)]],
       ['No', 'There is some satisfaction in it.', [meter('fame', 2)]],
@@ -266,8 +275,8 @@ export default [
       ['Admit that you did not', 'She teaches it to you on the spot, out of pure irritation.', [research(12)]],
     ]),
     // ---------------------------------------------------------------- a successor
-    scene('alm_family_name', 'They Knew Your Name', 'A registrar below reads your family name twice. "There was one of yours at the Athenaeum," she says. "We still have the file."', [
-      ['Ask to read it', 'A stranger’s marks in a familiar name. Some of it is very good.', [research(8), res('sanity', 4), mark('family_file')]],
+    scene('alm_family_name', 'They Knew the Name', 'A registrar below reads your name, and then the note under it. "There was somebody before you at the Athenaeum, whose work you took up," she says. "We still have the file."', [
+      ['Ask to read it', 'Somebody else’s marks, and a hand you know. Some of it is very good.', [research(8), res('sanity', 4), mark('family_file')]],
       ['Say that was them and this is you', '"Quite," she says, and writes a new heading.', [rep(3)]],
       ['Leave it closed', 'She puts it back.', []],
     ]),
@@ -277,8 +286,8 @@ export default [
       ['Say nothing', 'They will never know you knew.', []],
     ]),
     // ---------------------------------------------------------------- close friends, and unfinished rivalries
-    scene('alm_friend_wake', 'Come and Sit', 'Wen’s grandmother has died. "You do not have to do anything," the note says, which from Wen means come.', [
-      ['Go, and do nothing', 'You sit on an upturned crate until morning while people tell lies about her to make each other laugh.', [rel('wen', 10), res('sanity', 8)]],
+    scene('alm_friend_wake', 'Come and Sit', 'Wen’s aunt has died, the one who sent the tinned pears. "You do not have to do anything," the note says, which from Wen means come.', [
+      ['Go, and do nothing', 'You sit on an upturned crate until morning while people tell lies about the aunt to make each other laugh.', [rel('wen', 10), res('sanity', 8)]],
       ['Go, and take the night’s watch for the family', 'Wen sleeps for the first time in three days.', [rel('wen', 14), faith(8), res('stamina', -12)]],
       ['Write instead', 'The letter is kept.', [rel('wen', 3)]],
     ]),
@@ -321,7 +330,7 @@ export default [
       ['Tell them life goes on', 'They look at yours, to check.', [meter('morality', 2)]],
       ['You are not the person for this', 'Perhaps you are the only one.', []],
     ]),
-    scene('alm_withdrew_offer', 'The Door Held Open', 'A former teacher writes that there are rooms in the reading hall for those who left in good standing. No enrolment. No fees. A desk on certain evenings.', [
+    scene('alm_withdrew_offer', 'The Door Held Open', 'A former teacher writes that there are rooms in the reading hall for those who left of their own accord. No enrolment. No fees. A desk on certain evenings.', [
       ['Take the desk', 'You read what you meant to read, at your own pace.', [research(14), res('sanity', 5), mark('desk')]],
       ['Thank them and decline', 'The offer is not withdrawn.', [rep(1)]],
     ]),
@@ -363,10 +372,10 @@ export default [
     { id: 'maud_early', event: 'alm_maud_bread', person: 'maud', when: { not: { campusParted: { slot: 'maud', max: -5 } } }, years: [0, 6], weight: 2 },
     { id: 'corin_page', event: 'alm_corin_page', person: 'corin', years: [1, 10], weight: 2 },
     { id: 'corin_trouble', event: 'alm_corin_trouble', person: 'corin', bond: false, since: { mark: 'corin_bad', seasons: [6, 24] }, weight: 6 },
-    { id: 'dell_early', event: 'alm_dell_salts', person: 'dell', when: { not: { campusParted: { slot: 'dell', max: -5 } } }, years: [0, 8], weight: 2 },
+    { id: 'dell_early', event: 'alm_dell_salts', person: 'dell', when: { not: { any: [{ campusParted: { slot: 'dell', max: -5 } }, { campusFate: { slot: 'dell', is: 'rising' } }] } }, years: [0, 8], weight: 2 },
     { id: 'dell_repaid', event: 'alm_dell_repaid', person: 'dell', bond: false, since: { mark: 'dell_lent', seasons: [8, 24] }, weight: 6 },
     { id: 'wen_years', event: 'alm_wen_years', person: 'wen', bond: false, when: { campusParted: { slot: 'wen', min: 15 } }, years: [5, 30] },
-    { id: 'ilse_chair', event: 'alm_ilse_chair', person: 'ilse', bond: false, when: { any: [{ campusParted: { slot: 'ilse', min: 15 } }, { campusEdge: { slot: 'ilse', min: 20 } }] }, years: [6, 30], weight: 2 },
+    { id: 'ilse_chair', event: 'alm_ilse_chair', person: 'ilse', bond: false, when: { alumnus: { academy: OA, how: 'degree' }, not: { campusFate: { slot: 'ilse', is: 'struggling' } }, any: [{ campusParted: { slot: 'ilse', min: 15 } }, { campusEdge: { slot: 'ilse', min: 20 } }] }, years: [6, 30], weight: 2 },
     { id: 'ilse_founder', event: 'alm_ilse_founder', person: 'ilse', bond: false, since: { mark: 'ilse_chair', seasons: [12, 48] }, weight: 4 },
     { id: 'tobar_years', event: 'alm_tobar_catalogue', person: 'tobar', bond: false, when: { campusParted: { slot: 'tobar', min: 10 } }, years: [5, 30] },
     { id: 'sefa_years', event: 'alm_sefa_stone', person: 'sefa', bond: false, when: { campusParted: { slot: 'sefa', min: 15 } }, years: [5, 30] },
@@ -398,7 +407,7 @@ export default [
     { id: 'withdrew_asked', event: 'alm_withdrew_asked', when: { alumnus: { academy: OA, how: 'withdrew' } }, years: [4, 40] },
     // self-taught and mentor-taught: only for real mastery
     { id: 'self_noticed', event: 'alm_self_noticed', when: { neverSchooled: true, any: [{ martialLevel: { min: 8 } }, { anySchool: { rank: 4 } }, { alchemyRank: { min: 3 } }, { smithRank: { min: 3 } }] }, years: [2, 60], weight: 2 },
-    { id: 'self_method', event: 'alm_self_method', since: { mark: 'method_seen', seasons: [8, 40] }, weight: 3 },
+    { id: 'self_method', event: 'alm_self_method', when: { neverSchooled: true }, since: { mark: 'method_seen', seasons: [8, 40] }, weight: 3 },
     { id: 'self_odd_job', event: 'alm_self_odd_job', when: { neverSchooled: true, any: [{ martialLevel: { min: 6 } }, { anySchool: { rank: 3 } }] }, years: [3, 60] },
     { id: 'self_guild', event: 'alm_self_guild', when: { neverSchooled: true, any: [{ alchemyRank: { min: 3 } }, { smithRank: { min: 3 } }, { martialLevel: { min: 8 } }] }, years: [4, 60] },
     { id: 'self_challenge', event: 'alm_self_challenge', when: { neverSchooled: true, any: [{ martialLevel: { min: 6 } }, { anySchool: { rank: 3 } }, { alchemyRank: { min: 3 } }] }, years: [4, 60] },
@@ -409,7 +418,7 @@ export default [
     // close friends and unfinished rivalries, by how things stood when the year went its ways
     { id: 'friend_wake', event: 'alm_friend_wake', person: 'wen', bond: false, when: { campusParted: { slot: 'wen', min: 40 } }, years: [2, 30], weight: 2 },
     { id: 'friend_room', event: 'alm_friend_room', person: 'dell', bond: false, when: { campusParted: { slot: 'dell', min: 40 } }, years: [3, 30], weight: 2 },
-    { id: 'friend_stake', event: 'alm_friend_stake', person: 'sefa', bond: false, when: { campusParted: { slot: 'sefa', min: 40 }, gold: { min: 60 } }, years: [3, 30], weight: 2 },
+    { id: 'friend_stake', event: 'alm_friend_stake', person: 'sefa', bond: false, when: { campusParted: { slot: 'sefa', min: 40 }, gold: { min: 60 }, not: { campusFate: { slot: 'sefa', is: 'rising' } } }, years: [3, 30], weight: 2 },
     { id: 'friend_repaid', event: 'alm_friend_repaid', person: 'sefa', bond: false, since: { mark: 'sefa_loan', seasons: [4, 16] }, weight: 6 },
     { id: 'rival_paper', event: 'alm_rival_paper', person: 'ilse', bond: false, when: { any: [{ campusParted: { slot: 'ilse', max: -5 } }, { campusEdge: { slot: 'ilse', min: 40 } }] }, years: [2, 30], weight: 2 },
     { id: 'rival_end', event: 'alm_rival_end', person: 'ilse', bond: false, since: { mark: 'answered_ilse', seasons: [16, 80] }, weight: 3 },
