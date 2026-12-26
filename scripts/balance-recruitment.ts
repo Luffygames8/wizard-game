@@ -3,8 +3,9 @@
  * real yearly intakes. Every life is played by `src/sim/childDriver.ts`: actions and choices only, the same ones a player has. The same seeds are used in every scenario.
  *
  * Two kinds of scenario, always reported apart:
- *   - player-achievable: nothing is set by hand;
- *   - synthetic (`syn_…`): talent is set, or the unnamed field is made stronger or weaker. No player can choose either; they exist to measure the extremes.
+ *   - player-achievable: no talent, practice or decision is set by hand. Gold is emptied (nothing may depend on it), and the driver waits to the hour it wants,
+ *     which a player reaches by waiting an hour at a time;
+ *   - synthetic (`syn_…`): talent is set, the unnamed field is made stronger or weaker, or the child is born into a household the opening never deals. No player can choose either; they exist to measure the extremes.
  *
  *   npx vite-node scripts/balance-recruitment.ts -- <out.jsonl> <seeds> <scenario...>      (no scenario: list them)
  *   npx vite-node scripts/balance-recruitment.ts -- --report <out.jsonl...>
@@ -21,7 +22,8 @@ import { lesson, liveOneWeek, meetGuardian, meetTeacher, newChild, settle, waitT
 import { metaFor } from '../src/sim/sim';
 
 type S = RunState;
-const FAMILIES = ['destitute', 'peasant', 'commoner', 'burgher', 'gentry', 'noble'];
+/** the households an opening life is actually born into (awakening/opening.ts) */
+const FAMILIES = ['destitute', 'peasant', 'commoner', 'burgher'];
 interface Plan { family?: string; lessons?: boolean; meet?: boolean; interests?: Disc[]; from?: number; /** stop after this many weeks of practice */ weeks?: number; sits?: boolean; talent?: Partial<Record<Disc, number>>; strength?: number }
 const base: Plan = { lessons: true, meet: true, sits: true };
 const max = (d: Disc, p: Plan = {}): Plan => ({ ...base, interests: [d], talent: { [d]: 6 }, ...p });
@@ -45,11 +47,15 @@ const SCENARIOS: Record<string, Plan> = {
   late_magic: { ...base, interests: ['magic'], from: 13 },
   late_faith: { ...base, interests: ['faith'], from: 13 },
   brief_smithing: { ...base, interests: ['smithing'], weeks: 3 },
+  brief6_smithing: { ...base, interests: ['smithing'], weeks: 6 },
   ...Object.fromEntries(FAMILIES.map(f => [`family_${f}`, { ...base, family: f, interests: ['alchemy'] }])),
   // ---- synthetic
   ...Object.fromEntries((['magic', 'research', 'smithing', 'bond', 'alchemy', 'martial', 'faith', 'exploration'] as Disc[]).map(d => [`syn_max_${d}`, max(d)])),
   syn_max_none: { ...base, interests: [], talent: Object.fromEntries(DISC.map(d => [d, 6])) },
   syn_max_brief: max('magic', { weeks: 3 }),
+  syn_max_six_weeks: max('faith', { weeks: 6 }),
+  syn_max_idle: { ...base, lessons: false, interests: [], talent: Object.fromEntries(DISC.map(d => [d, 6])) },
+  ...Object.fromEntries(['gentry', 'noble'].map(f => [`syn_family_${f}`, { ...base, family: f, interests: ['alchemy'] }])),
   syn_max_unrelated: { ...base, interests: ['smithing'], talent: { magic: 6 } },
   syn_max_late: max('magic', { from: 13 }),
   syn_weak_field: { ...base, interests: ['smithing'], strength: -5 },
@@ -66,9 +72,8 @@ function life(name: string, p: Plan, seed: number) {
   const rows: Record<string, { applied: number; offered: number; full: number; standard: number; unpractised: number; scores: number[] }> = {};
   let first: { academy: string; accepted: boolean; enrolled: boolean; age: number } | undefined;
   let visit = 0, was = false, weekNo = 0, practised = 0; const sittings: number[] = [];
-  for (let i = 0; i < 1200 && ageYears(s) < 16; i++) {
-    const R = recruiting(s);
-    for (const [key, k] of Object.entries(R.intakes)) if (!seen.has(key) && k.hero) {
+  const read = () => {
+    for (const [key, k] of Object.entries(recruiting(s).intakes)) if (!seen.has(key) && k.hero) {
       seen.add(key); const id = key.split(':')[0]; const row = (rows[id] ??= { applied: 0, offered: 0, full: 0, standard: 0, unpractised: 0, scores: [] });
       if (k.hero !== 'no_trial') { row.applied++; row[k.hero]++; row.scores.push(k.score!); }
     }
@@ -81,6 +86,9 @@ function life(name: string, p: Plan, seed: number) {
       first = { academy: letters[0].academy, accepted: ok, enrolled: ok && st(c).academy?.id === letters[0].academy, age: ageYears(s) };
     }
     for (const l of letters) doAction(s, 'academy_decline', { academy: l.academy });
+  };
+  for (let i = 0; i < 1200 && ageYears(s) < 16; i++) {
+    read();
     for (const o of listActionOptions(s, 'academy_send_application')) doAction(s, 'academy_send_application', o.params);
     for (const o of listActionOptions(s, 'academy_trial')) if ((o.params as { approach: string }).approach === 'steady') doAction(s, 'academy_trial', o.params);
     settle(s);
@@ -101,6 +109,7 @@ function life(name: string, p: Plan, seed: number) {
     if (interest) practised++;
     liveOneWeek(s, interest, !!p.lessons);
   }
+  read();   // an answer that came in the last week counts too
   const practice = (s.sys.childhood as { practice?: Record<string, number> }).practice ?? {};
   // a child with no teacher has no one to begin study or quiet attention with; every other interest asked for must have been reached
   for (const d of p.interests ?? []) if (!(practice[d] > 0)) throw new Error(`${name} seed ${seed}: ${d} was never practised`);

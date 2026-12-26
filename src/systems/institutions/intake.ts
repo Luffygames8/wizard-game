@@ -28,10 +28,10 @@ export interface Evidence { last: Partial<Record<Disc, number>>; obs: { d: Disc;
 export interface Intake { places: number; reserved: number; applicants: number; hero?: 'offered' | 'standard' | 'full' | 'no_trial' | 'unpractised'; /** the side door that took the hero, if it was not the main one */ door?: string; /** the hero's score when it was decided: kept for balance work, never shown */ score?: number }
 export interface Recruiting {
   v: 1; ev: Evidence;
-  apps: Record<string, { turn: number; trial?: number }>;
+  apps: Record<string, { turn: number; trial?: number; /** the same sitting as each side door will mark it */ side?: Record<string, number> }>;
   invited: Record<string, number>;
   waiting: { academy: string; turn: number; door?: string }[];
-  places: Record<string, { academy: string; turn: number }>;
+  places: Record<string, { academy: string; turn: number; /** gone up to it: said once, never again */ left?: boolean }>;
   intakes: Record<string, Intake>;
 }
 export interface Letter { academy: string; turn: number; until: number; door?: string }
@@ -63,11 +63,13 @@ const shared = (s: RunState, d: Disc) => Object.entries(s.flags).reduce((n, [k, 
 /** A place is for those who have done the work themselves (or, grown, hold a rank in it): talent and schooling alone open nothing. */
 export const dedicated = (s: RunState, academy: string, door?: string) => {
   const d = doorOf(academy, door), tracks = Object.values((s.sys.progress ?? {}) as Record<string, { system: string; rank: number }>);
-  return DISC.some((x, n) => d.disciplines[n] >= 35 && (shared(s, x) >= OWN_SESSIONS || tracks.some(t => TRACKS[t.system] === x && t.rank >= 1)));
+  const taught = DISC.filter((_, n) => d.disciplines[n] >= 35);
+  // work in either half of a pair counts towards the month; a rank counts once it is more than the one a calling starts with
+  return taught.reduce((n, x) => n + shared(s, x), 0) >= OWN_SESSIONS || tracks.some(t => taught.includes(TRACKS[t.system]) && t.rank >= 2);
 };
 
 /** What an academy can see of the hero today. */
-export function heroRecord(s: RunState, academy?: string): Record_ {
+export function heroRecord(s: RunState, academy?: string, door?: string): Record_ {
   const c = childOf(s), ev = (st(s).recruiting?.ev ?? { obs: [], appraisals: [] }) as Evidence;
   const n = clamp(s.clock.turn - awakenTurn(s), 2, 24);
   const race = find('race', s.hero.race) as { attrs?: Record<string, number> } | undefined;
@@ -99,6 +101,9 @@ export function heroRecord(s: RunState, academy?: string): Record_ {
   const known = Object.entries(s.relations).filter(([id, v]) => v.value >= 25 && !household.includes(id)).length;
   r.reputation = clamp(20 + 10 * Math.min(5, known) + (s.flags['orchard:report'] ? 15 : 0) + (DISC.some(d => (r.letters[d] ?? 0) >= LETTER_MARK.B) ? 15 : 0));
   if (academy) r.trial = st(s).recruiting?.apps[academy]?.trial;
+  // a side door marks the same sitting in its own work
+  const side = door ? st(s).recruiting?.apps[academy!]?.side?.[door] : undefined;
+  if (side !== undefined) r.trial = side;
   return r;
 }
 
@@ -113,6 +118,9 @@ function drawRecord(s: RunState, academy: string, n: number, door?: string): Rec
   const diligence = 0.55 + rint(s, 0, 45) / 100, age = 10 + n / 4;
   const r: Record_ = { prof: {}, attr: {}, rates: [], appraisal: {}, seen: {}, letters: {}, varied: 0, background: {}, reputation: rint(s, 20, 65) };
   const interests: [Disc, number][] = [[d, 1], ['research', 0.7]];
+  // a side door that asks for two things draws people who have done both, or a pair applicant would have no one to be measured against
+  const second = door ? DISC.find(x => x !== d && a.disciplines[DISC.indexOf(x)] >= 35) : undefined;
+  if (second && chance(s, 0.6)) interests.push([second, 1]);
   if (chance(s, 0.3)) interests.push([pick(s, DISC.filter(x => x !== d && x !== 'research')), 0.4]);
   for (const x of DISC) r.attr[x] = clamp(50 + rint(s, -18, 18));
   // every trait of the person is drawn before anything that depends on how long they have been at it
@@ -174,7 +182,7 @@ export function holdIntake(s: RunState, academy: string, strength = 0) {
   const hold = (door: string | undefined, seats: number) => withDerivedRng(s, `recruit:field:${door ? `${academy}:${door}:${s.clock.turn}` : key}`, () => {
     const d = doorOf(academy, door);
     const entries: Entry[] = [];
-    if (applying && !heroGot && dedicated(s, academy, door)) entries.push(entry(s, 'hero', heroRecord(s, academy), academy, 0, door));
+    if (applying && !heroGot && dedicated(s, academy, door)) entries.push(entry(s, 'hero', heroRecord(s, academy, door), academy, 0, door));
     // classmates apply at the main door, whether or not the hero applies at all
     const named = door ? [] : peers.map(c => c.npc);
     if (!door) for (const c of peers) entries.push(entry(s, c.npc, c.rec, academy));
@@ -182,7 +190,7 @@ export function holdIntake(s: RunState, academy: string, strength = 0) {
     const shift = rint(s, -4, 4) + strength;
     for (let i = named.length; i < d.field; i++) entries.push(entry(s, `f${i}`, drawRecord(s, academy, rint(s, ...FIELD_SEASONS), door), academy, shift, door));
     const got = select(entries, seats, d.threshold);
-    for (const npc of named) if (got.has(npc)) { R.places[npc] = { academy, turn: s.clock.turn }; log(s, `Word goes round Millbrook: ${s.npcs[npc].name} has a place at ${name}, to take up at sixteen.`, 'info'); }
+    for (const npc of named) if (got.has(npc)) { R.places[npc] = { academy, turn: s.clock.turn }; log(s, `Word goes round Millbrook: ${s.npcs[npc].name} has a place at ${name}${ageYears(s) < COMING_OF_AGE ? ', to take up at sixteen' : ''}.`, 'info'); }
     return { got, seats };
   });
   let heroGot = false, heroDoor: string | undefined, filled = false, worked = false, mine: number | undefined;
@@ -191,7 +199,7 @@ export function holdIntake(s: RunState, academy: string, strength = 0) {
     const d = doorOf(academy, door), seats = Math.max(0, d.places - kept(door));
     const { got } = hold(door, seats);
     if (!applying) continue;
-    const total = score(heroRecord(s, academy), academy, door).total;
+    const total = score(heroRecord(s, academy, door), academy, door).total;
     mine = Math.max(mine ?? 0, total);
     if (!dedicated(s, academy, door)) continue;
     worked = true;
@@ -290,10 +298,12 @@ export function gather(s: RunState) {
 function classmatesLeave(s: RunState) {
   if (ageYears(s) < COMING_OF_AGE) return;
   const town = s.npcs[awake(s).household?.[0] ?? '']?.location;
+  const company = (s.sys.social as { companions?: string[] } | undefined)?.companions ?? [];
   for (const [npc, p] of Object.entries(st(s).recruiting?.places ?? {})) {
     const n = s.npcs[npc], a = find('academy', p.academy);
-    if (!n?.alive || !a || n.location !== town || a.location === town) continue;
-    n.location = a.location;
+    // someone travelling with the hero, or learning from them, has chosen otherwise for now
+    if (p.left || !n?.alive || !a || n.location !== town || a.location === town || company.includes(npc) || n.mentor === 'hero') continue;
+    n.location = a.location; p.left = true;
     log(s, `${n.name} leaves Millbrook for ${a.name}.`, 'info');
   }
 }
@@ -327,10 +337,12 @@ export function mayApply(s: RunState, id: string): true | string {
 const ROUTE = { open: 'Open: apply and send a trial', portfolio: 'Portfolio: they read what you have done', invitation: 'By invitation' } as const;
 const DISC_NAME: Record<Disc, string> = { research: 'study', magic: 'quiet attention', alchemy: 'herbs', martial: 'staff and footwork', smithing: 'ironwork', bond: 'animals', faith: 'the lamp observance', exploration: 'walking the bounds' };
 /** What a trial is shown in: the strongest thing the applicant has among what the academy teaches. */
-function trialSubject(s: RunState, id: string): Disc {
-  const r = heroRecord(s), a = ACADEMIES[id];
-  const taught = DISC.filter(d => [a, ...(a.doors ?? [])].some(x => x.disciplines[DISC.indexOf(d)] >= 15));
-  return taught.reduce((x, d) => ((r.prof[d] ?? 0) > (r.prof[x] ?? 0) ? d : x), taught[0]);
+function trialSubject(s: RunState, id: string, door?: string): Disc {
+  const r = heroRecord(s), a = doorOf(id, door);
+  const taught = DISC.filter(d => a.disciplines[DISC.indexOf(d)] >= 15);
+  // at a side door, the one likely to be marked highest, so that doing more never lowers the mark
+  const shows = (d: Disc) => (door ? (r.prof[d] ?? 0 ? 0.6 * r.prof[d]! + 0.25 * r.attr[d]! : 0) : r.prof[d] ?? 0);
+  return taught.reduce((x, d) => (shows(d) > shows(x) ? d : x), taught[0]);
 }
 
 export function installIntake() {
@@ -361,7 +373,11 @@ export function installIntake() {
       const app = recruiting(s).apps[p.academy], d = trialSubject(s, p.academy), r = heroRecord(s);
       // the way you go about it changes the spread, not the draw, so there is nothing to gain by trying them one after another on a reload
       const form = withDerivedRng(s, `recruit:trial:${p.academy}:${app.turn}:${d}`, () => rint(s, ...(APPROACH[p.approach] as unknown as [number, number])));
-      app.trial = clamp(Math.round(0.6 * (r.prof[d] ?? 0) + 0.25 * r.attr[d]! + form));
+      // one sitting, one performance: every door adds the same to what it came to see
+      const mark = (x: Disc) => clamp(Math.round(0.6 * (r.prof[x] ?? 0) + 0.25 * r.attr[x]! + form));
+      app.trial = mark(d);
+      const doors = ACADEMIES[p.academy].doors;
+      if (doors) app.side = Object.fromEntries(doors.map(x => [x.id, mark(trialSubject(s, p.academy, x.id))]));
       return { ok: true, msg: `You seal your answer for ${get('academy', p.academy).name}. You showed them ${DISC_NAME[d]}.` };
     },
   });

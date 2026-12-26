@@ -28,16 +28,16 @@ export function doorOf(academy: string, door?: string): Profile {
 }
 export const ACADEMIES: Record<string, Profile> = {
   royal_arcanum: { route: 'open', threshold: 65, selection: [25, 25, 20, 15, 10, 5], disciplines: [20, 50, 10, 10, 0, 0, 5, 5], places: 14, field: 1500, season: 'autumn',
-    doors: [{ id: 'war_mages', name: 'the war-mages', disciplines: [0, 55, 0, 45, 0, 0, 0, 0], threshold: 68, places: 4, field: 180 }] },
+    doors: [{ id: 'war_mages', name: 'the war-mages', disciplines: [0, 55, 0, 45, 0, 0, 0, 0], threshold: 68, places: 4, field: 40 }] },
   skald_dojo: { route: 'open', threshold: 48, selection: [35, 20, 10, 25, 2, 8], disciplines: [5, 0, 0, 65, 0, 0, 15, 15], places: 24, field: 160, season: 'winter' },
   starlight_conservatory: { route: 'open', threshold: 50, selection: [15, 35, 10, 30, 5, 5], disciplines: [10, 5, 5, 0, 0, 60, 0, 20], places: 16, field: 90, season: 'winter',
     doors: [
       { id: 'wardens', name: 'the wild wardens', disciplines: [10, 0, 0, 0, 0, 20, 0, 70], threshold: 58, places: 6, field: 30 },
-      { id: 'herd_physic', name: 'the herd physicians', disciplines: [0, 0, 50, 0, 0, 50, 0, 0], threshold: 70, places: 4, field: 80 },
+      { id: 'herd_physic', name: 'the herd physicians', disciplines: [0, 0, 50, 0, 0, 50, 0, 0], threshold: 70, places: 4, field: 30 },
     ] },
   anvil_college: { route: 'open', threshold: 48, selection: [35, 20, 10, 20, 10, 5], disciplines: [10, 0, 10, 5, 70, 0, 0, 5], places: 24, field: 160, season: 'winter' },
   tidewright_college: { route: 'open', threshold: 53, selection: [25, 25, 20, 20, 5, 5], disciplines: [20, 5, 60, 0, 5, 0, 0, 10], places: 12, field: 240, season: 'autumn',
-    doors: [{ id: 'surveyors', name: 'the coast surveyors', disciplines: [60, 0, 0, 0, 0, 0, 0, 40], threshold: 73, places: 4, field: 40 }] },
+    doors: [{ id: 'surveyors', name: 'the coast surveyors', disciplines: [60, 0, 0, 0, 0, 0, 0, 40], threshold: 72, places: 4, field: 80 }] },
   ossuary_athenaeum: { route: 'portfolio', threshold: 65, selection: [15, 35, 10, 30, 5, 5], disciplines: [25, 40, 10, 0, 0, 0, 20, 5], places: 12, field: 120, season: 'autumn',
     doors: [
       { id: 'remembrancers', name: 'the remembrancers', disciplines: [30, 0, 0, 0, 0, 0, 70, 0], threshold: 60, places: 6, field: 30 },

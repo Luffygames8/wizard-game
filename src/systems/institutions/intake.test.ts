@@ -4,7 +4,7 @@ import { actionMenu, advanceMinutes, character, deserialize, doAction, listActio
 import { morning } from '../morning/grown.test.helpers';
 import { st } from './state';
 import { ACADEMIES, DISC, OWN_SESSIONS, doorOf, score, select, ability, estimatedGrowth, type Entry, type Record_ } from './admission';
-import { applicantHero, deliver, gather, heroRecord, holdIntake, intakeSeason, judgeResults, mayApply, openLetters, recruiting, MAX_OFFERS } from './intake';
+import { applicantHero, deliver, gather, heroRecord, holdIntake, intakeSeason, dedicated, judgeResults, mayApply, openLetters, recruiting, MAX_OFFERS } from './intake';
 
 beforeAll(() => { boot(); });
 const clear = (s: RunState) => { s.pending = undefined; s.queue = []; };
@@ -138,6 +138,33 @@ describe('applying and deciding', () => {
     s.clock.turn += 24; s.hero.ageSeasons = 64; intakeSeason(s); clear(s);
     expect(s.npcs[mate].location).toBe('hammerdeep');
     expect(deserialize(serialize(s, 0)).npcs[mate].location).toBe('hammerdeep');
+  });
+  it('marks one sitting at each door in that door’s own work, never a side subject at the main one', () => {
+    const sat = (martial: boolean) => {
+      const s = child(); childState(s).practice.magic = 60; worked(s, 'magic'); if (martial) skilled(s, 'martial');
+      send(s, 'royal_arcanum'); doAction(s, 'academy_trial', { academy: 'royal_arcanum', approach: 'steady' }); clear(s);
+      return s;
+    };
+    const s = sat(true), app = recruiting(s).apps.royal_arcanum, plain = recruiting(sat(false)).apps.royal_arcanum;
+    expect(app.trial).toBe(plain.trial);   // skill with a staff is not shown to the Arcanum's own examiners
+    expect(app.side!.war_mages).toBeGreaterThanOrEqual(plain.side!.war_mages);
+    expect(heroRecord(s, 'royal_arcanum').trial).toBe(app.trial);
+    expect(heroRecord(s, 'royal_arcanum', 'war_mages').trial).toBe(app.side!.war_mages);
+  });
+  it('counts both halves of a pair towards the month of work, and not the rank a calling starts with', () => {
+    const s = child(); worked(s, 'magic', OWN_SESSIONS / 2); expect(dedicated(s, 'royal_arcanum', 'war_mages')).toBe(false);
+    worked(s, 'martial', OWN_SESSIONS / 2); expect(dedicated(s, 'royal_arcanum', 'war_mages')).toBe(true);
+    const c = child(); (c.sys as { progress?: unknown }).progress = { swordsmanship: { system: 'martial', rank: 1 } };
+    expect(dedicated(c, 'skald_dojo')).toBe(false);
+  });
+  it('sends a classmate up once, and not one who travels with you', () => {
+    const s = child(); const [mate, other] = (s.sys.awakening as { peers: string[] }).peers, town = s.npcs[mate].location;
+    recruiting(s).places[mate] = { academy: 'anvil_college', turn: s.clock.turn };
+    recruiting(s).places[other] = { academy: 'anvil_college', turn: s.clock.turn };
+    s.sys.social = { appr: {}, companions: [other], debts: {}, cd: {}, transient: {}, lineageDepth: 0 };
+    s.clock.turn += 24; s.hero.ageSeasons = 64; intakeSeason(s); clear(s);
+    expect([s.npcs[mate].location, s.npcs[other].location]).toEqual(['hammerdeep', town]);
+    s.npcs[mate].location = town; intakeSeason(s); expect(s.npcs[mate].location).toBe(town);   // home again is home
   });
   it('lapses an open application whose trial was never sent, without calling it a refusal', () => {
     const s = child(); send(s, 'skald_dojo'); holdIntake(s, 'skald_dojo');
