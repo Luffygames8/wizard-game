@@ -2,9 +2,9 @@
 
 ## Current state (read first; update before ending any session)
 
-*Last updated: S13.1 and S14 accepted at `bf3f87a` (D46); S14.1 started.*
+*Last updated: 2026-12-26, S14.1 and S15 built and audited; final long-career runs in progress.*
 
-**Now (D46):** S14.1 (adult life verification and independent paths), then S15 (professional identity and advancement), continuously. Checks passed: S13.1/S14 as reported (accepted). Remaining: S14.1 re-audit, player-achievable long-term simulations, independent-path content, specialist eligibility; then S15. Decisions: difficulty, graduation and honours thresholds are retained (owner). Next action: S14.1 re-audit and the simulator.
+**Now (D46):** S14.1 and S15 (specs `docs/S14_1_SPEC.md`, `docs/S15_SPEC.md`). Both built; architect review and two audits answered. **Checks passed:** typecheck; full vitest before the last audit fixes (1,562 of 1,563, the one failure a test setup error then fixed); career tests 21; `scripts/s15-verify.mjs` 21/21 (both orientations). **Remaining:** 200-seed career runs and their report, ordinary-lives comparison against `bf3f87a`, full vitest and browser suite on the final code, reports, private artifact, final message. **Decisions:** difficulty, graduation and honours retained (owner). Proof repairs and the wider mentoring rules apply to opening-test lives only. **Exact next action:** read the long-run results, write `docs/S14_1_REPORT.md` and `docs/S15_REPORT.md`, run the whole verification suite.
 
 **S13 (D44, 2026-12-26):** spec `docs/S13_SPEC.md` (section 11 = as built), report `docs/S13_REPORT.md` (verification, balance, audit and limitations). The other seven academies are unchanged; no new art, combat, succession, romance, marriage or children. Unverified: a hand playthrough of four years and a physical phone. Open for the owner: whether the academy should be harsher (a diligent student almost always graduates); which academy, or what system, comes next. **S12.1** accepted at `f86f3e3`; its audit fixes and threshold change were re-audited before S13 delivery.
 
