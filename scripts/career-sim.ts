@@ -9,6 +9,8 @@
  * Backgrounds: graduate withdrew expelled never mentored. Professions: smith tamer scholar. Adults start at 16; matched seeds; lived to AGE_END.
  * Mods (joined with +): strategy `novice` (the built-in player only) or `optimized` (also plans money and the forge); default is `competent`.
  * `surface` (a living human, not a Duskhallow wight), `plain` (no meta unlocks), `poor` (born destitute), `loner`, `late`, `weak`, `gifted`, `switch`.
+ * CONTROLLED experiments (they inject what a player could not; never read them as play): `cap` (250 gold more at the start), `noupkeep` (living and forge
+ * costs handed back each season), `freestock` (iron never runs out), `t0`..`t6` (the trade's hidden talent set to that tier).
  * Every row is measured in ITS OWN profession: standing, rank, work and money of that craft. Unrelated money is counted separately.
  */
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
@@ -21,6 +23,7 @@ import { bestEventChoice } from '../src/sim/policy';
 import { candidatesFor } from '../src/sim/candidates';
 import { optionsOf } from '../src/core';
 import { REG } from '../src/core/registry';
+import { character, DISCIPLINE_OF } from '../src/core';
 import { jobOfKind } from '../src/systems/career/state';
 import { forgeUpkeep } from '../src/systems/smithing/forge';
 import { bestStanding, oppDef, peek as career, standing } from '../src/systems/career';
@@ -225,6 +228,11 @@ export function life(back: Back, prof: Prof, seed: number, mod = '') {
   const s = made;
   // every row is an opening-test life that has come of age: the lives this work is for. This chooses the kind of life; it grants nothing.
   s.flags['opening:life'] = true; s.flags['grown:marked'] = true;
+  // ---- controlled experiments only (see the header)
+  if (mods.has('cap')) s.gold += 250;
+  const tier = [...mods].find(x => /^t[0-6]$/.test(x));
+  if (tier) character(s).talent[DISCIPLINE_OF[TRADE[prof].track === 'tamer' ? 'bond' : TRADE[prof].track]] = Number(tier[1]);
+  const topUp = () => { if (mods.has('freestock')) { const S = s.sys.smithing as { materials?: Record<string, number> } | undefined; if (S?.materials) S.materials.iron = Math.max(S.materials.iron ?? 0, 6); } };
   const start = { age: ageYears(s), gold: s.gold, turn: s.clock.turn };
   const entries = all('aftermath') as AftermathDef[];
   const special = all('contract').filter(c => c.byOffer).map(c => c.id);
@@ -257,6 +265,7 @@ export function life(back: Back, prof: Prof, seed: number, mod = '') {
   for (let i = 0; i < 12000 && s.status === 'active' && ageYears(s) < AGE_END; i++) {
     look();
     const gold = s.gold;
+    topUp();
     if (s.pending) {
       if (s.pending.result) { closeEvent(s); continue; }
       const views = choiceViews(s);
@@ -288,6 +297,7 @@ export function life(back: Back, prof: Prof, seed: number, mod = '') {
       if ((dec.id === 'contract_take' || dec.id === 'contract_work') && id && special.includes(id)) done.push(id);
     } else if (++fails >= 3) { doAction(s, 'end_season'); fails = 0; }
     // forge upkeep was counted above as a cost of the trade; the rest of a season's change is living
+    if (dec.id === 'end_season' && mods.has('noupkeep') && s.gold < gold) s.gold = gold;
     if (dec.id === 'end_season') { const delta = s.gold - gold + upkeep0; if (delta > 0) earned += delta; else spent -= delta; spent += upkeep0; }
     else money(gold, PRO.test(dec.id) || tradeContract(contractId) ? 'work' : '');
   }
