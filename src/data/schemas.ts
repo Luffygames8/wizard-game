@@ -148,6 +148,16 @@ export interface EffectOps {
   arenaInvite: { bracket?: string };
   // --- Agent L: combat (§3)
   combat: { enemy: string; context?: string; onWin?: Effect[]; onLose?: Effect[]; deadly?: boolean };
+  // --- S13 campus life (systems/institutions/term.ts)
+  campusExam: { tier: 'merit' | 'pass' | 'scrape' | 'fail' };
+  campusRel: { slot: string; amount: number };
+  campusEdge: { slot: string; amount: number };
+  campusTie: { a: string; b: string; amount: number };
+  campusKeep: { id: string };
+  campusPrep: { amount: number };
+  campusTeach: { track: string; system: string; amount: number };
+  campusStrain: { amount: number };
+  campusCapstone: Record<never, never>;
 }
 export type Effect = { [K in keyof EffectOps]: { op: K } & EffectOps[K] }[keyof EffectOps];
 
@@ -211,6 +221,8 @@ export interface CondLeaves {
   guild: { id?: string; rank?: number };                     // I
   inDungeon: boolean;                                        // J
   arenaBracket: { min?: string };                            // K
+  /** S13: a technique learned at a campus, the path followed there, and how things stand with a student of the year */
+  craft: string; campusPath: string; campusRel: { slot: string; min?: number; max?: number }; campusEdge: { slot: string; min: number };
 }
 export type Cond = { [K in keyof CondLeaves]?: CondLeaves[K] };
 
@@ -515,6 +527,27 @@ export const Academy = z.object({
   tier: z.number().int().min(1).max(5), examDc: z.number(), creditsToGraduate: z.number(),
   courses: z.array(z.object({ id: Id, name: text, credits: z.number(), slots: z.number(), gains: Effects, examDc: z.number().optional() }).strict()).min(1),
   clubs: z.array(z.string()).default([]), capstone: z.string().optional(),
+}).strict();
+
+// ---------------------------------------------------------------- campus life (S13): the lived layer of one academy
+const CampusPath = z.enum(['scholarship', 'remembrancers', 'archivists']);
+export const Campus = z.object({
+  id: Id, name: text,
+  paths: z.array(z.object({ id: CampusPath, name: text, desc: text, door: z.string().optional() }).strict()).length(3),
+  /** two parts each; a part is paid once in a life. `teach` is the discipline taught, under the study limits */
+  courses: z.array(z.object({ id: Id, name: text, path: z.union([z.literal('core'), CampusPath]), desc: text,
+    teach: z.object({ track: z.string(), system: z.string(), amount: z.number() }).strict(),
+    /** school opened on passing the first part */
+    school: z.string().optional(), exam: Id, craft: Id }).strict()).min(1),
+  crafts: z.array(z.object({ id: Id, name: text, desc: text }).strict()),
+  students: z.array(z.object({ slot: Id, name: text, race: z.string(), /** years older (or younger) than the player */ age: z.number().int().min(-2).max(2),
+    roommate: z.boolean().optional(), path: CampusPath, desc: text, ambition: text, strength: text, weakness: text, home: text, personality: z.array(z.string()),
+    after: z.object({ role: z.string(), location: z.string(), note: text }).strict() }).strict()).min(6).max(8),
+  pursuits: z.array(z.object({ id: Id, name: text, desc: text }).strict()),
+  /** when a scene may come up; the scene itself is an ordinary event. Met `slot` is bound as its person. */
+  scenes: z.array(z.object({ event: Id, when: z.enum(['term', 'break', 'home', 'after']), pursuit: Id.optional(), path: CampusPath.optional(), slot: Id.optional(),
+    year: z.tuple([z.number().int().min(1).max(4), z.number().int().min(1).max(4)]).optional(), term: z.number().int().min(0).max(2).optional(), after: Id.optional(), weight: z.number().positive().optional() }).strict()),
+  keepsakes: z.array(z.object({ id: Id, name: text, text: text }).strict()),
 }).strict();
 
 // ---------------------------------------------------------------- dungeons & arena
@@ -837,7 +870,7 @@ export const SCHEMAS = {
   winPath: WinPath, metaUnlock: MetaUnlock, achievement: Achievement, discoveryChain: DiscoveryChain,
   merchant: Merchant, businessType: BusinessType, innateTrait: InnateTrait, path: Path, advancedClass: AdvancedClass,
   historicalFigure: HistoricalFigure, ancientSystem: AncientSystem, folktale: Folktale, ancientCombination: AncientCombination,
-  tileset: Tileset, map: GameMap, mapTemplate: MapTemplate, facility: Facility, presence: Presence,
+  tileset: Tileset, map: GameMap, mapTemplate: MapTemplate, facility: Facility, presence: Presence, campus: Campus,
 } as const;
 export type ContentType = keyof typeof SCHEMAS;
 export type ContentOf<T extends ContentType> = z.infer<(typeof SCHEMAS)[T]>;
@@ -847,7 +880,7 @@ export type ContentInput<T extends ContentType> = z.input<(typeof SCHEMAS)[T]>;
 export type ClassDef = ContentOf<'class'>; export type RaceDef = ContentOf<'race'>; export type BackgroundDef = ContentOf<'background'>;
 export type PowerSystemDef = ContentOf<'powerSystem'>; export type SchoolDef = ContentOf<'school'>; export type SpellDef = ContentOf<'spell'>;
 export type MeterDef = ContentOf<'meter'>; export type LocationDef = ContentOf<'location'>; export type RegionDef = ContentOf<'region'>;
-export type NpcDef = ContentOf<'npc'>; export type FeatDef = ContentOf<'feat'>;
+export type NpcDef = ContentOf<'npc'>; export type CampusDef = ContentOf<'campus'>; export type FeatDef = ContentOf<'feat'>;
 export type MetaUnlockDef = ContentOf<'metaUnlock'>; export type ItemDef = ContentOf<'item'>; export type InjuryDef = ContentOf<'injury'>;
 export type ChainDef = ContentOf<'eventChain'>; export type WinPathDef = ContentOf<'winPath'>;
 export type TilesetDef = ContentOf<'tileset'>; export type MapDef = ContentOf<'map'>; export type MapTemplateDef = ContentOf<'mapTemplate'>;

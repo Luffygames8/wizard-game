@@ -269,7 +269,7 @@ export function npcCareers(s: RunState) {
   const st = bs(s);
   const factions = all('faction');
   for (const n of Object.values(s.npcs)) {
-    if (!n.alive || n.young) continue;
+    if (!n.alive || n.young || n.role === 'student') continue;
     const rel = Math.abs(s.relations[n.id]?.value ?? 0);
     const important = !n.generated || rel >= 15;
     if (!important && s.clock.turn % 4 !== 0) continue;

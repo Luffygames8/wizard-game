@@ -37,6 +37,8 @@ export interface Enrollment {
   absences?: number;
   /** years repeated */
   heldBack?: number;
+  /** S13: the door a place was offered through */
+  door?: string;
 }
 export interface FacultyMember { npc: string; position: string; specialty: string; research: number; teaching: number }
 export interface GuildMembership {

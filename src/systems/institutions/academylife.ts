@@ -17,6 +17,7 @@ import {
 import { generateNpc } from '../social/npcs';
 import { st, type Enrollment, type FacultyMember } from './state';
 import { enrollment, checkGraduation, strike, expel } from './academy';
+import { campusRules, YEAR_GATES } from './campus';
 
 export const YEAR_NAMES = ['Foundations', 'Specialisation', 'Advanced Practice', 'Mastery and Capstone'];
 export const SEASONS_PER_YEAR = 4;
@@ -172,10 +173,27 @@ export function installAcademyLife() {
     const idx = seasonInYear(s, e);
     if (idx === 0 && s.clock.turn > (e.yearStart ?? 0)) {
       // a year just ended
-      if ((e.year ?? 1) < 4) {
-        if (e.credits >= creditsForYear(a, e.year ?? 1)) { e.year = (e.year ?? 1) + 1; log(s, `You begin year ${e.year} at ${a.name}: ${YEAR_NAMES[e.year - 1]}.`, 'good'); }
+      const campus = campusRules(s);
+      if (campus && (e.year ?? 1) >= 4) {
+        // the fourth year does not go on for ever: unfinished, it is repeated once; a capstone alone is given one more year first
+        checkGraduation(s);
+        if (!st(s).academy) return;
+        const onlyCapstone = e.credits >= a.creditsToGraduate && !e.capstone && !campus.C.grace;
+        if (onlyCapstone) { campus.C.grace = 1; log(s, `Your capstone is still owing. ${a.name} gives you one more year.`, 'bad'); }
         else {
-          e.heldBack = (e.heldBack ?? 0) + 1;
+          campus.C.heldBack = (campus.C.heldBack ?? 0) + 1;
+          if (campus.C.heldBack >= 2) { expel(s, 'held back twice'); return; }
+          log(s, `You have not finished: you must repeat year 4 at ${a.name}.`, 'bad');
+        }
+        campus.C.finalSat = false;
+      }
+      if ((e.year ?? 1) < 4) {
+        const gate = campus ? YEAR_GATES[(e.year ?? 1) - 1] : creditsForYear(a, e.year ?? 1);
+        if (e.credits >= gate) { e.year = (e.year ?? 1) + 1; log(s, `You begin year ${e.year} at ${a.name}: ${YEAR_NAMES[e.year - 1]}.`, 'good'); }
+        else {
+          // the campus keeps its own count, so leaving and coming back does not wipe it
+          if (campus) campus.C.heldBack = (campus.C.heldBack ?? 0) + 1;
+          e.heldBack = campus ? campus.C.heldBack! : (e.heldBack ?? 0) + 1;
           if (e.heldBack >= 2) { expel(s, 'held back twice'); return; }
           log(s, `Too few credits: you must repeat year ${e.year} at ${a.name}.`, 'bad');
         }

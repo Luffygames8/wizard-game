@@ -15,6 +15,7 @@ import { st, meter, meterVal, type Enrollment } from './state';
 import { readyToGraduate } from './academylife';
 import { graduationRank } from './grad';
 import { applicantHero } from './intake';
+import { campusBlocks, campusRank, campusRules, campusOf, releaseCohort } from './campus';
 
 const O = 'institutions';
 export const OLDER_AGE = 25;
@@ -67,6 +68,8 @@ export function doEnroll(s: RunState, id: string, scholarship: number, ctx: Ctx)
   if (s.location !== a.location && find('location', a.location)) { s.location = a.location; if (!s.discovered.includes(a.location)) s.discovered.push(a.location); }
   s.hero.char?.education.push({ kind: 'academy', place: a.id, fromTurn: s.clock.turn });
   delete S.admitted[id];
+  // S13: the campus record of an earlier stay at another academy is not carried into this one
+  const old = campusOf(s); if (old && old.academy !== id) delete (S as { campus?: unknown }).campus;
   if (S.recruiting) { S.recruiting.apps = {}; S.recruiting.waiting = []; }   // a place taken up ends every application and waiting answer
   ctx.notes.push(`Enrolled at ${a.name}`);
   log(s, `You enroll at ${a.name}.`, 'good');
@@ -104,9 +107,11 @@ export function processMisconduct(s: RunState) {
 export function checkGraduation(s: RunState) {
   const S = st(s); const e = S.academy; if (!e) return;
   const a = find('academy', e.id); if (!a) return;
-  if (e.credits < a.creditsToGraduate || !(e.capstone || s.flags[`capstone:${a.id}`])) return;
+  // a student of a campus keeps the capstone on their own record (a flag would pass to a successor) and finishes their last term first
+  const campus = campusRules(s);
+  if (e.credits < a.creditsToGraduate || !(e.capstone || (!campus && s.flags[`capstone:${a.id}`]))) return;
   // four academic years: graduation comes in the final term of year 4 (roadmap §6.9)
-  if (!readyToGraduate(s, e)) return;
+  if (!readyToGraduate(s, e) || campusBlocks(s)) return;
   S.academy = undefined; S.graduated.push(a.id);
   s.flags[`graduated:${a.id}`] = true; s.flags.graduated = true;
   const ctx = newCtx({ source: 'graduation' });
@@ -115,13 +120,20 @@ export function checkGraduation(s: RunState) {
     const feat = [`graduate_${a.id}`, `graduate_${a.type}`, 'academy_graduate'].find(f => find('feat', f));
     if (feat) applyEffects(s, [{ op: 'feat', id: feat }], ctx);
   }
-  const rank = graduationRank(e, a.creditsToGraduate);
+  const rank = campus ? campusRank(campus.C) : graduationRank(e, a.creditsToGraduate);
   s.flags.graduation_rank = rank;
   (S.qualifications ??= []).push({ academy: a.id, division: e.division ?? 'academy', rank, turn: s.clock.turn });
   if (rank === 'honours') meter(s, 'prestige', 5 * a.tier);
   for (const ed of s.hero.char?.education ?? []) if (ed.kind === 'academy' && ed.place === a.id && ed.toTurn === undefined) { ed.toTurn = s.clock.turn; ed.result = rank === 'pass' ? 'graduated' : `graduated with ${rank}`; }
   if (e.mentor) { meter(s, 'prestige', 5); s.flags[`recommendation:${e.mentor}`] = true; }
   log(s, `You graduate from ${a.name}${rank === 'pass' ? '' : ` with ${rank}`}!`, 'gold');
+  const C = campusOf(s);
+  if (C?.academy === a.id) {
+    releaseCohort(s, C);
+    // a graduate who is still a child goes home a child, in every kind of life
+    if (ageYears(s) < 16) takeHome(s);
+    delete S.home;
+  }
 }
 
 export function dropOut(s: RunState) {
@@ -170,6 +182,9 @@ export function installAcademy() {
     { owner: O, schema: z.object({ op: z.literal('enroll'), academy: z.string() }).strict() });
   registerEffect('credits', (s, e, ctx) => {
     const en = enrollment(s); if (!en) return;
+    const campus = campusRules(s);
+    // for a campus student, help from outside the term is preparation, not credit
+    if (campus && e.amount > 0) { for (const p of campus.C.term?.courses ?? []) campus.C.prep[p] = (campus.C.prep[p] ?? 0) + 2; ctx.notes.push('Better prepared'); return; }
     en.credits = Math.max(0, en.credits + e.amount);
     ctx.notes.push(`${e.amount >= 0 ? '+' : ''}${e.amount} credits`);
     checkGraduation(s);
@@ -230,7 +245,8 @@ export function installAcademy() {
     slots: (s, p) => { const e = enrollment(s); return (e && find('academy', e.id)?.courses.find(c => c.id === p?.course)?.slots) ?? 1; },
     fatigueKey: (s, p) => `course:${enrollment(s)?.id}:${p?.course}`,
     available: (s, p) => {
-      const e = enrollment(s); if (!e) return 'hidden';
+      // a campus student sits courses by the term (S13)
+      const e = enrollment(s); if (!e || campusRules(s)) return 'hidden';
       const a = get('academy', e.id);
       if (!atAcademy(s, a)) return 'You must be at the academy';
       if (!p?.course || !a.courses.some(c => c.id === p.course)) return 'Choose a course';
@@ -293,7 +309,7 @@ export function installAcademy() {
     slots: s => { const e = enrollment(s); const a = e && find('academy', e.id); return a?.capstone && find('event', a.capstone) ? 1 : 4; },
     fatigueKey: s => `capstone:${enrollment(s)?.id}`,
     available: s => {
-      const e = enrollment(s); if (!e) return 'hidden';
+      const e = enrollment(s); if (!e || campusRules(s)) return 'hidden';
       const a = get('academy', e.id);
       if (e.capstone || s.flags[`capstone:${a.id}`]) return 'Capstone complete';
       if (!atAcademy(s, a)) return 'You must be at the academy';
