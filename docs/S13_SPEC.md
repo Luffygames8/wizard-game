@@ -73,3 +73,10 @@ Save version 13. New state is additive under `s.sys.institutions.campus`, create
 **Young graduates** are taken home in every kind of life, and the home marker is cleared.
 **Costs** of campus scenes never take health or sanity below a floor.
 **Files.** `institutions/{campus,term,exams,cohort,scenes}.ts`; content type `campus`; `institutions_ossuary` content files; one-line student skip in careers; `TermPage.tsx`.
+
+## 11. As built (changes from the sections above)
+- Two system files (`campus.ts`, `term.ts`) rather than five.
+- The record is made at enrolment; only students enrolled before S13 can keep the old graduation rule.
+- Advanced parts open in the third year. A near thing fails a first sitting.
+- A new student who arrives too late to plan a term (day 60) begins year one with the next.
+- Studying at another academy keeps the Ossuary record; returning takes it up again.
