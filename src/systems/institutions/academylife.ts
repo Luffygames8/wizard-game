@@ -17,7 +17,7 @@ import {
 import { generateNpc } from '../social/npcs';
 import { st, type Enrollment, type FacultyMember } from './state';
 import { enrollment, checkGraduation, strike, expel } from './academy';
-import { campusRules, YEAR_GATES } from './campus';
+import { campusRules, campusDef, yearShortfall } from './campus';
 
 export const YEAR_NAMES = ['Foundations', 'Specialisation', 'Advanced Practice', 'Mastery and Capstone'];
 export const SEASONS_PER_YEAR = 4;
@@ -188,14 +188,14 @@ export function installAcademyLife() {
         campus.C.finalSat = false;
       }
       if ((e.year ?? 1) < 4) {
-        const gate = campus ? YEAR_GATES[(e.year ?? 1) - 1] : creditsForYear(a, e.year ?? 1);
-        if (e.credits >= gate) { e.year = (e.year ?? 1) + 1; log(s, `You begin year ${e.year} at ${a.name}: ${YEAR_NAMES[e.year - 1]}.`, 'good'); }
+        const short = campus ? yearShortfall(campusDef(e.id)!, campus.C, e) : e.credits < creditsForYear(a, e.year ?? 1) ? 'credits' : undefined;
+        if (!short) { e.year = (e.year ?? 1) + 1; log(s, `You begin year ${e.year} at ${a.name}: ${YEAR_NAMES[e.year - 1]}.`, 'good'); }
         else {
           // the campus keeps its own count, so leaving and coming back does not wipe it
           if (campus) campus.C.heldBack = (campus.C.heldBack ?? 0) + 1;
           e.heldBack = campus ? campus.C.heldBack! : (e.heldBack ?? 0) + 1;
           if (e.heldBack >= 2) { expel(s, 'held back twice'); return; }
-          log(s, `Too few credits: you must repeat year ${e.year} at ${a.name}.`, 'bad');
+          log(s, `${campus ? `Still owing ${short}` : 'Too few credits'}: you must repeat year ${e.year} at ${a.name}.`, 'bad');
         }
       }
       e.yearStart = s.clock.turn;

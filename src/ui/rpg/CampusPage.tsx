@@ -49,6 +49,7 @@ export default function CampusPage({ s, onBack, onAct }: { s: RunState; onBack: 
     <PageFrame title="Academy" icon="journal" onBack={onBack}>
       <Panel title={v.name}>
         {v.studying && <p className="small">Year {v.year}, {SEASONS[v.season]?.toLowerCase()} · {v.pathName} · {v.credits}/{v.need} credits{v.gate !== undefined ? ` (this year asks ${v.gate})` : ''}</p>}
+        {v.studying && v.short && <p className="small muted" data-testid="campus-short">Before next year: {v.short}.</p>}
         <div className="row wrap gap" role="tablist">
           {TABS.map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} className={`rpg-btn ${tab === id ? 'rpg-btn-primary' : 'rpg-btn-plain'}`} onClick={() => { setTab(id); setIndex(0); }}>{label}</button>)}
         </div>

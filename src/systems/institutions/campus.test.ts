@@ -10,7 +10,8 @@ import { serialize, deserialize } from '../../core/save';
 import { all, get } from '../../core';
 import type { RunState } from '../../core/state';
 import { st } from './state';
-import { campusOf, campusDef, ensureCampus, campusRank } from './campus';
+import { find } from '../../core';
+import { campusOf, campusDef, ensureCampus, campusRank, yearShortfall } from './campus';
 import { openParts, planProblem, campusView, eligibleScenes } from './term';
 import { student, well, answer, courses, career, beforeCampus } from './campus.testkit';
 
@@ -249,5 +250,34 @@ describe('the finer rules', () => {
     delete (st(s) as { campus?: unknown }).campus; st(s).academy = undefined;
     for (let i = 0; i < 40; i++) idle(s);
     for (const id of ids) expect(s.npcs[id].role, id).not.toBe('student');
+  });
+});
+
+describe('S13.1 year requirements and grades', () => {
+  const at = (year: number, seed = 40) => { const s = student(seed); st(s).academy!.year = year; st(s).academy!.credits = 30; return s; };
+  const short = (s: RunState) => yearShortfall(campusDef(ID)!, campusOf(s)!, st(s).academy!);
+  it('asks for the core courses by the end of year two and three of one path by the end of year three', () => {
+    expect(short(at(1))).toBeUndefined();
+    expect(short(at(2))).toContain('core');
+    const s = at(3); st(s).academy!.passed = campusDef(ID)!.courses.filter(c => c.path === 'core').map(c => c.id);
+    expect(short(s)).toBe('three courses of one path');
+    st(s).academy!.passed.push(...campusDef(ID)!.courses.filter(c => c.path === 'archivists').map(c => c.id));
+    expect(short(s)).toBeUndefined();
+  });
+  it('asks an earlier enrolment only for credits, and grades it as before', () => {
+    const s = at(3); delete campusOf(s)!.rules;
+    expect(short(s)).toBeUndefined();
+    expect(campusRank({ marks: [3, 2, 2], rules: 2 } as never)).toBe('merit');
+    expect(campusRank({ marks: [2, 2, 2.5, 3, 2.5], rules: 2 } as never)).toBe('merit');
+    expect(campusRank({ marks: [2.5, 2.5, 2.5, 2.5, 3], rules: 2 } as never)).toBe('honours');
+    expect(campusRank({ marks: [3, 3, 2, 2, 2] } as never)).toBe('merit');
+  });
+  it('offers a learned technique only at a paper that builds on it, and it can be learned first', () => {
+    const def = campusDef(ID)!;
+    for (const c of def.courses) {
+      const needs = (find('event', c.exam) as { choices: { show?: { craft?: string } }[] }).choices.map(x => x.show?.craft).filter(Boolean);
+      expect(needs, c.id).toHaveLength(1);
+      expect(needs[0], `${c.id} would need its own technique, which its last paper teaches`).not.toBe(c.craft);
+    }
   });
 });

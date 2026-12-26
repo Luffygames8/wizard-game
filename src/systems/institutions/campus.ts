@@ -43,6 +43,8 @@ export interface Campus {
   /** years past the fourth granted for a capstone alone */
   grace?: number;
   heldBack?: number;
+  /** S13.1: records made from then on also ask each year for the courses graduation needs, and count thorough preparation in the degree. Older ones keep their rules. */
+  rules?: 2;
   /** turn the cohort goes its own ways, and whether it has */
   leaves: number;
   left?: boolean;
@@ -77,7 +79,7 @@ export function ensureCampus(s: RunState, fresh = false): { C: Campus; e: Enroll
   if (!e || !def) return undefined;
   const S = st(s) as ReturnType<typeof st> & { campus?: Campus };
   if (S.campus?.academy !== e.id) {
-    S.campus = { v: 1, academy: e.id, ...(!fresh && (e.credits > 0 || e.passed.length) ? { legacy: true } : {}), path: pathFromDoor(def, (e as { door?: string }).door),
+    S.campus = { v: 1, rules: 2, academy: e.id, ...(!fresh && (e.credits > 0 || e.passed.length) ? { legacy: true } : {}), path: pathFromDoor(def, (e as { door?: string }).door),
       prep: {}, crafts: {}, marks: [], resit: [], seen: [], cohort: {}, edge: {}, ties: {}, keepsakes: [], leaves: e.enrolledTurn + 16 };
     meetCohort(s, S.campus, def);
   }
@@ -156,10 +158,29 @@ export function campusBlocks(s: RunState): string | undefined {
   return undefined;
 }
 
+/**
+ * What this year still asks before the next may begin: credits, and from the second year the courses a degree will need anyway, so a shortfall is seen while there is
+ * still a year to mend it.
+ */
+export function yearShortfall(def: CampusDef, C: Campus, e: Enrollment): string | undefined {
+  const year = e.year ?? 1, gate = YEAR_GATES[year - 1];
+  if (gate === undefined) return undefined;
+  const missing: string[] = [];
+  if (e.credits < gate) missing.push(`${gate - e.credits} more of the ${gate} credits`);
+  if (C.rules === 2) {
+    const passed = new Set(e.passed);
+    const core = def.courses.filter(c => c.path === 'core' && !passed.has(c.id));
+    if (year >= 2 && core.length) missing.push(`the core course${core.length > 1 ? 's' : ''} ${core.map(c => c.name).join(' and ')}`);
+    if (year >= 3 && !def.paths.some(p => def.courses.filter(c => c.path === p.id && passed.has(c.id)).length >= 3)) missing.push('three courses of one path');
+  }
+  return missing.length ? missing.join('; ') : undefined;
+}
+
 /** Rank from how the examinations went, so surplus credits do not buy honours. */
 export function campusRank(C: Campus): 'pass' | 'merit' | 'honours' {
   const m = C.marks.length ? C.marks.reduce((a, b) => a + b, 0) / C.marks.length : 0;
-  return m >= 2.55 ? 'honours' : m >= 2.15 ? 'merit' : 'pass';
+  const [honours, merit] = C.rules === 2 ? [2.45, 2.2] : [2.55, 2.15];
+  return m >= honours ? 'honours' : m >= merit ? 'merit' : 'pass';
 }
 
 /** The cohort goes its own ways. Called when the hero graduates, or once their four years are over and the hero is no longer studying beside them. */

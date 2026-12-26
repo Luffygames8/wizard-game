@@ -95,7 +95,7 @@ function child(seed: number, p: Plan): S | string {
   return 'no offer';
 }
 
-interface Tally { first: number; firstPass: number; resits: number; resitPass: number; minSanity: number; years: number[]; year: number; craftUsed: number; probation: number }
+interface Tally { first: number; firstPass: number; resits: number; resitPass: number; minSanity: number; years: number[]; year: number; craftUsed: number; probation: number; core: number[]; own: number[]; ready: number[] }
 function answer(s: S, p: Plan, t?: Tally) {
   if (s.pending!.result) { closeEvent(s); return; }
   const open = choiceViews(s).filter(v => v.enabled);
@@ -108,6 +108,7 @@ function answer(s: S, p: Plan, t?: Tally) {
   const v = how === 'first' || !tries.length ? pool[0] : [...tries].sort((a, b) => (how === 'best' ? b.odds!.pSuccess - a.odds!.pSuccess : a.odds!.pSuccess - b.odds!.pSuccess))[0];
   const sitting = exam ? campusOf(s)?.term?.exams?.find(x => x.state === 'open') : undefined;
   if (exam && t && v.badge === 'Practised') t.craftUsed++;
+  if (sitting && t) t.ready.push(Math.min(4, Math.floor(((campusOf(s)!.prep[sitting.part] ?? 0) + (st(s).academy!.prep ?? 0)) / 2)) + (st(s).academy!.mentor ? 1 : 0));
   choose(s, v.index);
   if (sitting && t && sitting.tier) {
     const passed = sitting.tier === 'merit' || sitting.tier === 'pass' || (sitting.tier === 'scrape' && sitting.sitting === 2);
@@ -133,7 +134,10 @@ function study(s: S, p: Plan, t: Tally) {
   for (let i = 0; i < 900 && s.status === 'active' && st(s).academy; i++) {
     const e = st(s).academy!;
     t.minSanity = Math.min(t.minSanity, s.res.sanity.cur / s.res.sanity.max);
-    if ((e.year ?? 1) > t.year) { t.years.push(e.credits); t.year = e.year ?? 1; }
+    if ((e.year ?? 1) > t.year) {
+      const C0 = campusOf(s)!, has = (path: string) => def.courses.filter(c => c.path === path && e.passed.includes(c.id)).length;
+      t.years.push(e.credits); t.core.push(has('core')); t.own.push(has(C0.path)); t.year = e.year ?? 1;
+    }
     if (s.pending) { answer(s, p, t); continue; }
     const C = campusOf(s)!, path = p.path ?? 'scholarship';
     if (inTerm(s)) {
@@ -159,7 +163,7 @@ function study(s: S, p: Plan, t: Tally) {
 }
 
 function life(name: string, p: Plan, seed: number) {
-  const t: Tally = { first: 0, firstPass: 0, resits: 0, resitPass: 0, minSanity: 1, years: [], year: 1, craftUsed: 0, probation: 0 };
+  const t: Tally = { first: 0, firstPass: 0, resits: 0, resitPass: 0, minSanity: 1, years: [], year: 1, craftUsed: 0, probation: 0, core: [], own: [], ready: [] };
   let s: S | string;
   if (p.controlled) {
     s = student(seed, 16, p.who === 'weak' ? 5 : 9);

@@ -9,11 +9,11 @@ import {
   withoutProof, type RunState,
 } from '../../core';
 import type { CampusDef } from '../../data/schemas';
-import { st, meter } from './state';
+import { st, meter, type Enrollment } from './state';
 import { faculty, inTerm, onBreak, onLeave, seasonInYear } from './academylife';
 import { checkGraduation } from './academy';
 import {
-  YEAR_GATES, campusDef, campusOf, companyTravels, creditsOf, ensureCampus, keep, passCapstone, partId, partOf, person, regard, regardFor, releaseCohort,
+  YEAR_GATES, yearShortfall, campusDef, campusOf, companyTravels, creditsOf, ensureCampus, keep, passCapstone, partId, partOf, person, regard, regardFor, releaseCohort,
   studentCampus, growUp, probationPass, LATE, tieKey, type Campus, type Exam, type ExamTier, type Path, type Term,
 } from './campus';
 
@@ -144,9 +144,9 @@ function settle(s: RunState, C: Campus, def: CampusDef, term: Term) {
   for (const x of term.exams ?? []) if (x.state !== 'done') x.state = 'missed';
   ties(s, C, def);
   if ((e.year ?? 1) >= 4 && seasonInYear(s, e) >= 2) C.finalSat = true;
-  const gate = YEAR_GATES[(e.year ?? 1) - 1];
-  if (!C.legacy && gate !== undefined && seasonInYear(s, e) === 1 && e.credits < gate) {
-    log(s, `You have ${e.credits} of the ${gate} credits this year asks. Without them by the break you repeat the year.`, 'bad');
+  const short = yearShortfall(def, C, e);
+  if (!C.legacy && short && seasonInYear(s, e) === 1) {
+    log(s, `This year still asks ${short}. Without that by the break you repeat the year.`, 'bad');
     if (find('event', 'oss_warning')) s.queue.push('oss_warning');
   }
 }
@@ -220,12 +220,13 @@ export const BREAK_ACTIVITIES: [string, string, string][] = [
 ];
 
 /** A day of pay for finishing a part, once in a life: credits, a technique from the advanced part, and proof of rank in a school. */
-function pass(s: RunState, C: Campus, def: CampusDef, part: string, tier: ExamTier) {
+function pass(s: RunState, C: Campus, def: CampusDef, part: string, tier: ExamTier, thorough: boolean) {
   const e = st(s).academy!; const p = partOf(def, part)!;
   if (e.passed.includes(part)) return;
   e.passed.push(part); e.credits += creditsOf(def, part);
   probationPass(s, e);
-  C.marks.push(tier === 'merit' ? 3 : tier === 'pass' ? 2 : 1);
+  // sustained preparation shows: a sound first paper from a thoroughly prepared student is worth more than a sound one
+  C.marks.push(tier === 'merit' ? 3 : tier === 'pass' ? (thorough && C.rules === 2 ? 2.5 : 2) : 1);
   if (tier === 'merit') meter(s, 'prestige', 1);
   if (p.course.school) {
     if (p.part === 1) withoutProof(() => applyEffects(s, [{ op: 'learnSchool', school: p.course.school!, rank: 1 }], newCtx({ source: 'campus' })));
@@ -238,19 +239,25 @@ function pass(s: RunState, C: Campus, def: CampusDef, part: string, tier: ExamTi
   }
 }
 
+/** How ready a student is for a paper: study and preparation behind that course, and a master's hand. */
+export const readiness = (C: Campus, e: Enrollment, part: string) => Math.min(4, Math.floor(((C.prep[part] ?? 0) + (e.prep ?? 0)) / 2) + (e.mentor ? 1 : 0));
+/** Thorough preparation is work beyond attending: a course's three stretches alone make 3, study alongside them makes 6. */
+export const THOROUGH = 6;
+
 export function installTerm() {
   registerModProvider('campus_exam', s => {
     const c = studentCampus(s); const x = c?.C.term?.exams?.find(x => x.state === 'open');
     if (!c || !x) return [];
-    const p = partOf(c.def, x.part)!; const e = c.e;
-    const ready = Math.min(4, Math.floor(((c.C.prep[x.part] ?? 0) + (e.prep ?? 0)) / 2) + (e.mentor ? 1 : 0));
+    const p = partOf(c.def, x.part)!;
+    const ready = readiness(c.C, c.e, x.part);
     return [{ target: 'check:campus_exam', add: ready - (p.part === 2 ? 3 : 0) }];
   });
 
   registerEffect('campusExam', (s, e, ctx) => {
     const c = studentCampus(s); const x = c?.C.term?.exams?.find(x => x.state === 'open');
     if (!c || !x) return;
-    const { C, def } = c; x.state = 'done'; x.tier = e.tier; st(s).academy!.prep = 0;
+    const { C, def } = c; const thorough = x.sitting === 1 && (C.prep[x.part] ?? 0) + (c.e.prep ?? 0) >= THOROUGH;
+    x.state = 'done'; x.tier = e.tier; st(s).academy!.prep = 0;
     C.resit = C.resit.filter(p => p !== x.part);
     // a near thing passes only at the second asking
     if (e.tier === 'fail' || (e.tier === 'scrape' && x.sitting === 1)) {
@@ -260,7 +267,7 @@ export function installTerm() {
       return;
     }
     const before = st(s).academy!.credits;
-    pass(s, C, def, x.part, e.tier);
+    pass(s, C, def, x.part, e.tier, thorough);
     ctx.notes.push(`+${st(s).academy!.credits - before} credits`);
   }, { owner: O, schema: z.object({ op: z.literal('campusExam'), tier: z.enum(['merit', 'pass', 'scrape', 'fail']) }).strict() });
 
@@ -388,6 +395,7 @@ export function campusView(s: RunState) {
     name: def.name, studying: !!here,
     year: here?.year ?? 1, season: here ? seasonInYear(s, here) : 0, credits: here?.credits ?? 0, need: academy.creditsToGraduate,
     gate: here && !C?.legacy ? YEAR_GATES[(here.year ?? 1) - 1] : undefined,
+    short: here && C && !C.legacy ? yearShortfall(def, C, here) : undefined,
     path, pathName: def.paths.find(p => p.id === path)!.name,
     inTerm: !!here && inTerm(s), away: !!here && s.location !== academy.location, leave: !!here && onLeave(s, here), late: dayOf(s) >= LATE,
     onBreak: !!here && onBreak(s, here) && dayOf(s) < 30,
