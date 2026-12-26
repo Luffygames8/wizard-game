@@ -91,8 +91,8 @@ export default [content('campus', [{
   id: 'ossuary_athenaeum', name: 'The Ossuary Athenaeum',
   paths: [
     { id: 'scholarship', name: 'Scholarship', desc: 'The necromantic arts, read and practised with care.' },
-    { id: 'remembrancers', name: 'Remembrancers', door: 'ossuary_vigil', desc: 'The rites owed to the dead, and the care owed to those they leave.' },
-    { id: 'archivists', name: 'Archivists', door: 'ossuary_archive', desc: 'Hands, seals, records and testimony: what the dead said and whether it is so.' },
+    { id: 'remembrancers', name: 'Remembrancers', door: 'remembrancers', desc: 'The rites owed to the dead, and the care owed to those they leave.' },
+    { id: 'archivists', name: 'Archivists', door: 'archive', desc: 'Hands, seals, records and testimony: what the dead said and whether it is so.' },
   ],
   courses: [
     { id: 'grammar_of_the_dead', name: 'Grammar of the Dead', path: 'core', desc: 'The old tongues, as their speakers still use them.', teach: { track: 'research', system: 'research', amount: 6 }, exam: 'oss_ex_grammar', craft: 'old_tongues' },
