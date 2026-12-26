@@ -276,8 +276,8 @@ describe('what the re-audit found', () => {
 
 describe('other roads to the same work', () => {
   const independent = (seed: number) => {
-    const s = plain(seed); s.location = 'duskhallow';
-    openTrack(s, 'research', 'research').rank = 3; openTrack(s, 'faith:morrowen', 'faith').rank = 2;
+    const s = plain(seed); s.location = 'duskhallow'; s.flags['opening:life'] = true; s.flags['grown:marked'] = true;
+    openTrack(s, 'research', 'research').rank = 3; openTrack(s, 'faith:morrowen', 'faith').rank = 3;
     for (let i = 0; i < 16; i++) { s.clock.turn++; s.hero.ageSeasons++; }
     return s;
   };
@@ -298,7 +298,11 @@ describe('other roads to the same work', () => {
     const s = independent(141);
     expect(ids(s)).toEqual(expect.arrayContaining(['ind_claim', 'ind_index', 'ind_stacks', 'ind_vigil']));
     expect(ids(plain(141)).filter(i => i.startsWith('ind_'))).toEqual([]);
+    const ordinary = independent(141); delete ordinary.flags['opening:life'];
+    expect(ids(ordinary).filter(i => /^(ind|left|heir|never)_/.test(i))).toEqual([]);
     expect(ids(graduate(141, 6)).filter(i => i.startsWith('ind_'))).toEqual([]);
+    const above = independent(141); above.location = 'aldermere';
+    expect(ids(above).filter(i => ['ind_claim', 'ind_index', 'ind_stacks', 'ind_vigil'].includes(i))).toEqual([]);
   });
 });
 

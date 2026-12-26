@@ -157,6 +157,8 @@ export function installAlumni() {
   // what somebody can demonstrably do, whoever taught them: any track of a discipline at a rank
   registerCondition('mastery', (s, a: { system?: string; min: number }) => Object.values(tracks(s)).some(t => (!a.system || t.system === a.system) && t.rank >= a.min),
     { owner: O, schema: z.object({ system: z.string().optional(), min: z.number().int().positive() }).strict() });
+  // the newer experiences belong to opening-test lives only: ordinary lives are not to change
+  registerCondition('openingLife', (s, a: boolean) => isOpeningLife(s) === a, { owner: O, schema: z.boolean() });
   registerCondition('mentored', (s, a: boolean) => (!!afterOf(s)?.mentored || !!s.flags.successor_of) === a, { owner: O, schema: z.boolean() });
   registerPostAction('institutions:parting', settleYear);
   registerPostAction('institutions:mentored', s => { const id = actionInFlight()?.id; if (id && TAUGHT.includes(id)) ensureAfter(s).mentored = true; });

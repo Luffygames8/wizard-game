@@ -21,6 +21,8 @@ const craft = (id: string): Cond => ({ craft: id });
 /** demonstrated ability, whoever taught it */
 const can = (system: string, min: number): Cond => ({ mastery: { system, min } });
 const noDegree: Cond = { not: { alumnus: { how: 'degree' } } };
+/** the Registry, the stacks and the temple are among the dead: word of this kind only reaches somebody living there */
+const below: Cond = { realm: 'underworld' };
 const INT: CheckSource[] = [{ attr: 'intellect' }];
 const WILL: CheckSource[] = [{ attr: 'willpower' }];
 const CHA: CheckSource[] = [{ attr: 'charisma' }];
@@ -483,19 +485,19 @@ export default [
     { id: 'self_challenge', event: 'alm_self_challenge', when: { neverSchooled: true, mentored: false, any: [{ martialLevel: { min: 6 } }, { anySchool: { rank: 3 } }, { alchemyRank: { min: 3 } }] }, years: [4, 60] },
     { id: 'mentor_line', event: 'alm_mentor_line', when: { mentored: true, any: [{ martialLevel: { min: 4 } }, { anySchool: { rank: 3 } }, { alchemyRank: { min: 2 } }, { smithRank: { min: 2 } }] }, years: [2, 60], weight: 2 },
     // other roads: offered for what somebody can do, never for a seal
-    { id: 'ind_claim', event: 'alm_ind_claim', when: { all: [noDegree, { any: [can('research', 3), { all: [can('research', 2), can('magic', 3)] }] }] }, years: [2, 60], weight: 2 },
-    { id: 'ind_index', event: 'alm_ind_index', when: { all: [noDegree, can('research', 2)] }, years: [2, 60], weight: 2 },
-    { id: 'ind_stacks', event: 'alm_ind_stacks', when: { all: [noDegree, { any: [can('research', 3), can('exploration', 4)] }] }, years: [4, 60], weight: 2 },
-    { id: 'ind_vigil', event: 'alm_ind_vigil', when: { all: [noDegree, { any: [can('faith', 2), can('magic', 3)] }] }, years: [3, 60], weight: 2 },
-    { id: 'ind_again', event: 'alm_ind_again', when: noDegree, since: { mark: 'ind_work', seasons: [6, 40] }, weight: 3 },
-    { id: 'ind_master', event: 'alm_ind_master', when: { all: [noDegree, { mastery: { min: 4 } }] }, since: { mark: 'ind_known', seasons: [8, 60] }, weight: 3 },
-    { id: 'left_recall', event: 'alm_left_recall', when: { all: [{ any: [{ alumnus: { academy: OA, how: 'withdrew' } }, { alumnus: { academy: OA, how: 'expelled' } }] }, { any: [can('research', 2), can('magic', 3)] }] }, years: [3, 40] },
-    { id: 'left_hire', event: 'alm_left_hire', when: { all: [{ any: [{ alumnus: { academy: OA, how: 'withdrew' } }, { alumnus: { academy: OA, how: 'expelled' } }] }, { mastery: { min: 3 } }] }, years: [4, 40] },
-    { id: 'heir_work', event: 'alm_heir_work', when: { all: [{ flag: 'successor_of' }, { mastery: { min: 2 } }] }, years: [0, 60] },
-    { id: 'heir_notes', event: 'alm_heir_notes', when: { flag: 'successor_of' }, years: [0, 60] },
-    { id: 'heir_finished', event: 'alm_heir_finished', when: { all: [{ flag: 'successor_of' }, { mastery: { min: 2 } }] }, since: { mark: 'heir_notes', seasons: [12, 80] }, weight: 3 },
-    { id: 'never_neighbour', event: 'alm_never_neighbour', when: { all: [{ neverSchooled: true }, { mastery: { min: 2 } }] }, years: [4, 60] },
-    { id: 'never_pupil', event: 'alm_never_pupil', when: noDegree, since: { mark: 'ind_pupil', seasons: [10, 60] }, weight: 3 },
+    { id: 'ind_claim', event: 'alm_ind_claim', when: { all: [{ openingLife: true }, { all: [noDegree, below, { any: [can('research', 3), { all: [can('research', 2), can('magic', 3)] }] }] }] }, years: [2, 60], weight: 2 },
+    { id: 'ind_index', event: 'alm_ind_index', when: { all: [{ openingLife: true }, { all: [noDegree, below, can('research', 3)] }] }, years: [2, 60], weight: 2 },
+    { id: 'ind_stacks', event: 'alm_ind_stacks', when: { all: [{ openingLife: true }, { all: [noDegree, below, { any: [can('research', 3), can('exploration', 4)] }] }] }, years: [4, 60], weight: 2 },
+    { id: 'ind_vigil', event: 'alm_ind_vigil', when: { all: [{ openingLife: true }, { all: [noDegree, below, { any: [can('faith', 3), can('magic', 3)] }] }] }, years: [3, 60], weight: 2 },
+    { id: 'ind_again', event: 'alm_ind_again', when: { all: [{ openingLife: true }, noDegree] }, since: { mark: 'ind_work', seasons: [6, 40] }, weight: 3 },
+    { id: 'ind_master', event: 'alm_ind_master', when: { all: [{ openingLife: true }, { all: [noDegree, { mastery: { min: 4 } }] }] }, since: { mark: 'ind_known', seasons: [8, 60] }, weight: 3 },
+    { id: 'left_recall', event: 'alm_left_recall', when: { all: [{ openingLife: true }, { all: [{ any: [{ alumnus: { academy: OA, how: 'withdrew' } }, { alumnus: { academy: OA, how: 'expelled' } }] }, { any: [can('research', 2), can('magic', 3)] }] }] }, years: [3, 40] },
+    { id: 'left_hire', event: 'alm_left_hire', when: { all: [{ openingLife: true }, { all: [{ any: [{ alumnus: { academy: OA, how: 'withdrew' } }, { alumnus: { academy: OA, how: 'expelled' } }] }, { mastery: { min: 3 } }] }] }, years: [4, 40] },
+    { id: 'heir_work', event: 'alm_heir_work', when: { all: [{ openingLife: true }, { all: [{ flag: 'successor_of' }, { mastery: { min: 2 } }] }] }, years: [0, 60] },
+    { id: 'heir_notes', event: 'alm_heir_notes', when: { all: [{ openingLife: true }, { flag: 'successor_of' }] }, years: [0, 60] },
+    { id: 'heir_finished', event: 'alm_heir_finished', when: { all: [{ openingLife: true }, { all: [{ flag: 'successor_of' }, { mastery: { min: 2 } }] }] }, since: { mark: 'heir_notes', seasons: [12, 80] }, weight: 3 },
+    { id: 'never_neighbour', event: 'alm_never_neighbour', when: { all: [{ openingLife: true }, { all: [{ neverSchooled: true }, { mastery: { min: 3 } }] }] }, years: [4, 60] },
+    { id: 'never_pupil', event: 'alm_never_pupil', when: { all: [{ openingLife: true }, noDegree] }, since: { mark: 'ind_pupil', seasons: [10, 60] }, weight: 3 },
     // a successor
     { id: 'family_name', event: 'alm_family_name', when: { familySchooled: true }, weight: 2 },
     { id: 'family_debt', event: 'alm_family_debt', since: { mark: 'family_file', seasons: [3, 24] }, weight: 3 },
@@ -541,7 +543,7 @@ export default [
       id: 'oss_c_vigil', title: 'Keep the Long Watch', type: 'diplomacy', byOffer: true,
       desc: 'Seven nights with the dead of a fever house, and their families at the door.',
       requirements: [
-        { id: 'watch', label: 'Do what is owed', anyOf: [{ craft: 'holding_the_vigil' }, { craft: 'calling_a_name' }, { craft: 'the_long_note' }, { school: '*', rank: 3 }, { attrMin: 'willpower', min: 11 }] },
+        { id: 'watch', label: 'Do what is owed', anyOf: [{ discipline: 'faith', rank: 2 }, { craft: 'holding_the_vigil' }, { craft: 'calling_a_name' }, { craft: 'the_long_note' }, { school: '*', rank: 3 }, { attrMin: 'willpower', min: 11 }] },
         { id: 'living', label: 'Look after the living (optional)', optional: true, anyOf: [{ craft: 'sitting_with' }, { attrMin: 'charisma', min: 9 }] },
       ],
       dc: 13, slots: 3, pay: 60, risk: 1, outcomes: { success: [meter('piety', 5, 'morrowen'), rep(4)], fail: [rep(-2)] },
