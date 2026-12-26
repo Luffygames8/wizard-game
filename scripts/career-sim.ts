@@ -206,7 +206,9 @@ export function life(back: Back, prof: Prof, seed: number, mod = '') {
       const views = choiceViews(s);
       if (!views.some(v => v.enabled)) { closeEvent(s); continue; }
       const x = entries.find(e => e.event === s.pending!.id), event = s.pending.id;
-      const idx = bestEventChoice(s, views, sensibleBot(CLASS[prof]).weights);
+      // somebody who wants the work takes it when a scene offers it, rather than the few coins beside it (the same in every row)
+      const wants = find('event', event)?.choices.findIndex(c => c.outcomes && JSON.stringify(c.outcomes).includes('"offerContract"')) ?? -1;
+      const idx = views.some(v => v.index === wants && v.enabled) ? wants : bestEventChoice(s, views, sensibleBot(CLASS[prof]).weights);
       if (x) { got.push(x.id); if (!wayOut(event, idx)) took.push(x.id); }
       if (event.startsWith('cw_')) got_work++;
       choose(s, idx); money(gold); continue;
