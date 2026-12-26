@@ -72,6 +72,9 @@ const asked = (s: RunState, m: { forged?: number }): Decision | undefined => {
   if (want && m.forged !== s.clock.turn) {
     const fits = opts('smith_forge').find(p => {
       const t = find('weapon', p.template) ?? find('armor', p.template);
+      const kind = find('weapon', p.template)?.type ?? find('armor', p.template)?.slot;
+      if (want.kinds && !want.kinds.includes(kind!)) return false;
+      if (t && want.minValue && t.value < want.minValue) return false;
       return !!t && (want.item === 'weapon') === !!find('weapon', t.id) && WEAPON_GRADES.indexOf(t.grade) >= WEAPON_GRADES.indexOf(want.grade) && (!want.material || p.material === want.material);
     });
     if (fits) { m.forged = s.clock.turn; return { id: 'smith_forge', params: fits }; }
