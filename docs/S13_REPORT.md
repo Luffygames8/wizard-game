@@ -37,7 +37,9 @@ First pass on the campus build: ship after fixes. Fixed: the record was destroye
 Recheck at c47a018: the four major faults fixed; four small new ones and one partly fixed item found and fixed in c31a064. Left as is: the second and third year gates rarely bind for a diligent student.
 
 ## Verification
-In progress on c47a018 (typecheck, 1498 unit tests, build, skills, assets, S13 and S12 browser checks passed); final results to be recorded.
+- On the final code (`0398085`): typecheck clean, 1501 unit tests in 105 files, S13 browser check 21/21 in both orientations (plan, scene, reload mid-term, both examinations, year and room pages), and 30 ordinary seeded lives identical to S12.1 (`f86f3e3`).
+- Full suite on `c47a018` (before the small recheck fixes): build, skills, assets, terrain, every other browser check (S1-S6, S11, S12, morning, orchard, opening, transfer, storage), spatial smoke 221/221, touch 78/78, all passing.
+- Whole careers are tested through real actions: each path, entry at 10, 11 and 16, reload at every third step, failure and dismissal, path change, leaving and returning, the opening child's route with a break at home.
 
 ## Limitations
 - Only the Ossuary has campus life. Lectures and clubs as extra preparation are used before planning or between terms, not in the middle of a running term.
