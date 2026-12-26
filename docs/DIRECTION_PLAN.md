@@ -2,9 +2,9 @@
 
 ## Current state (read first; update before ending any session)
 
-*Last updated: S13.1 and S14 delivered (D45).*
+*Last updated: S13.1 and S14 accepted at `bf3f87a` (D46); S14.1 started.*
 
-**Now:** both phases of D45 are built and audited: S13.1 (`docs/S13_1_REPORT.md`) and S14, life after the academy (`docs/S14_SPEC.md`, `docs/S14_REPORT.md`). Awaiting the owner's review. Recommended next, not authorised: a hand playthrough from examination to thirty years on; then deepen the lives S14 serves thinly (those without a degree). Next action: owner's decision.
+**Now (D46):** S14.1 (adult life verification and independent paths), then S15 (professional identity and advancement), continuously. Checks passed: S13.1/S14 as reported (accepted). Remaining: S14.1 re-audit, player-achievable long-term simulations, independent-path content, specialist eligibility; then S15. Decisions: difficulty, graduation and honours thresholds are retained (owner). Next action: S14.1 re-audit and the simulator.
 
 **S13 (D44, 2026-12-26):** spec `docs/S13_SPEC.md` (section 11 = as built), report `docs/S13_REPORT.md` (verification, balance, audit and limitations). The other seven academies are unchanged; no new art, combat, succession, romance, marriage or children. Unverified: a hand playthrough of four years and a physical phone. Open for the owner: whether the academy should be harsher (a diligent student almost always graduates); which academy, or what system, comes next. **S12.1** accepted at `f86f3e3`; its audit fixes and threshold change were re-audited before S13 delivery.
 
@@ -111,6 +111,7 @@ prototype scope before any implementation.
 | D43 | **S12 accepted at `0094a42`; S12.1 authorised (2026-12-26):** recruitment balance, accessibility and simulation integrity; then a proposal (not implementation) for S13 Playable Academy Life. Exceptional talent with dedicated practice may be nearly certain; no arbitrary rejection; hidden talent alone never suffices; no multiplier aimed at the player. |
 | D44 | **S12.1 accepted at `f86f3e3` (2026-12-26). S13 Playable Academy Life authorised, option A** (the Ossuary Athenaeum, deeply), continuous to completion; `docs/S13_SPEC.md`. The 30-session rule is kept provisionally (lessons excluded; rank two still counts); no forced equal admission rates; re-audit the S12.1 fixes and the threshold change first. |
 | D45 | **S13 accepted at `e984149`** as a functional milestone. **S13.1 Academic Balance and Simulation Integrity, then S14 Life After the Academy, authorised**, both to completion without routine approval. Realistic simulations without restored resources; no forced failure quotas; a successor keeps knowledge of a predecessor's achievements, not their qualifications; no second academy, combat redesign, new art or succession redesign. |
+| D46 | **S13.1 and S14 accepted at `bf3f87a`** (2026-12-26); academic difficulty, graduation requirements and honours thresholds retained. **S14.1 Adult Life Verification and Independent Paths, then S15 Professional Identity and Advancement, authorised**, continuously. A degree gives recognition, knowledge and connections but no professional ceiling; an accomplished independent may surpass an average graduate. | Owner |
 
 ### `CLAUDE.md` and agent instructions: updated (this revision)
 The binding decisions about birth, the Calamity clock and "no sprites, portraits or illustrated maps" are replaced with the approved direction.
