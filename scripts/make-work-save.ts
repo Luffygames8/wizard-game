@@ -15,6 +15,6 @@ for (const [, opp, name] of people) {
   s.npcs[id] = { id, name, race: 'human', role: 'trader', location: s.location, morality: 5, honor: 10, skills: {}, values: [], personality: [], likes: [], alive: true, generated: true, seed: 1, bornTurn: s.clock.turn - 140 };
   applyEffects(s, [{ op: 'careerTake', id: opp }], newCtx({ npc: id }));
 }
-addGear(s, makeGear(s, 'leather_cap', { forgedBy: 'hero' })!);
+addGear(s, makeGear(s, 'chain_shirt', { forgedBy: 'hero' })!);
 s.pending = undefined; s.queue = [];
 writeFileSync(process.argv.at(-1)!, serialize(s, Date.now()));

@@ -31,7 +31,7 @@ export function eligible(s: RunState): OpportunityDef[] {
     const at = C?.met[d.id];
     if (at !== undefined && (!d.cooldown || s.clock.turn - at < d.cooldown)) return false;
     if (kindOf(d) !== 'offer' && jobOfKind(s, kindOf(d))) return false;
-    if (d.returning && !Object.entries(C?.people ?? {}).some(([id, p]) => p.good && s.npcs[id]?.alive && s.npcs[id].location === s.location)) return false;
+    if (d.returning && !whoFits(s, d).length) return false;
     const ev = find('event', d.event);
     return !!ev && evalCond(s, d.when) && evalCond(s, ev.cond);
   });
@@ -39,14 +39,17 @@ export function eligible(s: RunState): OpportunityDef[] {
 
 /** People of everyday station, any of whom might plausibly be the one asking. Titled and holy people ask only for what is named for them. */
 const ORDINARY = ['client', 'merchant', 'trader', 'farmer', 'hunter', 'guard', 'adventurer', 'sailor', 'smith', 'healer'];
-/** Somebody already here who could be asking; a new person only when there is nobody. Never a student, an apprentice or somebody who thinks ill of the hero. */
+/** Everybody here who could be the one asking: never a student, an apprentice or somebody who thinks ill of the hero; a returning client only if asked for. */
+function whoFits(s: RunState, d: OpportunityDef): string[] {
+  return Object.values(s.npcs).filter(n => n.alive && n.location === s.location && !n.young && npcAge(s, n) >= 18 && n.role !== 'student' && n.role !== 'apprentice'
+    && (s.relations[n.id]?.value ?? 0) >= -20 && !s.relations[n.id]?.tags.includes('apprentice'))
+    .filter(n => d.returning ? !!peek(s)?.people[n.id]?.good : n.role === d.role || ORDINARY.includes(n.role) && ORDINARY.includes(d.role))
+    .map(n => n.id).sort();
+}
+/** Somebody already here who could be asking; a new person only when there is nobody. */
 function client(s: RunState, d: OpportunityDef): string {
-  const fit = Object.values(s.npcs).filter(n => n.alive && n.location === s.location && !n.young && npcAge(s, n) >= 18 && n.role !== 'student' && n.role !== 'apprentice'
-    && (s.relations[n.id]?.value ?? 0) >= -20 && !s.relations[n.id]?.tags.includes('apprentice'));
-  const same = fit.filter(n => d.returning ? !!peek(s)?.people[n.id]?.good : n.role === d.role || ORDINARY.includes(n.role) && ORDINARY.includes(d.role));
-  const pool = same.map(n => n.id).sort();
+  const pool = whoFits(s, d);
   if (pool.length) return pick(s, pool);
-  // (only somebody who has been served before can come back: see `eligible`)
   const ctx = applyEffects(s, [{ op: 'meetNpc', role: d.role }], newCtx({ source: O }));
   return ctx.npc!;
 }
@@ -121,6 +124,10 @@ export function refusal(d: OpportunityDef, v: ItemView): string | undefined {
   if (v.condition < WEAR_LIMIT) return 'It is too worn';
   if (grade(v.rarity ?? 'common') < grade(c.grade)) return `It must be ${c.grade} work or better`;
   if (c.superb && v.quality !== 'superb') return 'It must be exceptional work';
+  if (c.kinds) {
+    const kind = find('weapon', v.made.tpl)?.type ?? find('armor', v.made.tpl)?.slot;
+    if (!kind || !c.kinds.includes(kind)) return 'It is not the sort of thing they asked for';
+  }
   if (c.minValue && v.value < c.minValue) return 'It is too slight a piece for what they are paying';
   if (c.material && v.made.material !== c.material) return `It must be ${find('material', c.material)?.name ?? c.material}`;
   return undefined;

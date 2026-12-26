@@ -108,8 +108,11 @@ describe('what the audit found', () => {
     const s = life(21); s.location = 'duskhallow'; take(s, 'c_watch_coat');
     const cap = forge(s, 'leather_cap'), shirt = forge(s, 'chain_shirt');
     const d = oppDef('c_watch_coat')!, view = (uid: string) => allItems(s).find(v => v.id === uid)!;
-    expect(refusal(d, view(cap.uid))).toMatch(/slight/);
+    expect(refusal(d, view(cap.uid))).toMatch(/sort of thing/);
     expect(refusal(d, view(shirt.uid))).toBeUndefined();
+    const boots = forge(s, 'padded_jerkin'), helm = forge(s, 'iron_helm');
+    expect(refusal(d, view(helm.uid)), 'a helm is not a coat').toMatch(/sort of thing/);
+    expect(refusal(d, view(boots.uid)), 'a jerkin is the right sort, and too slight').toMatch(/slight/);
   });
   it('proves nothing for a visit, only for a creature brought round', () => {
     for (let seed = 1; seed < 40; seed++) {
@@ -124,9 +127,11 @@ describe('what the audit found', () => {
     const s = life(22); s.location = 'duskhallow'; openTrack(s, 'research', 'research').rank = 4; take(s, 'q_sick_well');
     peek(s)!.jobs[0].found = ['walk', 'dye'];
     const npc = peek(s)!.jobs[0].npc; s.npcs[npc].bornTurn = s.clock.turn - 4000;
-    s.clock.slot = 3; s.clock.minute = 129600 - 1;
+    s.clock.slot = 3; s.clock.minute = 32400 - 1;
     const g = s.gold; act(s, 'career_conclude', { id: 'tannery' });
-    // paid on the day it was given, before the clock moved
+    // paid on the day it was given, before the clock moved past their death
+    expect(s.npcs[npc].alive, 'the clock did carry them off').toBe(false);
+    expect(s.log.map(l => l.text).join(' ')).not.toMatch(/yours to set down/);
     expect(s.gold).toBeGreaterThanOrEqual(g);
     expect(peek(s)!.jobs).toEqual([]);
   });

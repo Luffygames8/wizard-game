@@ -583,7 +583,9 @@ export const CRAFTS = ['smithing', 'beasts', 'research', 'magic', 'martial', 'al
 export type Craft = (typeof CRAFTS)[number];
 const Commission = z.object({ item: z.enum(['weapon', 'armor']), grade: z.enum(WEAPON_GRADES), superb: z.boolean().optional(), material: Id.optional(), advance: z.boolean().optional(),
   /** so that a trinket does not answer a request for a coat */
-  minValue: z.number().int().positive().optional() }).strict();
+  minValue: z.number().int().positive().optional(),
+  /** weapon types or armour slots that answer the ask */
+  kinds: z.array(z.string()).optional() }).strict();
 const AnimalCase = z.object({ animal: text, temper: z.enum(['wary', 'fierce', 'grieving']), need: z.number().int().min(2).max(10), dc: z.number().int(), good: text, bad: text }).strict();
 const Inquiry = z.object({
   question: text,

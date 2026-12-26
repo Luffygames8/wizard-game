@@ -48,7 +48,7 @@ try {
 
     check(`${T} the work can be handed over`, await action(page, 'Deliver work you were asked for'));
     await page.screenshot({ path: `${OUT}/${orient}_deliver.png` });
-    await pickOption(page, /Leather Cap/); await sleep(300); await clear(page);
+    await pickOption(page, /Chain Shirt/); await sleep(300); await clear(page);
     check(`${T} the commission is finished`, !(await jobs()).some(j => j.opp === 'c_watch_coat'), JSON.stringify(await jobs()));
 
     await load();
