@@ -46,7 +46,8 @@ export function installOptions() {
   // ---------------------------------------------------------------- contracts
   const contractOpts = (s: RunState) => board(s).map(id => {
     const v = contractView(s, id);
-    return { label: v.title, params: { contract: id, assignments: v.assignments }, hint: `${v.pay} gold · ${v.slots} slot${v.slots === 1 ? '' : 's'} · risk ${v.risk} · odds ${v.odds.text}${v.illegal ? ' · illegal' : ''}${v.valid === true ? '' : ` · ${v.valid}`}` };
+    const using = v.requirements.flatMap(r => r.options.filter(o => o.id === v.assignments[r.id]).map(o => o.label));
+    return { label: v.title, params: { contract: id, assignments: v.assignments }, hint: `${using.length ? `using ${using.join(', ')} · ` : ''}${v.pay} gold · ${v.slots} slot${v.slots === 1 ? '' : 's'} · risk ${v.risk} · odds ${v.odds.text}${v.illegal ? ' · illegal' : ''}${v.valid === true ? '' : ` · ${v.valid}`}` };
   });
   registerActionOptions('contract_take', contractOpts);
   registerActionOptions('contract_accept', contractOpts);
