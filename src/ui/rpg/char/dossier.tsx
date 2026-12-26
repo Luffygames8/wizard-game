@@ -10,6 +10,7 @@ import { knownTechniques, level as martialLevel, realmName } from '../../../syst
 import { guildView, academyView, openLetters } from '../../../systems/institutions';
 import type { InstState } from '../../../systems/institutions/state';
 import { standingView } from '../../../systems/standing';
+import { bestStanding, kindOf, MILESTONES, oppDef, peek as career, STANDING } from '../../../systems/career';
 import { believedOf, type PathsState } from '../../../systems/paths';
 import { nameOf, nice } from '../../game/engine';
 import { interestsView } from '../../../systems/childhood';
@@ -90,10 +91,28 @@ function Learning({ s }: { s: RunState }) {
   </>;
 }
 
+const CRAFT_NAMES: Record<string, string> = { smithing: 'Smithing', beasts: 'Handling animals', research: 'Scholarship', magic: 'Magic', martial: 'Arms', alchemy: 'Alchemy', faith: 'Holy work', exploration: 'Wayfinding' };
+/** What somebody has shown they can do, the work they hold and what would prove a rank that is waiting. Only for lives that can have any of it. */
+function Work({ s }: { s: RunState }) {
+  if (!s.flags['opening:life'] || !s.flags['grown:marked']) return null;
+  const C = career(s), names = bestStanding(s);
+  const waiting = Object.entries((s.sys.progress as { tracks?: Record<string, { ready?: boolean; gate?: string }> } | undefined)?.tracks ?? {}).filter(([, t]) => t.ready && t.gate === 'proof');
+  return <>
+    <SectionHead>Your name at work</SectionHead>
+    {names.length ? names.map(n => <Row key={n.craft} k={CRAFT_NAMES[n.craft]} v={STANDING[n.level]} />) : <Empty text="Nobody speaks of your work yet." />}
+    {(C?.jobs ?? []).map(j => { const d = oppDef(j.opp); if (!d) return null; const k = kindOf(d); return <Row key={j.opp} k={`For ${s.npcs[j.npc]?.name ?? 'a client'}`}
+      v={k === 'commission' ? `${j.pay} gold` : k === 'case' ? `Trust ${Math.max(0, j.trust ?? 0)}/${d.case!.need}` : `${j.found?.length ?? 0} leads`}
+      sub={k === 'commission' ? `${d.commission!.grade}${d.commission!.material ? ` ${d.commission!.material}` : ''} ${d.commission!.item === 'armor' ? 'armour' : 'weapon'}${d.commission!.superb ? ', exceptional' : ''}` : k === 'case' ? d.case!.animal : d.inquiry!.question} />; })}
+    {(C?.milestones ?? []).map(m => <Row key={m} k={MILESTONES[m] ?? m} />)}
+    {waiting.map(([key]) => <Row key={key} k={`${disciplineName(key)}: a rank is waiting`} sub="Prove it: work somebody asked for, a contract brought off, an examination or a mentor." />)}
+  </>;
+}
+
 function Standing({ s }: { s: RunState }) {
   const v = standingView(s); const g = guildView(s); const pz = peek<PathsState>(s, 'paths');
   const metrics = all('meter').filter(m => m.scope === 'global');
   return <>
+    <Work s={s} />
     <SectionHead>Affiliations</SectionHead>
     {g ? <Row k={g.name} v={g.rankName} sub={`rank ${g.rank}${g.membership.leader ? ' · guild master' : ''}`} /> : <Empty text="No guild." />}
     <Row k="Station" v={v.noble.name} />{v.law.fugitive && <Row k="Law" v="Fugitive" />}

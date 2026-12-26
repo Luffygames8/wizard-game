@@ -16,6 +16,10 @@ import { localDecide, sensibleBot } from '../src/sim/bots/sensible';
 import { delveAction, inDelve, roomChoice } from '../src/sim/bots/common';
 import { bestEventChoice } from '../src/sim/policy';
 import { candidatesFor } from '../src/sim/candidates';
+import { optionsOf } from '../src/core';
+import { jobOfKind } from '../src/systems/career/state';
+import { bestStanding, oppDef, peek as career, standing } from '../src/systems/career';
+import { CRAFTS, WEAPON_GRADES } from '../src/data/schemas';
 import { metaFor } from '../src/sim/sim';
 import type { BotCtx, Decision } from '../src/sim/bots/types';
 import { chooseRoom, closeRoom, dismissReport, roomView } from '../src/systems/dungeons';
@@ -31,9 +35,9 @@ const CLASS = { smith: 'blacksmith', tamer: 'beast_tamer', scholar: 'wizard' } a
 type Prof = keyof typeof CLASS;
 type Back = 'graduate' | 'withdrew' | 'expelled' | 'never' | 'mentored';
 
-function build(back: Back, prof: Prof, seed: number, surface: boolean): RunState | string {
+function build(back: Back, prof: Prof, seed: number, surface: boolean, variant = ''): RunState | string {
   const cls = CLASS[prof];
-  if (back === 'never' || back === 'mentored') return newRun({ mode: 'custom', seed, startAge: 16, class: cls, race: surface ? 'human' : 'wight', attrBuy: { ...BUY.ordinary } }, metaFor('all'));
+  if (back === 'never' || back === 'mentored') return newRun({ mode: 'custom', seed, startAge: variant === 'late' ? 34 : 16, class: cls, race: surface ? 'human' : 'wight', attrBuy: { ...BUY[variant === 'weak' ? 'weak' : variant === 'gifted' ? 'exceptional' : 'ordinary'] } }, metaFor('all'));
   const plan = back === 'expelled' ? d({ skip: 2, pursuit: 'rest', exam: 'first', events: 'first', courses: 'careless', mentor: false, breaks: 'rest' }) : d();
   const s = adult(seed, plan, cls);
   if (typeof s === 'string') return s;
@@ -58,20 +62,71 @@ const examined = (s: RunState): Decision | undefined => {
   for (const [key] of ready) if (actionView(s, 'take_examination', { key }).ok) return { id: 'take_examination', params: { key } };
   return undefined;
 };
+/** Work somebody asked for, done the way an attentive person would: make what was asked, hand it over, fit the handling to the animal, look before answering. */
+const asked = (s: RunState, m: { forged?: number }): Decision | undefined => {
+  if (!career(s)?.jobs.length) return undefined;
+  const opts = (id: string) => (optionsOf(id)?.(s) ?? []).map(o => o.params as Record<string, string>).filter(p => actionView(s, id, p).ok);
+  const give = opts('career_deliver')[0];
+  if (give) return { id: 'career_deliver', params: give };
+  const c = jobOfKind(s, 'commission'), want = c && oppDef(c.opp)!.commission!;
+  if (want && m.forged !== s.clock.turn) {
+    const fits = opts('smith_forge').find(p => {
+      const t = find('weapon', p.template) ?? find('armor', p.template);
+      return !!t && (want.item === 'weapon') === !!find('weapon', t.id) && WEAPON_GRADES.indexOf(t.grade) >= WEAPON_GRADES.indexOf(want.grade) && (!want.material || p.material === want.material);
+    });
+    if (fits) { m.forged = s.clock.turn; return { id: 'smith_forge', params: fits }; }
+    // no stock: buy what the work calls for
+    const stock = (s.sys.smithing as { materials?: Record<string, number> } | undefined)?.materials ?? {};
+    const need = want.material ?? 'iron';
+    if ((stock[need] ?? 0) < 3) { const buy = candidatesFor(s, 'smith_buy_material').filter(x => (x.params as { id?: string }).id === need).pop(); if (buy) return { id: buy.id, params: buy.params }; }
+  }
+  // work that cannot be done is given up, not held for ever
+  if (c && s.clock.turn - c.turn > 16) return { id: 'career_drop', params: { kind: 'commission' } };
+  const animal = jobOfKind(s, 'case');
+  if (animal) {
+    const temper = oppDef(animal.opp)!.case!.temper;
+    const p = { approach: temper === 'wary' ? 'patience' : temper === 'fierce' ? 'firmness' : 'watching' };
+    if (actionView(s, 'career_visit', p).ok) return { id: 'career_visit', params: p };
+  }
+  const q = jobOfKind(s, 'inquiry');
+  if (q) {
+    const d = oppDef(q.opp)!.inquiry!, tried = q.visits ?? 0;
+    if ((q.found?.length ?? 0) >= 2 || tried >= 6) {
+      const p = opts('career_conclude').find(x => d.answers.find(a => a.id === x.id)!.sound);
+      if (p && (q.found?.length ?? 0) >= 1) return { id: 'career_conclude', params: p };
+    }
+    const lead = opts('career_lead')[0];
+    if (lead && q.last !== s.clock.turn) return { id: 'career_lead', params: lead };
+  }
+  return undefined;
+};
+const ENROLS = ['academy_apply', 'academy_enroll', 'academy_send_application', 'academy_trial', 'academy_set_out'];
 /** The working life: the class's sensible player at home, plus what a person in that trade also does with their time. */
 function worker(prof: Prof, back: Back, loner: boolean, surface: boolean) {
   // the living who never went to Duskhallow: the whole of the class's player, journeys, halls and trainers included
   if (surface) { const bot = sensibleBot(CLASS[prof]); return (s: RunState, ctx: BotCtx): Decision => {
-    const m = ctx.mem as { exam?: number };
+    const m = ctx.mem as { exam?: number; forged?: number };
+    const job = asked(s, m); if (job) return job;
     if (m.exam !== s.clock.turn) { m.exam = s.clock.turn; const x = examined(s); if (x) return x; }
-    return bot.act(s, ctx);
+    const x = bot.act(s, ctx);
+    // the built-in player signs up for a college by itself; in these rows nobody ever goes
+    if (!ENROLS.includes(x.id) && x.id !== 'end_season') return x;
+    // a scholar without a college reads, writes and is examined: the same extras the others have
+    const mm = ctx.mem as { extra?: number };
+    if (prof === 'scholar' && mm.extra !== s.clock.turn) {
+      mm.extra = s.clock.turn;
+      for (const id of ['write_treatise', 'study_tome', 'study']) { const c = candidatesFor(s, id)[0]; if (c) return { id, params: c.params }; }
+    }
+    return { id: 'end_season' };
   }; }
   return (s: RunState, ctx: BotCtx): Decision => {
-    const m = ctx.mem as { written?: number; extra?: number; exam?: number };
+    const m = ctx.mem as { written?: number; extra?: number; exam?: number; forged?: number };
     if (s.location !== 'duskhallow') return { id: 'travel', params: { to: 'duskhallow' } };
     const rested = (s.res.stamina?.cur ?? 0) > (s.res.stamina?.max ?? 1) * 0.3 && (s.res.health?.cur ?? 0) > (s.res.health?.max ?? 1) * 0.5;
     if (m.exam !== s.clock.turn) { m.exam = s.clock.turn; const x = examined(s); if (x) return x; }
-    const dec = localDecide(s, CLASS[prof], ctx.mem, HOME_GUILD);
+    const job = asked(s, m); if (job) return job;
+    const chosen = localDecide(s, CLASS[prof], ctx.mem, HOME_GUILD);
+    const dec = (back === 'never' || back === 'mentored') && ENROLS.includes(chosen.id) ? { id: 'end_season' } : chosen;
     if (dec.id !== 'end_season') return dec;
     // what is left of the season: the things a person also does with their time (after the work, so that a season's commission is not crowded out)
     if (rested && m.extra !== s.clock.turn) {
@@ -100,18 +155,24 @@ const wayOut = (event: string, index: number) => {
 };
 
 export function life(back: Back, prof: Prof, seed: number, mod = '') {
-  const loner = mod === 'loner', surface = mod === 'surface';
+  const loner = mod === 'loner', surface = mod === 'surface' || ['late', 'weak', 'gifted', 'switch'].includes(mod);
   const name = `${back}:${prof}${mod ? `:${mod}` : ''}`;
   if (surface && back !== 'never' && back !== 'mentored') return { name, seed, out: 'surface rows are for those who never attended' };
-  const made = build(back, prof, seed, surface);
+  const made = build(back, prof, seed, surface, mod);
   if (typeof made === 'string') return { name, seed, out: made };
   const s = made;
+  // every row is an opening-test life that has come of age: the lives this work is for. This chooses the kind of life; it grants nothing.
+  s.flags['opening:life'] = true; s.flags['grown:marked'] = true;
   const start = { age: ageYears(s), gold: s.gold, turn: s.clock.turn };
   const entries = all('aftermath') as AftermathDef[];
   const special = all('contract').filter(c => c.byOffer).map(c => c.id);
-  const act = worker(prof, back, loner, surface);
+  const first = worker(prof, back, loner, surface);
+  // a career changer takes up scholarship at thirty, or smithing if scholarship was what they left
+  const second = worker(prof === 'scholar' ? 'smith' : 'scholar', back, loner, surface);
+  const act = (x: RunState, c: BotCtx) => (mod === 'switch' && ageYears(x) >= 30 ? second(x, c) : first(x, c));
   const ctx: BotCtx = { rng: { rng: (seed ^ 0x51f15e) | 0 }, mem: {} };
   const open = new Set<string>(), got: string[] = [], took: string[] = [], offered: string[] = [], done: string[] = [];
+  let got_work = 0;
   let earned = 0, spent = 0, broke = 0, debtSeasons = 0, active = 0, seasons = 0, rests = 0, fails = 0, lastTurn = -1, worked = false, known: Record<string, number> = {};
   const acts: Record<string, number> = {};
   const money = (before: number) => { const delta = s.gold - before; if (delta > 0) earned += delta; else spent -= delta; };
@@ -133,6 +194,7 @@ export function life(back: Back, prof: Prof, seed: number, mod = '') {
       const x = entries.find(e => e.event === s.pending!.id), event = s.pending.id;
       const idx = bestEventChoice(s, views, sensibleBot(CLASS[prof]).weights);
       if (x) { got.push(x.id); if (!wayOut(event, idx)) took.push(x.id); }
+      if (event.startsWith('cw_')) got_work++;
       choose(s, idx); money(gold); continue;
     }
     if (s.victoryChoice) { doAction(s, 'victory_continue'); continue; }
@@ -141,6 +203,7 @@ export function life(back: Back, prof: Prof, seed: number, mod = '') {
     const dec = inDelve(s) ? delveAction(s) : act(s, ctx);
     const id = (dec.params as { contract?: string } | undefined)?.contract ?? st(s).active?.id;
     const r = doAction(s, dec.id, dec.params);
+    if (process.env.TRACE && dec.id === 'career_drop' && !r.ok) console.log('DROP', r.msg);
     if (process.env.TRACE) acts[`${r.ok ? '' : '!'}${dec.id}`] = (acts[`${r.ok ? '' : '!'}${dec.id}`] ?? 0) + 1;
     if (r.ok) {
       fails = 0;
@@ -152,6 +215,7 @@ export function life(back: Back, prof: Prof, seed: number, mod = '') {
   }
   look();
   if (process.env.TRACE) console.log(name, acts, tracks(s), s.location);
+  if ((back === 'never' || back === 'mentored') && (st(s).academy || st(s).graduated.length || st(s).dropouts.length || st(s).expelled.length)) return { name, seed, out: 'attended after all' };
   const C = campusOf(s), guild = mainGuild(s);
   const relations = Object.values(s.relations);
   const meaningful = new Set([...took, ...done]).size;
@@ -160,6 +224,8 @@ export function life(back: Back, prof: Prof, seed: number, mod = '') {
     open: open.size, got: got.length, took: took.length, followUps: got.filter(g => entries.find(e => e.id === g)?.since).length, meaningful,
     offered: offered.length, specialistDone: done.length, contracts: s.stats.contracts ?? 0, won: s.stats.contractsWon ?? 0,
     topRank: Math.max(0, ...Object.values(tracks(s)).map(t => t.rank)), guildRank: guild ? guildRank(s, guild.id) : 0,
+    standing: bestStanding(s)[0]?.level ?? 0, crafts: CRAFTS.filter(c => standing(s, c) >= 2).length,
+    askedFor: got_work, jobs: Object.values(career(s)?.done ?? {}).reduce((a, b) => a + b, 0), milestones: career(s)?.milestones.length ?? 0,
     degree: C && st(s).graduated.length ? campusRank(C) : undefined,
     gold: s.gold, earned, spent, broke, debtSeasons, rests,
     friends: relations.filter(r => r.value >= 25).length, rivals: relations.filter(r => r.value <= -20).length,
@@ -169,7 +235,7 @@ export function life(back: Back, prof: Prof, seed: number, mod = '') {
 
 function report(files: string[]) {
   const rows = files.flatMap(f => readFileSync(f, 'utf8').trim().split('\n').filter(Boolean).map(l => JSON.parse(l))) as any[];
-  const cols: [string, string, number][] = [['open', 'could come', 1], ['got', 'came', 1], ['took', 'taken up', 1], ['followUps', 'follow-ups', 1], ['offered', 'specialist offers', 2], ['specialistDone', 'specialist done', 2],
+  const cols: [string, string, number][] = [['standing', 'best standing', 2], ['crafts', 'crafts trusted', 2], ['askedFor', 'work offered', 1], ['jobs', 'work finished', 1], ['milestones', 'milestones', 1], ['open', 'could come', 1], ['got', 'came', 1], ['took', 'taken up', 1], ['followUps', 'follow-ups', 1], ['offered', 'specialist offers', 2], ['specialistDone', 'specialist done', 2],
     ['contracts', 'contracts', 0], ['topRank', 'top rank', 1], ['guildRank', 'guild rank', 1], ['earned', 'earned', 0], ['spent', 'spent', 0], ['gold', 'gold at end', 0], ['broke', 'broke seasons', 0], ['debtSeasons', 'debt seasons', 0],
     ['friends', 'friends', 1], ['years', 'years lived', 1], ['activeYears', 'years active', 1]];
   console.log(`| life | lived/seeds | alive at ${AGE_END} % | ${cols.map(c => c[1]).join(' | ')} |`);

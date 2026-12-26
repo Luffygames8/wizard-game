@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { boot } from '../../core/boot';
 import { newRun } from '../../core/run';
 import { doAction, actionView } from '../../core/actions';
-import { choose, choiceViews, closeEvent } from '../../core/events';
+import { choose, choiceViews, closeEvent, startEvent } from '../../core/events';
 import { endSeason } from '../../core/clock';
 import { serialize, deserialize } from '../../core/save';
 import { applyEffects, newCtx } from '../../core/effects';
-import { all, allItems, deed, openTrack, optionsOf, tracks } from '../../core';
+import { all, allItems, deed, find, openTrack, optionsOf, tracks } from '../../core';
 import { bestAssignments, resolveContract } from '../institutions/contracts';
 import type { RunState } from '../../core/state';
 import { addGear, makeGear } from '../smithing/state';
@@ -181,6 +181,19 @@ describe('offers', () => {
     expect(a.length).toBeGreaterThan(0);
     expect(run(true)).toEqual(a);
     for (const g of a) expect(g.split(':')[1]).toBeTruthy();
+  });
+});
+
+describe('every career scene', () => {
+  it('can have each of its choices taken without breaking', () => {
+    for (const d of all('opportunity')) {
+      const n = find('event', d.event)!.choices.length;
+      for (let i = 0; i < n; i++) {
+        const s = life(20); s.location = 'duskhallow'; const npc = alive(s, 'asker');
+        startEvent(s, d.event, npc);
+        expect(() => choose(s, i), `${d.event}:${i}`).not.toThrow();
+      }
+    }
   });
 });
 

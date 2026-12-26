@@ -116,7 +116,7 @@ export function refusal(d: OpportunityDef, v: ItemView): string | undefined {
   if (v.quality === 'flawed' || v.quality === 'cursed') return 'It is not sound work';
   if (v.condition < WEAR_LIMIT) return 'It is too worn';
   if (grade(v.rarity ?? 'common') < grade(c.grade)) return `It must be ${c.grade} work or better`;
-  if (c.superb && v.quality !== 'superb' && grade(v.rarity ?? 'common') <= grade(c.grade)) return 'It must be exceptional';
+  if (c.superb && v.quality !== 'superb') return 'It must be exceptional work';
   if (c.material && v.made.material !== c.material) return `It must be ${find('material', c.material)?.name ?? c.material}`;
   return undefined;
 }
