@@ -52,6 +52,12 @@ Commission and inquiry pay is bounded by difficulty and rarity, scaled modestly 
 - **Cut:** rival and patron roles, colleague machinery (existing classmates and mentors serve through conditions), eight fully built crafts, a promised opportunity per milestone. First content: about six commission asks, four animal cases, four inquiries and five offered contracts.
 - **Milestones** are shown in a new "Work" section of the character sheet with standing in words, the open job and what would prove a waiting rank; they give no fame or XP on top of existing feats.
 
+## Departures made while building (2026-12-26)
+- **Commission pay** is not 0.55-0.75 of the piece's value. Common pieces are worth 8-60 gold, so that rate would not cover materials. Each ask now has a minimum worth (20-90 gold) so a trinket cannot answer it, and a fee of 45-280 gold for named work, at most one commission open and seasons apart.
+- **Early asks use common patterns** (iron or steel): anything finer needs a blueprint most smiths do not own. The two prestige asks still need one.
+- **Offers:** seven rather than five; three are only from, or about, somebody already served or work already known.
+- **Unchanged from the draft but worth knowing:** the simulated player is weaker than a person at several of these paths; see the report.
+
 ## Acceptance criteria
 1. A smith, a tamer and a scholar each see work come to them by name because of what they have made or shown, and the three play differently (object delivered; creature over seasons; evidence and a conclusion).
 2. Renown in one craft gives nothing in another; repeated easy work stops adding; a degree alone gives an introduction, never mastery.
