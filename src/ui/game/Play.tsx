@@ -13,6 +13,8 @@ import { hasMap } from '../../systems/spatial';
 import { awakeningState, heroPlace } from '../../systems/awakening';
 import AwakeningPage from '../rpg/AwakeningPage';
 import WeekPage from '../rpg/WeekPage';
+import CampusPage from '../rpg/CampusPage';
+import { campusView, campusOf } from '../../systems/institutions';
 import { weekOptions } from '../../systems/morning/week';
 import WorldScreen from '../world/WorldScreen';
 import { loadSettings, saveSettings, type UiSettings } from '../settings';
@@ -107,6 +109,11 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
     ...Object.entries(FROM_MENU).filter(([, action]) => can(action)).map(([id]) => ({ id: id as keyof typeof FROM_MENU, label: FROM_MENU_LABELS[id as keyof typeof FROM_MENU], icon: 'star' })),
     { id: 'awakening' as const, label: 'Awakening', icon: 'journal' },
   ] : [];
+  // S13: the Academy page, for any life that studies (or studied) at a campus
+  const campus = safe(() => campusView(s));
+  const startEntries = [...(campus ? [{ id: 'campus' as const, label: 'Academy', icon: 'journal' }] : []), ...openingEntries];
+  // after a scene is closed a running term goes on by itself; it never answers anything
+  const resumeTerm = () => { if (campusOf(s)?.term && !s.pending && !s.queue.length && s.status === 'active') { const r = doAction(s, 'campus_term', {}); if (r.ok && r.msg && !s.pending) toast(r.msg, 'info'); } };
   const pausedWorld = menuOpen || !!page || !!picker;
   const closeAll = () => { setMenuOpen(false); setPage(null); };
   const backToMenu = () => { setPage(null); setMenuOpen(true); };
@@ -120,6 +127,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
             <div className="fullpage-bar"><b className="grow">{delve ? delve.dungeon.name : loc?.name ?? s.location}</b><button className="btn small" onClick={() => setMenuOpen(true)}>Start</button></div>
             <div className="fullpage-body stack-s">
               {delve && <DelveCard delve={delve} />}
+              {campus?.studying && <button className="btn" onClick={() => setPage('campus')}>Academy life</button>}
               <section className="bars">
                 {Object.entries(s.res).filter(([id, r]) => !LIMITED.includes(id) || r.cur > 0).map(([id, r]) => {
                   const max = LIMITED.includes(id) ? r.max : resMax(s, id);
@@ -135,7 +143,8 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
           </div>
         )}
 
-      {menuOpen && !page && <StartMenu onClose={closeAll} extra={openingEntries} onPage={p => { setMenuOpen(false); if (p === 'wait_awakening') { perform('opening_wait_awakening'); return; } if (p === 'go_home') { perform('opening_go_home'); return; } if (p in FROM_MENU) { const a = menuList.find(x => x.id === FROM_MENU[p as keyof typeof FROM_MENU]); if (a) onAction(a); return; } setPage(p); }} />}
+      {menuOpen && !page && <StartMenu onClose={closeAll} extra={startEntries} onPage={p => { setMenuOpen(false); if (p === 'wait_awakening') { perform('opening_wait_awakening'); return; } if (p === 'go_home') { perform('opening_go_home'); return; } if (p in FROM_MENU) { const a = menuList.find(x => x.id === FROM_MENU[p as keyof typeof FROM_MENU]); if (a) onAction(a); return; } setPage(p); }} />}
+      {page === 'campus' && <CampusPage s={s} onBack={backToMenu} onAct={(id, p) => { closeAll(); perform(id, p); }} />}
       {page === 'week' && <WeekPage s={s} onBack={backToMenu} onLive={p => { closeAll(); act(() => { const r = doAction(s, 'child_week', p); toast(r.msg ?? 'You cannot do that now.', r.ok ? 'good' : 'bad'); }); }} />}
       {page === 'awakening' && <AwakeningPage s={s} onBack={backToMenu} />}
       {page === 'character' && <CharacterPage s={s} onBack={backToMenu} perform={perform} />}
@@ -153,7 +162,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
       {s.victoryChoice && !s.pending && s.victory && <VictoryCard text={s.victory.text} onEnd={() => perform('victory_end')} onContinue={() => perform('victory_continue')} />}
       <EventModal s={s}
         onChoose={i => act(() => choose(s, i))}
-        onClose={() => act(() => closeEvent(s))}
+        onClose={() => act(() => { closeEvent(s); resumeTerm(); })}
         onDecline={() => act(() => declineEvent(s))}
         onRoom={k => act(() => { chooseRoom(s, k); })}
         onRoomClose={() => act(() => closeRoom(s))}

@@ -23,7 +23,7 @@ export function install() {
 export { academyView, enrollment } from './academy';
 export { openLetters } from './intake';
 export { studentCampus, campusOf, campusDef } from './campus';
-export { openParts, planProblem, coursesWanted, BREAK_ACTIVITIES } from './term';
+export { openParts, planProblem, coursesWanted, campusView, BREAK_ACTIVITIES } from './term';
 export { guildView, mainGuild, guildRank, promotionNeeds, topRank } from './guilds';
 export { peers, evaluationRank, contractCategory } from './adventurers';
 export { board, contractView, bestAssignments, validateAssignments, contractOdds, payFor } from './contracts';

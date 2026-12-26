@@ -91,3 +91,75 @@ describe('a career at the Ossuary', () => {
     expect(planProblem(student(), ['nonsense', 'grammar_of_the_dead'], 'library')).toBeTruthy();
   });
 });
+
+describe('when it goes badly, or differently', () => {
+  const E = (s: RunState) => st(s).academy!;
+  const idle = (s: RunState, seasons: number) => { for (let i = 0; i < seasons && st(s).academy; i++) { well(s); s.pending = undefined; s.queue = []; endSeason(s); } };
+  const begin = (s: RunState) => doAction(s, 'campus_term', { courses: courses(s), pursuit: 'rest' });
+  it('leaves an examination that was never sat as missed: no credit, no strike', () => {
+    const s = student(7); expect(begin(s).ok).toBe(true);
+    s.pending = undefined; s.queue = []; endSeason(s);
+    expect(campusOf(s)!.term).toBeUndefined();
+    expect(E(s).credits).toBe(0);
+  });
+  it('gives a failed examination a resit the next term, sat without planning it', () => {
+    const s = student(7, 16, 1);
+    career(s, {}, x => (campusOf(x)?.resit.length ?? 0) > 0);
+    const C = campusOf(s)!, part = C.resit[0];
+    expect(openParts(s).map(o => o.id)).not.toContain(part);
+    career(s, {}, x => !!campusOf(x)!.term?.exams?.some(e => e.part === part && e.sitting === 2));
+    expect(campusOf(s)!.term!.exams!.some(e => e.part === part && e.sitting === 2)).toBe(true);
+  });
+  it('warns, holds back and finally dismisses a student who sits nothing, and the life goes on', () => {
+    const s = student(8); begin(s);
+    idle(s, 4); expect(E(s).year).toBe(1); expect(campusOf(s)!.heldBack).toBe(1);
+    idle(s, 4);
+    expect(st(s).academy).toBeUndefined();
+    expect(s.status).toBe('active');
+  });
+  it('a warning is posted while there is still a term to recover', () => {
+    let s = student(9); let warned = false;
+    s = career(s, {}, x => x.clock.turn === 1 && !x.pending);
+    E(s).credits = 0;
+    career(s, {}, x => { warned ||= x.pending?.id === 'oss_warning'; if (x.clock.turn === 1) E(x).credits = 0; return warned || x.clock.turn > 2; });
+    expect(warned).toBe(true);
+  });
+  it('lets the path be changed from the second year, once, after a course of the new one, keeping what was learned', () => {
+    const s = student(10);
+    begin(s);
+    expect(doAction(s, 'campus_change_path', { path: 'archivists' }).ok).toBe(false);
+    career(s, {}, x => (E(x).year ?? 1) === 2 && !campusOf(x)!.term && !x.pending);
+    const before = [...E(s).passed];
+    expect(doAction(s, 'campus_change_path', { path: 'archivists' }).ok).toBe(false);
+    E(s).passed.push('hands_and_seals');
+    expect(doAction(s, 'campus_change_path', { path: 'archivists' }).ok).toBe(true);
+    expect(E(s).passed).toEqual(expect.arrayContaining(before));
+    E(s).passed.push('rites_of_naming');
+    expect(doAction(s, 'campus_change_path', { path: 'remembrancers' }).ok).toBe(false);
+  });
+  it('takes a graduate under sixteen home, still a child, with nothing adult begun', () => {
+    for (const age of [10, 12]) {
+      const s = career(student(11, age));
+      expect(graduated(s), `age ${age}`).toBe(true);
+      expect(s.hero.ageSeasons / 4).toBeLessThan(17);
+      expect(st(s).home).toBeUndefined();
+    }
+  });
+  it('keeps an existing student of before on the old rules', () => {
+    const s = student(12); E(s).credits = 12; E(s).passed = ['grammar_of_the_dead'];
+    expect(begin(s).ok).toBe(true);
+    expect(campusOf(s)!.legacy).toBe(true);
+    expect(E(s).credits).toBe(12);
+  });
+  it('gives the year’s students different regard for different choices, and they outlive the degree', () => {
+    const first = career(student(13), {}, () => false), second = career(student(13), { pursuit: 'friends', pick: s => [...choiceViews(s)].reverse().find(v => v.enabled)!.index });
+    const view = (s: RunState) => Object.values(campusOf(s)!.cohort).map(id => s.relations[id].value);
+    expect(view(first)).not.toEqual(view(second));
+    for (const id of Object.values(campusOf(first)!.cohort)) { expect(first.npcs[id].alive).toBe(true); expect(first.npcs[id].role).not.toBe('student'); }
+  });
+  it('a failed or abandoned scene never strands the hero', () => {
+    const s = student(14); begin(s);
+    for (let i = 0; i < 40 && s.pending; i++) answer(s);
+    expect(s.pending).toBeUndefined();
+  });
+});

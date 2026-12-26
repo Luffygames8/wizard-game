@@ -4,7 +4,7 @@
  */
 import { z } from 'zod';
 import {
-  addRel, advanceMinutes, applyEffects, calendar, capped, DAY, evalCond, find, gainCharXp, gainXp, log, newCtx, openTrack, recordAccomplishment, registerAction,
+  addRel, advanceMinutes, applyEffects, calendar, capped, DAY, evalCond, find, gainCharXp, gainXp, log, newCtx, openTrack, pumpQueue, recordAccomplishment, registerAction,
   registerActionOptions, registerCondition, registerEffect, registerModProvider, registerSeasonHook, rint, SEASON_MINUTES, startEvent, weighted, withDerivedRng,
   withoutProof, type RunState,
 } from '../../core';
@@ -179,6 +179,7 @@ export function liveTerm(s: RunState): string {
       C.term = undefined;
       if (!s.queue.length) toSeasonEnd(s);
       checkGraduation(s);
+      pumpQueue(s);
       return 'The term is over.';
     }
     const mark = term.mark;
@@ -297,6 +298,8 @@ export function installTerm() {
     run: (s, p) => {
       const c = ensureCampus(s)!; const { C } = c;
       companyTravels(s, false);
+      // whatever is already waiting is shown first
+      if (s.queue.length && !s.pending) { pumpQueue(s); if (s.pending) return { ok: true, msg: 'Something needs you.' }; }
       if (C.term && C.term.turn !== s.clock.turn) C.term = undefined;
       if (!C.term) {
         if (dayOf(s) >= LATE) { toSeasonEnd(s); return { ok: true, msg: 'You settle in until the next term.' }; }
@@ -326,14 +329,8 @@ export function installTerm() {
     desc: 'From the second year, once a year, after passing a course of the other path. What you have learned stays yours.',
     available: (s, p) => {
       const c = studentCampus(s); if (!c) return 'hidden';
-      const { C, e, def } = c;
-      if (!p?.path || !def.paths.some(x => x.id === p.path)) return 'Choose a path';
-      if (p.path === C.path) return 'It is your path';
-      if ((e.year ?? 1) < 2) return 'Not before the second year';
-      if (C.term) return 'Finish the term first';
-      if (C.changed === e.year) return 'Once a year';
-      if (!def.courses.some(x => x.path === p.path && e.passed.includes(x.id))) return 'First pass one course of that path, as preparation';
-      return true;
+      if (!p?.path || !c.def.paths.some(x => x.id === p.path)) return 'Choose a path';
+      return changeProblem(s, p.path) ?? true;
     },
     run: (s, p) => { const c = studentCampus(s)!; c.C.path = p.path; c.C.changed = c.e.year; return { ok: true, msg: `You take up the path of the ${c.def.paths.find(x => x.id === p.path)!.name.toLowerCase()}.` }; },
   });
@@ -356,6 +353,53 @@ export function installTerm() {
       if (next) { C.seen.push(next.event); s.queue.push(next.event); }
     }
   });
+}
+
+/** Everything the Academy page shows. Reading it changes nothing and makes no record. */
+export function campusView(s: RunState) {
+  const e = st(s).academy, C = campusOf(s);
+  const def = campusDef(e?.id && campusDef(e.id) ? e.id : C?.academy);
+  if (!def) return undefined;
+  const here = e?.id === def.id ? e : undefined;
+  const academy = find('academy', def.id)!;
+  const path = C?.path ?? 'scholarship';
+  const standing = (id: string, slot: string) => {
+    const v = s.relations[id]?.value ?? 0;
+    const base = v >= 60 ? 'Close friend' : v >= 30 ? 'Friend' : v >= 10 ? 'On good terms' : v <= -20 ? 'At odds' : 'Classmate';
+    return (C?.edge[slot] ?? 0) >= 25 ? `${base}, and a rival` : base;
+  };
+  const people = Object.entries(C?.cohort ?? {}).flatMap(([slot, id]) => {
+    const n = s.npcs[id]; if (!n) return [];
+    const p = def.students.find(x => `${def.id}:${x.slot}` === id);
+    return [{ id, name: n.name, standing: standing(id, slot), gone: !n.alive,
+      about: p ? (C!.left ? `${p.after.note[0].toUpperCase()}${p.after.note.slice(1)}.` : `${p.desc}${p.roommate ? '' : ''} Ambition: ${p.ambition}`) : slot.startsWith('mill:') ? 'From home.' : 'In your year.' }];
+  });
+  const running = here ? C?.term : undefined;
+  const open = here ? openParts(s).map(o => ({ ...o, desc: partOf(def, o.id)!.course.desc, credits: creditsOf(def, o.id) })) : [];
+  return {
+    name: def.name, studying: !!here,
+    year: here?.year ?? 1, season: here ? seasonInYear(s, here) : 0, credits: here?.credits ?? 0, need: academy.creditsToGraduate,
+    gate: here && !C?.legacy ? YEAR_GATES[(here.year ?? 1) - 1] : undefined,
+    path, pathName: def.paths.find(p => p.id === path)!.name,
+    inTerm: !!here && inTerm(s), away: !!here && s.location !== academy.location, leave: !!here && onLeave(s, here), late: dayOf(s) >= LATE,
+    onBreak: !!here && onBreak(s, here) && dayOf(s) < 30,
+    running: running ? { courses: running.courses.map(c => partOf(def, c)!.course.name), resits: C!.resit.length } : undefined,
+    wanted: here ? coursesWanted(s) : 0, open, resits: (C?.resit ?? []).map(p => partOf(def, p)!.course.name),
+    pursuits: def.pursuits,
+    paths: def.paths.map(p => ({ ...p, why: here && C ? changeProblem(s, p.id as Path) : 'After your first term.' })),
+    people, crafts: def.crafts.filter(c => C?.crafts[c.id] !== undefined),
+    keepsakes: (C?.keepsakes ?? []).flatMap(k => { const d = def.keepsakes.find(x => x.id === k.id); return d ? [d] : []; }),
+  };
+}
+function changeProblem(s: RunState, path: Path): string | undefined {
+  const c = studentCampus(s); if (!c) return 'Not yet';
+  const { C, e, def } = c;
+  if (path === C.path) return 'Your path';
+  if ((e.year ?? 1) < 2) return 'Not before the second year';
+  if (C.term) return 'Finish the term first';
+  if (C.changed === e.year) return 'Once a year';
+  if (!def.courses.some(x => x.path === path && e.passed.includes(x.id))) return 'First pass one course of that path, as preparation';
+  return undefined;
 }
 
 /** Coming home for a break: whatever is waiting there. */
