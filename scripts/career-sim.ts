@@ -115,6 +115,13 @@ function worker(prof: Prof, back: Back, loner: boolean, surface: boolean) {
     const m = ctx.mem as { exam?: number; forged?: number };
     const job = asked(s, m); if (job) return job;
     if (m.exam !== s.clock.turn) { m.exam = s.clock.turn; const x = examined(s); if (x) return x; }
+    // those who go looking for a teacher do so every other season, wherever they live
+    const tm = ctx.mem as { taught?: number };
+    if (back === 'mentored' && s.clock.turn % 2 === 0 && tm.taught !== s.clock.turn) {
+      tm.taught = s.clock.turn;
+      const t = candidatesFor(s, 'social_learn')[0] ?? candidatesFor(s, 'path_seek_mentor')[0] ?? candidatesFor(s, 'guild_train')[0] ?? candidatesFor(s, 'magic_mentor')[0] ?? candidatesFor(s, 'martial_master')[0] ?? candidatesFor(s, 'guild_join')[0] ?? candidatesFor(s, 'social_talk')[0];
+      if (t) return { id: t.id, params: t.params };
+    }
     const x = bot.act(s, ctx);
     // the built-in player signs up for a college by itself; in these rows nobody ever goes
     if (!ENROLS.includes(x.id) && x.id !== 'end_season') return x;
