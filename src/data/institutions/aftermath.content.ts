@@ -18,6 +18,9 @@ const mark = (id: string): Effect => ({ op: 'aftermark', id });
 const res = (id: string, amount: number): Effect => (amount < 0 && (id === 'sanity' || id === 'health') ? { op: 'campusStrain', amount: -amount, res: id } : { op: 'res', id, amount });
 const rep = (n: number) => meter('reputation', n, 'underworld');
 const craft = (id: string): Cond => ({ craft: id });
+/** demonstrated ability, whoever taught it */
+const can = (system: string, min: number): Cond => ({ mastery: { system, min } });
+const noDegree: Cond = { not: { alumnus: { how: 'degree' } } };
 const INT: CheckSource[] = [{ attr: 'intellect' }];
 const WILL: CheckSource[] = [{ attr: 'willpower' }];
 const CHA: CheckSource[] = [{ attr: 'charisma' }];
@@ -40,6 +43,72 @@ const scene = (id: string, title: string, text: string, ways: (Way | Risk)[], wh
 
 export default [
   content('event', [
+    // ---------------------------------------------------------------- other roads: work that finds people for what they can do
+    scene('alm_ind_claim', 'Somebody Said You Could Tell', 'A widow has two papers that cannot both be true, and no money for a chancery. "They say in the market you read these things properly. Whoever taught you."', [
+      ['Say the Registry should hear it, and that you will carry it', 'The Registry takes it because you are standing there, and asks if you want the matter yourself.', [rep(3), offer('oss_c_registry'), mark('ind_work')]],
+      ['Read them for her at the table', 'One is a copy of a copy. She cries, and pays what she has.', [gold(20), meter('morality', 3), research(6), mark('ind_work')]],
+      ['It is not your business', 'She folds them very small.', []],
+    ]),
+    scene('alm_ind_index', 'An Index Nobody Finished', 'A bookbinder has an unfinished index of a dead scholar’s papers and a buyer who wants it complete. "I was told to ask someone who does not need telling twice."', [
+      ['Ask who else needs such a thing done', 'The archive does. It has a volume that has been wrong for longer than you have been alive.', [offer('oss_c_catalogue'), rep(2), mark('ind_work')]],
+      ['Finish the bookbinder’s index', 'Three dull weeks and an honest sum.', [gold(45), research(10), mark('ind_work')]],
+      ['Decline', 'He goes to ask someone with letters after their name.', []],
+    ]),
+    scene('alm_ind_stacks', 'Sent Down From the Stacks', 'A young archivist finds you in an inn. The stacks cannot lay hands on a record and someone, grudgingly, gave your name. "Not a member. I did say."', [
+      ['Go and look', 'They give you a lamp and a day’s grace, and the job if you can do it.', [offer('oss_c_record'), research(5), mark('ind_work')]],
+      ['Tell them where you would look, for a fee', 'You are right about the second place.', [gold(30), rep(2)]],
+      ['Tell them to ask a member', 'She looks as though that had been her idea too.', []],
+    ]),
+    scene('alm_ind_vigil', 'No One Else Will Sit', 'A death the temple will not hurry to and a family who have heard you can do what is owed. "We do not care who certified it."', [
+      ['Sit with them, and send word to the temple after', 'The temple hears how it went, and asks for you by name for a harder one.', [meter('piety', 4, 'morrowen'), rep(3), res('stamina', -12), offer('oss_c_vigil'), mark('ind_work')]],
+      ['Do it and take nothing', 'They will tell everyone, which you cannot stop.', [meter('morality', 5), rep(4), res('sanity', -4), mark('ind_work')]],
+      ['It is for the temple', 'They nod, and wait for the temple.', [rep(-1)]],
+    ]),
+    scene('alm_ind_again', 'Asked For Again', 'Someone you once did a piece of work for has sent a cousin, with a bigger problem and a better purse.', [
+      { text: 'Take it on', dc: 15, using: INT, win: ['It is harder than they said and you manage it. The cousin has friends.', [gold(60), rep(5), meter('fame', 2), mark('ind_known')]], lose: ['It is harder than they said. You say so, and keep half.', [gold(20), rep(-1)]] },
+      ['Teach the cousin to do it themselves', 'It takes a month of evenings. They are slow and grateful.', [meter('morality', 4), rep(3), research(5)]],
+      ['You are busy', 'They understand, or say they do.', []],
+    ]),
+    scene('alm_ind_master', 'Word Among Practitioners', 'An old hand at your own work, who has never once acknowledged you, stops in the road. "I saw the thing you did. I would have done it differently. Not better."', [
+      ['Ask how they would have done it', 'You talk until the light goes. Some of it you will steal.', [research(12), rep(4), meter('prestige', 4)]],
+      ['Invite them to watch the next one', 'They come, sit on a barrel and say nothing for an hour, which is praise.', [rep(6), meter('fame', 3)]],
+      ['Thank them and walk on', 'They seem to respect that too.', [meter('prestige', 2)]],
+    ]),
+    scene('alm_left_recall', 'The Lecture Hall From Outside', 'Passing the Athenaeum you hear a lesson you sat through once, being given wrongly. You know better now, and by a route they do not teach.', [
+      ['Send a polite correction', 'A week later a note: you are right, and would you say how you came to know it.', [rep(4), research(8), mark('ind_known')]],
+      ['Wait outside and tell the student who looks lost', 'She writes it on her hand.', [meter('morality', 4), rep(2)]],
+      ['Walk on', 'It is not your hall.', [res('sanity', 3)]],
+    ]),
+    scene('alm_left_hire', 'No Seal Required', 'A merchant has tried two graduates. "They told me why it could not be done. I would like to meet somebody who was never told that."', [
+      { text: 'Try it', dc: 14, using: [{ school: '*' }, { martial: true }, { attr: 'intellect' }], win: ['It can be done. He pays the graduates’ fee and then some.', [gold(70), rep(4), mark('ind_known')]], lose: ['They may have had a point.', [res('stamina', -10), rep(-1)]] },
+      ['Ask for the materials first and study it', 'He grumbles and sends them. You learn more than you sell.', [gold(25), research(10)]],
+      ['Decline', 'He goes to find a third graduate.', []],
+    ]),
+    scene('alm_heir_work', 'Their Work, Your Hands', 'Someone arrives with a job your predecessor promised and never did. "I know you are not them. Can you do it anyway?"', [
+      { text: 'Do it your own way', dc: 14, using: [{ school: '*' }, { martial: true }, { attr: 'willpower' }], win: ['It is done, differently. They will ask for you now, by your name.', [gold(45), rep(5), mark('ind_known')]], lose: ['Not yet. You tell them so before they pay.', [rep(-1), meter('morality', 2)]] },
+      ['Return the deposit from the estate and owe nothing', 'It costs you, and it is clean.', [gold(-30), rep(3), meter('honor', 3)]],
+      ['It was never your promise', 'True. They leave without arguing.', []],
+    ]),
+    scene('alm_heir_notes', 'The Margin Notes', 'Among what came to you is a working notebook full of half-proofs in a hand you knew. The last page says: "Somebody should finish this. Not necessarily as I would."', [
+      ['Set out to finish it', 'You will need years, and will probably disagree with page four.', [research(10), mark('heir_notes')]],
+      ['Give it to the archive under their name', 'The archivist takes it in both hands.', [rep(3), meter('honor', 3)]],
+      ['Keep it shut', 'It is theirs, and it can stay theirs.', [res('sanity', 3)]],
+    ]),
+    scene('alm_heir_finished', 'Page Four', 'You have finished it, and page four was wrong. What you made in its place is yours, and there is no honest way to say otherwise.', [
+      ['Publish it, naming what you built on', 'Both names are read out. Yours is the one they write to afterwards.', [rep(6), meter('fame', 4), meter('honor', 4), research(12)]],
+      ['Publish it under theirs', 'A generous thing that no one will ever know was generous.', [meter('morality', 6), rep(2)]],
+      ['Leave it in the drawer', 'Finished is finished.', []],
+    ]),
+    scene('alm_never_neighbour', 'The Neighbour’s Knack', 'A neighbour has watched you for months. "You taught yourself that. Could a person teach somebody else?"', [
+      ['Show them on rest days', 'They are bad at it for a long time, and then suddenly not.', [meter('morality', 4), rep(3), mark('ind_pupil')]],
+      ['Charge a little for it', 'They pay in coin and vegetables.', [gold(20), mark('ind_pupil')]],
+      ['You would not know how', 'They go on watching.', []],
+    ]),
+    scene('alm_never_pupil', 'They Kept At It', 'The neighbour you once showed is earning by it, and has come to ask your opinion on something you never got as far as.', [
+      ['Work it out together', 'For an afternoon nobody is the teacher.', [research(10), rep(3), meter('prestige', 3)]],
+      ['Tell them they have passed you', 'They are appalled, then very pleased.', [meter('morality', 4), rep(2)]],
+      ['Send them to someone better', 'They go, and say who sent them.', [rep(3)]],
+    ]),
     // ---------------------------------------------------------------- the year, early
     scene('oss_new_letter', 'A Letter, Later', 'A letter from someone who once slept across the room from you. They are doing well enough, and want to know whether you are.', [
       ['Answer at length', 'It takes an evening and you are glad of it.', [rel('wen', 6), res('sanity', 5)]],
@@ -111,7 +180,7 @@ export default [
     scene('alm_tobar_catalogue', 'Volume Nine', 'Tobar has found that the Great Catalogue has been wrong about one family for ninety years. Correcting it will take a property from people who are alive and fond of it.', [
       ['Help him publish', 'It is true. It is also very unwelcome.', [rel('tobar', 10), research(10), rep(-4)]],
       ['Ask him to wait until the family is told', 'He agrees to wait, with a date. He will hold you to the date.', [rel('tobar', 3), meter('morality', 3)]],
-      ['Take the job of checking every line yourself', 'There is real work in it, and someone will pay for it.', [rel('tobar', 6), offer('oss_c_catalogue')]],
+      ['Take the job of checking every line yourself', 'There is real work in it, and someone will pay for it.', [rel('tobar', 6), offer('oss_c_catalogue')], { any: [{ alumnus: { academy: OA, how: 'degree' } }, craft('finding_anything'), craft('catching_a_lie'), can('research', 2)] }],
     ]),
     scene('alm_sefa_stone', 'A Name Cut Wrong', 'Sefa’s family cut a name wrong on a stone a generation ago, and the one it belongs to has begun to notice. She would not ask. Her mother did.', [
       ['Go to the stone', 'You help them make it right, properly, which takes all night.', [rel('sefa', 12), faith(8), rep(3)]],
@@ -413,6 +482,20 @@ export default [
     { id: 'self_guild', event: 'alm_self_guild', when: { neverSchooled: true, mentored: false, any: [{ alchemyRank: { min: 3 } }, { smithRank: { min: 3 } }, { martialLevel: { min: 8 } }] }, years: [4, 60] },
     { id: 'self_challenge', event: 'alm_self_challenge', when: { neverSchooled: true, mentored: false, any: [{ martialLevel: { min: 6 } }, { anySchool: { rank: 3 } }, { alchemyRank: { min: 3 } }] }, years: [4, 60] },
     { id: 'mentor_line', event: 'alm_mentor_line', when: { mentored: true, any: [{ martialLevel: { min: 4 } }, { anySchool: { rank: 3 } }, { alchemyRank: { min: 2 } }, { smithRank: { min: 2 } }] }, years: [2, 60], weight: 2 },
+    // other roads: offered for what somebody can do, never for a seal
+    { id: 'ind_claim', event: 'alm_ind_claim', when: { all: [noDegree, { any: [can('research', 3), { all: [can('research', 2), can('magic', 3)] }] }] }, years: [2, 60], weight: 2 },
+    { id: 'ind_index', event: 'alm_ind_index', when: { all: [noDegree, can('research', 2)] }, years: [2, 60], weight: 2 },
+    { id: 'ind_stacks', event: 'alm_ind_stacks', when: { all: [noDegree, { any: [can('research', 3), can('exploration', 4)] }] }, years: [4, 60], weight: 2 },
+    { id: 'ind_vigil', event: 'alm_ind_vigil', when: { all: [noDegree, { any: [can('faith', 2), can('magic', 3)] }] }, years: [3, 60], weight: 2 },
+    { id: 'ind_again', event: 'alm_ind_again', when: noDegree, since: { mark: 'ind_work', seasons: [6, 40] }, weight: 3 },
+    { id: 'ind_master', event: 'alm_ind_master', when: { all: [noDegree, { mastery: { min: 4 } }] }, since: { mark: 'ind_known', seasons: [8, 60] }, weight: 3 },
+    { id: 'left_recall', event: 'alm_left_recall', when: { all: [{ any: [{ alumnus: { academy: OA, how: 'withdrew' } }, { alumnus: { academy: OA, how: 'expelled' } }] }, { any: [can('research', 2), can('magic', 3)] }] }, years: [3, 40] },
+    { id: 'left_hire', event: 'alm_left_hire', when: { all: [{ any: [{ alumnus: { academy: OA, how: 'withdrew' } }, { alumnus: { academy: OA, how: 'expelled' } }] }, { mastery: { min: 3 } }] }, years: [4, 40] },
+    { id: 'heir_work', event: 'alm_heir_work', when: { all: [{ flag: 'successor_of' }, { mastery: { min: 2 } }] }, years: [0, 60] },
+    { id: 'heir_notes', event: 'alm_heir_notes', when: { flag: 'successor_of' }, years: [0, 60] },
+    { id: 'heir_finished', event: 'alm_heir_finished', when: { all: [{ flag: 'successor_of' }, { mastery: { min: 2 } }] }, since: { mark: 'heir_notes', seasons: [12, 80] }, weight: 3 },
+    { id: 'never_neighbour', event: 'alm_never_neighbour', when: { all: [{ neverSchooled: true }, { mastery: { min: 2 } }] }, years: [4, 60] },
+    { id: 'never_pupil', event: 'alm_never_pupil', when: noDegree, since: { mark: 'ind_pupil', seasons: [10, 60] }, weight: 3 },
     // a successor
     { id: 'family_name', event: 'alm_family_name', when: { familySchooled: true }, weight: 2 },
     { id: 'family_debt', event: 'alm_family_debt', since: { mark: 'family_file', seasons: [3, 24] }, weight: 3 },

@@ -6,7 +6,7 @@
 import { z } from 'zod';
 import {
   actionInFlight, actionView, addRel, advanceMinutes, ageYears, all, currentMode, DAY, evalCond, find, isOpeningLife, log, newCtx, registerAction, registerCapability, registerCondition,
-  registerEffect, registerPostAction, registerSeasonHook, rint, startEvent, weighted, withDerivedRng, COMING_OF_AGE, type RunState,
+  registerEffect, registerPostAction, registerSeasonHook, rint, startEvent, tracks, weighted, withDerivedRng, COMING_OF_AGE, type RunState,
 } from '../../core';
 import type { AftermathDef } from '../../data/schemas';
 import { st } from './state';
@@ -154,6 +154,9 @@ export function installAlumni() {
     return (!satThere && !S.academy && !S.graduated.length && !S.expelled.length && !S.dropouts.length && !(s.hero.char?.education ?? []).some(e => e.kind === 'academy')) === a;
   }, { owner: O, schema: z.boolean() });
   registerCondition('familySchooled', (s, a: boolean) => (!!s.flags.successor_of && !!s.flags[`family:graduated:${HOME_ACADEMY}`]) === a, { owner: O, schema: z.boolean() });
+  // what somebody can demonstrably do, whoever taught them: any track of a discipline at a rank
+  registerCondition('mastery', (s, a: { system?: string; min: number }) => Object.values(tracks(s)).some(t => (!a.system || t.system === a.system) && t.rank >= a.min),
+    { owner: O, schema: z.object({ system: z.string().optional(), min: z.number().int().positive() }).strict() });
   registerCondition('mentored', (s, a: boolean) => (!!afterOf(s)?.mentored || !!s.flags.successor_of) === a, { owner: O, schema: z.boolean() });
   registerPostAction('institutions:parting', settleYear);
   registerPostAction('institutions:mentored', s => { const id = actionInFlight()?.id; if (id && TAUGHT.includes(id)) ensureAfter(s).mentored = true; });

@@ -227,7 +227,7 @@ export interface CondLeaves {
   craft: string; campusPath: string; campusRel: { slot: string; min?: number; max?: number }; campusEdge: { slot: string; min: number };
   // --- S14 life after the academy (systems/institutions/alumni.ts)
   alumnus: { academy?: string; how?: 'degree' | 'expelled' | 'withdrew' | 'any'; rank?: 'pass' | 'merit' | 'honours'; path?: string };
-  neverSchooled: boolean; familySchooled: boolean; mentored: boolean;
+  neverSchooled: boolean; familySchooled: boolean; mentored: boolean; mastery: { system?: string; min: number };
   campusParted: { slot: string; min?: number; max?: number };
   campusFate: { slot: string; is: 'rising' | 'steady' | 'struggling' };
 }

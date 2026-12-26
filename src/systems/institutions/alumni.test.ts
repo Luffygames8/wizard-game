@@ -274,6 +274,34 @@ describe('what the re-audit found', () => {
   });
 });
 
+describe('other roads to the same work', () => {
+  const independent = (seed: number) => {
+    const s = plain(seed); s.location = 'duskhallow';
+    openTrack(s, 'research', 'research').rank = 3; openTrack(s, 'faith:morrowen', 'faith').rank = 2;
+    for (let i = 0; i < 16; i++) { s.clock.turn++; s.hero.ageSeasons++; }
+    return s;
+  };
+  it('has an unschooled way to every piece of specialist work, which can then be accepted', () => {
+    const offered = new Map<string, string[]>();
+    for (const x of entries()) {
+      if (JSON.stringify(x.when ?? {}).includes('"how":"degree"') && !JSON.stringify(x.when ?? {}).includes('"not"')) continue;
+      for (const c of get('event', x.event).choices) for (const o of (Array.isArray(c.outcomes) ? c.outcomes : c.outcomes.success)) for (const e of (o.effects ?? []) as { op: string; contract?: string }[]) if (e.op === 'offerContract') offered.set(e.contract!, [...(offered.get(e.contract!) ?? []), x.id]);
+    }
+    for (const c of all('contract').filter(c => c.byOffer)) {
+      const from = offered.get(c.id) ?? [];
+      expect(from.some(i => i.startsWith('ind_')), c.id).toBe(true);
+      const s = independent(140);
+      for (const r of c.requirements.filter(r => !r.optional)) expect(requirementOptions(s, r.anyOf).length, `${c.id}:${r.id}`).toBeGreaterThan(0);
+    }
+  });
+  it('asks only for demonstrated ability, and never of a graduate in their place', () => {
+    const s = independent(141);
+    expect(ids(s)).toEqual(expect.arrayContaining(['ind_claim', 'ind_index', 'ind_stacks', 'ind_vigil']));
+    expect(ids(plain(141)).filter(i => i.startsWith('ind_'))).toEqual([]);
+    expect(ids(graduate(141, 6)).filter(i => i.startsWith('ind_'))).toEqual([]);
+  });
+});
+
 function career_free_martial(s: RunState) {
   openTrack(s, 'martial', 'martial').rank = 10;
   return s;
