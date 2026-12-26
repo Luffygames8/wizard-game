@@ -215,7 +215,7 @@ export function holdIntake(s: RunState, academy: string, strength = 0) {
   if (heroState === 'offered') { delete R.invited[academy]; deliver(s, academy, heroDoor); return; }
   if (heroState === 'no_trial') { log(s, `${name} decided without you: you never sent your trial. You may apply again.`, 'info'); return; }
   const again = a.route === 'invitation' ? 'Their invitation stands while it lasts, and you may answer it again.' : 'You may apply again.';
-  log(s, heroState === 'unpractised' ? `${name} has not offered you a place: they ask to see more work of your own in what they teach, beyond lessons. ${again}` : heroState === 'full' ? `${name} has filled its places. Yours was close. ${again}` : `${name} has not offered you a place: the standard was not met this year. ${again}`, 'info');
+  log(s, heroState === 'unpractised' ? `${name} has not offered you a place: they ask to see about a month of your own work in what they chiefly teach, beyond lessons, or a second rank earned in it. ${again}` : heroState === 'full' ? `${name} has filled its places. Yours was close. ${again}` : `${name} has not offered you a place: the standard was not met this year. ${again}`, 'info');
   scene(s, 'rc_none');
 }
 
@@ -353,7 +353,7 @@ export function installIntake() {
 
   registerAction<{ academy: string }>({
     id: 'academy_send_application', name: 'Apply to an academy', category: 'academy', slots: 0, minutes: () => HOUR,
-    desc: 'Free. Each asks to see a month’s work of your own, beyond lessons, and decides once a year. The Concordium and the Grand Forge write first.',
+    desc: 'Free. Each asks to see a month’s work of your own beyond lessons (or a second rank earned in what they teach), and decides once a year. The Concordium and the Grand Forge write first.',
     available: (s, p) => (!hero(s) ? 'hidden' : p?.academy ? mayApply(s, p.academy) : 'Choose an academy'),
     run: (s, p) => {
       recruiting(s).apps[p.academy] = { turn: s.clock.turn };

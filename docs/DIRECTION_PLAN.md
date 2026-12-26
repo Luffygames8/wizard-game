@@ -107,6 +107,7 @@ prototype scope before any implementation.
 | D41 | **Phase two authorised (2026-12-25)** from the design handoff on issue #2: childhood boundaries, more childhood experience, specialisation, World Awakening Assessment, academy recruitment and education with the v13 migration. Reversible provisional decisions are made and recorded for review. |
 | D42 | **S12 competitive academy recruitment authorised (2026-12-25), steps 0-5.** Demonstrated ability and perceived potential scored separately; no hidden talent, wealth, class or ancestry; limited yearly places; free applications from ten; invitations; save stays v13. |
 | D43 | **S12 accepted at `0094a42`; S12.1 authorised (2026-12-26):** recruitment balance, accessibility and simulation integrity; then a proposal (not implementation) for S13 Playable Academy Life. Exceptional talent with dedicated practice may be nearly certain; no arbitrary rejection; hidden talent alone never suffices; no multiplier aimed at the player. |
+| D44 | **S12.1 accepted at `f86f3e3` (2026-12-26). S13 Playable Academy Life authorised, option A** (the Ossuary Athenaeum, deeply), continuous to completion; `docs/S13_SPEC.md`. The 30-session rule is kept provisionally (lessons excluded; rank two still counts); no forced equal admission rates; re-audit the S12.1 fixes and the threshold change first. |
 
 ### `CLAUDE.md` and agent instructions: updated (this revision)
 The binding decisions about birth, the Calamity clock and "no sprites, portraits or illustrated maps" are replaced with the approved direction.
