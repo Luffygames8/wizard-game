@@ -104,12 +104,14 @@ export interface Entry { id: string; total: number; growth: number; primary: num
 /** 70% standard places, 20% specialist, 10% discretionary; unfilled reserved places go back to qualified standard applicants. */
 export function select(entries: Entry[], places: number, threshold: number): Set<string> {
   const ranked = [...entries].sort((a, b) => b.total - a.total || b.growth - a.growth || a.tie - b.tie || (a.id < b.id ? -1 : 1));
-  const standard = Math.round(places * 0.7), specialist = Math.min(places - standard, Math.round(places * 0.2));
+  // rounding must never leave a small academy with no place for potential
+  const discretionary = places >= 3 ? Math.max(1, Math.round(places * 0.1)) : 0;
+  const specialist = Math.min(places - discretionary, Math.round(places * 0.2)), standard = places - discretionary - specialist;
   const got = new Set<string>();
   const fill = (n: number, ok: (e: Entry) => boolean) => { for (const e of ranked) { if (n <= 0) return; if (!got.has(e.id) && ok(e)) { got.add(e.id); n--; } } };
   fill(standard, e => e.total >= threshold);
   fill(specialist, e => e.primary >= 75 && e.total >= threshold - 8);
-  fill(places - standard - specialist, e => e.growth >= 70 && e.confidence >= 0.6 && e.total >= threshold - 10);
+  fill(discretionary, e => e.growth >= 70 && e.confidence >= 0.6 && e.total >= threshold - 10);
   fill(places - got.size, e => e.total >= threshold);
   return got;
 }

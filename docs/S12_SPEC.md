@@ -50,7 +50,7 @@ Starting values; recalibrated from simulation, with changes listed in the report
 
 ## Intake
 - One intake a year per academy. Decided once, stored, never re-rolled.
-- Places: 70% standard, 20% specialist (primary proficiency ≥ 75 and within 8 of threshold), 10% discretionary (growth ≥ 70, confidence ≥ 0.6, within 10). Unfilled reserved places go back to qualified standard applicants.
+- Places: 70% standard, 20% specialist (primary proficiency ≥ 75 and within 8 of threshold), 10% discretionary (growth ≥ 70, confidence ≥ 0.6, within 10). At least one discretionary place whenever there are three or more. Unfilled reserved places go back to qualified standard applicants.
 - The rest of the field is generated from the world's seed: comparable profiles scored the same way, not persistent people. Named children of the hero's cohort are scored individually and each replaces one generated applicant.
 - A named applicant holds at most one enrolled place. A place offered and still open is reserved: the next intake has one fewer. Declining or lapsing frees it for the next intake.
 - Ties: score, then growth, then a seeded order fixed per intake.

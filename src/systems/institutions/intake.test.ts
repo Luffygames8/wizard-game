@@ -43,6 +43,7 @@ describe('admission scoring', () => {
     expect(select(field, 10, 50).size).toBe(10);
     expect(select([e('low', 30), gem], 10, 50)).toEqual(new Set(['gem']));
     expect(select(field, 0, 50).size).toBe(0);
+    expect(select([...field, gem], 8, 50).has('gem')).toBe(true);   // eight places still keep one for potential
   });
 });
 
