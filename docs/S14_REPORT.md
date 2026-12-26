@@ -34,7 +34,9 @@ Dismissed, self-taught and successor lives share nothing with graduates; friends
 - Audit: ship after fixes. Fixed: a relative who died twice; family files from academies never attended; classmates lost after leaving early (regard is now taken on the day of leaving); claims that could be false for the player; classmates' fortunes gating nothing; payments possible with no money; the dead speaking through follow-ups; three follow-ups with no free way out.
 
 ## Verification
-- PENDING_SUITE
+- Full suite on the final code (8157e29; later commits change only documents and a measurement script): typecheck clean; 1,534 tests passed; production build, skills and asset checks pass.
+- Browser checks by visible controls: S14 15/0, S13 21/0, S12 17/0, S11 11/0, morning 79/0, S1–S6 61, 57, 27, 17, 11, 21 (none failed), orchard 135/0, opening 46/0, save transfer 15/0, storage 103/0, four-year career 11/0, spatial smoke 221/221, touch 78/78; terrain hashes unchanged.
+- Ordinary lives: 30 simulated lives identical to S12.1 (f86f3e3); run before the last audit fixes, which touch only opening-test academy and after-school content.
 
 ## Limitations and what was not done
 - Non-graduates have far less than graduates: four to nine in thirty years.
