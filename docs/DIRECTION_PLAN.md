@@ -2,9 +2,9 @@
 
 ## Current state (read first; update before ending any session)
 
-*Last updated: S12.1 recruitment balance and accessibility (D43) delivered; S13 proposed. Waiting for the owner.*
+*Last updated: S13 Playable Academy Life (D44, option A, the Ossuary Athenaeum) delivered. Waiting for the owner.*
 
-**S12.1 (D43, 2026-12-26):** report `docs/S12_1_REPORT.md`, rules `docs/S12_SPEC.md`. Checks passed on the final code: typecheck, 1469 unit tests, build, skills and assets, terrain, all browser checks, smoke 221/221, touch 78/78, ordinary lives unchanged, 9,600-life balance matrix, independent audit (fixed; the fixes and one later threshold change were not re-audited). Unverified: a hand playthrough and a physical phone. Open for the owner: the price of a month's own work; whether split pairs should match single disciplines. **S13 Playable Academy Life:** proposal `docs/S13_PROPOSAL.md`, NOT authorised. **Exact next action:** the owner's review of both; no implementation until then.
+**S13 (D44, 2026-12-26):** spec `docs/S13_SPEC.md` (section 11 = as built), report `docs/S13_REPORT.md` (verification, balance, audit and limitations). The other seven academies are unchanged; no new art, combat, succession, romance, marriage or children. Unverified: a hand playthrough of four years and a physical phone. Open for the owner: whether the academy should be harsher (a diligent student almost always graduates); which academy, or what system, comes next. **S12.1** accepted at `f86f3e3`; its audit fixes and threshold change were re-audited before S13 delivery.
 
 ### Session handoff (start here)
 - **Branch:** work and push only on `claude/spatial-prototype`. Stable `claude/gifted-planck-6qmw2c` stays untouched; nothing has been merged; no pull request unless asked. Codex works only on `codex/*`.
