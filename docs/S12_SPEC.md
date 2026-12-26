@@ -1,5 +1,7 @@
 # S12: competitive academy recruitment
 
+*Amended by S12.1 (2026-12-26): side doors, the month of own work, field sizes, places, seat reservation and classmates leaving. Results: `S12_1_REPORT.md`.*
+
 Owner authorisation: 2026-12-25 (steps 0-5). Follows S10 (Assessment) and S11 (letters). Where this or the owner's S12 decisions differ from older text
 (`DIRECTION_PLAN.md` §6 "hidden talent" and "family standing"), these win.
 
@@ -46,13 +48,26 @@ Selection order: ability / growth / trial / curriculum / background / reputation
 | Concordium Arcanum | invitation | 66 | 20/35/25/15/0/5 | 35/45/10/0/0/0/0/10 |
 | Grand Forge Collegium | invitation | 59 | 30/30/15/15/5/5 | 15/10/15/0/60/0/0/0 |
 
-Thresholds are the recalibrated values; the owner's starting values, places, cohorts and intake seasons are listed in `S12_REPORT.md`.
+Thresholds are the recalibrated values; the owner's starting values and intake seasons are listed in `S12_REPORT.md`. S12.1 changed the Royal Arcanum to 14 places and a field of 1500, the Concordium's field to 240 and the Grand Forge's to 80.
+
+**Side doors (S12.1).** The same academy, application and intake; a second way of being weighed, with places of its own. Everyone at a door is scored the same way, and a paired door's rivals include people who have done both.
+
+| Academy | Door | Weights (research / magic / alchemy / martial / smithing / bond / faith / exploration) | Threshold | Places | Field |
+|---|---|---|---|---|---|
+| Royal Arcanum | War mages | 0/55/0/45/0/0/0/0 | 68 | 4 | 40 |
+| Starlight | Wardens | 10/0/0/0/0/20/0/70 | 58 | 6 | 30 |
+| Starlight | Herd physicians | 0/0/50/0/0/50/0/0 | 70 | 4 | 30 |
+| Tidewright | Surveyors | 60/0/0/0/0/0/0/40 | 72 | 4 | 80 |
+| Ossuary | Remembrancers | 30/0/0/0/0/0/70/0 | 60 | 6 | 30 |
+| Ossuary | Archive | 90/0/0/0/0/0/10/0 | 70 | 4 | 50 |
+
+**A month of one's own work (S12.1).** Every door, main or side, takes an applicant only with 30 sessions beside someone in the disciplines it chiefly teaches (weight 35 or more, summed), or a rank of 2 or more in one of them. Lessons do not count. Talent, schooling and practice tallies alone open nothing; the refusal says so.
 
 ## Intake
 - One intake a year per academy. Decided once, stored, never re-rolled.
 - Places: 70% standard, 20% specialist (primary proficiency ≥ 75 and within 8 of threshold), 10% discretionary (growth ≥ 70, confidence ≥ 0.6, within 10). At least one discretionary place whenever there are three or more. Unfilled reserved places go back to qualified standard applicants.
 - The rest of the field is generated from the world's seed: comparable profiles scored the same way, not persistent people. Named children of the hero's cohort are scored individually and each replaces one generated applicant.
-- A named applicant holds at most one enrolled place. A place offered and still open is reserved: the next intake has one fewer. Declining or lapsing frees it for the next intake.
+- A named applicant holds at most one enrolled place. A place offered and still open is reserved at the door that offered it, while its holder is not already studying somewhere. Declining or lapsing frees it for the next intake.
 - Ties: score, then growth, then a seeded order fixed per intake.
 - A place taken up ends every open application. An invitation stands through a refusal for the rest of its two years, and does not run out while its holder is enrolled elsewhere.
 - "Places filled" is said only when they were; otherwise the refusal says the standard was not met.
@@ -71,4 +86,4 @@ New private state `s.sys.institutions.recruiting` (applications, evidence, intak
 7. Balance: admission rates by academy, route, background and plan from at least 200 matched seeds, with anything dominant or closed investigated.
 
 ## Not included
-Named classmates do not physically leave Millbrook when they win a place. No new curriculum, art, combat or succession work. Ordinary lives do not use the intake.
+A named classmate who wins a place stays in Millbrook until the hero is sixteen, then moves once to the academy's town (not while travelling with the hero or apprenticed to them). They do not visit or return, and their studies are not modelled. No new curriculum, art, combat or succession work. Ordinary lives do not use the intake.
