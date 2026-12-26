@@ -25,5 +25,6 @@ export * from './uniques';
 export * from './items';
 export * from './npcage';
 export * from './activity';
+export * from './deeds';
 export { installCore } from './builtins';
 export * from './storage';

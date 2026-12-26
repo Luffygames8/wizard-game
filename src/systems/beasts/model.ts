@@ -2,6 +2,7 @@
  * Beasts (§9, §2.5): private run state, shared helpers (party cap, bond, Tamer XP, stats, evolution).
  * Everything stored in s.sys.beasts is plain JSON.
  */
+import { deed } from '../../core/deeds';
 import { BEAST_RARITIES, type ContentOf } from '../../data/schemas';
 import {
   find, all, sys, log, bump, newId, modded, capped, evalCond, openTrack, track, rankOf, gainXp, addMeter,
@@ -278,6 +279,7 @@ export function tryEvolve(s: RunState, inst: BeastInst, notes?: string[]): boole
     notes?.push(`${from} evolves into ${to.name}`);
     log(s, `${from} evolves into ${to.name}!`, 'gold');
     tamerXp(s, 20 + 10 * rarityIdx(to.rarity), 'evolve');
+    deed(s, { craft: 'beasts', kind: 'evolve', diff: rarityIdx(to.rarity) + 1 });
     if (rarityIdx(to.rarity) === 6) s.flags.tamed_primordial = true;
   }
   return evolved;

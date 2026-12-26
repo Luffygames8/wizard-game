@@ -14,7 +14,10 @@ import { isUnique, releaseUnique, uniques } from './uniques';
 
 export type ItemUse = 'sell' | 'equip' | 'consume' | 'craft' | 'research' | 'donate' | 'study';
 export interface Provenance { origin: string; turn: number; by?: string; place?: string }
+/** How a made thing was made, where the holder knows it (S15: delivering work somebody asked for). A view, never saved. */
+export interface Made { tpl: string; material?: string; by?: string; reforgedBy?: string }
 export interface ItemView {
+  made?: Made;
   /** "<holder>:<key>", stable while the item exists */
   ref: string; holder: string; id: string; name: string; category: string;
   qty: number; quality: string; condition: number; value: number; rarity?: string;

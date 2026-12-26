@@ -6,7 +6,9 @@ import { evalCond } from '../../core/conditions';
 import { applyEffects } from '../../core/effects';
 import { modded } from '../../core/mods';
 import { addMeter } from '../../core/meters';
-import { gainXp, breakthrough, track } from '../../core/progress';
+import { gainXp, breakthrough, track, withoutProof } from '../../core/progress';
+import { isOpeningLife } from '../../core/opening';
+import { deed } from '../../core/deeds';
 import { rollCheck } from '../../core/checks';
 import {
   st, TRACK, gradeIdx, smithRank, ensureTrack, forgeLevel, setForgeLevel, syncForge, atForge, isBlacksmith, hasHeat, spendHeat,
@@ -166,6 +168,7 @@ export function installForge() {
         return { ok: true, msg: `You forge ${find('item', p.template)!.name}.` };
       }
       const g = addGear(s, makeGear(s, p.template, { material: mat.id, quality: roll.tier === 'crit' ? 'superb' : roll.tier === 'partial' ? 'flawed' : 'normal', forgedBy: 'hero' })!);
+      if (g.quality !== 'flawed' && gradeIdx(g.grade) >= 1) deed(s, { craft: 'smithing', kind: 'forge', diff: gradeIdx(g.grade) + mat.tier - 1 + (g.quality === 'superb' ? 1 : 0) });
       return { ok: true, msg: `You forge ${g.name}${g.quality === 'superb' ? ' (superb)' : g.quality === 'flawed' ? ' (flawed)' : ''}.` };
     },
   });
@@ -281,7 +284,10 @@ export function installForge() {
       if (g.quality === 'flawed' || g.quality === 'cursed') return 'The judges will not look at flawed work';
       const target = smithRank(s) + 1;
       const min = target >= 5 ? 'unique' : 'masterwork';
-      return gradeIdx(g.grade) >= gradeIdx(min) ? true : `Needs ${min} work or better`;
+      if (gradeIdx(g.grade) >= gradeIdx(min)) return true;
+      // masterwork needs the rank this trial grants: for that step alone, outstanding fine work is judged (opening-test lives)
+      if (isOpeningLife(s) && target === 3 && g.grade === 'fine' && g.quality === 'superb') return true;
+      return target === 3 && isOpeningLife(s) ? 'Needs masterwork, or a superb piece of fine work' : `Needs ${min} work or better`;
     },
     run: (s, p) => {
       const g = gearById(s, p.uid)!;
@@ -292,6 +298,7 @@ export function installForge() {
       const roll = rollCheck(s, { dc: 10 + 2 * target - extra, using: [{ smithing: true }], label: 'masterpiece' });
       const ok = roll.tier === 'success' || roll.tier === 'crit';
       breakthrough(s, TRACK, ok);
+      if (ok) deed(s, { craft: 'smithing', kind: 'masterpiece', diff: target });
       if (ok && find('meter', 'prestige')) addMeter(s, 'prestige', 5);
       return { ok: true, msg: ok ? `The guild names you ${RANK_NAMES[smithRank(s)]}.` : 'The judges find it wanting.' };
     },
@@ -319,6 +326,7 @@ export function installForge() {
       const roll = rollCheck(s, forgeCheck(22, 'legendary'));
       if (roll.tier === 'success' || roll.tier === 'crit') {
         makeLegendary(s, g, 'hero');
+        deed(s, { craft: 'smithing', kind: 'legendary', diff: 6 });
         delete s.flags.great_deed;
         log(s, `${g.name} takes its final form. A Legendary weapon is born.`, 'gold');
         if (find('meter', 'fame')) addMeter(s, 'fame', 25);
@@ -366,10 +374,13 @@ export function tryCompleteProject(s: RunState): boolean {
   const res = uniqueFromTier(s, pr, roll.tier, 'hero', smithRank(s));
   S.project = undefined;
   S.forged++;
-  ensureTrack(s); gainXp(s, TRACK, 40, 'unique');
+  ensureTrack(s);
+  const teach = () => { gainXp(s, TRACK, 40, 'unique'); };
+  if (isOpeningLife(s) && (!res || res.gear.quality === 'flawed' || res.gear.quality === 'cursed')) withoutProof(teach); else teach();
   if (!res) return true;
   addGear(s, res.gear);
   if (res.gear.grade === 'unique') bump(s, 'unique_weapons');
+  if (res.gear.grade === 'unique' && res.gear.quality !== 'flawed' && res.gear.quality !== 'cursed') deed(s, { craft: 'smithing', kind: 'unique', diff: res.gear.quality === 'superb' ? 6 : 5 });
   log(s, `${res.text} (${res.gear.name})`, res.gear.quality === 'cursed' ? 'bad' : 'gold');
   return true;
 }

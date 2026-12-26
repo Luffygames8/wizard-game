@@ -2,6 +2,9 @@
  * Taming (§9): requirement (affinity match OR item/spell/potion), a bond check scaled by rarity,
  * failure can injure you or anger the beast, released beasts remember you.
  */
+import { deed } from '../../core/deeds';
+import { isOpeningLife } from '../../core/opening';
+import { withoutProof } from '../../core/progress';
 import type { CheckDef } from '../../data/schemas';
 import {
   find, REG, evalCond, hasCapability, rollCheck, oddsView, chance, applyEffects, bump, log, type Ctx, type RunState, type CheckTier,
@@ -85,11 +88,13 @@ export function attemptTame(s: RunState, beastId: string, dcMod: number, ctx: Ct
     if (memory) ctx.notes.push(`${d.name} remembers you`);
     addToParty(s, inst, ctx.notes);
     tamerXp(s, 15 + 10 * ri, 'tame', ctx.scale);
+    deed(s, { craft: 'beasts', kind: 'tame', diff: ri + 1 });
     bump(s, 'beastsTamed');
   } else if (r.tier === 'partial') {
     b.trust[d.id] = Math.min(6, (b.trust[d.id] ?? 0) + 2);
     ctx.notes.push(`${d.name} hesitates — it trusts you a little more`);
-    tamerXp(s, 5 + 2 * ri, 'tame', ctx.scale);
+    const teach = () => { tamerXp(s, 5 + 2 * ri, 'tame', ctx.scale); };
+    if (isOpeningLife(s)) withoutProof(teach); else teach();
   } else {
     // failure: injure you or anger it (rarer beasts are prouder)
     if (chance(s, 0.4 + ri * 0.05)) {

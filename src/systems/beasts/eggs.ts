@@ -2,6 +2,7 @@
  * Eggs (§9): found or bought, incubated over seasons with needs, neglect → wrong hatch or no hatch.
  * Breeding (Tamer rank 4+): pair two bonded beasts → an egg with inherited traits.
  */
+import { deed } from '../../core/deeds';
 import { find, all, weighted, chance, pick, evalCond, newId, log, bump, seasonName, timeOfDay, applyEffects, type Ctx, type RunState } from '../../core';
 import {
   st, eggDef, beastDef, rarityIdx, EGG_WEIGHT, MAX_EGGS, makeBeast, addToParty, tamerXp, curRegion, baseForm, elementsOf,
@@ -128,6 +129,7 @@ export function hatch(s: RunState, egg: EggInst, notes: string[] = []): BeastIns
   log(s, `${d.name} hatches: ${inst.name}!`, 'gold');
   addToParty(s, inst, notes);
   tamerXp(s, 10 + 8 * rarityIdx(d.rarity), 'hatch');
+  if (!wrong) deed(s, { craft: 'beasts', kind: 'hatch', diff: rarityIdx(d.rarity) + 1 });
   return inst;
 }
 

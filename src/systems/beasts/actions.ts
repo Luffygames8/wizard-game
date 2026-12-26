@@ -1,4 +1,5 @@
 /** Player actions for beasts (§9). All repeatable ones declare a fatigueKey and scale gains with ctx.scale. */
+import { deed } from '../../core/deeds';
 import { registerAction, REG, find, all, calendar, gainCharXp, DAY, travelMinutes, chance, applyEffects, bump, evalCond, track, breakthrough, rollCheck, addMeter, type RunState } from '../../core';
 import {
   st, findBeast, addBondXp, addLoyalty, tamerXp, tamerRank, removeBeast, checkCap, hasRoom, hasAbility, slotCap,
@@ -155,6 +156,7 @@ export function installActions() {
       const roll = rollCheck(s, { dc: n.dc, using: [{ tamer: true }, { attr: 'charisma' }, { attr: 'willpower' }], label: 'tamer_trial' });
       const ok = roll.tier === 'success' || roll.tier === 'crit';
       breakthrough(s, TAMER_TRACK, ok);
+      if (ok) deed(s, { craft: 'beasts', kind: 'trial', diff: n.dc >= 18 ? 4 : 2 });
       if (ok) { addLoyalty(b, 10); if (find('meter', 'prestige')) addMeter(s, 'prestige', 5); }
       else { addLoyalty(b, -5); ctx.notes.push(`${b.name} senses your doubt.`); }
       return { ok: true, msg: ok ? `With ${b.name} at your side, you cross a threshold in the Tamer's art.` : 'The proving goes badly. You will have to earn your way back.' };

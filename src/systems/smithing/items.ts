@@ -16,6 +16,7 @@ export function installSmithingItems() {
         quality: QUAL[g.quality] ?? g.quality, condition: g.condition ?? 100, value: g.value, rarity: g.grade,
         unique: g.grade === 'unique' || g.grade === 'legendary' || !!g.ancient, equipped: equipped.has(g.uid),
         uses: ['sell', 'equip', 'donate'] as ItemView['uses'],
+        made: { tpl: g.tpl, material: g.material, by: g.forgedBy, reforgedBy: g.reforgedBy },
         provenance: g.prov ?? (g.forgedBy ? [{ origin: 'forged', turn: 0, by: g.forgedBy }] : []),
       }));
       const mats = Object.entries(sm.materials).filter(([, q]) => q > 0).map(([id, q]) => {

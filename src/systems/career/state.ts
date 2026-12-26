@@ -1,0 +1,78 @@
+/**
+ * S15 professional identity: what somebody has shown they can do, craft by craft, the work they hold and the people they have done it for.
+ * Private run state (`s.sys.career`), made only when first needed, personal to a life: a successor starts with none of it.
+ */
+import { find } from '../../core/db';
+import { grantAchievement } from '../../core/character';
+import { log, sys, type RunState } from '../../core/state';
+import { CRAFTS, type Craft, type OpportunityDef } from '../../data/schemas';
+
+export interface Job { opp: string; npc: string; turn: number; pay: number; last?: number; trust?: number; visits?: number; found?: string[] }
+export interface CareerState {
+  v: 1;
+  /** craft -> "kind:difficulty" -> times shown (counted to three) */
+  marks: Record<string, Record<string, number>>;
+  /** jobs finished well, by craft */
+  done: Record<string, number>;
+  /** opportunity id -> turn it last came */
+  met: Record<string, number>;
+  jobs: Job[];
+  people: Record<string, { jobs: number; last: number; good: number }>;
+  last?: number;
+  advanced?: true;
+  milestones: string[];
+}
+const fresh = (): CareerState => ({ v: 1, marks: {}, done: {}, met: {}, jobs: [], people: {}, milestones: [] });
+/** Read without creating, so that looking never changes a save. */
+export const peek = (s: RunState) => s.sys.career as CareerState | undefined;
+export const st = (s: RunState) => sys<CareerState>(s, 'career', fresh);
+
+export const oppDef = (id: string) => find('opportunity', id) as OpportunityDef | undefined;
+export const kindOf = (d: OpportunityDef) => (d.commission ? 'commission' : d.case ? 'case' : d.inquiry ? 'inquiry' : 'offer');
+export const jobOfKind = (s: RunState, kind: string) => peek(s)?.jobs.find(j => { const d = oppDef(j.opp); return d && kindOf(d) === kind; });
+
+export const STANDING = ['Unknown', 'Noticed', 'Trusted', 'Renowned', 'Master of note'] as const;
+const WORTH = [1, 1, 2, 3, 5, 7, 9], REPEAT = [1, 1.4, 1.6], EASY_CAP = 4, STEPS = [4, 12, 26, 45];
+/** How a craft's people regard somebody, from what they have shown and nothing else: not rank, degree, gold, class or fame. */
+export function standing(s: RunState, craft: Craft): number {
+  const C = peek(s); if (!C) return 0;
+  let easy = 0, hard = 0, best = 0;
+  for (const [key, n] of Object.entries(C.marks[craft] ?? {})) {
+    const diff = Number(key.split(':')[1]);
+    const v = WORTH[diff] * REPEAT[Math.min(3, n) - 1];
+    if (diff <= 1) easy += v; else hard += v;
+    best = Math.max(best, diff);
+  }
+  const score = Math.min(EASY_CAP, easy) + hard;
+  let level = STEPS.filter(t => score >= t).length;
+  // nobody is a master of note on small work, or without having brought off something somebody asked of them
+  if (level === 4 && (best < 4 || !C.done[craft])) level = 3;
+  return level;
+}
+export const bestStanding = (s: RunState) => CRAFTS.map(c => ({ craft: c, level: standing(s, c) })).filter(x => x.level > 0).sort((a, b) => b.level - a.level);
+
+export const MILESTONES: Record<string, string> = {
+  first_commission: 'First commission delivered',
+  first_case: 'First troubled creature brought round',
+  first_discovery: 'First question answered in your own name',
+  exceptional_work: 'An exceptional piece of work',
+  known_master: 'Recognised by your own craft',
+};
+export function milestone(s: RunState, id: keyof typeof MILESTONES, text: string) {
+  const C = st(s);
+  if (C.milestones.includes(id)) return;
+  C.milestones.push(id);
+  grantAchievement(s, `career:${id}`);
+  log(s, text, 'gold');
+}
+
+/** Note a piece of work shown. The same kind at the same difficulty counts a little more twice, then no more. */
+export function mark(s: RunState, craft: string, kind: string, diff: number) {
+  const C = st(s), m = (C.marks[craft] ??= {}), key = `${kind}:${diff}`;
+  if ((m[key] ?? 0) >= 3) return;
+  const before = standing(s, craft as Craft);
+  m[key] = (m[key] ?? 0) + 1;
+  const after = standing(s, craft as Craft);
+  if (after > before) log(s, `Your name in ${craft}: ${STANDING[after]}.`, 'info');
+  if (after >= 3) milestone(s, 'known_master', 'People who do this work for a living have started to use your name.');
+}

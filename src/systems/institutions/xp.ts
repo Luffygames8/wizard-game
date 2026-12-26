@@ -30,6 +30,12 @@ export function xpEffectFor(id: string, amount: number, source: string): Effect 
     default: return undefined;
   }
 }
+/** Which craft an ability used on a piece of work belongs to (S15: what the work showed). */
+export function craftOf(s: RunState, id: string): string | undefined {
+  const [kind, ...rest] = id.split(':');
+  if (kind === 'discipline') { const t = track(s, rest.join(':')); return t ? (t.system === 'bond' ? 'beasts' : t.system === 'style' ? 'martial' : t.system) : undefined; }
+  return ({ school: 'magic', spell: 'magic', martial: 'martial', style: 'martial', alchemy: 'alchemy', smith: 'smithing', smithing: 'smithing', beast: 'beasts' } as Record<string, string>)[kind];
+}
 /** Award XP for an option id. `amount` is already scaled; the op runs with ctx.scale = 1. Returns the op used. */
 export function awardXp(s: RunState, id: string, amount: number, source: string, notes?: string[]): string | undefined {
   if (id.startsWith('discipline:')) { // any discipline track (study system's capability)

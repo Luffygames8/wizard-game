@@ -1,0 +1,67 @@
+/**
+ * S15 (docs/S15_SPEC.md): work that comes to a person for what they have shown. Served by systems/career, never drawn from the world's decks.
+ * Every ask says plainly what it wants; every one can be refused and costs nothing.
+ */
+import { content } from '../schemas';
+import type { Effect } from '../schemas';
+
+const way = (text: string, said: string, effects: Effect[]) => ({ text, outcomes: [{ text: said, effects }] });
+const scene = (id: string, title: string, text: string, opp: string, take: string, leave: string) => ({
+  id, title, text, decks: ['career'], kind: 'npc' as const,
+  choices: [way(take, 'It is agreed. You will find it under your work.', [{ op: 'careerTake', id: opp }]), way('Decline', leave, [])],
+});
+
+export default [
+  content('event', [
+    scene('cw_c_hunting_blade', 'A Blade for the Road', 'Somebody who walks between towns wants a blade they can trust. "Not the market kind. I have had the market kind."', 'c_hunting_blade', 'Take the work', 'Not this one.'),
+    scene('cw_c_watch_coat', 'A Coat for the Night Watch', '"My brother stands the night watch in cloth. I want him in something that turns a knife."', 'c_watch_coat', 'Take the work', 'Not this one.'),
+    scene('cw_c_steel_edge', 'Steel, and No Excuses', 'An old hunter lays a broken sword on the table. "Steel this time. I have buried enough iron."', 'c_steel_edge', 'Take the work', 'Not this one.'),
+    scene('cw_c_heirloom', 'Something to Hand Down', 'A grandmother with a purse sewn into her hem wants one piece that will outlast her. "Better than good."', 'c_heirloom', 'Take the work', 'Not this one.'),
+    scene('cw_c_captain_harness', 'The Captain’s Harness', 'A captain has been let down by two armourers and says so. "Masterwork. I will know."', 'c_captain_harness', 'Take the work', 'Not this one.'),
+    scene('cw_c_masters_order', 'A Work of Your Own', 'Someone who could go to anybody comes to you. "Masterwork, in silversteel. I have seen what you make."', 'c_masters_order', 'Take the work', 'Not this one.'),
+    scene('cw_k_shed_dog', 'The Dog in the Shed', '"He was my husband’s. He will not come out, and he has had the neighbour’s hand." She does not ask you to hurt him.', 'k_shed_dog', 'Take it in hand', 'Not something you can take on.'),
+    scene('cw_k_mill_horse', 'A Horse That Will Not Cross', 'A carter’s horse has stopped at the bridge for nine days. "She is not stupid. Something frightened her and I did not see what."', 'k_mill_horse', 'Take it in hand', 'Not something you can take on.'),
+    scene('cw_k_pit_beast', 'Off the Fighting Pits', '"I bought it out of the pits and I cannot manage it. If you cannot either, somebody will put it down."', 'k_pit_beast', 'Take it in hand', 'Not something you can take on.'),
+    scene('cw_k_temple_beast', 'What the Temple Keeps', 'An old temple creature has not eaten since its keeper died. The priests have tried prayer. "They say you hear them."', 'k_temple_beast', 'Take it in hand', 'Not something you can take on.'),
+    scene('cw_q_two_wills', 'Two Wills', 'Two wills, one dead farmer, and a family no longer speaking. "Tell us which is his. We will believe you because you are not us."', 'q_two_wills', 'Look into it', 'Leave them to it.'),
+    scene('cw_q_sick_well', 'The Sick Well', 'Three households that share a well have been ill since the thaw, and the talk has turned to who cursed whom.', 'q_sick_well', 'Look into it', 'Leave them to it.'),
+    scene('cw_q_old_boundary', 'The Stone That Moved', 'Two villages will come to blows over a field. Each has an old man who swears where the boundary stone stood.', 'q_old_boundary', 'Look into it', 'Leave them to it.'),
+    scene('cw_q_drowned_bell', 'The Drowned Bell', 'A chapel bell rings under the lake on still nights, or people say it does. The archivist who began asking died with his notes half sorted.', 'q_drowned_bell', 'Look into it', 'Leave them to it.'),
+    { id: 'cw_o_teach', title: 'Will You Show Them?', text: 'A practitioner’s child has been spoiling good material for a year. "They will not learn from me. They might from you."', decks: ['career'], kind: 'npc', choices: [way('Give them a week', 'It is a good week. Somebody will remember where they learned it.', [{ op: 'meter', id: 'reputation', amount: 4 }, { op: 'gold', amount: 70 }]), way('Give them one afternoon', 'They take what they can from it.', [{ op: 'gold', amount: 20 }]), way('You are no teacher', 'They say they understand.', [])] },
+    { id: 'cw_o_letter', title: 'A Word For Somebody', text: 'Someone you have worked with asks you to put your name behind theirs. "It would open a door. Yours is a name now."', decks: ['career'], kind: 'npc', choices: [way('Write it honestly', 'You say what they can do and no more. It is enough.', [{ op: 'meter', id: 'honor', amount: 3 }, { op: 'rel', npc: '$npc', amount: 12 }]), way('Write more than you know', 'The door opens. You hope nobody asks.', [{ op: 'meter', id: 'honor', amount: -4 }, { op: 'rel', npc: '$npc', amount: 16 }, { op: 'gold', amount: 40 }]), way('Decline', 'They put the paper away.', [{ op: 'rel', npc: '$npc', amount: -5 }])] },
+  ]),
+  content('opportunity', [
+    { id: 'c_hunting_blade', event: 'cw_c_hunting_blade', craft: 'smithing', diff: 2, pay: 70, role: 'trader', cooldown: 12, when: { any: [{ smithRank: { min: 2 } }, { renown: { craft: 'smithing', min: 1 } }, { alumnus: { how: 'degree' } }] }, commission: { item: 'weapon', grade: 'fine', advance: true } },
+    { id: 'c_watch_coat', event: 'cw_c_watch_coat', craft: 'smithing', diff: 2, pay: 85, role: 'guard', cooldown: 12, when: { any: [{ smithRank: { min: 2 } }, { renown: { craft: 'smithing', min: 1 } }] }, commission: { item: 'armor', grade: 'fine' } },
+    { id: 'c_steel_edge', event: 'cw_c_steel_edge', craft: 'smithing', diff: 3, pay: 140, role: 'hunter', cooldown: 12, when: { renown: { craft: 'smithing', min: 1 } }, commission: { item: 'weapon', grade: 'fine', material: 'steel' } },
+    { id: 'c_heirloom', event: 'cw_c_heirloom', craft: 'smithing', diff: 3, pay: 160, role: 'merchant', cooldown: 16, when: { renown: { craft: 'smithing', min: 1 } }, commission: { item: 'weapon', grade: 'fine', superb: true } },
+    { id: 'c_captain_harness', event: 'cw_c_captain_harness', craft: 'smithing', diff: 4, pay: 320, role: 'guard', cooldown: 20, when: { renown: { craft: 'smithing', min: 2 } }, commission: { item: 'armor', grade: 'masterwork' } },
+    { id: 'c_masters_order', event: 'cw_c_masters_order', craft: 'smithing', diff: 5, pay: 620, role: 'merchant', cooldown: 24, when: { renown: { craft: 'smithing', min: 3 } }, commission: { item: 'weapon', grade: 'masterwork', material: 'silversteel' } },
+    { id: 'k_shed_dog', event: 'cw_k_shed_dog', craft: 'beasts', diff: 2, pay: 45, role: 'farmer', cooldown: 12, when: { any: [{ mastery: { system: 'bond', min: 1 } }, { renown: { craft: 'beasts', min: 1 } }, { alumnus: { how: 'degree' } }] },
+      case: { animal: 'the old hound', temper: 'grieving', need: 4, dc: 11, good: 'The old hound walks to her door on his own and lies down across it.', bad: 'The hound is sent to a cousin’s farm, where nobody knew the man.' } },
+    { id: 'k_mill_horse', event: 'cw_k_mill_horse', craft: 'beasts', diff: 3, pay: 90, role: 'trader', cooldown: 12, when: { any: [{ mastery: { system: 'bond', min: 1 } }, { renown: { craft: 'beasts', min: 1 } }] },
+      case: { animal: 'the carter’s mare', temper: 'wary', need: 5, dc: 13, good: 'The mare crosses the bridge with her ears up, and then does it again to show you.', bad: 'The carter sells the mare to a man who works the flat fields.' } },
+    { id: 'k_pit_beast', event: 'cw_k_pit_beast', craft: 'beasts', diff: 4, pay: 190, role: 'merchant', cooldown: 16, when: { renown: { craft: 'beasts', min: 2 } },
+      case: { animal: 'the pit beast', temper: 'fierce', need: 7, dc: 16, good: 'It takes food from your open hand, and then from theirs.', bad: 'It goes to people with stronger pens than you have.' } },
+    { id: 'k_temple_beast', event: 'cw_k_temple_beast', craft: 'beasts', diff: 5, pay: 340, role: 'healer', cooldown: 24, when: { renown: { craft: 'beasts', min: 3 } },
+      case: { animal: 'the temple creature', temper: 'grieving', need: 8, dc: 18, good: 'It eats. The priests write down the hour, and your name beside it.', bad: 'It is let go into the deep wood, which may be the kinder thing.' } },
+    { id: 'q_two_wills', event: 'cw_q_two_wills', craft: 'research', diff: 2, pay: 40, role: 'farmer', when: { any: [{ mastery: { system: 'research', min: 1 } }, { renown: { craft: 'research', min: 1 } }, { alumnus: { how: 'degree' } }] },
+      inquiry: { question: 'Which will did the old man mean?',
+        leads: [{ id: 'ink', label: 'Look at the paper and ink', how: 'archive', dc: 12, found: 'The second is on paper the chandler only began selling this spring.' }, { id: 'neighbour', label: 'Ask the neighbour who witnessed', how: 'witness', dc: 11, found: 'The neighbour witnessed one signing, last autumn, and says the old man could still see then.' }, { id: 'hand', label: 'Compare his hand over the years', how: 'archive', dc: 13, found: 'His hand shook from midsummer on. One of the signatures does not.' }],
+        answers: [{ id: 'first', label: 'The first will is his; the second was made after he could not have made it', sound: true, text: 'You say the autumn will stands.' }, { id: 'second', label: 'The later will is his, as the law prefers', sound: false, text: 'You say the spring will stands.' }] } },
+    { id: 'q_sick_well', event: 'cw_q_sick_well', craft: 'research', diff: 3, pay: 90, role: 'healer', when: { any: [{ mastery: { system: 'research', min: 2 } }, { renown: { craft: 'research', min: 1 } }] },
+      inquiry: { question: 'What is wrong with the water?',
+        leads: [{ id: 'walk', label: 'Walk the ground uphill', how: 'field', dc: 13, found: 'Uphill, a tanner has been emptying vats into a sink hole since winter.' }, { id: 'dye', label: 'Put dye in the sink and watch', how: 'trial', dc: 14, found: 'By the second morning the well water is faintly blue.' }, { id: 'talk', label: 'Ask who fell ill first', how: 'witness', dc: 12, found: 'The first to sicken draws from the well before anyone else is awake.' }],
+        answers: [{ id: 'tannery', label: 'The tanner’s waste is reaching the well', sound: true, text: 'You name the tannery.' }, { id: 'curse', label: 'Somebody has ill-wished them', sound: false, text: 'You say you cannot rule out ill will, and name who spoke of it.' }] } },
+    { id: 'q_old_boundary', event: 'cw_q_old_boundary', craft: 'research', diff: 4, pay: 180, role: 'trader', when: { renown: { craft: 'research', min: 2 } },
+      inquiry: { question: 'Where did the stone stand?',
+        leads: [{ id: 'rolls', label: 'Read the tithe rolls', how: 'archive', dc: 15, found: 'For sixty years the tithe of that field went to the eastern village.' }, { id: 'roots', label: 'Dig where each man says', how: 'field', dc: 16, found: 'Under the western spot the soil has never been turned. Under the eastern there is a socket and packing stones.' }, { id: 'old', label: 'Get each old man alone', how: 'witness', dc: 15, found: 'The western man was told where it stood by his uncle, who bought the next field that year.' }, { id: 'plough', label: 'Run furrows to see where ploughs turned', how: 'trial', dc: 17, found: 'The old turning ridges stop at the eastern line.' }],
+        answers: [{ id: 'east', label: 'It stood on the eastern line', sound: true, text: 'You mark the eastern socket.' }, { id: 'west', label: 'It stood on the western line', sound: false, text: 'You mark the western spot.' }, { id: 'middle', label: 'It cannot be known; split the field', sound: false, text: 'You propose halves.' }] } },
+    { id: 'q_drowned_bell', event: 'cw_q_drowned_bell', craft: 'research', diff: 5, pay: 320, role: 'healer', when: { renown: { craft: 'research', min: 3 } },
+      inquiry: { question: 'What is heard over the water?',
+        leads: [{ id: 'notes', label: 'Finish sorting his notes', how: 'archive', dc: 17, found: 'His last page lines up every night the bell was heard with a north wind and hard frost.' }, { id: 'night', label: 'Wait on the water through a frost', how: 'field', dc: 16, found: 'It comes from the far shore, not below, and it is flatter than a bell.' }, { id: 'forge', label: 'Find out who works at night there', how: 'witness', dc: 17, found: 'A charcoal burner beats a hung iron bar to scare off boar on cold nights.' }],
+        answers: [{ id: 'bar', label: 'It is an iron bar on the far shore, carried over the ice-cold water', sound: true, text: 'You write that there is no bell.' }, { id: 'bell', label: 'The bell is real and still hangs below', sound: false, text: 'You write that the chapel still calls.' }] } },
+    { id: 'o_teach', event: 'cw_o_teach', craft: 'research', diff: 3, role: 'trader', cooldown: 16, when: { all: [{ any: [{ renown: { craft: 'research', min: 2 } }, { renown: { craft: 'smithing', min: 2 } }, { renown: { craft: 'beasts', min: 2 } }] }] } },
+    { id: 'o_letter', event: 'cw_o_letter', craft: 'magic', diff: 3, role: 'guard', cooldown: 16, when: { any: [{ renown: { craft: 'research', min: 3 } }, { renown: { craft: 'smithing', min: 3 } }, { renown: { craft: 'beasts', min: 3 } }, { renown: { craft: 'magic', min: 3 } }, { renown: { craft: 'martial', min: 3 } }, { renown: { craft: 'alchemy', min: 3 } }] } },
+  ]),
+];

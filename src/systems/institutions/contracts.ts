@@ -7,13 +7,13 @@
 import { z } from 'zod';
 import type { Attr, CheckDef } from '../../data/schemas';
 import {
-  REG, find, get, all, applyEffects, evalCond, newCtx, attr, modded, d20, tierFor, tierOdds, band, fork, shuffle,
+  REG, find, get, all, applyEffects, isOpeningLife, withoutProof, deed, evalCond, newCtx, attr, modded, d20, tierFor, tierOdds, band, fork, shuffle,
   requirementOptions, log, registerAction, registerEffect, registerSeasonHook,
   type RunState, type Ctx, type CapabilityOption, type CheckTier,
 } from '../../core';
 import { st, meter, meterVal } from './state';
 import { mainGuild, guildRank, guildContractDone, guildPenalty, atWar } from './guilds';
-import { awardXp } from './xp';
+import { awardXp, craftOf } from './xp';
 import { adventurerContractDone, partyPayMult, contractCategory } from './adventurers';
 import { gradEffects } from './grad';
 
@@ -141,7 +141,12 @@ export function resolveContract(s: RunState, c: ContractDef, asg: Record<string,
   if (c.illegal) meter(s, 'infamy', tier === 'fail' ? 2 + c.risk + 3 : 2 + c.risk);
   // XP for every assigned system
   const xp = (8 + 4 * c.risk) * XP_TIER[tier] * ctx.scale * tm;
-  for (const opt of Object.values(asg)) awardXp(s, opt, xp, 'contract', ctx.notes);
+  const teach = () => { for (const opt of Object.values(asg)) awardXp(s, opt, xp, 'contract', ctx.notes); };
+  // work that was not brought off teaches, and proves nothing (opening-test lives; ordinary lives are as they were)
+  if (isOpeningLife(s) && (tier === 'fail' || tier === 'partial')) withoutProof(teach); else teach();
+  if (tier === 'crit' || tier === 'success') for (const craft of new Set(Object.values(asg).map(o => craftOf(s, o)).filter((x): x is string => !!x))) {
+    deed(s, { craft, kind: 'contract', diff: Math.floor((c.dc - 10) / 2) });
+  }
   guildContractDone(s, c.guild, c.risk, TIER_MULT[tier]);
   adventurerContractDone(s, c, TIER_MULT[tier]);
   (S.history[c.type] ??= []).push(s.clock.turn);

@@ -7,6 +7,7 @@
  *  - `write_treatise`: research accomplishments; research also feeds your strongest other discipline.
  *  - exploration XP from travel and exploring, proven by discovering new places.
  */
+import { deed } from '../../core/deeds';
 import { z } from 'zod';
 import {
   registerAction, registerActionOptions, registerPostAction, find, all, tracks, track, openTrack, gainXp, recordAccomplishment, capped,
@@ -156,6 +157,7 @@ export function install() {
       st[p!.key] = (st[p!.key] ?? 0) + 1;
       if (res.tier === 'crit' || res.tier === 'success') {
         recordAccomplishment(s, p!.key, 'examination');
+        deed(s, { craft: t.system === 'bond' ? 'beasts' : t.system === 'style' ? 'martial' : t.system, kind: 'exam', diff: t.rank });
         gainCharXp(s, 60, 'study');
         s.hero.char?.education.push({ kind: 'exam', place: s.location, fromTurn: s.clock.turn, result: `passed ${label(p!.key)} rank ${t.rank}` });
         return { ok: true, msg: `You pass the examination in ${label(p!.key)}.` };
@@ -178,7 +180,7 @@ export function install() {
     run: s => {
       const t = track(s, 'research')!;
       const res = rollCheck(s, { dc: 11 + 2 * t.rank, using: [{ attr: 'intellect' }] } as never);
-      if (res.tier === 'crit' || res.tier === 'success') { gainXp(s, 'research', 40, 'thesis'); gainCharXp(s, 80, 'research'); return { ok: true, msg: 'Your treatise is well received.' }; }
+      if (res.tier === 'crit' || res.tier === 'success') { gainXp(s, 'research', 40, 'thesis'); gainCharXp(s, 80, 'research'); deed(s, { craft: 'research', kind: 'treatise', diff: t.rank }); return { ok: true, msg: 'Your treatise is well received.' }; }
       gainXp(s, 'research', 10, 'self_study');
       return { ok: true, msg: 'The treatise does not hold together. You learn from the attempt.' };
     },

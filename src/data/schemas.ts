@@ -157,6 +157,7 @@ export interface EffectOps {
   campusPrep: { amount: number };
   campusTeach: { track: string; system: string; amount: number };
   campusStrain: { amount: number; res?: 'sanity' | 'health' };
+  careerTake: { id: string };
   campusCapstone: Record<never, never>;
   /** S14: something that happened after school, remembered on the person (never in flags: a successor would carry it) */
   aftermark: { id: string };
@@ -227,7 +228,7 @@ export interface CondLeaves {
   craft: string; campusPath: string; campusRel: { slot: string; min?: number; max?: number }; campusEdge: { slot: string; min: number };
   // --- S14 life after the academy (systems/institutions/alumni.ts)
   alumnus: { academy?: string; how?: 'degree' | 'expelled' | 'withdrew' | 'any'; rank?: 'pass' | 'merit' | 'honours'; path?: string };
-  neverSchooled: boolean; familySchooled: boolean; mentored: boolean; mastery: { system?: string; min: number }; openingLife: boolean;
+  neverSchooled: boolean; familySchooled: boolean; mentored: boolean; mastery: { system?: string; min: number }; openingLife: boolean; renown: { craft: Craft; min: number };
   campusParted: { slot: string; min?: number; max?: number };
   campusFate: { slot: string; is: 'rising' | 'steady' | 'struggling' };
 }
@@ -577,6 +578,28 @@ export const Aftermath = z.object({
   weight: z.number().positive().optional(),
 }).strict();
 
+// ---------------------------------------------------------------- professional work (S15)
+export const CRAFTS = ['smithing', 'beasts', 'research', 'magic', 'martial', 'alchemy', 'faith', 'exploration'] as const;
+export type Craft = (typeof CRAFTS)[number];
+const Commission = z.object({ item: z.enum(['weapon', 'armor']), grade: z.enum(WEAPON_GRADES), superb: z.boolean().optional(), material: Id.optional(), advance: z.boolean().optional() }).strict();
+const AnimalCase = z.object({ animal: text, temper: z.enum(['wary', 'fierce', 'grieving']), need: z.number().int().min(2).max(10), dc: z.number().int(), good: text, bad: text }).strict();
+const Inquiry = z.object({
+  question: text,
+  leads: z.array(z.object({ id: Id, label: text, how: z.enum(['archive', 'field', 'witness', 'trial']), dc: z.number().int(), found: text }).strict()).min(2).max(4),
+  answers: z.array(z.object({ id: Id, label: text, sound: z.boolean(), text }).strict()).min(2).max(3),
+}).strict();
+export const Opportunity = z.object({
+  id: Id, event: Id, craft: z.enum(CRAFTS), when: CondZ.optional(),
+  /** how hard the job is, for the record it leaves */
+  diff: z.number().int().min(0).max(6),
+  pay: z.number().int().min(0).default(0),
+  /** what kind of person asks (chosen from those already here, else someone new) */
+  role: z.string().default('client'),
+  /** seasons before it can come again; without it, once in a life */
+  cooldown: z.number().int().positive().optional(), weight: z.number().positive().optional(),
+  commission: Commission.optional(), case: AnimalCase.optional(), inquiry: Inquiry.optional(),
+}).strict();
+
 // ---------------------------------------------------------------- dungeons & arena
 export const Enemy = z.object({
   id: Id, name: text, desc: text, level: z.number(), element: Element.default('none'),
@@ -897,7 +920,7 @@ export const SCHEMAS = {
   winPath: WinPath, metaUnlock: MetaUnlock, achievement: Achievement, discoveryChain: DiscoveryChain,
   merchant: Merchant, businessType: BusinessType, innateTrait: InnateTrait, path: Path, advancedClass: AdvancedClass,
   historicalFigure: HistoricalFigure, ancientSystem: AncientSystem, folktale: Folktale, ancientCombination: AncientCombination,
-  tileset: Tileset, map: GameMap, mapTemplate: MapTemplate, facility: Facility, presence: Presence, campus: Campus, aftermath: Aftermath,
+  tileset: Tileset, map: GameMap, mapTemplate: MapTemplate, facility: Facility, presence: Presence, campus: Campus, aftermath: Aftermath, opportunity: Opportunity,
 } as const;
 export type ContentType = keyof typeof SCHEMAS;
 export type ContentOf<T extends ContentType> = z.infer<(typeof SCHEMAS)[T]>;
@@ -907,7 +930,7 @@ export type ContentInput<T extends ContentType> = z.input<(typeof SCHEMAS)[T]>;
 export type ClassDef = ContentOf<'class'>; export type RaceDef = ContentOf<'race'>; export type BackgroundDef = ContentOf<'background'>;
 export type PowerSystemDef = ContentOf<'powerSystem'>; export type SchoolDef = ContentOf<'school'>; export type SpellDef = ContentOf<'spell'>;
 export type MeterDef = ContentOf<'meter'>; export type LocationDef = ContentOf<'location'>; export type RegionDef = ContentOf<'region'>;
-export type NpcDef = ContentOf<'npc'>; export type CampusDef = ContentOf<'campus'>; export type AftermathDef = ContentOf<'aftermath'>; export type FeatDef = ContentOf<'feat'>;
+export type NpcDef = ContentOf<'npc'>; export type CampusDef = ContentOf<'campus'>; export type AftermathDef = ContentOf<'aftermath'>; export type OpportunityDef = ContentOf<'opportunity'>; export type FeatDef = ContentOf<'feat'>;
 export type MetaUnlockDef = ContentOf<'metaUnlock'>; export type ItemDef = ContentOf<'item'>; export type InjuryDef = ContentOf<'injury'>;
 export type ChainDef = ContentOf<'eventChain'>; export type WinPathDef = ContentOf<'winPath'>;
 export type TilesetDef = ContentOf<'tileset'>; export type MapDef = ContentOf<'map'>; export type MapTemplateDef = ContentOf<'mapTemplate'>;
