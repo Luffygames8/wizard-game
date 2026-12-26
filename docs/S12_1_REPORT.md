@@ -63,6 +63,9 @@ The cause was too few rivals: about 3 of 18 Royal places and 3 of 8 Concordium p
 ## Audit (independent, read-only): ship after fixes
 Fixed: a trial shown in a side door's subject counted at the main door; paired doors had almost no real rivals; a companion classmate was "leaving" every season; grown classmates were said to leave "at sixteen"; the refusal scene was out of date; a calling's starting rank counted as own work; a pair's work was not summed; the simulator forced households the opening never deals and missed the last week's answers. A later threshold change (war mages 68 to 66) and the fixes themselves were **not** re-audited; they are covered by tests and the matrix.
 
+## Re-audit (before S13): ship after fixes
+Confirmed and fixed: the rank-two alternative was not explained to a grown applicant (and is in practice unlikely to win a place; faith has no rank route at all); the trial hint and message ignored side doors; "what they teach" was broader than the rule; at a main door more practice could lower the trial mark; rivals were marked on their main interest rather than their best; thin tests. A 48-seed re-run of the affected plans matches the table above within noise.
+
 ## Verification
 Final code: typecheck; 1469 unit tests (including three complete journeys by real actions, `src/sim/journeys.test.ts`); build; skill and asset checks; terrain hashes; browser checks `s1`-`s6`, `s11`, `s12`, morning, orchard, opening, transfer, storage; smoke 221/221; touch 78/78. Ordinary seeded lives (30 per meta level) are identical to the accepted S12 build apart from run time.
 The matrix is 9,600 lives (200 seeds in 48 scenarios); the nine magic and martial scenarios were re-run after the last threshold change and merged. Reproduce with `npx vite-node scripts/balance-recruitment.ts -- <out.jsonl> 200 <scenario...>`, then `-- --report <files>`. Chromium emulation only; no physical phone.

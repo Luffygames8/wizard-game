@@ -1,6 +1,6 @@
 # S13: Playable Academy Life (the Ossuary Athenaeum)
 
-Owner authorisation: 2026-12-26, option A of `S13_PROPOSAL.md` (D44). Draft under architect review.
+Owner authorisation: 2026-12-26, option A of `S13_PROPOSAL.md` (D44). Architect-reviewed; section 10 wins where it is more specific.
 
 **Scope:** the full academy-life layer for the Ossuary Athenaeum, built as a reusable "campus" definition that other academies can later fill in. The other seven academies, and every life that never enrols at the Ossuary, behave as before. No new art, combat, succession, romance, marriage or children.
 
@@ -21,7 +21,7 @@ The Athenaeum is a library of bones under Duskhallow "where the dead teach the d
 2. **Live the term:** the season passes in stretches. It stops for a scene that needs a decision and continues afterwards with the same plan. It never answers a choice. Reload resumes exactly.
 3. **Examinations:** at the end of term, one played scene for each course sat, with several approaches. Preparation (attendance, pursuit, mentor, a study companion), rank and attributes, and techniques already known change the odds.
 4. **Break:** go home (the existing escorted journey), or stay: a break activity and break scenes.
-- Manual lectures, courses and clubs stay available; the planner is never compulsory. There is no daily micromanagement.
+- Manual lectures, courses and clubs stay available as extra preparation; the planner is never compulsory. There is no daily micromanagement.
 
 ## 4. People
 - **Seven authored students** of the cohort, each with personality, ambition, strength, weakness and circumstance; one is the roommate. Ages follow the hero's age of entry (within two years).
@@ -56,3 +56,19 @@ Save version 13. New state is additive under `s.sys.institutions.campus`, create
 8. Older saves load; existing students continue; other academies and ordinary seeded lives are unchanged.
 9. About forty substantive scenes; none answered automatically.
 10. Balance: academy, mentor-led and self-taught progression compared; no dominant pursuit, farm or unreachable content left unexplained.
+
+## 10. Design decisions from the architect review (2026-12-26)
+**Calendar.** One action advances the clock itself to fixed marks in the term (about days 20, 42 and 64 for scenes, 78 onward for examinations, 90 the end), returning at every scene and after every season boundary. A hook before the academic-year hook settles a term ended any other way: an unsat examination is `missed` (no credit, no strike, may be resat). Arriving after about day 25 of a new career starts the first year next term. A leave drops the plan without penalty.
+**Graduation (campus students).** Only after the final term's examinations are settled. An unfinished year 4 counts as held back; a student with the credits who lacks only the capstone has a stated grace. Year gates are tuned (about 6, 13, 20 credits), with warnings from the second term.
+**Existing students** (credits already earned when the campus first applies) keep today's graduation rule.
+**Campus student** means the campus record exists: made at the first term plan, or on setting out for a new entrant. Looking never creates it.
+**People.** Students are written into the world directly from the campus definition (never as ordinary `npc` content, no main-stream draws), held by slot. A successor never meets their predecessor's cohort as classmates. Students have no meter values and a settled loyalty; careers are not rewritten while they study.
+**Millbrook classmates** bound for the Ossuary travel with a hero who goes there, even before sixteen, and go home and back with them.
+**Entry path** is taken from the door on the letter at set-out.
+**Examinations** are events with an ordinary check and always one unconditional approach. Only the outcome marks a sitting done; anything else leaves it due.
+**Progression.** Each course part pays once in a life: credits, teaching, craft, proof. No `exam` XP source; teaching uses the study cap. Manual course actions become extra preparation for campus students (no credits); outside credit effects likewise.
+**Rank** comes from examination marks, not surplus credits.
+**Regard** uses the ordinary relationship values; rivalry is its own measure, and school losses cannot push regard into outright hostility.
+**Young graduates** are taken home in every kind of life, and the home marker is cleared.
+**Costs** of campus scenes never take health or sanity below a floor.
+**Files.** `institutions/{campus,term,exams,cohort,scenes}.ts`; content type `campus`; `institutions_ossuary` content files; one-line student skip in careers; `TermPage.tsx`.

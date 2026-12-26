@@ -10,7 +10,7 @@ export default content('event', [
   scene('rc_letters', 'A letter with a seal', 'A letter offering you a place to study. There is nothing to pay, and someone will take you there. The offer stands for two years. Take it up when you want, turn it down, or let it lie.', [
     ['I will think about it', '"Think as long as you like. The letter will keep."'],
     ['I want to read it again', 'You read your name twice.']]),
-  scene('rc_none', 'Not this year', 'An academy has answered, and there is no place for you this time. It says why: the places were filled, the standard was not met, or they want to see more work of your own, or a second rank, in what they teach. You may apply again, there or elsewhere, and nothing is lost by asking.', [
+  scene('rc_none', 'Not this year', 'An academy has answered, and there is no place for you this time. It says why: the places were filled, the standard was not met, or they want to see more work of your own, or a second rank, in what they chiefly teach. You may apply again, there or elsewhere, and nothing is lost by asking.', [
     ['That is all right', '"It is one answer. There are others."'],
     ['I will try again', '"Then keep at what you showed them."']]),
   scene('rc_invite', 'They have written first', 'An academy that takes no applications from strangers has asked for yours. Nothing is promised: answer it, and they decide when they next choose.', [

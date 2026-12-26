@@ -147,7 +147,7 @@ describe('applying and deciding', () => {
     };
     const s = sat(true), app = recruiting(s).apps.royal_arcanum, plain = recruiting(sat(false)).apps.royal_arcanum;
     expect(app.trial).toBe(plain.trial);   // skill with a staff is not shown to the Arcanum's own examiners
-    expect(app.side!.war_mages).toBeGreaterThanOrEqual(plain.side!.war_mages);
+    expect(app.side!.war_mages).toBeGreaterThan(plain.side!.war_mages);
     expect(heroRecord(s, 'royal_arcanum').trial).toBe(app.trial);
     expect(heroRecord(s, 'royal_arcanum', 'war_mages').trial).toBe(app.side!.war_mages);
   });
@@ -156,6 +156,16 @@ describe('applying and deciding', () => {
     worked(s, 'martial', OWN_SESSIONS / 2); expect(dedicated(s, 'royal_arcanum', 'war_mages')).toBe(true);
     const c = child(); (c.sys as { progress?: unknown }).progress = { swordsmanship: { system: 'martial', rank: 1 } };
     expect(dedicated(c, 'skald_dojo')).toBe(false);
+    (c.sys as { progress: Record<string, { rank: number }> }).progress.swordsmanship.rank = 2;
+    expect(dedicated(c, 'skald_dojo')).toBe(true);
+  });
+  it('keeps an apprentice at home, and reads an application sent before side marks existed', () => {
+    const s = child(); const [mate] = (s.sys.awakening as { peers: string[] }).peers, town = s.npcs[mate].location;
+    recruiting(s).places[mate] = { academy: 'anvil_college', turn: s.clock.turn }; s.npcs[mate].mentor = 'hero';
+    s.clock.turn += 24; s.hero.ageSeasons = 64; intakeSeason(s); clear(s);
+    expect(s.npcs[mate].location).toBe(town);
+    const c = child(); recruiting(c).apps.royal_arcanum = { turn: c.clock.turn, trial: 41 };
+    expect(heroRecord(c, 'royal_arcanum', 'war_mages').trial).toBe(41);
   });
   it('sends a classmate up once, and not one who travels with you', () => {
     const s = child(); const [mate, other] = (s.sys.awakening as { peers: string[] }).peers, town = s.npcs[mate].location;

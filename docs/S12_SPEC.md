@@ -61,7 +61,7 @@ Thresholds are the recalibrated values; the owner's starting values and intake s
 | Ossuary | Remembrancers | 30/0/0/0/0/0/70/0 | 60 | 6 | 30 |
 | Ossuary | Archive | 90/0/0/0/0/0/10/0 | 70 | 4 | 50 |
 
-**A month of one's own work (S12.1).** Every door, main or side, takes an applicant only with 30 sessions beside someone in the disciplines it chiefly teaches (weight 35 or more, summed), or a rank of 2 or more in one of them. Lessons do not count. Talent, schooling and practice tallies alone open nothing; the refusal says so.
+**A month of one's own work (S12.1).** Every door, main or side, takes an applicant only with 30 sessions beside someone in the disciplines it chiefly teaches (weight 35 or more, summed), or a rank of 2 or more in one of them. Lessons do not count. Talent, schooling and practice tallies alone open nothing; the refusal says so. Practice with others ends at sixteen, so a grown applicant relies on the rank. It makes them eligible, not likely: they have no childhood observations and rivals are strong. Faith has no track a grown life can rank by study, so the remembrancers are in practice reached only by childhood work.
 
 ## Intake
 - One intake a year per academy. Decided once, stored, never re-rolled.

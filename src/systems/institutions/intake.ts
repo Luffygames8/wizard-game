@@ -136,7 +136,7 @@ function drawRecord(s: RunState, academy: string, n: number, door?: string): Rec
   });
   r.varied = 60 * Math.min(1, n / 8) + 40 * Math.min(1, (interests.length - 1) / 3);
   if (n >= 4 && chance(s, 0.5)) r.letters[d] = LETTER_MARK[['F', 'E', 'D', 'C', 'B'][clamp(Math.floor((r.prof[d] ?? 0) / 20), 0, 4)]];
-  if (a.route === 'open') r.trial = clamp(0.6 * (r.prof[d] ?? 0) + 0.25 * r.attr[d]! + rint(s, ...(APPROACH.steady as unknown as [number, number])));
+  if (a.route === 'open') { const x = bestSubject(r, academy, door); r.trial = clamp(0.6 * (r.prof[x] ?? 0) + 0.25 * r.attr[x]! + rint(s, ...(APPROACH.steady as unknown as [number, number]))); }
   return r;
 }
 const entry = (s: RunState, id: string, r: Record_, academy: string, shift = 0, door?: string): Entry => {
@@ -215,7 +215,7 @@ export function holdIntake(s: RunState, academy: string, strength = 0) {
   if (heroState === 'offered') { delete R.invited[academy]; deliver(s, academy, heroDoor); return; }
   if (heroState === 'no_trial') { log(s, `${name} decided without you: you never sent your trial. You may apply again.`, 'info'); return; }
   const again = a.route === 'invitation' ? 'Their invitation stands while it lasts, and you may answer it again.' : 'You may apply again.';
-  log(s, heroState === 'unpractised' ? `${name} has not offered you a place: they ask to see about a month of your own work in what they chiefly teach, beyond lessons, or a second rank earned in it. ${again}` : heroState === 'full' ? `${name} has filled its places. Yours was close. ${again}` : `${name} has not offered you a place: the standard was not met this year. ${again}`, 'info');
+  log(s, heroState === 'unpractised' ? `${name} has not offered you a place: they ask to see about a month of your own work in what they chiefly teach, beyond lessons${ageYears(s) < COMING_OF_AGE ? '' : ', or, now that you are grown, a second rank earned in it'}. ${ageYears(s) < COMING_OF_AGE ? 'A second rank earned in it would also count. ' : ''} ${again}` : heroState === 'full' ? `${name} has filled its places. Yours was close. ${again}` : `${name} has not offered you a place: the standard was not met this year. ${again}`, 'info');
   scene(s, 'rc_none');
 }
 
@@ -336,13 +336,21 @@ export function mayApply(s: RunState, id: string): true | string {
 }
 const ROUTE = { open: 'Open: apply and send a trial', portfolio: 'Portfolio: they read what you have done', invitation: 'By invitation' } as const;
 const DISC_NAME: Record<Disc, string> = { research: 'study', magic: 'quiet attention', alchemy: 'herbs', martial: 'staff and footwork', smithing: 'ironwork', bond: 'animals', faith: 'the lamp observance', exploration: 'walking the bounds' };
-/** What a trial is shown in: the strongest thing the applicant has among what the academy teaches. */
-function trialSubject(s: RunState, id: string, door?: string): Disc {
-  const r = heroRecord(s), a = doorOf(id, door);
-  const taught = DISC.filter(d => a.disciplines[DISC.indexOf(d)] >= 15);
-  // at a side door, the one likely to be marked highest, so that doing more never lowers the mark
-  const shows = (d: Disc) => (door ? (r.prof[d] ?? 0 ? 0.6 * r.prof[d]! + 0.25 * r.attr[d]! : 0) : r.prof[d] ?? 0);
-  return taught.reduce((x, d) => (shows(d) > shows(x) ? d : x), taught[0]);
+/**
+ * What a trial is shown in, for the hero and every rival alike: of what that door teaches (weight 15 or more), the one likely to be marked highest, so that doing more
+ * never lowers the mark. Something never practised is never chosen while anything practised can be.
+ */
+function bestSubject(r: Record_, id: string, door?: string): Disc {
+  const a = doorOf(id, door), taught = DISC.filter(d => a.disciplines[DISC.indexOf(d)] >= 15);
+  const likely = (d: Disc) => (r.prof[d] ? 0.6 * r.prof[d]! + 0.25 * r.attr[d]! : 0);
+  return taught.reduce((x, d) => (likely(d) > likely(x) ? d : x), taught[0]);
+}
+const trialSubject = (s: RunState, id: string, door?: string) => bestSubject(heroRecord(s), id, door);
+/** "Shows study, and staff and footwork to the war-mages": every mark the one sitting will make. */
+function shown(s: RunState, id: string) {
+  const main = trialSubject(s, id);
+  const others = (ACADEMIES[id].doors ?? []).flatMap(x => { const d = trialSubject(s, id, x.id); return d === main ? [] : [`${DISC_NAME[d]} to ${x.name}`]; });
+  return [DISC_NAME[main], ...others].join(', and ');
 }
 
 export function installIntake() {
@@ -353,7 +361,7 @@ export function installIntake() {
 
   registerAction<{ academy: string }>({
     id: 'academy_send_application', name: 'Apply to an academy', category: 'academy', slots: 0, minutes: () => HOUR,
-    desc: 'Free. Each asks to see a month’s work of your own beyond lessons (or a second rank earned in what they teach), and decides once a year. The Concordium and the Grand Forge write first.',
+    desc: 'Free. Each asks to see a month’s work of your own beyond lessons in what it chiefly teaches (or a second rank earned in it), and decides once a year. The Concordium and the Grand Forge write first.',
     available: (s, p) => (!hero(s) ? 'hidden' : p?.academy ? mayApply(s, p.academy) : 'Choose an academy'),
     run: (s, p) => {
       recruiting(s).apps[p.academy] = { turn: s.clock.turn };
@@ -371,18 +379,18 @@ export function installIntake() {
     available: (s, p) => (!hero(s) || !awaiting(s).length ? 'hidden' : p?.academy && awaiting(s).includes(p.academy) && p.approach in APPROACH ? true : 'Choose a trial'),
     run: (s, p) => {
       const app = recruiting(s).apps[p.academy], d = trialSubject(s, p.academy), r = heroRecord(s);
-      // the way you go about it changes the spread, not the draw, so there is nothing to gain by trying them one after another on a reload
-      const form = withDerivedRng(s, `recruit:trial:${p.academy}:${app.turn}:${d}`, () => rint(s, ...(APPROACH[p.approach] as unknown as [number, number])));
+      // one draw for each application, whatever is shown; the way you go about it changes how wide it can fall
+      const form = withDerivedRng(s, `recruit:trial:${p.academy}:${app.turn}`, () => rint(s, ...(APPROACH[p.approach] as unknown as [number, number])));
       // one sitting, one performance: every door adds the same to what it came to see
       const mark = (x: Disc) => clamp(Math.round(0.6 * (r.prof[x] ?? 0) + 0.25 * r.attr[x]! + form));
       app.trial = mark(d);
       const doors = ACADEMIES[p.academy].doors;
       if (doors) app.side = Object.fromEntries(doors.map(x => [x.id, mark(trialSubject(s, p.academy, x.id))]));
-      return { ok: true, msg: `You seal your answer for ${get('academy', p.academy).name}. You showed them ${DISC_NAME[d]}.` };
+      return { ok: true, msg: `You seal your answer for ${get('academy', p.academy).name}. You showed them ${shown(s, p.academy)}.` };
     },
   });
   registerActionOptions<{ academy: string; approach: Approach }>('academy_trial', s => awaiting(s).flatMap(id => (Object.keys(APPROACH) as Approach[])
-    .map(approach => ({ label: `${get('academy', id).name}: ${approach === 'steady' ? 'work steadily' : approach === 'careful' ? 'work carefully' : 'attempt something ambitious'}`, params: { academy: id, approach }, hint: `Shows ${DISC_NAME[trialSubject(s, id)]}` }))));
+    .map(approach => ({ label: `${get('academy', id).name}: ${approach === 'steady' ? 'work steadily' : approach === 'careful' ? 'work carefully' : 'attempt something ambitious'}`, params: { academy: id, approach }, hint: `Shows ${shown(s, id)}` }))));
 
   registerAction<{ academy: string }>({
     id: 'academy_decline', name: 'Turn down an offer', category: 'academy', slots: 0, minutes: () => 0,
