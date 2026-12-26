@@ -142,7 +142,7 @@ function worker(prof: Prof, back: Back, loner: boolean, surface: boolean) {
         const t = candidatesFor(s, 'social_learn')[0] ?? candidatesFor(s, 'path_seek_mentor')[0];
         if (t) return { id: t.id, params: t.params };
       }
-      if (prof === 'scholar') const r = scholarly(s); if (r) return r;
+      if (prof === 'scholar') { const r = scholarly(s); if (r) return r; }
     }
     if (!loner && m.written !== s.clock.turn) {
       const C = campusOf(s);
