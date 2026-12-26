@@ -50,7 +50,7 @@ export const child = (s: RunState) => sys<ChildState>(s, O, () => ({ lessons: 0,
 /** Opening-test lives (P1) may take a free lesson, but not the rewards that were sized for season-long steps (chores pay gold, play and wandering give XP): refused with a reason. */
 /** A child in the opening may use academy actions once they hold an offer or a place (institutions state, read as plain data). */
 const academyOpen = (s: RunState, id: string) => !!(s.sys.institutions as { academy?: unknown; home?: string } | undefined)?.academy
-  || id === 'academy_set_out' || id === 'academy_go_home';
+  || ['academy_set_out', 'academy_go_home', 'academy_send_application', 'academy_trial', 'academy_decline'].includes(id);
 /** Childhood schooling ends here; a place at an academy that is still running does not. */
 function closeSchooling(s: RunState) {
   const at = (s.sys.institutions as { academy?: { id: string } } | undefined)?.academy?.id;

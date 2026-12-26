@@ -7,12 +7,15 @@ const scene = (id: string, title: string, text: string, choices: [string, string
 });
 
 export default content('event', [
-  scene('rc_letters', 'Letters with seals', 'More than the results came. There are letters offering you a place to study: no examination, nothing to pay, and someone to take you there. An offer stands for two years. When you want one, take it up; if you want none, nothing is lost.', [
-    ['I will think about it', '"Think as long as you like. The letters will keep."'],
-    ['I want to read them again', 'You read each name twice.']]),
-  scene('rc_none', 'No letters this time', 'Your place is on the paper, and no academy has written. Most who sit hear nothing. You may sit again in two years, a grown person may ask an academy for its entrance examination, and there is plenty to learn here.', [
-    ['That is all right', '"It is one day\'s work. You have many."'],
+  scene('rc_letters', 'A letter with a seal', 'A letter offering you a place to study. There is nothing to pay, and someone will take you there. The offer stands for two years. Take it up when you want, turn it down, or let it lie.', [
+    ['I will think about it', '"Think as long as you like. The letter will keep."'],
+    ['I want to read it again', 'You read your name twice.']]),
+  scene('rc_none', 'Not this year', 'An academy has answered, and there is no place for you this time. It says whether the places were filled or the standard was not met. You may apply again, there or elsewhere, and nothing is lost by asking.', [
+    ['That is all right', '"It is one answer. There are others."'],
     ['I will try again', '"Then keep at what you showed them."']]),
+  scene('rc_invite', 'They have written first', 'An academy that takes no applications from strangers has asked for yours. Nothing is promised: answer it, and they decide when they next choose.', [
+    ['I will answer them', 'You may apply to them now.'],
+    ['Not yet', 'The invitation will keep for two years.']]),
   scene('rc_arrival', 'The gate', 'Two weeks of road, the goodbye still in your ears, and then the gate. Someone takes your name, shows you a bed and tells you when lectures begin. In the break, or with leave, you can be taken home.', [
     ['Put your things away', 'The bed by the wall is yours.'],
     ['Look around first', 'You walk the yard until the lamps are lit.']]),

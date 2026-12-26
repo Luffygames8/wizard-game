@@ -79,6 +79,8 @@ export interface InstState {
   /** S11 recruitment: offers of a place, the last sitting they were judged on, and where home is while away. All lazy. */
   letters?: { academy: string; turn: number; until: number }[];
   judged?: number;
+  /** S12: applications, what academies have seen, and past intakes (intake.ts). Lazy. */
+  recruiting?: import('./intake').Recruiting;
   home?: string;
   expelled: string[];
   dropouts: string[];

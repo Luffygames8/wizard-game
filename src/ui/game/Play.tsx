@@ -40,8 +40,8 @@ const HEADLINE_METERS = ['fame', 'honor', 'morality', 'infamy', 'prestige', 'inf
 type Page = null | StartPage;
 
 /** Start-menu entries that run an ordinary action, for opening-test lives in the walking world. */
-const FROM_MENU = { accept_offer: 'academy_set_out', travel_back: 'academy_travel_back', calling: 'come_of_age' } as const;
-const FROM_MENU_LABELS: Record<keyof typeof FROM_MENU, string> = { accept_offer: 'Accept an offer of a place', travel_back: 'Travel back to the academy', calling: 'Take up a calling' };
+const FROM_MENU = { apply: 'academy_send_application', trial: 'academy_trial', accept_offer: 'academy_set_out', decline: 'academy_decline', travel_back: 'academy_travel_back', calling: 'come_of_age' } as const;
+const FROM_MENU_LABELS: Record<keyof typeof FROM_MENU, string> = { apply: 'Apply to an academy', trial: 'Sit an academy’s trial', decline: 'Turn down an offer', accept_offer: 'Accept an offer of a place', travel_back: 'Travel back to the academy', calling: 'Take up a calling' };
 
 export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunState; onEnd: (s: RunState) => void; onQuit: () => void; onLoadRun: (run: RunState) => void }) {
   const [, force] = useReducer((x: number) => x + 1, 0);

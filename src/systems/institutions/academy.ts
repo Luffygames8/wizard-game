@@ -14,6 +14,7 @@ import {
 import { st, meter, meterVal, type Enrollment } from './state';
 import { readyToGraduate } from './academylife';
 import { graduationRank } from './grad';
+import { applicantHero } from './intake';
 
 const O = 'institutions';
 export const OLDER_AGE = 25;
@@ -179,6 +180,8 @@ export function installAcademy() {
     desc: 'Take an academy’s entrance exam. It costs nothing, and nothing is charged to study there; a recommendation helps.',
     fatigueKey: (_s, p) => `academy_exam:${p?.academy}`,
     available: (s, p) => {
+      // the child who lived the opening applies through the yearly intake instead (S12)
+      if (applicantHero(s)) return 'hidden';
       if (!p?.academy) return 'Choose an academy';
       const a = find('academy', p.academy); if (!a) return 'Unknown academy';
       const S = st(s);

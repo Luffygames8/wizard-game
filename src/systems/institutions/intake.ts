@@ -1,0 +1,335 @@
+/**
+ * S12 competitive intake (docs/S12_SPEC.md), opening-test lives only: what academies get to see (gathered each season), applications and trials, one intake a year per
+ * academy against a field drawn from the world's seed, and the letters that follow. Other systems' state is read as plain data; every draw is derived, so a reload changes nothing.
+ */
+import {
+  ageYears, chance, find, get, isOpeningLife, log, pick, registerAction, registerActionOptions, registerPostAction, registerSeasonHook, rint, seasonName,
+  startEvent, weighted, withDerivedRng, xpToNext, HOUR, SEASON_MINUTES, type RunState,
+} from '../../core';
+import { st } from './state';
+import { REAPPLY_COOLDOWN } from './academy';
+import { ACADEMIES, DISC, score, select, type Disc, type Entry, type Record_ } from './admission';
+
+export const OFFER_SEASONS = 8;
+export const MAX_OFFERS = 3;
+export const APPROACH = { steady: [11, 19], careful: [7, 23], ambitious: [3, 27] } as const;
+export type Approach = keyof typeof APPROACH;
+export const LETTER_MARK: Record<string, number> = { S: 95, A: 84, B: 72, C: 58, D: 43, E: 28, F: 10 };
+const ATTR: Record<Disc, string> = { research: 'intellect', magic: 'intellect', alchemy: 'intellect', martial: 'might', smithing: 'might', bond: 'charisma', faith: 'willpower', exploration: 'agility' };
+const TRACKS: Record<string, Disc> = { magic: 'magic', martial: 'martial', style: 'martial', alchemy: 'alchemy', smithing: 'smithing', bond: 'bond', faith: 'faith', exploration: 'exploration', research: 'research' };
+/** who can judge aptitude in what; the guardian keeps the lamp */
+const SPECIALIST: Partial<Record<Disc, string>> = { smithing: 'hl_miller_odo', alchemy: 'hl_herbalist_wren', bond: 'hl_tamer_bramble', exploration: 'hl_reeve_hollis' };
+const TRADE: Record<string, Disc[]> = { farmer: ['bond', 'exploration'], smith: ['smithing'], healer: ['alchemy'], merchant: ['research', 'exploration'] };
+const TALENT_WEIGHTS = [40, 28, 16, 9, 4.5, 2, 0.5], TALENT_RATE = [1, 1.15, 1.3, 1.5, 1.75, 2.05, 2.4];
+
+export interface Evidence { last: Partial<Record<Disc, number>>; obs: { d: Disc; by: string; turn: number; rate: number }[]; appraisals: { d: Disc; by: string; turn: number; score: number }[] }
+export interface Intake { places: number; reserved: number; applicants: number; hero?: 'offered' | 'standard' | 'full' | 'no_trial' }
+export interface Recruiting {
+  v: 1; ev: Evidence;
+  apps: Record<string, { turn: number; trial?: number }>;
+  invited: Record<string, number>;
+  waiting: { academy: string; turn: number }[];
+  places: Record<string, { academy: string; turn: number }>;
+  intakes: Record<string, Intake>;
+}
+export interface Letter { academy: string; turn: number; until: number }
+
+type Child = { practice?: Record<string, number>; lessons?: number; ledger?: { season: number; base: Record<string, number>; ever: string[] } };
+type Awake = { household?: string[]; peers?: string[]; people?: Record<string, unknown>; cohorts?: Record<string, { atMinute: number; members: string[] }> };
+type Assessed = { results?: { turn: number; letters: Record<string, string>; place: number; of: number; published: boolean }[] };
+const childOf = (s: RunState) => (s.sys.childhood ?? {}) as Child;
+const awake = (s: RunState) => (s.sys.awakening ?? {}) as Awake;
+/** The child who lived the opening: a successor keeps the world's flags but never this record. */
+export const applicantHero = (s: RunState) => isOpeningLife(s) && !!awake(s).people?.hero && s.status === 'active';
+const awakenTurn = (s: RunState) => {
+  const c = Object.values(awake(s).cohorts ?? {}).find(c => c.members.includes('hero'));
+  return c ? Math.round(c.atMinute / SEASON_MINUTES) : 0;
+};
+export const recruiting = (s: RunState) => (st(s).recruiting ??= { v: 1, ev: { last: {}, obs: [], appraisals: [] }, apps: {}, invited: {}, waiting: [], places: {}, intakes: {} });
+/** Offers that still stand. */
+export const openLetters = (s: RunState) => ((s.sys.institutions as { letters?: Letter[] } | undefined)?.letters ?? []).filter(l => s.clock.turn < l.until && !!find('academy', l.academy));
+
+const clamp = (n: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, n));
+const reference = (n: number) => 8 * Math.pow(n, 0.85);
+const profOf = (practice: number, n: number) => (practice > 0 ? 100 * (1 - Math.exp((-1.1 * practice) / reference(n))) : 0);
+const attrMark = (value: number, age: number) => clamp(50 + 12 * (value - 5 - 0.25 * (Math.min(20, age) - 10)));
+const published = (s: RunState) => ((s.sys.assessment as Assessed | undefined)?.results ?? []).filter(r => r.published);
+const sessionsWith = (s: RunState, npc: string, d: Disc) => Number(s.flags[`know:${npc}:sessions:${d}`] ?? 0);
+const teacherId = (s: RunState) => s.flags['morning:teacher'] as string | undefined;
+
+/** What an academy can see of the hero today. */
+export function heroRecord(s: RunState, academy?: string): Record_ {
+  const c = childOf(s), ev = (st(s).recruiting?.ev ?? { obs: [], appraisals: [] }) as Evidence;
+  const n = clamp(s.clock.turn - awakenTurn(s), 2, 24);
+  const race = find('race', s.hero.race) as { attrs?: Record<string, number> } | undefined;
+  const r: Record_ = { prof: {}, attr: {}, rates: ev.obs.map(o => ({ d: o.d, rate: o.rate })), appraisal: {}, seen: {}, letters: {}, varied: 0, background: {}, reputation: 0 };
+  const tracks = (s.sys.progress ?? {}) as Record<string, { system: string; rank: number; xp: number; mult: number; capBonus: number; ready: boolean; maxRank?: number }>;
+  for (const d of DISC) {
+    let prof = profOf(c.practice?.[d] ?? 0, n);
+    for (const t of Object.values(tracks)) if (TRACKS[t.system] === d) {
+      const age = ageYears(s), ref = age >= 30 ? 4 : age >= 25 ? 3 : age >= 20 ? 2 : 1;
+      prof = Math.max(prof, 100 * (1 - Math.exp((-1.1 * (t.rank + Math.min(1, t.xp / Math.max(1, xpToNext(s, t as never))))) / ref)));
+    }
+    if (prof > 0) r.prof[d] = prof;
+    r.attr[d] = attrMark(((s.hero.attrs as Record<string, number>)[ATTR[d]] ?? 0) - (race?.attrs?.[ATTR[d]] ?? 0), ageYears(s));
+  }
+  for (const a of ev.appraisals) r.appraisal[a.d] = a.score;
+  for (const o of ev.obs) r.seen[o.d] = (r.seen[o.d] ?? 0) + 1;
+  for (const res of published(s)) for (const [d, l] of Object.entries(res.letters) as [Disc, string][]) {
+    r.seen[d] = (r.seen[d] ?? 0) + 1; r.letters[d] = Math.max(r.letters[d] ?? 0, LETTER_MARK[l] ?? 0);
+  }
+  const breadth = DISC.filter(d => (c.practice?.[d] ?? 0) >= 4).length;
+  r.varied = 60 * Math.min(1, new Set(ev.obs.map(o => o.turn)).size / 6) + 40 * Math.min(1, Math.max(0, breadth - 1) / 3);
+  // the guardian's work, time beside someone who does it, and preparation: never what the household owns or ranks
+  const guardian = awake(s).household?.[0], trade = guardian ? TRADE[s.npcs[guardian]?.role ?? ''] ?? [] : [];
+  for (const d of DISC) {
+    const beside = Object.keys(s.flags).filter(k => k.startsWith('know:') && k.endsWith(`:sessions:${d}`)).reduce((x, k) => x + Number(s.flags[k]), 0);
+    r.background[d] = clamp((trade.includes(d) ? 15 + (c.ledger?.ever.includes(`${guardian}:home_trade`) ? 20 : 0) : 0) + Math.min(40, 2 * beside) + (d === 'research' ? Math.min(25, c.lessons ?? 0) : 0));
+  }
+  const household = awake(s).household ?? [];
+  const known = Object.entries(s.relations).filter(([id, v]) => v.value >= 25 && !household.includes(id)).length;
+  r.reputation = clamp(20 + 10 * Math.min(5, known) + (s.flags['orchard:report'] ? 15 : 0) + (DISC.some(d => (r.letters[d] ?? 0) >= LETTER_MARK.B) ? 15 : 0));
+  if (academy) r.trial = st(s).recruiting?.apps[academy]?.trial;
+  return r;
+}
+
+/**
+ * A competitor's observable record, drawn the way a childhood is lived: one main interest (from what this academy teaches), some schooling, a learning rate of their own
+ * and only so many people watching. Used for the unnamed field and for the named children of the hero's cohort, and scored by the same function as the hero.
+ */
+function drawRecord(s: RunState, academy: string, n: number): Record_ {
+  const a = ACADEMIES[academy];
+  const d = weighted(s, [...DISC], x => a.disciplines[DISC.indexOf(x)] + 3)!;
+  const talent = () => TALENT_RATE[weighted(s, TALENT_WEIGHTS.map((_, i) => i), i => TALENT_WEIGHTS[i])!];
+  const diligence = 0.4 + rint(s, 0, 60) / 100, age = 10 + n / 4;
+  const r: Record_ = { prof: {}, attr: {}, rates: [], appraisal: {}, seen: {}, letters: {}, varied: 0, background: {}, reputation: rint(s, 20, 65) };
+  const interests: [Disc, number][] = [[d, 1], ['research', 0.7]];
+  if (chance(s, 0.3)) interests.push([pick(s, DISC.filter(x => x !== d && x !== 'research')), 0.4]);
+  for (const x of DISC) r.attr[x] = clamp(50 + rint(s, -18, 18));
+  for (const [x, share] of interests) {
+    const rate = talent();
+    r.prof[x] = Math.max(r.prof[x] ?? 0, profOf(8 * n * diligence * share * rate, n));
+    const looks = Math.min(6, Math.round(n * diligence * share));
+    r.seen[x] = looks;
+    for (let i = 0; i < looks; i++) r.rates.push({ d: x, rate: clamp(50 + 42 * Math.log2(rate) + rint(s, -12, 12)) });
+    if (looks >= 6 && chance(s, 0.3)) r.appraisal[x] = clamp(50 + 42 * Math.log2(rate) + rint(s, -8, 8));
+    r.background[x] = rint(s, 0, 60);
+  }
+  r.varied = 60 * Math.min(1, n / 8) + 40 * Math.min(1, (interests.length - 1) / 3);
+  if (n >= 4 && chance(s, 0.5)) r.letters[d] = LETTER_MARK[['F', 'E', 'D', 'C', 'B'][clamp(Math.floor((r.prof[d] ?? 0) / 20), 0, 4)]];
+  if (a.route === 'open') r.trial = clamp(0.6 * (r.prof[d] ?? 0) + 0.25 * r.attr[d]! + rint(s, ...(APPROACH.steady as unknown as [number, number])));
+  return r;
+}
+const entry = (s: RunState, id: string, r: Record_, academy: string, shift = 0): Entry => {
+  const v = score(r, academy);
+  return { id, total: v.total + shift, growth: v.growth, primary: v.primary, confidence: v.confidence, tie: rint(s, 0, 1_000_000) };
+};
+
+/** Which academy a named child applies to this year: the one they stand best with. */
+function peerChoice(s: RunState, npc: string, year: number): { academy: string; rec: Record_ } {
+  return withDerivedRng(s, `recruit:peer:${npc}:${year}`, () => {
+    const n = clamp(s.clock.turn - awakenTurn(s), 2, 24);
+    // the person is the same from year to year; only their years of practice grow
+    const lean = withDerivedRng(s, `recruit:peer:${npc}`, () => pick(s, Object.keys(ACADEMIES).filter(a => ACADEMIES[a].route !== 'invitation')));
+    const rec = withDerivedRng(s, `recruit:peer:${npc}:record`, () => drawRecord(s, lean, n));
+    return { academy: lean, rec };
+  });
+}
+
+/** One academy decides, once. */
+export function holdIntake(s: RunState, academy: string) {
+  const a = ACADEMIES[academy], key = `${academy}:${s.clock.turn}`;
+  if (!a || !find('academy', academy)) return;
+  const R = recruiting(s);
+  if (R.intakes[key]) return;
+  const S = st(s), name = find('academy', academy)!.name;
+  // an answer that waited for room in a full hand lapses when the academy decides again
+  if (R.waiting.some(w => w.academy === academy)) { R.waiting = R.waiting.filter(w => w.academy !== academy); log(s, `The place ${name} kept for you has gone to another.`, 'info'); }
+  const reserved = openLetters(s).filter(l => l.academy === academy).length;
+  const places = Math.max(0, a.places - reserved);
+  const app = R.apps[academy];
+  let heroState: Intake['hero'];
+  if (app && a.route === 'open' && app.trial === undefined) heroState = 'no_trial';
+  const applying = !!app && !heroState && !S.academy;
+  const { got, named } = withDerivedRng(s, `recruit:field:${key}`, () => {
+    const entries: Entry[] = [];
+    const named: string[] = [];
+    if (applying) entries.push(entry(s, 'hero', heroRecord(s, academy), academy));
+    for (const npc of awake(s).peers ?? []) {
+      if (R.places[npc] || !s.npcs[npc]?.alive) continue;
+      const c = peerChoice(s, npc, Math.floor(s.clock.turn / 4));
+      if (c.academy === academy) { entries.push(entry(s, npc, c.rec, academy)); named.push(npc); }
+    }
+    // a strong or a weak year
+    const shift = rint(s, -4, 4);
+    for (let i = named.length; i < a.field; i++) entries.push(entry(s, `f${i}`, drawRecord(s, academy, rint(s, 2, 20)), academy, shift));
+    return { got: select(entries, places, a.threshold), named };
+  });
+  for (const npc of named) if (got.has(npc)) R.places[npc] = { academy, turn: s.clock.turn };
+  if (applying) {
+    const mine = got.has('hero');
+    heroState = mine ? 'offered' : score(heroRecord(s, academy), academy).total >= a.threshold - 8 ? 'full' : 'standard';
+  }
+  R.intakes[key] = { places, reserved, applicants: a.field + (applying ? 1 : 0), ...(heroState ? { hero: heroState } : {}) };
+  for (const k of Object.keys(R.intakes)) if (s.clock.turn - Number(k.split(':')[1]) > 8) delete R.intakes[k];
+  if (!heroState) return;
+  delete R.apps[academy]; delete R.invited[academy];
+  if (heroState === 'offered') { deliver(s, academy); return; }
+  if (heroState === 'no_trial') { log(s, `${name} decided without you: you never sent your trial. You may apply again.`, 'info'); return; }
+  log(s, heroState === 'full' ? `${name} has filled its places. Yours was close. You may apply again next year.` : `${name} has not offered you a place: the standard was not met this year. You may apply again.`, 'info');
+  scene(s, 'rc_none');
+}
+
+function scene(s: RunState, id: string) {
+  if (!find('event', id) || s.queue.includes(id) || s.pending?.id === id) return;
+  if (s.pending) s.queue.push(id); else startEvent(s, id);
+}
+/** A letter of place: into the hand if there is room, otherwise the answer waits. */
+export function deliver(s: RunState, academy: string) {
+  const S = st(s), R = recruiting(s), name = find('academy', academy)!.name, held = openLetters(s);
+  if (held.some(l => l.academy === academy)) return;
+  if (held.length >= MAX_OFFERS) {
+    R.waiting.push({ academy, turn: s.clock.turn });
+    log(s, `${name} has a place for you, but you already hold ${MAX_OFFERS} letters. Turn one down to take theirs.`, 'gold');
+    return;
+  }
+  S.letters = [...held, { academy, turn: s.clock.turn, until: s.clock.turn + OFFER_SEASONS }];
+  log(s, `A letter offering a place has come from ${name}.`, 'gold');
+  scene(s, 'rc_letters');
+}
+function fillHand(s: RunState) {
+  const R = st(s).recruiting; if (!R) return;
+  while (R.waiting.length && openLetters(s).length < MAX_OFFERS) deliver(s, R.waiting.shift()!.academy);
+}
+
+function invite(s: RunState, academy: string, why: string) {
+  const R = recruiting(s), S = st(s);
+  if (R.invited[academy] !== undefined || S.graduated.includes(academy) || S.expelled.includes(academy) || openLetters(s).some(l => l.academy === academy)) return;
+  R.invited[academy] = s.clock.turn;
+  log(s, `${find('academy', academy)!.name} invites you to apply, having heard of ${why}. There is nothing to pay and no trial to sit.`, 'gold');
+  scene(s, 'rc_invite');
+}
+const chiefIn = (academy: string, d: Disc) => ACADEMIES[academy].disciplines[DISC.indexOf(d)] >= 35;
+const invitational = () => Object.keys(ACADEMIES).filter(a => ACADEMIES[a].route === 'invitation' && find('academy', a));
+
+/** An outstanding published Assessment draws the academies that write first. Once for each sitting. */
+export function judgeResults(s: RunState) {
+  if (!applicantHero(s)) return;
+  const r = [...published(s)].reverse()[0];
+  if (!r) return;
+  const S = st(s);
+  if (r.turn <= (S.judged ?? -1)) return;
+  S.judged = r.turn;
+  if (r.place / r.of > 0.02) return;
+  for (const a of invitational()) if (Object.entries(r.letters).some(([d, l]) => chiefIn(a, d as Disc) && LETTER_MARK[l] >= LETTER_MARK.A)) invite(s, a, 'your Assessment');
+}
+
+/** At each season's end: one observation per discipline from whoever watched, and a specialist's opinion once they have watched long enough. */
+export function gather(s: RunState) {
+  if (!applicantHero(s)) return;
+  const c = childOf(s), R = recruiting(s), ev = R.ev;
+  const fresh = !Object.keys(ev.last).length && !ev.obs.length && s.clock.turn > awakenTurn(s) + 1;   // a save from before this: do not read years of practice as one season
+  const teacher = teacherId(s);
+  for (const d of DISC) {
+    const now = c.practice?.[d] ?? 0, before = ev.last[d] ?? 0, base = c.ledger?.season === s.clock.turn - 1 ? c.ledger.base[d] ?? 0 : 0;
+    ev.last[d] = now;
+    if (fresh || base < 1 || now <= before) continue;
+    const by = d === 'research' ? teacher : Object.keys(s.flags).filter(k => k.startsWith('know:') && k.endsWith(`:sessions:${d}`)).sort((a, b) => Number(s.flags[b]) - Number(s.flags[a]) || (a < b ? -1 : 1))[0]?.split(':')[1];
+    if (!by) continue;
+    const ratio = clamp((now - before) / base, 0.5, 3);
+    // each observer leans their own way, and no single look is exact
+    const bias = withDerivedRng(s, `recruit:eye:${by}:${d}`, () => rint(s, -6, 6) + rint(s, -6, 6));
+    const wobble = withDerivedRng(s, `recruit:look:${by}:${d}:${s.clock.turn}`, () => rint(s, -6, 6) + rint(s, -6, 6));
+    ev.obs.push({ d, by, turn: s.clock.turn - 1, rate: clamp(50 + 42 * Math.log2(ratio) + bias + wobble) });
+  }
+  for (const d of DISC) {
+    const rates = ev.obs.filter(o => o.d === d).map(o => o.rate);
+    if (!rates.length || ev.appraisals.some(a => a.d === d)) continue;
+    const by = d === 'research' || d === 'magic' ? teacher : d === 'faith' ? awake(s).household?.[0] : SPECIALIST[d];
+    if (!by || !s.npcs[by]?.alive) continue;
+    const watched = d === 'research' ? rates.length >= 6 : sessionsWith(s, by, d) >= 10;
+    if (!watched) continue;
+    const value = clamp(rates.reduce((a, b) => a + b, 0) / rates.length + withDerivedRng(s, `recruit:appraise:${by}:${d}`, () => rint(s, -8, 8)));
+    ev.appraisals.push({ d, by, turn: s.clock.turn, score: value });
+    if (value >= 80) for (const a of invitational()) if (chiefIn(a, d)) invite(s, a, `what ${s.npcs[by].name} has seen`);
+  }
+}
+
+export function intakeSeason(s: RunState) {
+  if (!applicantHero(s)) return;
+  const R = recruiting(s);
+  for (const [a, turn] of Object.entries(R.invited)) if (s.clock.turn - turn >= OFFER_SEASONS && !R.apps[a]) delete R.invited[a];
+  for (const [id, a] of Object.entries(ACADEMIES)) if (a.season === seasonName(s)) holdIntake(s, id);
+  fillHand(s);
+}
+
+/** Why the hero cannot apply there now, or true. */
+export function mayApply(s: RunState, id: string): true | string {
+  const a = ACADEMIES[id]; if (!a || !find('academy', id)) return 'Unknown academy';
+  const S = st(s), R = S.recruiting;
+  if (ageYears(s) < 10) return 'Too young';
+  if (S.academy) return 'You already have a place';
+  if (S.graduated.includes(id)) return 'Already graduated';
+  if (S.expelled.includes(id)) return 'They will not have you back';
+  if (openLetters(s).some(l => l.academy === id) || R?.waiting.some(w => w.academy === id)) return 'They have already offered you a place';
+  if (R?.apps[id]) return 'You have applied; they decide in ' + a.season;
+  if (S.rejected[id] !== undefined && s.clock.turn - S.rejected[id] < REAPPLY_COOLDOWN) return 'You left there recently; try again later';
+  if (a.route === 'invitation' && R?.invited[id] === undefined) return 'They write first: an outstanding Assessment, or a specialist who has seen something rare in you';
+  return true;
+}
+const ROUTE = { open: 'Open: apply and send a trial', portfolio: 'Portfolio: they read what you have done', invitation: 'By invitation' } as const;
+const DISC_NAME: Record<Disc, string> = { research: 'study', magic: 'quiet attention', alchemy: 'herbs', martial: 'staff and footwork', smithing: 'ironwork', bond: 'animals', faith: 'the lamp observance', exploration: 'walking the bounds' };
+/** What a trial is shown in: the strongest thing the applicant has among what the academy teaches. */
+function trialSubject(s: RunState, id: string): Disc {
+  const r = heroRecord(s), a = ACADEMIES[id];
+  const taught = DISC.filter(d => a.disciplines[DISC.indexOf(d)] >= 15);
+  return taught.reduce((x, d) => ((r.prof[d] ?? 0) > (r.prof[x] ?? 0) ? d : x), taught[0]);
+}
+
+export function installIntake() {
+  registerSeasonHook('institutions:evidence', 505, gather);
+  registerSeasonHook('institutions:intake', 508, intakeSeason);
+  registerPostAction('recruit', judgeResults);
+  const hero = (s: RunState) => applicantHero(s) && !st(s).academy;
+
+  registerAction<{ academy: string }>({
+    id: 'academy_send_application', name: 'Apply to an academy', category: 'academy', slots: 0, minutes: () => HOUR,
+    desc: 'Free. Each academy decides once a year. The Concordium and the Grand Forge write first.',
+    available: (s, p) => (!hero(s) ? 'hidden' : p?.academy ? mayApply(s, p.academy) : 'Choose an academy'),
+    run: (s, p) => {
+      recruiting(s).apps[p.academy] = { turn: s.clock.turn };
+      const a = ACADEMIES[p.academy], name = get('academy', p.academy).name;
+      return { ok: true, msg: `Your letter goes to ${name}. ${a.route === 'open' ? 'Send your trial before they decide' : 'Nothing more is needed'}; they decide in ${a.season}.` };
+    },
+  });
+  registerActionOptions<{ academy: string }>('academy_send_application', s => Object.keys(ACADEMIES).filter(id => find('academy', id) && mayApply(s, id) === true)
+    .map(id => ({ label: get('academy', id).name, params: { academy: id }, hint: `${ROUTE[ACADEMIES[id].route]} · ${ACADEMIES[id].places} places · decides in ${ACADEMIES[id].season} · no charge` })));
+
+  const awaiting = (s: RunState) => Object.entries(st(s).recruiting?.apps ?? {}).filter(([id, a]) => ACADEMIES[id]?.route === 'open' && a.trial === undefined).map(([id]) => id);
+  registerAction<{ academy: string; approach: Approach }>({
+    id: 'academy_trial', name: 'Sit an academy’s trial', category: 'academy', slots: 0, minutes: () => 3 * HOUR,
+    desc: 'A sealed task you can do where you are. Free, and once for each application.',
+    available: (s, p) => (!hero(s) || !awaiting(s).length ? 'hidden' : p?.academy && awaiting(s).includes(p.academy) && p.approach in APPROACH ? true : 'Choose a trial'),
+    run: (s, p) => {
+      const app = recruiting(s).apps[p.academy], d = trialSubject(s, p.academy), r = heroRecord(s);
+      // the way you go about it changes the spread, not the draw, so there is nothing to gain by trying them one after another on a reload
+      const form = withDerivedRng(s, `recruit:trial:${p.academy}:${app.turn}:${d}`, () => rint(s, ...(APPROACH[p.approach] as unknown as [number, number])));
+      app.trial = clamp(Math.round(0.6 * (r.prof[d] ?? 0) + 0.25 * r.attr[d]! + form));
+      return { ok: true, msg: `You seal your answer for ${get('academy', p.academy).name}. You showed them ${DISC_NAME[d]}.` };
+    },
+  });
+  registerActionOptions<{ academy: string; approach: Approach }>('academy_trial', s => awaiting(s).flatMap(id => (Object.keys(APPROACH) as Approach[])
+    .map(approach => ({ label: `${get('academy', id).name}: ${approach === 'steady' ? 'work steadily' : approach === 'careful' ? 'work carefully' : 'attempt something ambitious'}`, params: { academy: id, approach }, hint: `Shows ${DISC_NAME[trialSubject(s, id)]}` }))));
+
+  registerAction<{ academy: string }>({
+    id: 'academy_decline', name: 'Turn down an offer', category: 'academy', slots: 0, minutes: () => 0,
+    desc: 'Give the place back. It costs nothing and you may apply again.',
+    available: (s, p) => (!applicantHero(s) || !openLetters(s).length ? 'hidden' : p?.academy && openLetters(s).some(l => l.academy === p.academy) ? true : 'Choose an offer'),
+    run: (s, p) => {
+      st(s).letters = openLetters(s).filter(l => l.academy !== p.academy);
+      fillHand(s);
+      return { ok: true, msg: `You write back to ${get('academy', p.academy).name}: not this time.` };
+    },
+  });
+  registerActionOptions<{ academy: string }>('academy_decline', s => openLetters(s).map(l => ({ label: get('academy', l.academy).name, params: { academy: l.academy }, hint: 'The place goes back to them' })));
+}
