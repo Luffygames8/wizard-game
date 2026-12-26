@@ -14,13 +14,11 @@ import { faculty, inTerm, onBreak, onLeave, seasonInYear } from './academylife';
 import { checkGraduation } from './academy';
 import {
   YEAR_GATES, campusDef, campusOf, companyTravels, creditsOf, ensureCampus, keep, passCapstone, partId, partOf, person, regard, regardFor, releaseCohort,
-  studentCampus, tieKey, type Campus, type Exam, type ExamTier, type Path, type Term,
+  studentCampus, growUp, probationPass, LATE, tieKey, type Campus, type Exam, type ExamTier, type Path, type Term,
 } from './campus';
 
 const O = 'institutions';
 const MARKS = [20, 42, 64], EXAMS_FROM = 78, SEASON_DAYS = SEASON_MINUTES / DAY;
-/** too late in a term to begin one */
-const LATE = 60;
 const ROUTINE_CAP = 60;
 const dayOf = (s: RunState) => calendar(s).dayOfSeason;
 const toDay = (s: RunState, day: number) => advanceMinutes(s, Math.max(0, (day - dayOf(s)) * DAY));
@@ -109,7 +107,8 @@ function ties(s: RunState, C: Campus, def: CampusDef) {
 export function eligibleScenes(s: RunState, C: Campus, def: CampusDef, when: 'term' | 'break' | 'home' | 'after', term?: Term) {
   const e = st(s).academy;
   // in a later generation other people hold the year's places; nothing that speaks of the authored students is offered then
-  const strangers = def.students.filter(p => C.cohort[p.slot] !== `${def.id}:${p.slot}`).map(p => p.name.split(' ')[0]);
+  // (and once the year has gone its ways, nobody is at the next table)
+  const strangers = def.students.filter(p => C.cohort[p.slot] !== `${def.id}:${p.slot}` || (C.left && when !== 'after')).map(p => p.name.split(' ')[0]);
   return def.scenes.filter(x => {
     if (x.when !== when || C.seen.includes(x.event) || !find('event', x.event)) return false;
     if (strangers.length) { const all = JSON.stringify(find('event', x.event)); if ((x.slot && strangers.includes(def.students.find(p => p.slot === x.slot)!.name.split(' ')[0])) || strangers.some(n => all.includes(n))) return false; }
@@ -143,7 +142,7 @@ function settle(s: RunState, C: Campus, def: CampusDef, term: Term) {
   ties(s, C, def);
   if ((e.year ?? 1) >= 4 && seasonInYear(s, e) >= 2) C.finalSat = true;
   const gate = YEAR_GATES[(e.year ?? 1) - 1];
-  if (!C.legacy && gate !== undefined && seasonInYear(s, e) >= 1 && e.credits < gate) {
+  if (!C.legacy && gate !== undefined && seasonInYear(s, e) === 1 && e.credits < gate) {
     log(s, `You have ${e.credits} of the ${gate} credits this year asks. Without them by the break you repeat the year.`, 'bad');
     if (find('event', 'oss_warning')) s.queue.push('oss_warning');
   }
@@ -203,7 +202,8 @@ function liveBreak(s: RunState, activity: string): string {
   const turn = s.clock.turn;
   if (activity === 'archive') { teach(s, 'research', 'research', 10); for (const p of Object.keys(C.prep)) C.prep[p]++; }
   else if (activity === 'vigil') { teach(s, 'faith:morrowen', 'faith', 10); meter(s, 'piety', 3, 'morrowen'); }
-  else if (activity === 'friends') for (const k of Object.keys(C.cohort)) { const now = regardFor(s, C, k); if (now < ROUTINE_CAP) regard(s, C, k, Math.min(3, ROUTINE_CAP - now)); }
+  // only Maudlin has nowhere else to go
+  else if (activity === 'friends') { const now = regardFor(s, C, 'maud'); if (now < ROUTINE_CAP) regard(s, C, 'maud', Math.min(8, ROUTINE_CAP - now)); }
   else if (activity === 'work') s.gold += 80;
   else for (const id of ['health', 'stamina', 'sanity']) applyEffects(s, [{ op: 'res', id, amount: 30 }], newCtx({ source: 'campus' }));
   toDay(s, 30);
@@ -213,7 +213,7 @@ function liveBreak(s: RunState, activity: string): string {
 
 export const BREAK_ACTIVITIES: [string, string, string][] = [
   ['archive', 'Work in the open archive', 'Study, and preparation for what you have not yet passed.'], ['vigil', 'Keep the vigil with Sister Ashveil', 'Faith.'],
-  ['friends', 'Spend it with whoever stayed', 'Regard.'], ['work', 'Take paid work in the city', 'Coin.'], ['rest', 'Rest', 'Health and spirits.'],
+  ['friends', 'Spend it with Maudlin and the porter', 'She stays every break.'], ['work', 'Take paid work in the city', 'Coin.'], ['rest', 'Rest', 'Health and spirits.'],
 ];
 
 /** A day of pay for finishing a part, once in a life: credits, a technique from the advanced part, and proof of rank in a school. */
@@ -221,6 +221,7 @@ function pass(s: RunState, C: Campus, def: CampusDef, part: string, tier: ExamTi
   const e = st(s).academy!; const p = partOf(def, part)!;
   if (e.passed.includes(part)) return;
   e.passed.push(part); e.credits += creditsOf(def, part);
+  probationPass(s, e);
   C.marks.push(tier === 'merit' ? 3 : tier === 'pass' ? 2 : 1);
   if (tier === 'merit') meter(s, 'prestige', 1);
   if (p.course.school) {
@@ -248,7 +249,8 @@ export function installTerm() {
     if (!c || !x) return;
     const { C, def } = c; x.state = 'done'; x.tier = e.tier; st(s).academy!.prep = 0;
     C.resit = C.resit.filter(p => p !== x.part);
-    if (e.tier === 'fail') {
+    // a near thing passes only at the second asking
+    if (e.tier === 'fail' || (e.tier === 'scrape' && x.sitting === 1)) {
       C.prep[x.part] = (C.prep[x.part] ?? 0) + 2;
       if (x.sitting === 1) { C.resit.push(x.part); ctx.notes.push('Not passed. You may resit it next term.'); }
       else ctx.notes.push('Not passed again. You will have to take the course again.');
@@ -345,9 +347,11 @@ export function installTerm() {
   });
   registerSeasonHook('institutions:campus_people', 516, s => {
     const C = campusOf(s); const def = campusDef(C?.academy); if (!C || !def) return;
-    if (!C.left && s.clock.turn >= C.leaves) releaseCohort(s, C);
+    // they wait for a hero who is still studying beside them
+    if (!C.left && s.clock.turn >= C.leaves && st(s).academy?.id !== C.academy) releaseCohort(s, C);
+    growUp(s);
     // in later years, now and then, one of them turns up
-    if (C.left && (s.clock.turn - C.leaves) % 4 === 0 && !s.pending) {
+    if (C.left && st(s).academy?.id !== C.academy && (s.clock.turn - C.leaves) % 4 === 0 && !s.pending) {
       const pool = eligibleScenes(s, C, def, 'after').filter(x => !x.slot || regardFor(s, C, x.slot) >= 20 || (C.edge[x.slot] ?? 0) >= 25);
       const next = withDerivedRng(s, `campus:after:${s.clock.turn}`, () => (pool.length && rint(s, 0, 1) ? weighted(s, pool, x => x.weight ?? 1) : undefined));
       if (next) { C.seen.push(next.event); s.queue.push(next.event); }
@@ -365,7 +369,7 @@ export function campusView(s: RunState) {
   const path = C?.path ?? 'scholarship';
   const standing = (id: string, slot: string) => {
     const v = s.relations[id]?.value ?? 0;
-    const base = v >= 60 ? 'Close friend' : v >= 30 ? 'Friend' : v >= 10 ? 'On good terms' : v <= -20 ? 'At odds' : 'Classmate';
+    const base = v >= 55 ? 'Close friend' : v >= 25 ? 'Friend' : v >= 10 ? 'On good terms' : v <= -20 ? 'At odds' : 'Classmate';
     return (C?.edge[slot] ?? 0) >= 25 ? `${base}, and a rival` : base;
   };
   const people = Object.entries(C?.cohort ?? {}).flatMap(([slot, id]) => {

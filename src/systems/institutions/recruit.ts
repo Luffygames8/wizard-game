@@ -6,7 +6,7 @@ import { st } from './state';
 import { doEnroll } from './academy';
 import { inTerm, onLeave, onBreak } from './academylife';
 import { openLetters } from './intake';
-import { campusDef, companyTravels, ensureCampus } from './campus';
+import { campusDef, companyTravels, ensureCampus, pathFromDoor } from './campus';
 import { campusHome } from './term';
 
 export const JOURNEY_DAYS = 14;
@@ -28,7 +28,10 @@ export function installRecruit() {
       if (!doEnroll(s, a.id, 0, ctx)) return { ok: false, msg: 'They cannot take you now.' };
       if (door) S.academy!.door = door;
       // a new student of a campus academy: the record and the year's cohort begin here
-      if (campusDef(a.id)) { ensureCampus(s); companyTravels(s, false); }
+      if (campusDef(a.id)) {
+        const c = ensureCampus(s)!; if (!c.C.marks.length && !c.C.changed) c.C.path = pathFromDoor(c.def, door);
+        companyTravels(s, false);
+      }
       S.letters = (S.letters ?? []).filter(l => l.academy !== a.id);
       if (isOpeningLife(s) && ageYears(s) < 16 && find('event', 'rc_arrival')) startEvent(s, 'rc_arrival');
       return { ok: true, msg: `You set out for ${a.name}.` };

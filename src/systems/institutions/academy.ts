@@ -15,7 +15,7 @@ import { st, meter, meterVal, type Enrollment } from './state';
 import { readyToGraduate } from './academylife';
 import { graduationRank } from './grad';
 import { applicantHero } from './intake';
-import { campusBlocks, campusRank, campusRules, campusOf, releaseCohort } from './campus';
+import { campusBlocks, campusRank, campusRules, campusOf, campusEnrolled, releaseCohort, probationPass } from './campus';
 
 const O = 'institutions';
 export const OLDER_AGE = 25;
@@ -68,8 +68,7 @@ export function doEnroll(s: RunState, id: string, scholarship: number, ctx: Ctx)
   if (s.location !== a.location && find('location', a.location)) { s.location = a.location; if (!s.discovered.includes(a.location)) s.discovered.push(a.location); }
   s.hero.char?.education.push({ kind: 'academy', place: a.id, fromTurn: s.clock.turn });
   delete S.admitted[id];
-  // S13: the campus record of an earlier stay at another academy is not carried into this one
-  const old = campusOf(s); if (old && old.academy !== id) delete (S as { campus?: unknown }).campus;
+  campusEnrolled(s);
   if (S.recruiting) { S.recruiting.apps = {}; S.recruiting.waiting = []; }   // a place taken up ends every application and waiting answer
   ctx.notes.push(`Enrolled at ${a.name}`);
   log(s, `You enroll at ${a.name}.`, 'good');
@@ -184,7 +183,11 @@ export function installAcademy() {
     const en = enrollment(s); if (!en) return;
     const campus = campusRules(s);
     // for a campus student, help from outside the term is preparation, not credit
-    if (campus && e.amount > 0) { for (const p of campus.C.term?.courses ?? []) campus.C.prep[p] = (campus.C.prep[p] ?? 0) + 2; ctx.notes.push('Better prepared'); return; }
+    if (campus && e.amount > 0) {
+      // with a term running it is for those courses; otherwise it is held for the next examination
+      if (campus.C.term) for (const p of campus.C.term.courses) campus.C.prep[p] = (campus.C.prep[p] ?? 0) + 2; else en.prep = (en.prep ?? 0) + 2;
+      ctx.notes.push('Better prepared'); return;
+    }
     en.credits = Math.max(0, en.credits + e.amount);
     ctx.notes.push(`${e.amount >= 0 ? '+' : ''}${e.amount} credits`);
     checkGraduation(s);
@@ -280,7 +283,7 @@ export function installAcademy() {
       e.credits += credits;
       if (tier !== 'partial') e.passed.push(c.id);
       if (tier === 'crit') meter(s, 'prestige', 1);
-      if (e.status === 'probation' && tier !== 'partial' && ++e.probationPasses >= 2) { e.status = 'good'; e.strikes = 0; log(s, 'Probation lifted.', 'good'); }
+      if (tier !== 'partial') probationPass(s, e);
       ctx.notes.push(`+${credits} credits`);
       checkGraduation(s);
       return { ok: true, msg: tier === 'partial' ? `You scrape through ${c.name} (+${credits} credits; retake for full marks).` : `You pass ${c.name} (+${credits} credits).` };

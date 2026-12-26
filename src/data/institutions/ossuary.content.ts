@@ -43,15 +43,15 @@ const tiers = (w: [string, string, string, string]) => ({
 const WORDS: [string, string, string, string] = [
   'The examiner is silent for a long moment, then writes something and underlines it twice.',
   '"Sound," says the examiner, which here is a great deal.',
-  'You get through, narrowly, and are told exactly how narrowly.',
+  'It is very close. At a first sitting close is not enough; at a resit it is.',
   'The examiner lets you finish, which is kind. It is not enough.',
 ];
 const exam = (x: X) => ({
   id: x.id, title: x.title, text: x.text, decks: ['campus'], kind: 'class' as const,
   choices: [
-    { text: x.plain[0], check: { dc: 13, using: x.plain[1], label: 'campus_exam' }, outcomes: tiers(WORDS) },
-    { text: x.other[0], check: { dc: 14, using: x.other[1], label: 'campus_exam' }, outcomes: tiers(WORDS) },
-    { text: x.known[1], show: craft(x.known[0]), badge: 'Practised', check: { dc: 11, using: x.known[2], label: 'campus_exam' }, outcomes: tiers(WORDS) },
+    { text: x.plain[0], check: { dc: 17, using: x.plain[1], label: 'campus_exam' }, outcomes: tiers(WORDS) },
+    { text: x.other[0], check: { dc: 18, using: x.other[1], label: 'campus_exam' }, outcomes: tiers(WORDS) },
+    { text: x.known[1], show: craft(x.known[0]), badge: 'Practised', check: { dc: 15, using: x.known[2], label: 'campus_exam' }, outcomes: tiers(WORDS) },
   ],
 });
 
@@ -149,7 +149,7 @@ export default [content('campus', [{
     { event: 'oss_first_night', when: 'term', year: [1, 1], term: 0, slot: 'wen', weight: 50 },
     { event: 'oss_porridge', when: 'term', year: [1, 1], slot: 'maud', weight: 6 },
     { event: 'oss_skull_tutor', when: 'term', year: [1, 2], weight: 5 },
-    { event: 'oss_first_marks', when: 'term', year: [1, 1], slot: 'ilse', weight: 5 },
+    { event: 'oss_first_marks', when: 'term', year: [1, 1], term: 1, slot: 'ilse', weight: 30 },
     { event: 'oss_borrowed_pen', when: 'term', slot: 'corin', year: [1, 2], weight: 4 },
     { event: 'oss_dell_doubts', when: 'term', slot: 'dell', year: [1, 2], weight: 4 },
     { event: 'oss_catalogue_error', when: 'term', slot: 'tobar', year: [1, 3], weight: 3 },
@@ -229,7 +229,7 @@ content('event', [
 
   scene('oss_warning', 'A Note From the Registry', 'A slip of grey paper is waiting on your bed. It counts your credits, names what this year requires, and reminds you politely that the difference will not count itself. The break is the last of it.', [
     ['Take it seriously: less of everything else for a while', 'You draw up a timetable and, remarkably, look at it again the next day.', [prep(2)]],
-    ['Show it to Wen', 'Wen reads it, winces, and clears the desk. "Right. We start with the worst one."', [prep(1), rel('wen', 3)]],
+    ['Show it to your roommate', 'Your roommate reads it, winces, and clears the desk. "Right. We start with the worst one."', [prep(1), rel('wen', 3)]],
     ['Fold it away', 'It does not go away for being folded.'],
   ], 'class'),
 
@@ -287,8 +287,8 @@ content('event', [
     ['Help her check the spellings in the registers', 'Half are wrong. You fix them together and she is happier than if they had all been right.', [rel('wen', 5), research(4)]],
     ['"A little, yes."', 'She closes the book. "Well. Somebody has to be foolish about it."', [rel('wen', -5)]],
   ], 'npc'),
-  scene('oss_ilse_challenge', 'A Wager', '"End of term," says Ilse. "Same papers. The loser carries the winner’s books for a month." The refectory has gone quiet to listen.', [
-    ['Accept', 'You shake on it. Both of you go straight to the library.', [edge('ilse', 30), prep(2)]],
+  scene('oss_ilse_challenge', 'A Challenge', '"Same papers this year," says Ilse. "I shall want to see your marks, and you will want to see mine." The refectory has gone quiet to listen.', [
+    ['"You are on."', 'You shake on it. Both of you go straight to the library.', [edge('ilse', 30), prep(2)]],
     ['"I will study with you. I will not race you."', 'She stares. "Why would anybody do that?" And then, later, at your door: "Tuesdays?"', [rel('ilse', 7)]],
     ['Refuse', '"Afraid," she tells the room, not quite pleased about it.', [rel('ilse', -3)]],
   ], 'npc'),

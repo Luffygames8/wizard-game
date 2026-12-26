@@ -215,7 +215,7 @@ export function holdIntake(s: RunState, academy: string, strength = 0) {
   if (heroState === 'offered') { delete R.invited[academy]; deliver(s, academy, heroDoor); return; }
   if (heroState === 'no_trial') { log(s, `${name} decided without you: you never sent your trial. You may apply again.`, 'info'); return; }
   const again = a.route === 'invitation' ? 'Their invitation stands while it lasts, and you may answer it again.' : 'You may apply again.';
-  log(s, heroState === 'unpractised' ? `${name} has not offered you a place: they ask to see about a month of your own work in what they chiefly teach, beyond lessons${ageYears(s) < COMING_OF_AGE ? '' : ', or, now that you are grown, a second rank earned in it'}. ${ageYears(s) < COMING_OF_AGE ? 'A second rank earned in it would also count. ' : ''} ${again}` : heroState === 'full' ? `${name} has filled its places. Yours was close. ${again}` : `${name} has not offered you a place: the standard was not met this year. ${again}`, 'info');
+  log(s, heroState === 'unpractised' ? `${name} has not offered you a place: they ask to see about a month of your own work in what they chiefly teach, beyond lessons, or a second rank earned in it. ${again}` : heroState === 'full' ? `${name} has filled its places. Yours was close. ${again}` : `${name} has not offered you a place: the standard was not met this year. ${again}`, 'info');
   scene(s, 'rc_none');
 }
 

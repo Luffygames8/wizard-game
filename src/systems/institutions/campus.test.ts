@@ -12,7 +12,7 @@ import type { RunState } from '../../core/state';
 import { st } from './state';
 import { campusOf, campusDef, ensureCampus } from './campus';
 import { openParts, planProblem, campusView, eligibleScenes } from './term';
-import { student, well, answer, courses, career } from './campus.testkit';
+import { student, well, answer, courses, career, beforeCampus } from './campus.testkit';
 
 boot();
 const ID = 'ossuary_athenaeum';
@@ -95,15 +95,18 @@ describe('when it goes badly, or differently', () => {
     expect(doAction(s, 'campus_change_path', { path: 'remembrancers' }).ok).toBe(false);
   });
   it('takes a graduate under sixteen home, still a child, with nothing adult begun', () => {
-    for (const age of [10, 12]) {
-      const s = career(student(11, age));
+    for (const age of [10, 11]) {
+      const start = student(11, age); start.hero.class = '' as never; st(start).home = 'millbrook';
+      const s = career(start);
       expect(graduated(s), `age ${age}`).toBe(true);
-      expect(s.hero.ageSeasons / 4).toBeLessThan(17);
+      expect(s.hero.ageSeasons / 4).toBeLessThan(16);
+      expect(s.location).toBe('millbrook');
+      expect(s.hero.class).toBeFalsy();
       expect(st(s).home).toBeUndefined();
     }
   });
   it('keeps an existing student of before on the old rules', () => {
-    const s = student(12); E(s).credits = 12; E(s).passed = ['grammar_of_the_dead'];
+    const s = beforeCampus(student(12)); E(s).credits = 12; E(s).passed = ['grammar_of_the_dead'];
     expect(begin(s).ok).toBe(true);
     expect(campusOf(s)!.legacy).toBe(true);
     expect(E(s).credits).toBe(12);
@@ -135,7 +138,7 @@ describe('people and saves', () => {
     expect(s.relations.mill_friend.value).toBeGreaterThanOrEqual(25);
   });
   it('draws nothing from the run’s random stream to write the students in', () => {
-    const a = student(16), b = student(16);
+    const a = beforeCampus(student(16)), b = beforeCampus(student(16));
     const before = a.rng;
     ensureCampus(a);
     expect(a.rng).toBe(before);
@@ -162,5 +165,60 @@ describe('people and saves', () => {
     expect(campusView(s)).toBeUndefined();
     expect(doAction(s, 'campus_term', { courses: [], pursuit: 'rest' }).ok).toBe(false);
     expect(campusOf(s)).toBeUndefined();
+  });
+});
+
+describe('after the audit', () => {
+  const E = (s: RunState) => st(s).academy!;
+  const idle = (s: RunState) => { well(s); s.pending = undefined; s.queue = []; endSeason(s); };
+  it('keeps what was learned, and who was met, when the graduate or a leaver studies elsewhere', () => {
+    const s = career(student(20));
+    const before = JSON.stringify([campusOf(s)!.crafts, campusOf(s)!.keepsakes, campusOf(s)!.cohort]);
+    applyEffects(s, [{ op: 'enroll', academy: 'royal_arcanum' }], newCtx());
+    expect(JSON.stringify([campusOf(s)!.crafts, campusOf(s)!.keepsakes, campusOf(s)!.cohort])).toBe(before);
+  });
+  it('takes a returning student up where they were, never on the old rules', () => {
+    const s = student(21);
+    career(s, {}, x => (E(x).credits >= 9 && !campusOf(x)!.term && !x.pending));
+    const cohort = { ...campusOf(s)!.cohort }, seen = [...campusOf(s)!.seen];
+    expect(doAction(s, 'academy_drop_out').ok).toBe(true);
+    applyEffects(s, [{ op: 'enroll', academy: ID }], newCtx()); s.location = 'duskhallow';
+    const C = campusOf(s)!;
+    expect([C.legacy, C.cohort, C.seen]).toEqual([undefined, cohort, seen]);
+  });
+  it('a new student who takes a lesson before the first term is not thereby put on the old rules', () => {
+    const s = student(22);
+    expect(doAction(s, 'academy_course', { course: 'mortuary_rites' }).ok).toBe(false);
+    expect(campusOf(s)!.legacy).toBeUndefined();
+  });
+  it('lifts probation through examinations passed', () => {
+    const s = student(23); E(s).status = 'probation'; E(s).strikes = 1;
+    career(s, {}, x => E(x).status === 'good' || x.clock.turn > 6);
+    expect(E(s).status).toBe('good');
+  });
+  it('keeps the year together while the hero still studies, and offers nothing from afterwards meanwhile', () => {
+    const s = student(24);
+    const C = campusOf(s)!; C.leaves = 1;
+    idle(s); idle(s);
+    expect(campusOf(s)!.left).toBeUndefined();
+    expect(s.queue.filter(e => e.startsWith('oss_after'))).toEqual([]);
+  });
+  it('lets a young graduate’s classmates stay children until they are sixteen', () => {
+    const s = career(student(25, 10));
+    const ids = Object.values(campusOf(s)!.cohort);
+    const age = (id: string) => (s.clock.turn - s.npcs[id].bornTurn!) / 4;
+    for (const id of ids) if (age(id) < 16) expect(s.npcs[id].role).toBe('student');
+    for (let i = 0; i < 16; i++) idle(s);
+    for (const id of ids) expect(s.npcs[id].role).not.toBe('student');
+  });
+});
+
+describe('in later years', () => {
+  it('brings word from those who became close, and only after the hero has left', () => {
+    const s = career(student(26), { pursuit: 'friends' });
+    const met = new Set<string>();
+    for (let i = 0; i < 80; i++) { well(s); if (s.pending) { met.add(s.pending.id); answer(s); continue; } endSeason(s); }
+    for (const id of campusOf(s)!.seen) if (id.startsWith('oss_after')) met.add(id);
+    expect([...met].filter(id => id.startsWith('oss_after')).length).toBeGreaterThan(0);
   });
 });

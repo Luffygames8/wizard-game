@@ -35,6 +35,7 @@ The Athenaeum is a library of bones under Duskhallow "where the dead teach the d
 Named crafts learned from advanced parts (for example Calling a Name True, Reading a Hand, Question the Dead, Holding the Vigil). Each has stated uses: an approach in examinations, choices in academy scenes, the capstone, and a choice in existing Duskhallow events. No flat combat bonuses. Scholarship courses keep teaching magic schools under the existing study limits.
 
 ## 6. Failure
+- A near thing is not enough at a first sitting and passes at a resit.
 - A failed examination may be resat the next term with extra preparation. A failed resit means taking the course again; it is not a strike by itself.
 - Warnings: a clear notice whenever the year's credit requirement is at risk (from the second term), naming what is needed. Held back: repeat the year. Held back twice, or repeated misconduct: expulsion. Probation as today.
 - One bad roll never removes an otherwise successful student. Expulsion ends the academy career only.
@@ -59,7 +60,7 @@ Save version 13. New state is additive under `s.sys.institutions.campus`, create
 
 ## 10. Design decisions from the architect review (2026-12-26)
 **Calendar.** One action advances the clock itself to fixed marks in the term (about days 20, 42 and 64 for scenes, 78 onward for examinations, 90 the end), returning at every scene and after every season boundary. A hook before the academic-year hook settles a term ended any other way: an unsat examination is `missed` (no credit, no strike, may be resat). Arriving after about day 25 of a new career starts the first year next term. A leave drops the plan without penalty.
-**Graduation (campus students).** Only after the final term's examinations are settled. An unfinished year 4 counts as held back; a student with the credits who lacks only the capstone has a stated grace. Year gates are tuned (about 6, 13, 20 credits), with warnings from the second term.
+**Graduation (campus students).** Only after the final term's examinations are settled. An unfinished year 4 counts as held back; a student with the credits who lacks only the capstone has a stated grace. Year gates are tuned (9, 17, 25 credits), with warnings from the second term.
 **Existing students** (credits already earned when the campus first applies) keep today's graduation rule.
 **Campus student** means the campus record exists: made at the first term plan, or on setting out for a new entrant. Looking never creates it.
 **People.** Students are written into the world directly from the campus definition (never as ordinary `npc` content, no main-stream draws), held by slot. A successor never meets their predecessor's cohort as classmates. Students have no meter values and a settled loyalty; careers are not rewritten while they study.

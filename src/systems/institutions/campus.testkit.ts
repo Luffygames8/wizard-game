@@ -21,8 +21,14 @@ export const student = (seed = 1, age = 16, wit = 30) => {
   s.location = 'duskhallow';
   return s;
 };
+/** An enrolment as a save from before the campus would hold it: no record, and nobody of the year in the world. */
+export function beforeCampus(s: RunState) {
+  for (const id of Object.values(campusOf(s)?.cohort ?? {})) { delete s.npcs[id]; delete s.relations[id]; }
+  delete (st(s) as { campus?: unknown }).campus;
+  return s;
+}
 export const well = (s: RunState) => { for (const id of ['health', 'stamina', 'sanity']) if (s.res[id]) s.res[id].cur = s.res[id].max; };
-export interface Plan { path?: string; pursuit?: string; pick?: (s: RunState) => number; reload?: boolean }
+export interface Plan { path?: string; pursuit?: string; breaks?: string; pick?: (s: RunState) => number; reload?: boolean }
 export const answer = (s: RunState, pick?: (s: RunState) => number) => {
   if (s.pending!.result) { closeEvent(s); return; }
   const open = choiceViews(s).filter(v => v.enabled);
@@ -53,6 +59,7 @@ export function career(s: RunState, plan: Plan = {}, stop: (s: RunState) => bool
     }
     if (inTerm(s) && doAction(s, 'campus_term', { courses: chosen, pursuit: plan.pursuit ?? 'library' }).ok) continue;
     if (s.pending || s.queue.length) continue;
+    if (doAction(s, 'campus_break', { activity: plan.breaks ?? 'archive' }).ok) continue;
     endSeason(s);
   }
   return s;

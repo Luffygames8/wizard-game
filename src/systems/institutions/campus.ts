@@ -3,7 +3,7 @@
  * State is additive under `s.sys.institutions.campus`, made on the first use; looking never makes it. Students are written into the world without drawing on the run's
  * random stream. The term itself is in term.ts.
  */
-import { addRel, find, log, relation, seedFromString, withDerivedRng, ageYears, type RunState } from '../../core';
+import { addRel, calendar, find, log, relation, seedFromString, withDerivedRng, ageYears, type RunState } from '../../core';
 import type { CampusDef } from '../../data/schemas';
 import { generateNpc } from '../social/npcs';
 import { st, type Enrollment } from './state';
@@ -59,7 +59,7 @@ export function studentCampus(s: RunState): { C: Campus; e: Enrollment; def: Cam
 /** A student the new rules apply to (a student from before them keeps the old ones). */
 export const campusRules = (s: RunState) => { const c = studentCampus(s); return c && !c.C.legacy ? c : undefined; };
 
-export const YEAR_GATES = [6, 13, 20];
+export const YEAR_GATES = [9, 17, 25];
 export const PART_CREDITS = { core: [3, 2], path: [4, 3] } as const;
 export const partId = (course: string, part: 1 | 2) => (part === 1 ? course : `${course}:2`);
 export function partOf(def: CampusDef, part: string) {
@@ -72,16 +72,33 @@ export const creditsOf = (def: CampusDef, part: string) => { const p = partOf(de
 /** The door a place was offered through decides the first path (set-out keeps it on the enrolment). */
 export const pathFromDoor = (def: CampusDef, door?: string): Path => (def.paths.find(p => p.door && p.door === door)?.id as Path | undefined) ?? 'scholarship';
 
-export function ensureCampus(s: RunState): { C: Campus; e: Enrollment; def: CampusDef } | undefined {
+export function ensureCampus(s: RunState, fresh = false): { C: Campus; e: Enrollment; def: CampusDef } | undefined {
   const e = st(s).academy, def = campusDef(e?.id);
   if (!e || !def) return undefined;
   const S = st(s) as ReturnType<typeof st> & { campus?: Campus };
   if (S.campus?.academy !== e.id) {
-    S.campus = { v: 1, academy: e.id, ...(e.credits > 0 || e.passed.length ? { legacy: true } : {}), path: pathFromDoor(def, (e as { door?: string }).door),
+    S.campus = { v: 1, academy: e.id, ...(!fresh && (e.credits > 0 || e.passed.length) ? { legacy: true } : {}), path: pathFromDoor(def, (e as { door?: string }).door),
       prep: {}, crafts: {}, marks: [], resit: [], seen: [], cohort: {}, edge: {}, ties: {}, keepsakes: [], leaves: e.enrolledTurn + 16 };
     meetCohort(s, S.campus, def);
   }
   return { C: S.campus, e, def };
+}
+
+/**
+ * A new stay at a campus academy. The record is made here (or taken up again, keeping what was learned and who was met), so only students from before the campus
+ * existed are ever treated by the old rules.
+ */
+export function campusEnrolled(s: RunState) {
+  const e = st(s).academy; if (!e || !campusDef(e.id)) return;
+  const returning = campusOf(s);
+  if (returning?.academy === e.id) { returning.finalSat = false; returning.term = undefined; returning.resit = []; }
+  else ensureCampus(s, true);
+  // too far into a term to join it: the first year begins with the next
+  if (calendar(s).dayOfSeason >= LATE) e.yearStart = s.clock.turn + 1;
+}
+export const LATE = 60;
+export function probationPass(s: RunState, e: Enrollment) {
+  if (e.status === 'probation' && ++e.probationPasses >= 2) { e.status = 'good'; e.strikes = 0; log(s, 'Probation lifted.', 'good'); }
 }
 
 /** Write the authored students into the world, once, with no draw on the run's stream. Someone already there (a predecessor's year) is never made a classmate again. */
@@ -121,7 +138,7 @@ export function companyTravels(s: RunState, home: boolean) {
     const n = s.npcs[npc];
     if (p.academy !== C.academy || !n?.alive || company.includes(npc) || n.mentor === 'hero') continue;
     const to = home ? town : academy;
-    if (to && n.location !== to && (home ? n.location === academy : n.location === town || !p.left)) { n.location = to; p.left = true; }
+    if (to && n.location !== to && (home ? n.location === academy : n.location === town || !p.left)) { n.location = to; p.left = !home; }
     C.cohort[`mill:${npc}`] = npc;
   }
 }
@@ -145,14 +162,32 @@ export function campusRank(C: Campus): 'pass' | 'merit' | 'honours' {
   return m >= 2.55 ? 'honours' : m >= 2.15 ? 'merit' : 'pass';
 }
 
-/** The cohort goes its own ways, into the work each was bound for. Called when the hero graduates, or when their own four years are over. */
+/** The cohort goes its own ways. Called when the hero graduates, or once their four years are over and the hero is no longer studying beside them. */
 export function releaseCohort(s: RunState, C: Campus) {
   if (C.left) return;
   C.left = true;
-  const def = campusDef(C.academy); if (!def) return;
-  for (const p of def.students) {
-    const n = person(s, C, p.slot); if (!n || n.id !== `${def.id}:${p.slot}`) continue;
-    n.role = p.after.role; n.location = p.after.location; delete n.young;
+  growUp(s);
+}
+/**
+ * Students who have left take up their work once they are grown; until then they are simply young. Also covers a cohort no record holds any more (a hero who died
+ * studying, a stranger's year), so nobody stays a student for life.
+ */
+export function growUp(s: RunState) {
+  const C = campusOf(s), studying = st(s).academy?.id;
+  for (const id of ['ossuary_athenaeum']) {
+    const def = campusDef(id); if (!def) continue;
+    const held = C?.academy === id && !C.left;
+    if (studying === id && held) continue;
+    const slots = new Set(def.students.map(p => `${id}:${p.slot}`));
+    const members = new Set([...slots, ...(C?.academy === id ? Object.values(C.cohort) : [])]);
+    for (const nid of members) {
+      const n = s.npcs[nid]; if (!n?.alive || n.role !== 'student') continue;
+      const age = (s.clock.turn - (n.bornTurn ?? 0)) / 4;
+      if (held || age < 16) continue;
+      const p = def.students.find(x => `${id}:${x.slot}` === nid || C?.cohort[x.slot] === nid);
+      if (!p) continue;
+      n.role = p.after.role; n.location = p.after.location; delete n.young;
+    }
   }
 }
 /** A student of this campus keeps the capstone on their own record, never in a flag a successor would carry. */
