@@ -54,6 +54,9 @@ Starting values; recalibrated from simulation, with changes listed in the report
 - The rest of the field is generated from the world's seed: comparable profiles scored the same way, not persistent people. Named children of the hero's cohort are scored individually and each replaces one generated applicant.
 - A named applicant holds at most one enrolled place. A place offered and still open is reserved: the next intake has one fewer. Declining or lapsing frees it for the next intake.
 - Ties: score, then growth, then a seeded order fixed per intake.
+- A place taken up ends every open application. An invitation stands through a refusal for the rest of its two years, and does not run out while its holder is enrolled elsewhere.
+- "Places filled" is said only when they were; otherwise the refusal says the standard was not met.
+- Where there is no trial, a published letter counts only when it helps.
 
 ## Saves
 New private state `s.sys.institutions.recruiting` (applications, evidence, intakes), added when first needed; letters may gain optional fields. No existing field changes meaning, so the save version stays 13. S11 letters, qualifications and enrolments stand as they are.

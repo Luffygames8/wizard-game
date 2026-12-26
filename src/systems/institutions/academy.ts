@@ -67,6 +67,7 @@ export function doEnroll(s: RunState, id: string, scholarship: number, ctx: Ctx)
   if (s.location !== a.location && find('location', a.location)) { s.location = a.location; if (!s.discovered.includes(a.location)) s.discovered.push(a.location); }
   s.hero.char?.education.push({ kind: 'academy', place: a.id, fromTurn: s.clock.turn });
   delete S.admitted[id];
+  if (S.recruiting) S.recruiting.apps = {};   // a place taken up ends every application still open
   ctx.notes.push(`Enrolled at ${a.name}`);
   log(s, `You enroll at ${a.name}.`, 'good');
   return true;

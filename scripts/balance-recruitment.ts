@@ -15,7 +15,7 @@ import { weekOptions } from '../src/systems/morning/week';
 import { assessmentState, visiting } from '../src/systems/assessment';
 import { st } from '../src/systems/institutions/state';
 import { ACADEMIES, DISC, type Disc } from '../src/systems/institutions/admission';
-import { holdIntake, openLetters, recruiting } from '../src/systems/institutions/intake';
+import { gather, holdIntake, openLetters, recruiting } from '../src/systems/institutions/intake';
 import { metaFor } from '../src/sim/sim';
 
 type S = RunState;
@@ -64,7 +64,7 @@ function life(name: string, p: Plan, seed: number) {
   if (p.lessons) { at(s, 4, 6, 'millbrook_school'); if (doAction(s, 'child_lessons').ok) settle(s, ['No, not me']); at(s, 19, 8); }
   const start = s.clock.turn, seen = new Set<string>();
   const rows: Record<string, { applied: number; offered: number; full: number; standard: number; scores: number[] }> = {};
-  let first: { academy: string; enrolled: boolean; age: number } | undefined;
+  let first: { academy: string; accepted: boolean; enrolled: boolean; age: number } | undefined;
   let visit = 0, was = false, weekNo = 0; const sittings: number[] = [];
   for (let i = 0; i < 1200 && ageYears(s) < 16; i++) {
     const R = recruiting(s);
@@ -79,7 +79,7 @@ function life(name: string, p: Plan, seed: number) {
     if (letters.length && !first) {
       const c = deserialize(serialize(s, 0)); settle(c);
       const ok = doAction(c, 'academy_set_out', { academy: letters[0].academy }).ok;
-      first = { academy: letters[0].academy, enrolled: ok && st(c).academy?.id === letters[0].academy, age: ageYears(s) };
+      first = { academy: letters[0].academy, accepted: ok, enrolled: ok && st(c).academy?.id === letters[0].academy, age: ageYears(s) };
     }
     for (const l of letters) doAction(s, 'academy_decline', { academy: l.academy });
     for (const o of listActionOptions(s, 'academy_send_application')) doAction(s, 'academy_send_application', o.params);
@@ -96,7 +96,7 @@ function life(name: string, p: Plan, seed: number) {
     if (p.strength) for (const [id, a] of Object.entries(ACADEMIES)) {
       // decide this coming season's intakes with the stronger or weaker field before the hook would
       const next = { spring: 0, summer: 1, autumn: 2, winter: 3 }[a.season];
-      if (calendar(s).dayOfSeason >= 80 && (['spring', 'summer', 'autumn', 'winter'].indexOf(calendar(s).season) + 1) % 4 === next) { s.clock.turn++; holdIntake(s, id, p.strength); s.clock.turn--; settle(s); }
+      if (calendar(s).dayOfSeason >= 80 && (['spring', 'summer', 'autumn', 'winter'].indexOf(calendar(s).season) + 1) % 4 === next) { s.clock.turn++; gather(s); holdIntake(s, id, p.strength); s.clock.turn--; settle(s); }
     }
     at(s, 19, 8);
     const active = !p.from || ageYears(s) >= p.from ? p.interests ?? [] : [];
@@ -130,6 +130,11 @@ function report(files: string[]) {
     const g = all.filter(l => l.name === n), offered = g.filter(l => l.first);
     const ages = offered.map(l => l.first!.age).sort((a, b) => a - b);
     console.log(`| ${n} | ${g.length} | ${Object.keys(short).map(a => pct(g.filter(l => l.rows[a]?.offered).length, g.length)).join(' | ')} | ${pct(offered.length, g.length)} | ${pct(offered.filter(l => l.first!.enrolled).length, offered.length)} | ${ages.length ? ages[Math.floor(ages.length / 2)] : '-'} |`);
+  }
+  console.log('\nStages, % of lives: scenario | eligible (met a threshold at some intake) | offer generated | letter delivered | accepted | enrolled');
+  for (const n of names) {
+    const g = all.filter(l => l.name === n), has = (f: (l: (typeof g)[number]) => boolean) => pct(g.filter(f).length, g.length);
+    console.log(`| ${n} | ${has(l => Object.entries(l.rows).some(([a, r]) => r.scores.some(x => x >= ACADEMIES[a].threshold)))} | ${has(l => Object.values(l.rows).some(r => r.offered > 0))} | ${has(l => !!l.first)} | ${has(l => !!l.first?.accepted)} | ${has(l => !!l.first?.enrolled)} |`);
   }
   console.log('\nPer application, all scenarios: academy | route | applications | offered % | refused full % | below standard % | median score');
   for (const [a, label] of Object.entries(short)) {

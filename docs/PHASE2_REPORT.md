@@ -30,7 +30,7 @@ Source: design handoff on issue #2. Branch `claude/spatial-prototype`; nothing m
 - The simulator's wizard appeared to fall from 42% to 0% wins when fees went. Cause: the bot sat an unfinishable capstone up to a thousand times. With the bot corrected: 17% over 12 runs. Twelve runs cannot separate this from 42%, so balance after free academies is **not established**.
 
 - **Offers were unreachable as first built.** With bars of 25/8/1% and the cohort mean at 16 + 6 a year, ordinary first-year play (best: top 37%) earned nothing. Now 30/15/2% and 12 + 4 a year, to 24 at most.
-- `scripts/balance-assessment.ts`: the same child lives the years through the week plan and sits at the examiners' 1st, 3rd and 5th visits (ages about 11, 13, 15). The first version of these figures was predicted eligibility: the script did not wait for publication or letters. It was corrected on 2026-12-25 (S12 step 0) and now counts each stage separately. In all rows the five counts were equal: lives eligible = sent a new letter = holding a letter = able to accept one = enrolled on accepting (on a copy of the life), out of 8:
+- (Script retired in S12; `scripts/balance-recruitment.ts` replaces it.) `balance-assessment.ts`: the same child lives the years through the week plan and sits at the examiners' 1st, 3rd and 5th visits (ages about 11, 13, 15). The first version of these figures was predicted eligibility: the script did not wait for publication or letters. It was corrected on 2026-12-25 (S12 step 0) and now counts each stage separately. In all rows the five counts were equal: lives eligible = sent a new letter = holding a letter = able to accept one = enrolled on accepting (on a copy of the life), out of 8:
 
 | Plan | 11 | 13 | 15 |
 |---|---|---|---|

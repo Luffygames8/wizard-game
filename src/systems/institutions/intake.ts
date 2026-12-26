@@ -108,15 +108,17 @@ function drawRecord(s: RunState, academy: string, n: number): Record_ {
   const interests: [Disc, number][] = [[d, 1], ['research', 0.7]];
   if (chance(s, 0.3)) interests.push([pick(s, DISC.filter(x => x !== d && x !== 'research')), 0.4]);
   for (const x of DISC) r.attr[x] = clamp(50 + rint(s, -18, 18));
-  for (const [x, share] of interests) {
-    const rate = talent();
-    r.prof[x] = Math.max(r.prof[x] ?? 0, profOf(8 * n * diligence * share * rate, n));
+  // every trait of the person is drawn before anything that depends on how long they have been at it
+  const traits = interests.map(() => ({ rate: talent(), background: rint(s, 0, 60), appraised: chance(s, 0.3), eye: rint(s, -8, 8), looks: Array.from({ length: 6 }, () => rint(s, -12, 12)) }));
+  interests.forEach(([x, share], i) => {
+    const p = traits[i], believed = 50 + 42 * Math.log2(p.rate);
+    r.prof[x] = Math.max(r.prof[x] ?? 0, profOf(8 * n * diligence * share * p.rate, n));
     const looks = Math.min(6, Math.round(n * diligence * share));
     r.seen[x] = looks;
-    for (let i = 0; i < looks; i++) r.rates.push({ d: x, rate: clamp(50 + 42 * Math.log2(rate) + rint(s, -12, 12)) });
-    if (looks >= 6 && chance(s, 0.3)) r.appraisal[x] = clamp(50 + 42 * Math.log2(rate) + rint(s, -8, 8));
-    r.background[x] = rint(s, 0, 60);
-  }
+    for (const w of p.looks.slice(0, looks)) r.rates.push({ d: x, rate: clamp(believed + w) });
+    if (looks >= 6 && p.appraised) r.appraisal[x] = clamp(believed + p.eye);
+    r.background[x] = p.background;
+  });
   r.varied = 60 * Math.min(1, n / 8) + 40 * Math.min(1, (interests.length - 1) / 3);
   if (n >= 4 && chance(s, 0.5)) r.letters[d] = LETTER_MARK[['F', 'E', 'D', 'C', 'B'][clamp(Math.floor((r.prof[d] ?? 0) / 20), 0, 4)]];
   if (a.route === 'open') r.trial = clamp(0.6 * (r.prof[d] ?? 0) + 0.25 * r.attr[d]! + rint(s, ...(APPROACH.steady as unknown as [number, number])));
@@ -173,14 +175,16 @@ export function holdIntake(s: RunState, academy: string, strength = 0) {
   });
   for (const npc of named) if (got.has(npc)) R.places[npc] = { academy, turn: s.clock.turn };
   const mine = applying ? score(heroRecord(s, academy), academy).total : undefined;
-  if (applying) heroState = got.has('hero') ? 'offered' : mine! >= a.threshold - 8 ? 'full' : 'standard';
+  // "full" only when the places really were filled; anyone else who missed out missed the standard
+  if (applying) heroState = got.has('hero') ? 'offered' : got.size >= places && mine! >= a.threshold - 8 ? 'full' : 'standard';
   R.intakes[key] = { places, reserved, applicants: a.field + (applying ? 1 : 0), ...(heroState ? { hero: heroState } : {}), ...(mine !== undefined ? { score: mine } : {}) };
   for (const k of Object.keys(R.intakes)) if (s.clock.turn - Number(k.split(':')[1]) > 8) delete R.intakes[k];
   if (!heroState) return;
-  delete R.apps[academy]; delete R.invited[academy];
-  if (heroState === 'offered') { deliver(s, academy); return; }
+  delete R.apps[academy];
+  if (heroState === 'offered') { delete R.invited[academy]; deliver(s, academy); return; }
   if (heroState === 'no_trial') { log(s, `${name} decided without you: you never sent your trial. You may apply again.`, 'info'); return; }
-  log(s, heroState === 'full' ? `${name} has filled its places. Yours was close. You may apply again next year.` : `${name} has not offered you a place: the standard was not met this year. You may apply again.`, 'info');
+  const again = a.route === 'invitation' ? 'Their invitation stands while it lasts, and you may answer it again.' : 'You may apply again.';
+  log(s, heroState === 'full' ? `${name} has filled its places. Yours was close. ${again}` : `${name} has not offered you a place: the standard was not met this year. ${again}`, 'info');
   scene(s, 'rc_none');
 }
 
@@ -208,7 +212,7 @@ function fillHand(s: RunState) {
 
 function invite(s: RunState, academy: string, why: string) {
   const R = recruiting(s), S = st(s);
-  if (R.invited[academy] !== undefined || S.graduated.includes(academy) || S.expelled.includes(academy) || openLetters(s).some(l => l.academy === academy)) return;
+  if (R.invited[academy] !== undefined || S.academy?.id === academy || S.graduated.includes(academy) || S.expelled.includes(academy) || openLetters(s).some(l => l.academy === academy)) return;
   R.invited[academy] = s.clock.turn;
   log(s, `${find('academy', academy)!.name} invites you to apply, having heard of ${why}. There is nothing to pay and no trial to sit.`, 'gold');
   scene(s, 'rc_invite');
@@ -262,7 +266,10 @@ export function gather(s: RunState) {
 export function intakeSeason(s: RunState) {
   if (!applicantHero(s)) return;
   const R = recruiting(s);
-  for (const [a, turn] of Object.entries(R.invited)) if (s.clock.turn - turn >= OFFER_SEASONS && !R.apps[a]) delete R.invited[a];
+  for (const [a, turn] of Object.entries(R.invited)) {
+    if (st(s).academy) R.invited[a] = s.clock.turn;   // it cannot be answered from another academy, so it does not run out there
+    else if (s.clock.turn - turn >= OFFER_SEASONS && !R.apps[a]) delete R.invited[a];
+  }
   for (const [id, a] of Object.entries(ACADEMIES)) if (a.season === seasonName(s)) holdIntake(s, id);
   fillHand(s);
 }

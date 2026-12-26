@@ -31,4 +31,4 @@ The letter read is the one the academy teaches: magic academies take the better 
 ## Not included
 Visiting classmates at the academy, academy-specific childhood scenes, moving the family, and ordinary (non-opening) lives sitting the Assessment.
 
-The rest of the cohort improves from a mean of 12 at the first sitting by 4 a year, to 24 (`score.ts`). Tuned with `scripts/balance-assessment.ts`: see `PHASE2_REPORT.md`.
+The rest of the cohort improves from a mean of 12 at the first sitting by 4 a year, to 24 (`score.ts`). Tuned with the script retired in S12: see `PHASE2_REPORT.md`. Offers no longer follow from the Assessment alone: see `S12_SPEC.md`.

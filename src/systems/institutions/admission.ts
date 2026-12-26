@@ -96,7 +96,9 @@ export function score(r: Record_, academy: string): Score {
     reputation: r.reputation,
   };
   const s = a.selection;
-  const value = blend([[parts.ability, s[0]], [parts.growth, s[1]], [parts.trial, s[2]], [parts.curriculum, s[3]], [parts.background, s[4]], [parts.reputation, s[5]]])!;
+  const sum = (trial: number | undefined) => blend([[parts.ability, s[0]], [parts.growth, s[1]], [trial, s[2]], [parts.curriculum, s[3]], [parts.background, s[4]], [parts.reputation, s[5]]])!;
+  // with no trial, a published letter counts only when it helps: sitting the Assessment is never a mistake
+  const value = r.trial === undefined ? Math.max(sum(parts.trial), sum(undefined)) : sum(parts.trial);
   return { total: Math.round(value * 10) / 10, growth: parts.growth!, primary: r.prof[best] ?? 0, confidence: confidenceOf(r, best), parts };
 }
 

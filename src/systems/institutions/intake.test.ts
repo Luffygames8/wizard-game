@@ -112,12 +112,38 @@ describe('applying and deciding', () => {
     expect(openLetters(s).map(l => l.academy)).toContain('tidewright_college'); expect(openLetters(s)).toHaveLength(3); expect(recruiting(s).waiting).toEqual([]);
     s.clock.turn += 4; holdIntake(s, 'anvil_college');
     expect(recruiting(s).intakes[`anvil_college:${s.clock.turn}`]).toMatchObject({ reserved: 0, places: ACADEMIES.anvil_college.places });
-    s.clock.turn += 8; expect(openLetters(s)).toEqual([]);
+    s.clock.turn += 3; expect(openLetters(s).length).toBeGreaterThan(0);
+    s.clock.turn += 5; expect(openLetters(s)).toEqual([]);
   });
-  it('keeps letters an older save already holds', () => {
+  it('ends open applications when a place is taken up', () => {
+    const s = child(); send(s, 'anvil_college'); doAction(s, 'academy_trial', { academy: 'anvil_college', approach: 'steady' }); clear(s);
+    deliver(s, 'royal_arcanum'); clear(s);
+    const r = doAction(s, 'academy_set_out', { academy: 'royal_arcanum' }); expect(r.ok, r.msg).toBe(true); clear(s);
+    expect(recruiting(s).apps).toEqual({});
+  });
+  it('says the places were filled only when they were', () => {
+    const s = child(); childState(s).practice = { research: 40 }; let refused = 0;
+    for (let y = 0; y < 30; y++) {
+      recruiting(s).apps.royal_arcanum = { turn: s.clock.turn, trial: 90 }; holdIntake(s, 'royal_arcanum'); clear(s);
+      const k = recruiting(s).intakes[`royal_arcanum:${s.clock.turn}`];
+      if (k.hero !== 'offered' && k.score! < ACADEMIES.royal_arcanum.threshold) { refused++; expect(k.hero).toBe('standard'); }
+      st(s).letters = []; s.clock.turn += 4;
+    }
+    expect(refused).toBeGreaterThan(0);
+  });
+  it('is never worse off for having sat the Assessment', () => {
+    const r = rec({ prof: { magic: 80, research: 60 }, attr: { magic: 70 }, rates: [{ d: 'magic', rate: 90 }], seen: { magic: 6 } });
+    for (const a of Object.keys(ACADEMIES)) expect(score({ ...r, letters: { magic: 10, research: 10 } }, a).total, a).toBeGreaterThanOrEqual(score(r, a).total);
+  });
+  it('loads a save from before intake, starts it safely, and keeps its letters', () => {
     const s = child(); st(s).letters = [{ academy: 'ossuary_athenaeum', turn: s.clock.turn, until: s.clock.turn + 8 }];
+    delete st(s).recruiting; skilled(s, 'smithing', 300); s.clock.turn += 6;
     const old = deserialize(serialize(s, 0));
-    expect(openLetters(old).map(l => l.academy)).toEqual(['ossuary_athenaeum']); expect(recruiting(old).apps).toEqual({});
+    expect(st(old).recruiting).toBeUndefined();
+    expect(openLetters(old).map(l => l.academy)).toEqual(['ossuary_athenaeum']);
+    gather(old);
+    expect([recruiting(old).ev.obs, recruiting(old).ev.last.smithing]).toEqual([[], 300]);   // years of practice are not read as one season
+    expect(deserialize(serialize(old, 0))).toEqual(old);
   });
   it('writes first after an outstanding Assessment, and not after an ordinary one', () => {
     const s = child(); const at = (turn: number, place: number, magic: string) => { s.sys.assessment = { v: 1, results: [{ turn, letters: { magic }, place, of: 50000, published: true }] }; judgeResults(s); };
