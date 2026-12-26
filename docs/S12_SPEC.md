@@ -54,7 +54,7 @@ Thresholds are the recalibrated values; the owner's starting values and intake s
 
 | Academy | Door | Weights (research / magic / alchemy / martial / smithing / bond / faith / exploration) | Threshold | Places | Field |
 |---|---|---|---|---|---|
-| Royal Arcanum | War mages | 0/55/0/45/0/0/0/0 | 68 | 4 | 40 |
+| Royal Arcanum | War mages | 0/55/0/45/0/0/0/0 | 66 | 4 | 40 |
 | Starlight | Wardens | 10/0/0/0/0/20/0/70 | 58 | 6 | 30 |
 | Starlight | Herd physicians | 0/0/50/0/0/50/0/0 | 70 | 4 | 30 |
 | Tidewright | Surveyors | 60/0/0/0/0/0/0/40 | 72 | 4 | 80 |

@@ -28,7 +28,7 @@ export function doorOf(academy: string, door?: string): Profile {
 }
 export const ACADEMIES: Record<string, Profile> = {
   royal_arcanum: { route: 'open', threshold: 65, selection: [25, 25, 20, 15, 10, 5], disciplines: [20, 50, 10, 10, 0, 0, 5, 5], places: 14, field: 1500, season: 'autumn',
-    doors: [{ id: 'war_mages', name: 'the war-mages', disciplines: [0, 55, 0, 45, 0, 0, 0, 0], threshold: 68, places: 4, field: 40 }] },
+    doors: [{ id: 'war_mages', name: 'the war-mages', disciplines: [0, 55, 0, 45, 0, 0, 0, 0], threshold: 66, places: 4, field: 40 }] },
   skald_dojo: { route: 'open', threshold: 48, selection: [35, 20, 10, 25, 2, 8], disciplines: [5, 0, 0, 65, 0, 0, 15, 15], places: 24, field: 160, season: 'winter' },
   starlight_conservatory: { route: 'open', threshold: 50, selection: [15, 35, 10, 30, 5, 5], disciplines: [10, 5, 5, 0, 0, 60, 0, 20], places: 16, field: 90, season: 'winter',
     doors: [
