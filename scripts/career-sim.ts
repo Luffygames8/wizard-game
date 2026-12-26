@@ -3,10 +3,13 @@
  * enrolled or set by the script, so what a life ends up with is what it earned. (`scripts/adult-lives.ts` is the other kind: a CONTROLLED content-availability
  * test that sets regard, mastery and rank directly. Its numbers say what CAN be offered, never how often a player gets there.)
  *
- *   npx vite-node scripts/career-sim.ts -- <out.jsonl> <seeds> <background:profession[:loner|:surface]...>
+ *   npx vite-node scripts/career-sim.ts -- <out.jsonl> <seeds> <background:profession[:mod[+mod]...]>
  *   npx vite-node scripts/career-sim.ts -- --report <out.jsonl...>
  *
  * Backgrounds: graduate withdrew expelled never mentored. Professions: smith tamer scholar. Adults start at 16; matched seeds; lived to AGE_END.
+ * Mods (joined with +): strategy `novice` (the built-in player only) or `optimized` (also plans money and the forge); default is `competent`.
+ * `surface` (a living human, not a Duskhallow wight), `plain` (no meta unlocks), `poor` (born destitute), `loner`, `late`, `weak`, `gifted`, `switch`.
+ * Every row is measured in ITS OWN profession: standing, rank, work and money of that craft. Unrelated money is counted separately.
  */
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { boot } from '../src/core/boot';
@@ -17,7 +20,9 @@ import { delveAction, inDelve, roomChoice } from '../src/sim/bots/common';
 import { bestEventChoice } from '../src/sim/policy';
 import { candidatesFor } from '../src/sim/candidates';
 import { optionsOf } from '../src/core';
+import { REG } from '../src/core/registry';
 import { jobOfKind } from '../src/systems/career/state';
+import { forgeUpkeep } from '../src/systems/smithing/forge';
 import { bestStanding, oppDef, peek as career, standing } from '../src/systems/career';
 import { CRAFTS, WEAPON_GRADES } from '../src/data/schemas';
 import { metaFor } from '../src/sim/sim';
@@ -35,9 +40,12 @@ const CLASS = { smith: 'blacksmith', tamer: 'beast_tamer', scholar: 'wizard' } a
 type Prof = keyof typeof CLASS;
 type Back = 'graduate' | 'withdrew' | 'expelled' | 'never' | 'mentored';
 
-function build(back: Back, prof: Prof, seed: number, surface: boolean, variant = ''): RunState | string {
+function build(back: Back, prof: Prof, seed: number, surface: boolean, mods: Set<string>): RunState | string {
   const cls = CLASS[prof];
-  if (back === 'never' || back === 'mentored') return newRun({ mode: 'custom', seed, startAge: variant === 'late' ? 34 : 16, class: cls, race: surface ? 'human' : 'wight', attrBuy: { ...BUY[variant === 'weak' ? 'weak' : variant === 'gifted' ? 'exceptional' : 'ordinary'] } }, metaFor('all'));
+  if (back === 'never' || back === 'mentored') {
+    return newRun({ mode: 'custom', seed, startAge: mods.has('late') ? 34 : 16, class: cls, race: surface ? 'human' : 'wight', ...(mods.has('poor') ? { family: 'destitute' } : {}),
+      attrBuy: { ...BUY[mods.has('weak') ? 'weak' : mods.has('gifted') ? 'exceptional' : 'ordinary'] } }, metaFor(mods.has('plain') ? 'none' : 'all'));
+  }
   const plan = back === 'expelled' ? d({ skip: 2, pursuit: 'rest', exam: 'first', events: 'first', courses: 'careless', mentor: false, breaks: 'rest' }) : d();
   const s = adult(seed, plan, cls);
   if (typeof s === 'string') return s;
@@ -103,6 +111,35 @@ const asked = (s: RunState, m: { forged?: number }): Decision | undefined => {
   }
   return undefined;
 };
+/** Which contracts, actions and crafts belong to each trade. Everything else a life earns or spends is counted as unrelated. */
+export const TRADE = {
+  smith: { craft: 'smithing', track: 'smithing', contracts: ['forge'] },
+  tamer: { craft: 'beasts', track: 'tamer', contracts: ['hunt', 'capture'] },
+  scholar: { craft: 'research', track: 'research', contracts: ['research', 'investigate', 'tutor'] },
+} as const;
+type Strategy = 'novice' | 'competent' | 'optimized';
+const okOpts = (s: RunState, id: string) => (optionsOf(id)?.(s) ?? []).map(o => o.params as Record<string, string>).filter(p => actionView(s, id, p).ok);
+/** For actions that only exist once S15.1 is built, so that the same script measures before and after. */
+const can = (s: RunState, id: string) => REG.actions.has(id) && actionView(s, id).ok;
+const forgeFlag = (s: RunState) => Number(s.flags.forge ?? 0);
+const gearList = (s: RunState) => ((s.sys.smithing as { gear?: { uid: string; value: number; forgedBy?: string }[]; equipped?: Record<string, string> } | undefined)?.gear ?? []);
+/** A smith who looks after the trade: gets the fire back, keeps stock money back, takes paid work when it pays. */
+function mindsForge(s: RunState, m: { ordered?: number; sold?: number }, strategy: Strategy): Decision | undefined {
+  if (actionView(s, 'smith_upgrade_forge').ok && forgeFlag(s) === 0 && s.gold >= 320) return { id: 'smith_upgrade_forge' };
+  // S15.1 ways in for somebody without a fire of their own (absent before that phase)
+  if (forgeFlag(s) === 0 && can(s, 'smith_hire_bench') && s.gold >= 40) return { id: 'smith_hire_bench' };
+  if (m.ordered !== s.clock.turn && !(s.sys.career as { jobs?: unknown[] } | undefined)?.jobs?.length && actionView(s, 'smith_take_order').ok) { m.ordered = s.clock.turn; return { id: 'smith_take_order' }; }
+  // hired hands: when there is no money to work on one's own account
+  if (s.gold < 40 && can(s, 'smith_workshop_shift') && m.ordered !== s.clock.turn) { m.ordered = s.clock.turn; return { id: 'smith_workshop_shift' }; }
+  if (strategy !== 'optimized') return undefined;
+  if (m.sold !== s.clock.turn) {
+    const eq = new Set(Object.values((s.sys.smithing as { equipped?: Record<string, string> } | undefined)?.equipped ?? {}));
+    const spare = gearList(s).filter(g => !eq.has(g.uid)).sort((a, b) => b.value - a.value)[0];
+    if (spare && s.gold < 200 && actionView(s, 'smith_sell', { uid: spare.uid }).ok) { m.sold = s.clock.turn; return { id: 'smith_sell', params: { uid: spare.uid } }; }
+  }
+  if (forgeFlag(s) >= 1 && s.gold >= 900 && actionView(s, 'smith_upgrade_forge').ok) return { id: 'smith_upgrade_forge' };
+  return undefined;
+}
 const ENROLS = ['academy_apply', 'academy_enroll', 'academy_send_application', 'academy_trial', 'academy_set_out'];
 /** What a scholar does with a free week: write if there is a library, else read in their own subject. */
 const scholarly = (s: RunState): Decision | undefined => {
@@ -112,11 +149,14 @@ const scholarly = (s: RunState): Decision | undefined => {
   return undefined;
 };
 /** The working life: the class's sensible player at home, plus what a person in that trade also does with their time. */
-function worker(prof: Prof, back: Back, loner: boolean, surface: boolean) {
+function worker(prof: Prof, back: Back, loner: boolean, surface: boolean, strategy: Strategy) {
   // the living who never went to Duskhallow: the whole of the class's player, journeys, halls and trainers included
   if (surface) { const bot = sensibleBot(CLASS[prof]); return (s: RunState, ctx: BotCtx): Decision => {
-    const m = ctx.mem as { exam?: number; forged?: number };
-    const job = asked(s, m); if (job) return job;
+    const m = ctx.mem as { exam?: number; forged?: number; ordered?: number; sold?: number };
+    if (strategy !== 'novice') {
+      const job = asked(s, m); if (job) return job;
+      if (prof === 'smith') { const f = mindsForge(s, m, strategy); if (f) return f; }
+    }
     if (m.exam !== s.clock.turn) { m.exam = s.clock.turn; const x = examined(s); if (x) return x; }
     // those who go looking for a teacher do so every other season, wherever they live
     const tm = ctx.mem as { taught?: number };
@@ -137,11 +177,14 @@ function worker(prof: Prof, back: Back, loner: boolean, surface: boolean) {
     return { id: 'end_season' };
   }; }
   return (s: RunState, ctx: BotCtx): Decision => {
-    const m = ctx.mem as { written?: number; extra?: number; exam?: number; forged?: number };
+    const m = ctx.mem as { written?: number; extra?: number; exam?: number; forged?: number; ordered?: number; sold?: number };
     if (s.location !== 'duskhallow') return { id: 'travel', params: { to: 'duskhallow' } };
     const rested = (s.res.stamina?.cur ?? 0) > (s.res.stamina?.max ?? 1) * 0.3 && (s.res.health?.cur ?? 0) > (s.res.health?.max ?? 1) * 0.5;
     if (m.exam !== s.clock.turn) { m.exam = s.clock.turn; const x = examined(s); if (x) return x; }
-    const job = asked(s, m); if (job) return job;
+    if (strategy !== 'novice') {
+      const job = asked(s, m); if (job) return job;
+      if (prof === 'smith' && rested) { const f = mindsForge(s, m, strategy); if (f) return f; }
+    }
     const chosen = localDecide(s, CLASS[prof], ctx.mem, HOME_GUILD);
     const dec = (back === 'never' || back === 'mentored') && ENROLS.includes(chosen.id) ? { id: 'end_season' } : chosen;
     if (dec.id !== 'end_season') return dec;
@@ -172,10 +215,12 @@ const wayOut = (event: string, index: number) => {
 };
 
 export function life(back: Back, prof: Prof, seed: number, mod = '') {
-  const loner = mod === 'loner', surface = mod === 'surface' || ['late', 'weak', 'gifted', 'switch'].includes(mod);
+  const mods = new Set(mod.split('+').filter(Boolean));
+  const strategy: Strategy = mods.has('novice') ? 'novice' : mods.has('optimized') ? 'optimized' : 'competent';
+  const loner = mods.has('loner'), surface = mods.has('surface');
   const name = `${back}:${prof}${mod ? `:${mod}` : ''}`;
-  if (surface && back !== 'never' && back !== 'mentored') return { name, seed, out: 'surface rows are for those who never attended' };
-  const made = build(back, prof, seed, surface, mod);
+  if ((surface || ['plain', 'poor', 'late', 'weak', 'gifted'].some(x => mods.has(x))) && back !== 'never' && back !== 'mentored') return { name, seed, out: 'this condition cannot be set for somebody who attended' };
+  const made = build(back, prof, seed, surface, mods);
   if (typeof made === 'string') return { name, seed, out: made };
   const s = made;
   // every row is an opening-test life that has come of age: the lives this work is for. This chooses the kind of life; it grants nothing.
@@ -183,21 +228,29 @@ export function life(back: Back, prof: Prof, seed: number, mod = '') {
   const start = { age: ageYears(s), gold: s.gold, turn: s.clock.turn };
   const entries = all('aftermath') as AftermathDef[];
   const special = all('contract').filter(c => c.byOffer).map(c => c.id);
-  const first = worker(prof, back, loner, surface);
+  const first = worker(prof, back, loner, surface, strategy);
   // a career changer takes up scholarship at thirty, or smithing if scholarship was what they left
-  const second = worker(prof === 'scholar' ? 'smith' : 'scholar', back, loner, surface);
-  const act = (x: RunState, c: BotCtx) => (mod === 'switch' && ageYears(x) >= 30 ? second(x, c) : first(x, c));
+  const second = worker(prof === 'scholar' ? 'smith' : 'scholar', back, loner, surface, strategy);
+  const act = (x: RunState, c: BotCtx) => (mods.has('switch') && ageYears(x) >= 30 ? second(x, c) : first(x, c));
   const ctx: BotCtx = { rng: { rng: (seed ^ 0x51f15e) | 0 }, mem: {} };
   const open = new Set<string>(), got: string[] = [], took: string[] = [], offered: string[] = [], done: string[] = [];
   let got_work = 0;
   let earned = 0, spent = 0, broke = 0, debtSeasons = 0, active = 0, seasons = 0, rests = 0, fails = 0, lastTurn = -1, worked = false, known: Record<string, number> = {};
   const acts: Record<string, number> = {};
-  const money = (before: number) => { const delta = s.gold - before; if (delta > 0) earned += delta; else spent -= delta; };
+  const trade = TRADE[prof];
+  let inTrade = 0, costTrade = 0, ownForge = 0, coldForge = 0, lostForge: number | undefined;
+  const PRO = /^(career_|smith_(take_order|sell|buy_material|upgrade_forge|relocate_forge|hire_bench|workshop_shift))/;
+  const money = (before: number, what = '') => {
+    const delta = s.gold - before; if (delta > 0) earned += delta; else spent -= delta;
+    if (what) { if (delta > 0) inTrade += delta; else costTrade -= delta; }
+  };
+  const tradeContract = (cid?: string) => !!cid && (trade.contracts as readonly string[]).includes(find('contract', cid)?.type ?? '');
   const look = () => {
     for (const id of special) { const until = st(s).offers[id]; if (until !== undefined && known[id] !== until) { offered.push(id); known[id] = until; } }
     if (s.clock.turn === lastTurn) return;
     lastTurn = s.clock.turn; seasons++; if (worked) active++; worked = false;
     if (s.gold < 10) broke++; if (s.debt.amount > 0) debtSeasons++;
+    if (Number(s.flags.forge ?? 0) > 0) { ownForge++; if ((s.sys.smithing as { forge?: { cold?: boolean } } | undefined)?.forge?.cold) coldForge++; }
     // what could come to this life now, whether or not it does: reading changes nothing
     if (free(s)) for (const { x } of eligible(s)) open.add(x.id);
   };
@@ -214,14 +267,18 @@ export function life(back: Back, prof: Prof, seed: number, mod = '') {
       const idx = views.some(v => v.index === wants && v.enabled) ? wants : bestEventChoice(s, views, sensibleBot(CLASS[prof]).weights);
       if (x) { got.push(x.id); if (!wayOut(event, idx)) took.push(x.id); }
       if (event.startsWith('cw_')) got_work++;
-      choose(s, idx); money(gold); continue;
+      choose(s, idx); money(gold, event.startsWith('cw_') ? 'work' : ''); continue;
     }
     if (s.victoryChoice) { doAction(s, 'victory_continue'); continue; }
     if (inDelve(s)) { const rv = roomView(s); if (rv) { if (rv.result) closeRoom(s); else chooseRoom(s, roomChoice(s, rv, sensibleBot(CLASS[prof]).weights)); money(gold); continue; } }
     if ((s.sys.dungeons as { report?: unknown } | undefined)?.report) dismissReport(s);
     const dec = inDelve(s) ? delveAction(s) : act(s, ctx);
     const id = (dec.params as { contract?: string } | undefined)?.contract ?? st(s).active?.id;
+    const contractId = dec.id.startsWith('contract_') ? id : undefined;
+    const forge0 = Number(s.flags.forge ?? 0), upkeep0 = dec.id === 'end_season' && forge0 > 0 && s.gold >= forgeUpkeep(s) ? forgeUpkeep(s) : 0;
     const r = doAction(s, dec.id, dec.params);
+    costTrade += upkeep0;
+    if (forge0 > 0 && !Number(s.flags.forge ?? 0) && lostForge === undefined) lostForge = ageYears(s);
     if (process.env.TRACE && dec.id === 'career_drop' && !r.ok) console.log('DROP', r.msg);
     if (process.env.TRACE) acts[`${r.ok ? '' : '!'}${dec.id}`] = (acts[`${r.ok ? '' : '!'}${dec.id}`] ?? 0) + 1;
     if (r.ok) {
@@ -230,7 +287,9 @@ export function life(back: Back, prof: Prof, seed: number, mod = '') {
       else if (!['end_season', 'travel', 'repay_debt', 'alumni_write'].includes(dec.id)) worked = true;
       if ((dec.id === 'contract_take' || dec.id === 'contract_work') && id && special.includes(id)) done.push(id);
     } else if (++fails >= 3) { doAction(s, 'end_season'); fails = 0; }
-    money(gold);
+    // forge upkeep was counted above as a cost of the trade; the rest of a season's change is living
+    if (dec.id === 'end_season') { const delta = s.gold - gold + upkeep0; if (delta > 0) earned += delta; else spent -= delta; spent += upkeep0; }
+    else money(gold, PRO.test(dec.id) || tradeContract(contractId) ? 'work' : '');
   }
   look();
   if (process.env.TRACE) console.log(name, acts, tracks(s), s.location);
@@ -245,6 +304,9 @@ export function life(back: Back, prof: Prof, seed: number, mod = '') {
     topRank: Math.max(0, ...Object.values(tracks(s)).map(t => t.rank)), guildRank: guild ? guildRank(s, guild.id) : 0,
     standing: bestStanding(s)[0]?.level ?? 0, crafts: CRAFTS.filter(c => standing(s, c) >= 2).length,
     askedFor: got_work, jobs: Object.values(career(s)?.done ?? {}).reduce((a, b) => a + b, 0), milestones: career(s)?.milestones.length ?? 0,
+    // this row's own trade
+    pStanding: standing(s, trade.craft), pRank: tracks(s)[trade.track]?.rank ?? 0, pJobs: career(s)?.done[trade.craft] ?? 0,
+    pEarned: inTrade, pCost: costTrade, pNet: inTrade - costTrade, ownForge: ownForge / 4, coldForge: coldForge / 4, lostForge,
     degree: C && st(s).graduated.length ? campusRank(C) : undefined,
     gold: s.gold, earned, spent, broke, debtSeasons, rests,
     friends: relations.filter(r => r.value >= 25).length, rivals: relations.filter(r => r.value <= -20).length,
@@ -254,15 +316,15 @@ export function life(back: Back, prof: Prof, seed: number, mod = '') {
 
 function report(files: string[]) {
   const rows = files.flatMap(f => readFileSync(f, 'utf8').trim().split('\n').filter(Boolean).map(l => JSON.parse(l))) as any[];
-  const cols: [string, string, number][] = [['standing', 'best standing', 2], ['crafts', 'crafts trusted', 2], ['askedFor', 'work offered', 1], ['jobs', 'work finished', 1], ['milestones', 'milestones', 1], ['open', 'could come', 1], ['got', 'came', 1], ['took', 'taken up', 1], ['followUps', 'follow-ups', 1], ['offered', 'specialist offers', 2], ['specialistDone', 'specialist done', 2],
-    ['contracts', 'contracts', 0], ['topRank', 'top rank', 1], ['guildRank', 'guild rank', 1], ['earned', 'earned', 0], ['spent', 'spent', 0], ['gold', 'gold at end', 0], ['broke', 'broke seasons', 0], ['debtSeasons', 'debt seasons', 0],
-    ['friends', 'friends', 1], ['years', 'years lived', 1], ['activeYears', 'years active', 1]];
-  console.log(`| life | lived/seeds | alive at ${AGE_END} % | ${cols.map(c => c[1]).join(' | ')} |`);
-  console.log(`|---|${'---|'.repeat(cols.length + 2)}`);
+  const q = (xs: number[], p: number) => { const a = [...xs].sort((x, y) => x - y); return a.length ? a[Math.min(a.length - 1, Math.floor(p * a.length))] : 0; };
+  const pct = (g: any[], f: (r: any) => boolean) => Math.round((100 * g.filter(f).length) / Math.max(1, g.length));
+  const mid = (g: any[], k: string) => `${q(g.map(r => r[k] ?? 0), 0.5)} (${q(g.map(r => r[k] ?? 0), 0.25)}–${q(g.map(r => r[k] ?? 0), 0.75)})`;
+  const mean = (g: any[], k: string) => (g.reduce((a, r) => a + (r[k] ?? 0), 0) / Math.max(1, g.length)).toFixed(2);
+  console.log('| life | lived/seeds | standing mean | reach 3 % | reach 4 % | rank mean | work done | trade net gold, median (quartiles) | gold at end, median | broke seasons, median | ended under 10 gold % | lost forge % | friends |');
+  console.log(`|---|${'---|'.repeat(12)}`);
   for (const name of [...new Set(rows.map(r => r.name))]) {
     const every = rows.filter(r => r.name === name), g = every.filter(r => r.out === 'lived');
-    const mean = (k: string) => g.reduce((a, r) => a + (r[k] ?? 0), 0) / Math.max(1, g.length);
-    console.log(`| ${name} | ${g.length}/${every.length} | ${Math.round((100 * g.filter(r => r.alive).length) / Math.max(1, g.length))} | ${cols.map(([k, , n]) => mean(k).toFixed(n)).join(' | ')} |`);
+    console.log(`| ${name} | ${g.length}/${every.length} | ${mean(g, 'pStanding')} | ${pct(g, r => r.pStanding >= 3)} | ${pct(g, r => r.pStanding >= 4)} | ${mean(g, 'pRank')} | ${mean(g, 'pJobs')} | ${mid(g, 'pNet')} | ${q(g.map(r => r.gold), 0.5)} | ${q(g.map(r => r.broke), 0.5)} | ${pct(g, r => r.gold < 10)} | ${name.includes(':smith') ? pct(g, r => r.lostForge !== undefined) : '—'} | ${mean(g, 'friends')} |`);
   }
 }
 
