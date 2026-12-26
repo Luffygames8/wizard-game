@@ -41,12 +41,12 @@ Selection order: ability / growth / trial / curriculum / background / reputation
 | Skald Dojo | open | 48 | 35/20/10/25/2/8 | 5/0/0/65/0/0/15/15 |
 | Starlight Conservatory | open | 50 | 15/35/10/30/5/5 | 10/5/5/0/0/60/0/20 |
 | Anvil College | open | 48 | 35/20/10/20/10/5 | 10/0/10/5/70/0/0/5 |
-| Tidewright College | open | 50 | 25/25/20/20/5/5 | 20/5/60/0/5/0/0/10 |
-| Ossuary Athenaeum | portfolio | 63 | 15/35/10/30/5/5 | 25/40/10/0/0/0/20/5 |
-| Concordium Arcanum | invitation | 82 | 20/35/25/15/0/5 | 35/45/10/0/0/0/0/10 |
-| Grand Forge Collegium | invitation | 80 | 30/30/15/15/5/5 | 15/10/15/0/60/0/0/0 |
+| Tidewright College | open | 53 | 25/25/20/20/5/5 | 20/5/60/0/5/0/0/10 |
+| Ossuary Athenaeum | portfolio | 65 | 15/35/10/30/5/5 | 25/40/10/0/0/0/20/5 |
+| Concordium Arcanum | invitation | 66 | 20/35/25/15/0/5 | 35/45/10/0/0/0/0/10 |
+| Grand Forge Collegium | invitation | 59 | 30/30/15/15/5/5 | 15/10/15/0/60/0/0/0 |
 
-Starting values; recalibrated from simulation, with changes listed in the report. Capacities and intake days are set from balance data and recorded in the same place.
+Thresholds are the recalibrated values; the owner's starting values, places, cohorts and intake seasons are listed in `S12_REPORT.md`.
 
 ## Intake
 - One intake a year per academy. Decided once, stored, never re-rolled.
