@@ -37,7 +37,7 @@ const LIVES: Record<string, (seed: number) => RunState> = {
   friends: seed => regard(graduate(seed, 30), 70),
   rivals: seed => regard(graduate(seed, 30), -20, 60),
   unrelated: seed => { const s = graduate(seed, 30); s.location = 'aldermere'; doAction(s, 'guild_join', { guild: 'adventurers_guild' }); return s; },
-  successor: seed => { const s = plain(seed); s.flags.successor_of = 'Old Master'; s.flags['family:graduated'] = true; return s; },
+  successor: seed => { const s = plain(seed); s.flags.successor_of = 'Old Master'; s.flags['family:graduated:ossuary_athenaeum'] = true; return s; },
 };
 
 const entries = all('aftermath');
