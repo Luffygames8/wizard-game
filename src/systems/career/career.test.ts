@@ -14,6 +14,7 @@ import { addGear, makeGear } from '../smithing/state';
 import { alive } from './career.testkit';
 import { bestStanding, eligible, peek, refusal, standing } from './index';
 import { oppDef, st, mark } from './state';
+import { succeed } from '../succession';
 
 boot();
 
@@ -77,16 +78,18 @@ describe('commissions', () => {
     expect(options(s, 'career_deliver')).toEqual([{ ref: `smithing:gear:${good.uid}` }]);
     const gold = s.gold;
     expect(act(s, 'career_deliver', { ref: `smithing:gear:${good.uid}` }).ok).toBe(true);
-    expect(s.gold - gold).toBe(peek(s)!.advanced ? 70 - 30 : 70);
+    expect(s.gold - gold).toBe(45 - 30);
     expect(allItems(s).some(v => v.id === good.uid)).toBe(false);
     expect(peek(s)!.jobs).toEqual([]);
     expect(peek(s)!.done.smithing).toBe(1);
     expect(actionView(s, 'career_deliver').ok).toBe(false);
   });
   it('advances materials once in a life and never more than the fee', () => {
-    const s = smith(), adv = 70 - peek(s)!.jobs[0].pay;
+    const s = smith(), adv = 45 - peek(s)!.jobs[0].pay;
     expect(adv).toBe(30);
+    const before = s.gold;
     act(s, 'career_drop', { kind: 'commission' });
+    expect(before - s.gold).toBe(30);
     const g = s.gold; take(s, 'c_hunting_blade');
     expect(s.gold).toBe(g);
     expect(peek(s)!.jobs).toHaveLength(1);
@@ -97,6 +100,47 @@ describe('commissions', () => {
     expect(actionView(s, 'career_deliver').ok).toBe(false);
     s.pending = undefined; endSeason(s);
     expect(peek(s)!.jobs.filter(j => j.npc === npc)).toEqual([]);
+  });
+});
+
+describe('what the audit found', () => {
+  it('refuses a trinket for a coat', () => {
+    const s = life(21); s.location = 'duskhallow'; take(s, 'c_watch_coat');
+    const cap = forge(s, 'leather_cap'), shirt = forge(s, 'chain_shirt');
+    const d = oppDef('c_watch_coat')!, view = (uid: string) => allItems(s).find(v => v.id === uid)!;
+    expect(refusal(d, view(cap.uid))).toMatch(/slight/);
+    expect(refusal(d, view(shirt.uid))).toBeUndefined();
+  });
+  it('proves nothing for a visit, only for a creature brought round', () => {
+    for (let seed = 1; seed < 40; seed++) {
+      const s = life(seed); s.location = 'duskhallow';
+      const t = openTrack(s, 'tamer', 'bond'); t.rank = 1; t.ready = true; t.gate = 'proof';
+      take(s, 'k_mill_horse');
+      act(s, 'career_visit', { approach: 'patience' });
+      if (peek(s)!.jobs.length) expect(tracks(s).tamer.rank).toBe(1);
+    }
+  });
+  it('does not take payment from somebody who dies before the answer is out', () => {
+    const s = life(22); s.location = 'duskhallow'; openTrack(s, 'research', 'research').rank = 4; take(s, 'q_sick_well');
+    peek(s)!.jobs[0].found = ['walk', 'dye'];
+    const npc = peek(s)!.jobs[0].npc; s.npcs[npc].bornTurn = s.clock.turn - 4000;
+    s.clock.slot = 3; s.clock.minute = 129600 - 1;
+    const g = s.gold; act(s, 'career_conclude', { id: 'tannery' });
+    // paid on the day it was given, before the clock moved
+    expect(s.gold).toBeGreaterThanOrEqual(g);
+    expect(peek(s)!.jobs).toEqual([]);
+  });
+  it('lets a degree open one door and no more, and asks only a returning client to vouch', () => {
+    const s = life(23); s.location = 'duskhallow';
+    expect(eligible(s).map(d => d.id)).toEqual([]);
+    (s.sys.institutions ??= {}); applyEffects(s, [{ op: 'enroll', academy: 'ossuary_athenaeum' }], newCtx());
+    const I = s.sys.institutions as { academy?: unknown; graduated: string[] }; I.academy = undefined; I.graduated.push('ossuary_athenaeum');
+    expect(eligible(s).map(d => d.id)).toEqual(['q_two_wills']);
+    openTrack(s, 'magic', 'magic');
+    for (const k of ['contract', 'exam', 'treatise', 'inquiry']) for (let i = 0; i < 2; i++) mark(s, 'research', k, 4);
+    expect(eligible(s).map(d => d.id)).not.toContain('o_letter');
+    const npc = alive(s, 'old_client'); st(s).people[npc] = { jobs: 1, last: s.clock.turn, good: 1 };
+    expect(eligible(s).map(d => d.id)).toEqual(expect.arrayContaining(['o_letter', 'o_again']));
   });
 });
 
@@ -206,6 +250,19 @@ describe('old saves and successors', () => {
   });
 });
 
+describe('successors', () => {
+  it('start with no work, no standing and no career milestones', () => {
+    const s = life(24); s.location = 'duskhallow'; take(s, 'k_mill_horse');
+    for (let i = 0; i < 3; i++) mark(s, 'smithing', 'forge', 4);
+    const heirId = alive(s, 'pupil');
+    Object.assign(s.npcs[heirId], { mentor: 'hero', bornTurn: s.clock.turn - 120 });
+    s.status = 'ended';
+    const heir = succeed(s, heirId);
+    expect(heir.sys.career).toBeUndefined();
+    expect(heir.hero.char?.achievements.filter(a => a.startsWith('career:')) ?? []).toEqual([]);
+  });
+});
+
 describe('proof', () => {
   it('lets no failed or partial contract stand as proof, in opening lives only', () => {
     const seen = (opening: boolean) => {
@@ -229,7 +286,8 @@ describe('proof', () => {
     const g = forge(s, 'iron_sword', { grade: 'fine', quality: 'superb' });
     s.location = 'aldermere';
     const open = actionView(s, 'smith_masterpiece', { uid: g.uid });
-    expect(open.ok || !!open.why?.includes('guild')).toBe(true);
+    expect(open.ok || /guild hall/i.test(open.why ?? '')).toBe(true);
+    expect(open.why ?? '').not.toMatch(/masterwork/i);
     const o = life(16, false); const t2 = openTrack(o, 'smithing', 'smithing'); t2.rank = 2; t2.ready = true; t2.gate = 'trial';
     const g2 = forge(o, 'iron_sword', { grade: 'fine', quality: 'superb' });
     o.location = 'aldermere';

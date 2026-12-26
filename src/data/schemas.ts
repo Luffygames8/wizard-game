@@ -581,7 +581,9 @@ export const Aftermath = z.object({
 // ---------------------------------------------------------------- professional work (S15)
 export const CRAFTS = ['smithing', 'beasts', 'research', 'magic', 'martial', 'alchemy', 'faith', 'exploration'] as const;
 export type Craft = (typeof CRAFTS)[number];
-const Commission = z.object({ item: z.enum(['weapon', 'armor']), grade: z.enum(WEAPON_GRADES), superb: z.boolean().optional(), material: Id.optional(), advance: z.boolean().optional() }).strict();
+const Commission = z.object({ item: z.enum(['weapon', 'armor']), grade: z.enum(WEAPON_GRADES), superb: z.boolean().optional(), material: Id.optional(), advance: z.boolean().optional(),
+  /** so that a trinket does not answer a request for a coat */
+  minValue: z.number().int().positive().optional() }).strict();
 const AnimalCase = z.object({ animal: text, temper: z.enum(['wary', 'fierce', 'grieving']), need: z.number().int().min(2).max(10), dc: z.number().int(), good: text, bad: text }).strict();
 const Inquiry = z.object({
   question: text,
@@ -595,6 +597,8 @@ export const Opportunity = z.object({
   pay: z.number().int().min(0).default(0),
   /** what kind of person asks (chosen from those already here, else someone new) */
   role: z.string().default('client'),
+  /** asked only by somebody the hero has already done good work for */
+  returning: z.boolean().optional(),
   /** seasons before it can come again; without it, once in a life */
   cooldown: z.number().int().positive().optional(), weight: z.number().positive().optional(),
   commission: Commission.optional(), case: AnimalCase.optional(), inquiry: Inquiry.optional(),

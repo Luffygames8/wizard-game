@@ -7,7 +7,7 @@ import { grantAchievement } from '../../core/character';
 import { log, sys, type RunState } from '../../core/state';
 import { CRAFTS, type Craft, type OpportunityDef } from '../../data/schemas';
 
-export interface Job { opp: string; npc: string; turn: number; pay: number; last?: number; trust?: number; visits?: number; found?: string[] }
+export interface Job { opp: string; npc: string; turn: number; pay: number; advance?: number; last?: number; trust?: number; visits?: number; found?: string[] }
 export interface CareerState {
   v: 1;
   /** craft -> "kind:difficulty" -> times shown (counted to three) */

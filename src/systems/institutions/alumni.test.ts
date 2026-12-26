@@ -261,6 +261,8 @@ describe('what the re-audit found', () => {
   });
   it('knows being taught at a mentor’s bench, and a successor as somebody who was taught', () => {
     const s = plain(132); s.flags.successor_of = 'Old Master';
+    expect(evalCond(s, { mentored: true }), 'ordinary lives are as they were').toBe(false);
+    s.flags['opening:life'] = true;
     expect(evalCond(s, { mentored: true })).toBe(true);
     expect(evalCond(s, { mentored: false })).toBe(false);
   });

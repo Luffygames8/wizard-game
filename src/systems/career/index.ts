@@ -4,7 +4,7 @@
  */
 import { z } from 'zod';
 import {
-  advanceMinutes, ageYears, all, applyEffects, COMING_OF_AGE, currentMode, evalCond, find, gainXp, isOpeningLife, log, newCtx, npcAge,
+  ageYears, all, applyEffects, COMING_OF_AGE, currentMode, evalCond, find, gainXp, isOpeningLife, log, newCtx, npcAge,
   openTrack, pick, rankOf, registerAction, registerActionOptions, registerCondition, registerDeed, registerEffect, registerSeasonHook, rint, rollCheck,
   startEvent, takeItem, allItems, itemByRef, track, weighted, withDerivedRng, type Deed, type ItemView, type RunState,
 } from '../../core';
@@ -31,18 +31,22 @@ export function eligible(s: RunState): OpportunityDef[] {
     const at = C?.met[d.id];
     if (at !== undefined && (!d.cooldown || s.clock.turn - at < d.cooldown)) return false;
     if (kindOf(d) !== 'offer' && jobOfKind(s, kindOf(d))) return false;
+    if (d.returning && !Object.entries(C?.people ?? {}).some(([id, p]) => p.good && s.npcs[id]?.alive && s.npcs[id].location === s.location)) return false;
     const ev = find('event', d.event);
     return !!ev && evalCond(s, d.when) && evalCond(s, ev.cond);
   });
 }
 
+/** People of everyday station, any of whom might plausibly be the one asking. Titled and holy people ask only for what is named for them. */
+const ORDINARY = ['client', 'merchant', 'trader', 'farmer', 'hunter', 'guard', 'adventurer', 'sailor', 'smith', 'healer'];
 /** Somebody already here who could be asking; a new person only when there is nobody. Never a student, an apprentice or somebody who thinks ill of the hero. */
 function client(s: RunState, d: OpportunityDef): string {
   const fit = Object.values(s.npcs).filter(n => n.alive && n.location === s.location && !n.young && npcAge(s, n) >= 18 && n.role !== 'student' && n.role !== 'apprentice'
     && (s.relations[n.id]?.value ?? 0) >= -20 && !s.relations[n.id]?.tags.includes('apprentice'));
-  const same = fit.filter(n => n.role === d.role);
-  const pool = (same.length ? same : fit).map(n => n.id).sort();
+  const same = fit.filter(n => d.returning ? !!peek(s)?.people[n.id]?.good : n.role === d.role || ORDINARY.includes(n.role) && ORDINARY.includes(d.role));
+  const pool = same.map(n => n.id).sort();
   if (pool.length) return pick(s, pool);
+  // (only somebody who has been served before can come back: see `eligible`)
   const ctx = applyEffects(s, [{ op: 'meetNpc', role: d.role }], newCtx({ source: O }));
   return ctx.npc!;
 }
@@ -117,6 +121,7 @@ export function refusal(d: OpportunityDef, v: ItemView): string | undefined {
   if (v.condition < WEAR_LIMIT) return 'It is too worn';
   if (grade(v.rarity ?? 'common') < grade(c.grade)) return `It must be ${c.grade} work or better`;
   if (c.superb && v.quality !== 'superb') return 'It must be exceptional work';
+  if (c.minValue && v.value < c.minValue) return 'It is too slight a piece for what they are paying';
   if (c.material && v.made.material !== c.material) return `It must be ${find('material', c.material)?.name ?? c.material}`;
   return undefined;
 }
@@ -130,7 +135,6 @@ function deliver(s: RunState, ref: string) {
   learn(s, 'smithing', 'smithing', 25, 'commission');
   if (superb && d.diff >= 3) milestone(s, 'exceptional_work', `${v.name} is the kind of thing people bring others to see.`);
   complete(s, j, d, pay, 'commission');
-  advanceMinutes(s, 120);
   return `${nameOf(s, j.npc)} takes the ${v.name}. +${pay} gold.`;
 }
 
@@ -149,16 +153,18 @@ function visit(s: RunState, approach: Approach) {
   const tier = withDerivedRng(s, `career:case:${j.turn}:${j.opp}:${j.visits}`, () => rollCheck(s, {
     dc: c.dc - 2 * rank + (approach === FITS[c.temper] ? 0 : 3), using: [{ attr: approach === 'firmness' ? 'willpower' : 'charisma' }], label: 'handling',
   }).tier);
-  if (approach === 'watching') { gain = tier === 'fail' ? 0 : 1; text = `You watch. It is ${c.temper}, and it notices you watching.`; }
+  if (approach === 'watching') { gain = tier === 'fail' ? 0 : FITS[c.temper] === 'watching' && tier !== 'partial' ? 2 : 1; text = `You watch. It is ${c.temper}, and it notices you watching.`; }
   else {
     gain = tier === 'crit' ? 3 : tier === 'success' ? 2 : tier === 'partial' ? 1 : -1;
     text = gain > 1 ? 'It lets you closer than anyone has.' : gain === 1 ? 'A little better than last time.' : 'It goes badly, and it remembers.';
     if (tier === 'fail' && c.temper === 'fierce') { const h = s.res.health; if (h) h.cur = Math.max(Math.min(h.cur, 10), h.cur - 8); }
   }
   j.trust = (j.trust ?? 0) + gain;
-  learn(s, 'tamer', 'bond', tier === 'fail' ? 4 : 12, tier === 'success' || tier === 'crit' ? 'tame' : '_case');
+  // a visit teaches; only a creature actually brought round proves anything
+  learn(s, 'tamer', 'bond', tier === 'fail' ? 4 : 12, '_case');
   if (j.trust >= c.need) {
     const pay = j.pay;
+    learn(s, 'tamer', 'bond', 20, 'tame');
     complete(s, j, d, pay, 'case');
     return `${c.good} +${pay} gold.`;
   }
@@ -182,7 +188,6 @@ function lead(s: RunState, id: string) {
 function conclude(s: RunState, id: string) {
   const { j, d } = live(s, 'inquiry')!;
   const a = d.inquiry!.answers.find(x => x.id === id)!;
-  advanceMinutes(s, 24 * 60);
   const proven = (j.found?.length ?? 0) >= 2;
   if (!a.sound) {
     repute(s, -3);
@@ -217,10 +222,10 @@ export function install() {
     const job: Job = { opp: d.id, npc, turn: s.clock.turn, pay: d.pay };
     if (d.commission?.advance && !C.advanced) {
       const adv = Math.min(3 * materialValue(d.commission.material), d.pay);
-      C.advanced = true; job.pay -= adv; s.gold += adv;
+      C.advanced = true; job.pay -= adv; job.advance = adv; s.gold += adv;
       ctx.notes.push(`${nameOf(s, npc)} advances ${adv} gold for materials`);
     }
-    C.jobs = [...C.jobs.filter(j => kindOf(oppDef(j.opp)!) !== kindOf(d)), job];
+    C.jobs = [...C.jobs.filter(j => { const x = oppDef(j.opp); return !!x && kindOf(x) !== kindOf(d); }), job];
     ctx.notes.push(`You take on work for ${nameOf(s, npc)}`);
   }, { owner: O, schema: z.object({ op: z.literal('careerTake'), id: z.string() }).strict() });
 
@@ -228,7 +233,7 @@ export function install() {
 
   const here = (s: RunState, j: Job) => s.npcs[j.npc]?.location === s.location || `Find ${nameOf(s, j.npc)} at ${find('location', s.npcs[j.npc]?.location)?.name ?? 'home'}`;
   registerAction<{ ref: string }>({
-    id: 'career_deliver', name: 'Deliver work you were asked for', category: 'work', slots: 0, minutes: () => 0,
+    id: 'career_deliver', name: 'Deliver work you were asked for', category: 'work', slots: 0, minutes: () => 120,
     desc: s => { const x = live(s, 'commission'); return x ? `${nameOf(s, x.j.npc)} is waiting for ${x.d.commission!.grade} ${x.d.commission!.item === 'armor' ? 'armour' : 'work'} (${x.j.pay} gold).` : 'Hand over a commission.'; },
     available: (s, p) => {
       const x = live(s, 'commission'); if (!x) return 'hidden';
@@ -268,7 +273,7 @@ export function install() {
   });
   registerActionOptions<{ id: string }>('career_lead', s => { const x = live(s, 'inquiry'); return x ? x.d.inquiry!.leads.filter(l => !x.j.found?.includes(l.id)).map(l => ({ label: l.label, params: { id: l.id } })) : []; });
   registerAction<{ id: string }>({
-    id: 'career_conclude', name: 'Give your answer', category: 'work', slots: 0, minutes: () => 0,
+    id: 'career_conclude', name: 'Give your answer', category: 'work', slots: 0, minutes: () => 24 * 60,
     desc: 'Say what you believe happened. With little to show for it, even a right answer is worth less.',
     available: (s, p) => {
       const x = live(s, 'inquiry'); if (!x || !x.j.found?.length) return 'hidden';
@@ -285,9 +290,11 @@ export function install() {
     run: (s, p) => {
       const j = jobOfKind(s, p.kind)!;
       if (s.npcs[j.npc]?.alive) applyEffects(s, [{ op: 'rel', npc: j.npc, amount: -6 }], newCtx({ source: O }));
+      const back = Math.min(j.advance ?? 0, Math.max(0, s.gold));
+      s.gold -= back;
       remember(s, j.npc, false); drop(s, j);
-      return { ok: true, msg: `You tell ${nameOf(s, j.npc)} that you will not finish it.` };
+      return { ok: true, msg: `${back ? `You hand back ${back} gold. ` : ''}You tell ${nameOf(s, j.npc)} that you will not finish it.` };
     },
   });
-  registerActionOptions<{ kind: string }>('career_drop', s => (peek(s)?.jobs ?? []).map(j => ({ label: `For ${nameOf(s, j.npc)}`, params: { kind: kindOf(oppDef(j.opp)!) } })));
+  registerActionOptions<{ kind: string }>('career_drop', s => (peek(s)?.jobs ?? []).flatMap(j => { const d = oppDef(j.opp); return d ? [{ label: `For ${nameOf(s, j.npc)}`, params: { kind: kindOf(d) } }] : []; }));
 }

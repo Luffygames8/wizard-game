@@ -27,7 +27,7 @@ export interface After {
   mentored?: boolean;
 }
 export const HOME_ACADEMY = 'ossuary_athenaeum';
-/** Ways of being taught by a person. */
+/** Ways of being taught by a person. The first two are what counts in ordinary lives, which are not to change. */
 const TAUGHT = ['social_learn', 'path_seek_mentor', 'magic_mentor', 'martial_master', 'guild_train'];
 const GAP = 2, BOND_REGARD = 20, BOND_EDGE = 25, WRITE_CAP = 60;
 const RANKS = ['pass', 'merit', 'honours'] as const;
@@ -159,9 +159,9 @@ export function installAlumni() {
     { owner: O, schema: z.object({ system: z.string().optional(), min: z.number().int().positive() }).strict() });
   // the newer experiences belong to opening-test lives only: ordinary lives are not to change
   registerCondition('openingLife', (s, a: boolean) => isOpeningLife(s) === a, { owner: O, schema: z.boolean() });
-  registerCondition('mentored', (s, a: boolean) => (!!afterOf(s)?.mentored || !!s.flags.successor_of) === a, { owner: O, schema: z.boolean() });
+  registerCondition('mentored', (s, a: boolean) => (!!afterOf(s)?.mentored || (isOpeningLife(s) && !!s.flags.successor_of)) === a, { owner: O, schema: z.boolean() });
   registerPostAction('institutions:parting', settleYear);
-  registerPostAction('institutions:mentored', s => { const id = actionInFlight()?.id; if (id && TAUGHT.includes(id)) ensureAfter(s).mentored = true; });
+  registerPostAction('institutions:mentored', s => { const id = actionInFlight()?.id; if (id && (isOpeningLife(s) ? TAUGHT : TAUGHT.slice(0, 2)).includes(id)) ensureAfter(s).mentored = true; });
   registerCondition('campusParted', (s, a: { slot: string; min?: number; max?: number }) => {
     const p = afterOf(s)?.parted?.[a.slot]; return !!p && p.regard >= (a.min ?? -100) && p.regard <= (a.max ?? 100);
   }, { owner: O, schema: z.object({ slot: z.string(), min: z.number().optional(), max: z.number().optional() }).strict() });

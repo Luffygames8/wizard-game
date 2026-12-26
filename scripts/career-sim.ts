@@ -101,6 +101,13 @@ const asked = (s: RunState, m: { forged?: number }): Decision | undefined => {
   return undefined;
 };
 const ENROLS = ['academy_apply', 'academy_enroll', 'academy_send_application', 'academy_trial', 'academy_set_out'];
+/** What a scholar does with a free week: write if there is a library, else read in their own subject. */
+const scholarly = (s: RunState): Decision | undefined => {
+  const write = candidatesFor(s, 'write_treatise')[0];
+  if (write) return { id: write.id, params: write.params };
+  if (actionView(s, 'study', { key: 'research', span: 'week' }).ok) return { id: 'study', params: { key: 'research', span: 'week' } };
+  return undefined;
+};
 /** The working life: the class's sensible player at home, plus what a person in that trade also does with their time. */
 function worker(prof: Prof, back: Back, loner: boolean, surface: boolean) {
   // the living who never went to Duskhallow: the whole of the class's player, journeys, halls and trainers included
@@ -115,7 +122,7 @@ function worker(prof: Prof, back: Back, loner: boolean, surface: boolean) {
     const mm = ctx.mem as { extra?: number };
     if (prof === 'scholar' && mm.extra !== s.clock.turn) {
       mm.extra = s.clock.turn;
-      for (const id of ['write_treatise', 'study_tome', 'study']) { const c = candidatesFor(s, id)[0]; if (c) return { id, params: c.params }; }
+      const r = scholarly(s); if (r) return r;
     }
     return { id: 'end_season' };
   }; }
@@ -135,7 +142,7 @@ function worker(prof: Prof, back: Back, loner: boolean, surface: boolean) {
         const t = candidatesFor(s, 'social_learn')[0] ?? candidatesFor(s, 'path_seek_mentor')[0];
         if (t) return { id: t.id, params: t.params };
       }
-      if (prof === 'scholar') for (const id of ['write_treatise', 'study_tome']) { const c = candidatesFor(s, id)[0]; if (c) return { id, params: c.params }; }
+      if (prof === 'scholar') const r = scholarly(s); if (r) return r;
     }
     if (!loner && m.written !== s.clock.turn) {
       const C = campusOf(s);
