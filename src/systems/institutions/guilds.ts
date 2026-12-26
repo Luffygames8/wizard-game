@@ -47,7 +47,7 @@ export function duesFor(s: RunState, g: GuildDef, rank: number) {
 }
 export function entryFee(s: RunState, g: GuildDef) {
   let fee = g.ranks[0].dues * 2;
-  if (s.flags.dropout) fee *= 1.5;
+  if (s.flags.dropout && !s.flags.graduated) fee *= 1.5;
   else if (s.flags.graduated) fee *= gradEffects(s)?.guildFee ?? 0.75;
   return Math.round(fee);
 }
@@ -57,7 +57,7 @@ export function joinGuild(s: RunState, id: string, ctx?: Ctx) {
   const g = get('guild', id); const S = st(s);
   if (S.guild?.id === id) return;
   if (S.guild) leaveGuild(s, 'joined another guild');
-  S.guild = { id, progress: s.flags.dropout ? -20 : 0, contracts: 0, unpaid: 0, joinedTurn: s.clock.turn, leader: false, officials: 0, assignments: 0, lastServiceTurn: s.clock.turn, party: [] };
+  S.guild = { id, progress: s.flags.dropout && !s.flags.graduated ? -20 : 0, contracts: 0, unpaid: 0, joinedTurn: s.clock.turn, leader: false, officials: 0, assignments: 0, lastServiceTurn: s.clock.turn, party: [] };
   setRank(s, id, 1);
   for (const f of joinHooks) f(s, id);
   meter(s, 'reputation', 10, `guild:${id}`);

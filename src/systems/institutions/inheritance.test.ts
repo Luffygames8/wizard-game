@@ -8,6 +8,7 @@ import { serialize, deserialize } from '../../core/save';
 import { evalCond } from '../../core/conditions';
 import { find } from '../../core';
 import { st } from './state';
+import { PERSONAL_DEEDS } from '../succession';
 import { settleInheritance } from './inheritance';
 import { campusOf, campusDef } from './campus';
 import { career, student, ID } from './campus.testkit';
@@ -33,6 +34,15 @@ describe('a successor and another person’s schooling', () => {
     expect(s.flags.graduation_rank).toBe('honours');
     expect(s.flags.dropout).toBeUndefined();
     const before = serialize(s, 1); settleInheritance(s); expect(serialize(s, 1)).toBe(before);
+  });
+  it('takes back a mastership and entrance favours that came with the flags', () => {
+    const s = heir(); Object.assign(s.flags, { 'guild_leader:adventurers_guild': true, 'sponsor:ossuary_athenaeum': true, 'recommendation:someone': true });
+    settleInheritance(s);
+    for (const k of ['guild_leader:adventurers_guild', 'sponsor:ossuary_athenaeum', 'recommendation:someone']) expect(s.flags[k], k).toBeUndefined();
+  });
+  it('lets no title or permission of the dead mentor count as a successor’s', () => {
+    for (const k of ['guild_leader:x', 'guild_expelled:x', 'magic:access:void', 'magic:mentor:fire', 'studied:tome', 'vouched', 'vouch:a', 'great_deed', 'tamed_primordial', 'guild_trial:blades']) expect(PERSONAL_DEEDS.test(k), k).toBe(true);
+    for (const k of ['license:capital', 'family:graduated:x', 'shrine_bath']) expect(PERSONAL_DEEDS.test(k), k).toBe(false);
   });
   it('changes nothing for anyone who is not a successor', () => {
     const s = newRun({ mode: 'custom', seed: 6, startAge: 20, class: 'wizard', race: 'human' });

@@ -13,6 +13,8 @@ export function settleInheritance(s: RunState) {
   for (const k of Object.keys(s.flags)) {
     const [kind, id] = k.split(':');
     if (!id) continue;
+    // a mastership nobody's record shows them holding was inherited with the flags
+    if (kind === 'guild_leader' && !(S.guild?.id === id && S.guild.leader)) { delete s.flags[k]; continue; }
     if (kind === 'graduated' && !S.graduated.includes(id)) { move(k); move(`capstone:${id}`); }
     // (a capstone finished by somebody who never graduated is theirs alone too)
     else if (kind === 'capstone' && !S.graduated.includes(id) && S.academy?.id !== id && !S.dropouts.includes(id) && !S.expelled.includes(id)) move(k);
@@ -21,6 +23,11 @@ export function settleInheritance(s: RunState) {
   }
   if (!S.graduated.length) { move('graduated'); move('graduation_rank'); }
   if (!S.dropouts.length) move('dropout');
+  // an entrance favour or a library privilege with no school of one's own behind it came with the flags
+  if (!S.graduated.length && !S.dropouts.length && !S.expelled.length && !S.academy && !s.flags.favours_settled) {
+    for (const k of Object.keys(s.flags)) if (/^(sponsor|recommendation|restricted_library)(:|$)/.test(k)) move(k);
+  }
+  s.flags.favours_settled = true;
 }
 
 export function installInheritance() {

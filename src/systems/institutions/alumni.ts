@@ -27,6 +27,8 @@ export interface After {
   mentored?: boolean;
 }
 export const HOME_ACADEMY = 'ossuary_athenaeum';
+/** Ways of being taught by a person. */
+const TAUGHT = ['social_learn', 'path_seek_mentor', 'magic_mentor', 'martial_master', 'guild_train'];
 const GAP = 2, BOND_REGARD = 20, BOND_EDGE = 25, WRITE_CAP = 60;
 const RANKS = ['pass', 'merit', 'honours'] as const;
 
@@ -43,7 +45,8 @@ function ensureAfter(s: RunState): After {
 export function settleYear(s: RunState) {
   const C = campusOf(s), def = campusDef(C?.academy);
   if (!C || !def) return;
-  if (st(s).academy) { const A = afterOf(s); if (A && !C.left) delete A.parted; return; }
+  // back beside them: the parting is forgotten. Studying somewhere else changes nothing about how these people were left.
+  if (st(s).academy?.id === C.academy) { const A = afterOf(s); if (A && !C.left) delete A.parted; return; }
   if (!afterOf(s)?.parted) {
     const A = ensureAfter(s);
     A.parted = {};
@@ -146,12 +149,14 @@ export function installAlumni() {
   }, { owner: O, schema: z.object({ academy: z.string().optional(), how: z.enum(['degree', 'expelled', 'withdrew', 'any']).optional(), rank: z.enum(RANKS).optional(), path: z.string().optional() }).strict() });
   registerCondition('neverSchooled', (s, a: boolean) => {
     const S = st(s);
-    return (!S.academy && !S.graduated.length && !S.expelled.length && !S.dropouts.length && !(s.hero.char?.education ?? []).some(e => e.kind === 'academy')) === a;
+    // (a successor who once sat in an Athenaeum year did attend it, whatever the records of their new life say)
+    const satThere = s.runId.split('~').slice(1).some(id => id.startsWith(`${HOME_ACADEMY}:`));
+    return (!satThere && !S.academy && !S.graduated.length && !S.expelled.length && !S.dropouts.length && !(s.hero.char?.education ?? []).some(e => e.kind === 'academy')) === a;
   }, { owner: O, schema: z.boolean() });
   registerCondition('familySchooled', (s, a: boolean) => (!!s.flags.successor_of && !!s.flags[`family:graduated:${HOME_ACADEMY}`]) === a, { owner: O, schema: z.boolean() });
-  registerCondition('mentored', (s, a: boolean) => !!afterOf(s)?.mentored === a, { owner: O, schema: z.boolean() });
+  registerCondition('mentored', (s, a: boolean) => (!!afterOf(s)?.mentored || !!s.flags.successor_of) === a, { owner: O, schema: z.boolean() });
   registerPostAction('institutions:parting', settleYear);
-  registerPostAction('institutions:mentored', s => { const id = actionInFlight()?.id; if (id === 'social_learn' || id === 'path_seek_mentor') ensureAfter(s).mentored = true; });
+  registerPostAction('institutions:mentored', s => { const id = actionInFlight()?.id; if (id && TAUGHT.includes(id)) ensureAfter(s).mentored = true; });
   registerCondition('campusParted', (s, a: { slot: string; min?: number; max?: number }) => {
     const p = afterOf(s)?.parted?.[a.slot]; return !!p && p.regard >= (a.min ?? -100) && p.regard <= (a.max ?? 100);
   }, { owner: O, schema: z.object({ slot: z.string(), min: z.number().optional(), max: z.number().optional() }).strict() });
@@ -189,6 +194,7 @@ export function installAlumni() {
       const now = s.relations[n.id]?.value ?? 0;
       if (now < WRITE_CAP) addRel(s, n.id, Math.min(3, WRITE_CAP - now));
       advanceMinutes(s, DAY);
+      if (!s.npcs[n.id]?.alive || s.status !== 'active') return { ok: true, msg: 'The letter goes. No answer comes back.' };
       const fate = A.fate?.[p.slot] ?? 'steady';
       const answer = now < -10 ? `${n.name} does not answer.`
         : fate === 'rising' ? `${n.name} answers briefly and well: busy, and doing better than either of you expected.`

@@ -32,6 +32,9 @@ export const PERSONAL_FLAGS = ['custodian', 'villain', 'heir_of', 'heir_school',
  */
 export const PERSONAL_SCHOOLING = /^(graduated|capstone|expelled|dropout|misconduct|sponsor|recommendation|restricted_library)(:|$)|^graduation_rank$/;
 
+/** Titles, permissions and things done that were the dead mentor's own. A successor earns their own or goes without. */
+export const PERSONAL_DEEDS = /^(guild_leader|guild_trial|guild_trial_failed|guild_expelled|studied|tome_tries|vouch)(:|$)|^magic:(mentor|access|cap):|^(vouched|great_deed|tamed_primordial)$/;
+
 /** Living, grown apprentices of the hero who could take up the work, best first. */
 export function successors(s: RunState): NpcRuntime[] {
   return Object.values(s.npcs)
@@ -63,6 +66,7 @@ export function succeed(prev: RunState, npcId: string, meta?: MetaState): RunSta
   s.flags = { ...old.flags, ...Object.fromEntries(Object.entries(s.flags).filter(([k]) => k.startsWith('unlock:'))) };
   for (const k of PERSONAL_FLAGS) delete s.flags[k];
   for (const k of Object.keys(s.flags)) if (PERSONAL_SCHOOLING.test(k)) { s.flags[`family:${k}`] = s.flags[k]; delete s.flags[k]; }
+  for (const k of Object.keys(s.flags)) if (PERSONAL_DEEDS.test(k)) delete s.flags[k];
   s.flags.life_from = old.clock.turn;
   s.flags.successor_of = prev.hero.name;
   s.flags.succession = Number(old.flags.succession ?? 0) + 1;

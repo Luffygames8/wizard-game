@@ -8,6 +8,7 @@ import { choose, choiceViews, closeEvent } from '../../core/events';
 import { serialize, deserialize } from '../../core/save';
 import { evalCond } from '../../core/conditions';
 import { requirementOptions } from '../../core/capabilities';
+import { applyEffects, newCtx } from '../../core/effects';
 import { all, find, get, openTrack } from '../../core';
 import { st } from './state';
 import { afterOf, eligible, free, leftSchool, seasonOfAfter, settleYear } from './alumni';
@@ -233,6 +234,43 @@ describe('what the audit found', () => {
     seasonOfAfter(b);
     expect(afterOf(b)!.parted).toBeDefined();
     expect(afterOf(b)!.fate).toBeDefined();
+  });
+});
+
+describe('what the re-audit found', () => {
+  it('keeps an early leaver’s parting while they study somewhere else', () => {
+    const s = career(student(130), {}, x => (st(x).academy?.year ?? 1) >= 2);
+    s.pending = undefined; s.queue = [];
+    for (const id of Object.values(campusOf(s)!.cohort)) if (s.relations[id]) s.relations[id].value = 48;
+    expect(doAction(s, 'academy_drop_out').ok).toBe(true);
+    settleYear(s);
+    const parted = structuredClone(afterOf(s)!.parted);
+    expect(parted?.wen.regard).toBeGreaterThanOrEqual(40);
+    st(s).academy = { id: 'royal_arcanum', enrolledTurn: s.clock.turn, credits: 0, passed: [], strikes: 0, status: 'good' } as never;
+    for (const id of Object.values(campusOf(s)!.cohort)) if (s.relations[id]) s.relations[id].value = 10;
+    settleYear(s);
+    expect(afterOf(s)!.parted).toEqual(parted);
+  });
+  it('sends no answer from somebody who dies before it can arrive', () => {
+    const s = graduate(131, 1);
+    const id = campusOf(s)!.cohort.wen;
+    s.npcs[id].bornTurn = s.clock.turn - 4000;
+    s.clock.slot = 3; s.clock.minute = 129600 - 1;
+    const r = doAction(s, 'alumni_write', { slot: 'wen' });
+    if (!s.npcs[id].alive) expect(r.msg).not.toMatch(/answers/);
+  });
+  it('knows being taught at a mentor’s bench, and a successor as somebody who was taught', () => {
+    const s = plain(132); s.flags.successor_of = 'Old Master';
+    expect(evalCond(s, { mentored: true })).toBe(true);
+    expect(evalCond(s, { mentored: false })).toBe(false);
+  });
+  it('wears somebody down without ever ending a life', () => {
+    const s = graduate(133);
+    s.res.sanity.cur = 9; s.res.health.cur = 7;
+    applyEffects(s, [{ op: 'campusStrain', amount: 10 }, { op: 'campusStrain', amount: 10, res: 'health' }], newCtx());
+    expect(s.res.sanity.cur).toBe(9);
+    expect(s.res.health.cur).toBe(7);
+    for (const x of entries()) for (const c of get('event', x.event).choices) expect(JSON.stringify(c.outcomes), x.event).not.toMatch(/"op":"res","id":"(sanity|health)","amount":-/);
   });
 });
 

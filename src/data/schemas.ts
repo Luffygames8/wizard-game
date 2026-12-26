@@ -156,7 +156,7 @@ export interface EffectOps {
   campusKeep: { id: string };
   campusPrep: { amount: number };
   campusTeach: { track: string; system: string; amount: number };
-  campusStrain: { amount: number };
+  campusStrain: { amount: number; res?: 'sanity' | 'health' };
   campusCapstone: Record<never, never>;
   /** S14: something that happened after school, remembered on the person (never in flags: a successor would carry it) */
   aftermark: { id: string };

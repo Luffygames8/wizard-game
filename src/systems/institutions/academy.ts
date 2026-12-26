@@ -120,8 +120,10 @@ export function checkGraduation(s: RunState) {
     if (feat) applyEffects(s, [{ op: 'feat', id: feat }], ctx);
   }
   const rank = campus ? campusRank(campus.C) : graduationRank(e, a.creditsToGraduate);
-  s.flags.graduation_rank = rank;
   (S.qualifications ??= []).push({ academy: a.id, division: e.division ?? 'academy', rank, turn: s.clock.turn });
+  // a later, lesser degree never takes away what an earlier one opened
+  const RANK_ORDER = ['pass', 'merit', 'honours'];
+  s.flags.graduation_rank = [String(s.flags.graduation_rank ?? ''), rank].sort((x, y) => RANK_ORDER.indexOf(y) - RANK_ORDER.indexOf(x))[0];
   if (rank === 'honours') meter(s, 'prestige', 5 * a.tier);
   for (const ed of s.hero.char?.education ?? []) if (ed.kind === 'academy' && ed.place === a.id && ed.toTurn === undefined) { ed.toTurn = s.clock.turn; ed.result = rank === 'pass' ? 'graduated' : `graduated with ${rank}`; }
   if (e.mentor) { meter(s, 'prestige', 5); s.flags[`recommendation:${e.mentor}`] = true; }

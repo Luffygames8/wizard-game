@@ -285,8 +285,9 @@ export function installTerm() {
   registerEffect('campusTeach', (s, e) => teach(s, e.track, e.system, e.amount),
     { owner: O, schema: z.object({ op: z.literal('campusTeach'), track: z.string(), system: z.string(), amount: z.number() }).strict() });
   /** a hard day costs something, but never more than a student has to give */
-  registerEffect('campusStrain', (s, e) => { const r = s.res.sanity; if (r) r.cur = Math.max(Math.min(r.cur, 10), r.cur - e.amount); },
-    { owner: O, schema: z.object({ op: z.literal('campusStrain'), amount: z.number().int().positive() }).strict() });
+  // hardship that wears but never ends a life by itself
+  registerEffect('campusStrain', (s, e) => { const r = s.res[e.res ?? 'sanity']; if (r) r.cur = Math.max(Math.min(r.cur, 10), r.cur - e.amount); },
+    { owner: O, schema: z.object({ op: z.literal('campusStrain'), amount: z.number().int().positive(), res: z.enum(['sanity', 'health']).optional() }).strict() });
   registerEffect('campusCapstone', s => passCapstone(s), { owner: O, schema: z.object({ op: z.literal('campusCapstone') }).strict() });
 
   registerCondition('craft', (s, a: string) => campusOf(s)?.crafts[a] !== undefined, { owner: O, schema: z.string() });

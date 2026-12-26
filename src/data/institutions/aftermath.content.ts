@@ -14,7 +14,8 @@ const research = (n: number): Effect => ({ op: 'campusTeach', track: 'research',
 const faith = (n: number): Effect => ({ op: 'campusTeach', track: 'faith:morrowen', system: 'faith', amount: n });
 const offer = (contract: string): Effect => ({ op: 'offerContract', contract });
 const mark = (id: string): Effect => ({ op: 'aftermark', id });
-const res = (id: string, amount: number): Effect => ({ op: 'res', id, amount });
+// a scene may wear somebody down but never ends a life: loss of health or sanity stops short
+const res = (id: string, amount: number): Effect => (amount < 0 && (id === 'sanity' || id === 'health') ? { op: 'campusStrain', amount: -amount, res: id } : { op: 'res', id, amount });
 const rep = (n: number) => meter('reputation', n, 'underworld');
 const craft = (id: string): Cond => ({ craft: id });
 const INT: CheckSource[] = [{ attr: 'intellect' }];
@@ -66,7 +67,7 @@ export default [
       ['Refuse the fee', 'She argues until you take half.', [rel('sefa', 8), gold(15)]],
       ['Send your regrets', 'She understands work.', [rel('sefa', -1)]],
     ]),
-    scene('alm_maud_bread', 'Still Hungry', 'Maudlin turns up with a loaf under each arm. She washes the dead for Sister Ashveil now, and wants to tell someone who knew her before that she has not fainted since spring.', [
+    scene('alm_maud_bread', 'Still Hungry', 'Maudlin turns up with a loaf under each arm. She washes the dead for a living now, and wants to tell someone who knew her before that she has not fainted since spring.', [
       ['Eat both loaves with her', 'She talks until the crumbs are gone and then a little longer.', [rel('maud', 7), res('sanity', 6), mark('maud_bread')]],
       ['Ask to see her work', 'She is slow and very good, and pleased that you can tell.', [rel('maud', 6), faith(6), mark('maud_bread')]],
       ['Say you are busy', '"Of course," she says, and leaves one loaf.', [rel('maud', -3)]],
@@ -82,10 +83,10 @@ export default [
       ['Make Corin take it back and refund the buyer', 'He does, eventually, and does not forgive you for being the one who made him.', [rel('corin', -8), edge('corin', 30), meter('morality', 3)]],
       ['Say nothing either way', 'The registry draws its own conclusion, slowly, and files it.', []],
     ]),
-    scene('alm_dell_salts', 'Grave Salts', 'Dell smells strongly of them. Gravekeeper Mott lets him run a bench of his own now, and he has spoiled a whole week’s batch and cannot see why.', [
+    scene('alm_dell_salts', 'Grave Salts', 'Dell smells strongly of them. He runs a bench of his own now, and has spoiled a whole week’s batch and cannot see why.', [
       ['Work through it with him', 'It was the water. He writes it on the wall so nobody will have to ask again.', [rel('dell', 8), research(5), mark('dell_bench')]],
       ['Lend him the money to start again', 'He counts it twice and promises it back with something extra.', [gold(-25), rel('dell', 10), mark('dell_lent')]],
-      ['Tell him to ask Mott', '"I know," says Dell. He does not look as though he will.', [rel('dell', -2)]],
+      ['Tell him to ask an older hand', '"I know," says Dell. He does not look as though he will.', [rel('dell', -2)]],
     ]),
     scene('alm_dell_repaid', 'With Something Extra', 'A parcel: your money, a jar of very good salts, and a note saying that he has an apprentice now who asks worse questions than he did.', [
       ['Write back', 'You find you have a great deal to say about apprentices.', [gold(40), rel('dell', 6)]],
@@ -406,11 +407,11 @@ export default [
     { id: 'withdrew_notebook', event: 'alm_withdrew_notebook', when: { alumnus: { academy: OA, how: 'withdrew' } }, years: [1, 20] },
     { id: 'withdrew_asked', event: 'alm_withdrew_asked', when: { alumnus: { academy: OA, how: 'withdrew' } }, years: [4, 40] },
     // self-taught and mentor-taught: only for real mastery
-    { id: 'self_noticed', event: 'alm_self_noticed', when: { neverSchooled: true, any: [{ martialLevel: { min: 8 } }, { anySchool: { rank: 4 } }, { alchemyRank: { min: 3 } }, { smithRank: { min: 3 } }] }, years: [2, 60], weight: 2 },
-    { id: 'self_method', event: 'alm_self_method', when: { neverSchooled: true }, since: { mark: 'method_seen', seasons: [8, 40] }, weight: 3 },
-    { id: 'self_odd_job', event: 'alm_self_odd_job', when: { neverSchooled: true, any: [{ martialLevel: { min: 6 } }, { anySchool: { rank: 3 } }] }, years: [3, 60] },
-    { id: 'self_guild', event: 'alm_self_guild', when: { neverSchooled: true, any: [{ alchemyRank: { min: 3 } }, { smithRank: { min: 3 } }, { martialLevel: { min: 8 } }] }, years: [4, 60] },
-    { id: 'self_challenge', event: 'alm_self_challenge', when: { neverSchooled: true, any: [{ martialLevel: { min: 6 } }, { anySchool: { rank: 3 } }, { alchemyRank: { min: 3 } }] }, years: [4, 60] },
+    { id: 'self_noticed', event: 'alm_self_noticed', when: { neverSchooled: true, mentored: false, any: [{ martialLevel: { min: 8 } }, { anySchool: { rank: 4 } }, { alchemyRank: { min: 3 } }, { smithRank: { min: 3 } }] }, years: [2, 60], weight: 2 },
+    { id: 'self_method', event: 'alm_self_method', when: { neverSchooled: true, mentored: false }, since: { mark: 'method_seen', seasons: [8, 40] }, weight: 3 },
+    { id: 'self_odd_job', event: 'alm_self_odd_job', when: { neverSchooled: true, mentored: false, any: [{ martialLevel: { min: 6 } }, { anySchool: { rank: 3 } }] }, years: [3, 60] },
+    { id: 'self_guild', event: 'alm_self_guild', when: { neverSchooled: true, mentored: false, any: [{ alchemyRank: { min: 3 } }, { smithRank: { min: 3 } }, { martialLevel: { min: 8 } }] }, years: [4, 60] },
+    { id: 'self_challenge', event: 'alm_self_challenge', when: { neverSchooled: true, mentored: false, any: [{ martialLevel: { min: 6 } }, { anySchool: { rank: 3 } }, { alchemyRank: { min: 3 } }] }, years: [4, 60] },
     { id: 'mentor_line', event: 'alm_mentor_line', when: { mentored: true, any: [{ martialLevel: { min: 4 } }, { anySchool: { rank: 3 } }, { alchemyRank: { min: 2 } }, { smithRank: { min: 2 } }] }, years: [2, 60], weight: 2 },
     // a successor
     { id: 'family_name', event: 'alm_family_name', when: { familySchooled: true }, weight: 2 },
@@ -428,8 +429,8 @@ export default [
     { id: 'expelled_student', event: 'alm_expelled_student', when: { alumnus: { academy: OA, how: 'expelled' } }, years: [8, 50] },
     { id: 'withdrew_offer', event: 'alm_withdrew_offer', when: { alumnus: { academy: OA, how: 'withdrew' } }, years: [2, 30] },
     { id: 'desk_find', event: 'alm_desk_find', since: { mark: 'desk', seasons: [6, 30] }, weight: 3 },
-    { id: 'self_apprentice', event: 'alm_self_apprentice', when: { neverSchooled: true, any: [{ martialLevel: { min: 8 } }, { anySchool: { rank: 4 } }, { alchemyRank: { min: 3 } }, { smithRank: { min: 3 } }] }, years: [8, 60] },
-    { id: 'self_book', event: 'alm_self_book', when: { neverSchooled: true, any: [{ martialLevel: { min: 8 } }, { anySchool: { rank: 4 } }, { alchemyRank: { min: 3 } }, { smithRank: { min: 3 } }] }, years: [10, 60] },
+    { id: 'self_apprentice', event: 'alm_self_apprentice', when: { neverSchooled: true, mentored: false, any: [{ martialLevel: { min: 8 } }, { anySchool: { rank: 4 } }, { alchemyRank: { min: 3 } }, { smithRank: { min: 3 } }] }, years: [8, 60] },
+    { id: 'self_book', event: 'alm_self_book', when: { neverSchooled: true, mentored: false, any: [{ martialLevel: { min: 8 } }, { anySchool: { rank: 4 } }, { alchemyRank: { min: 3 } }, { smithRank: { min: 3 } }] }, years: [10, 60] },
     { id: 'mentor_passed', event: 'alm_mentor_passed', when: { mentored: true, any: [{ martialLevel: { min: 6 } }, { anySchool: { rank: 4 } }, { alchemyRank: { min: 3 } }, { smithRank: { min: 3 } }] }, years: [10, 60] },
     { id: 'family_portrait', event: 'alm_family_portrait', when: { familySchooled: true }, years: [0, 60] },
     { id: 'family_claim', event: 'alm_family_claim', when: { familySchooled: true }, years: [0, 60] },
