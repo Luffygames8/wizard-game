@@ -111,7 +111,8 @@ export function eligibleScenes(s: RunState, C: Campus, def: CampusDef, when: 'te
   const strangers = def.students.filter(p => C.cohort[p.slot] !== `${def.id}:${p.slot}` || (C.left && when !== 'after')).map(p => p.name.split(' ')[0]);
   return def.scenes.filter(x => {
     if (x.when !== when || C.seen.includes(x.event) || !find('event', x.event)) return false;
-    if (strangers.length) { const all = JSON.stringify(find('event', x.event)); if ((x.slot && strangers.includes(def.students.find(p => p.slot === x.slot)!.name.split(' ')[0])) || strangers.some(n => all.includes(n))) return false; }
+    if (x.newcomer) { if (!x.slot || !C.cohort[x.slot] || C.cohort[x.slot] === `${def.id}:${x.slot}`) return false; }
+    else if (strangers.length) { const all = JSON.stringify(find('event', x.event)); if ((x.slot && strangers.includes(def.students.find(p => p.slot === x.slot)!.name.split(' ')[0])) || strangers.some(n => all.includes(n))) return false; }
     if (x.pursuit && term?.pursuit !== x.pursuit) return false;
     if (x.path && x.path !== C.path) return false;
     if (x.year && e && ((e.year ?? 1) < x.year[0] || (e.year ?? 1) > x.year[1])) return false;

@@ -546,7 +546,9 @@ export const Campus = z.object({
   pursuits: z.array(z.object({ id: Id, name: text, desc: text }).strict()),
   /** when a scene may come up; the scene itself is an ordinary event. Met `slot` is bound as its person. */
   scenes: z.array(z.object({ event: Id, when: z.enum(['term', 'break', 'home', 'after']), pursuit: Id.optional(), path: CampusPath.optional(), slot: Id.optional(),
-    year: z.tuple([z.number().int().min(1).max(4), z.number().int().min(1).max(4)]).optional(), term: z.number().int().min(0).max(2).optional(), after: Id.optional(), weight: z.number().positive().optional() }).strict()),
+    year: z.tuple([z.number().int().min(1).max(4), z.number().int().min(1).max(4)]).optional(), term: z.number().int().min(0).max(2).optional(), after: Id.optional(), weight: z.number().positive().optional(),
+    /** only when a newcomer holds the place (a later generation): the scene names nobody and borrows nobody’s history */
+    newcomer: z.boolean().optional() }).strict()),
   keepsakes: z.array(z.object({ id: Id, name: text, text: text }).strict()),
 }).strict();
 

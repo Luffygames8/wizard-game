@@ -72,6 +72,7 @@ describe('succession (Phase 11)', () => {
     const s = founder(); const n = grownApprentice(s);
     s.clock.turn = 80; endRun(s, 'loss', 'death');
     const inst = soc(s).institution!;
+    s.flags.graduated = true; s.flags['graduated:royal_arcanum'] = true; s.flags['capstone:royal_arcanum'] = true; s.flags.graduation_rank = 'honours';
     const h = succeed(s, n.id);
     expect(h.status).toBe('active'); expect(h.runId).not.toBe(s.runId);
     expect(soc(h).institution).toEqual(inst);
@@ -81,6 +82,8 @@ describe('succession (Phase 11)', () => {
     expect(h.sys.uniques).toEqual(s.sys.uniques);    // unique items stay where they are
     expect(h.npcs[n.id]).toBeUndefined();            // they are the hero now
     expect(h.flags.successor_of).toBe('Test');
+    // the degree is the dead mentor's own: known in the family, not held by the successor
+    for (const k of ['graduated', 'graduated:royal_arcanum', 'capstone:royal_arcanum', 'graduation_rank']) { expect(h.flags[k]).toBeUndefined(); expect(h.flags[`family:${k}`]).toBeDefined(); }
   });
   it('a successor keeps their own identity and only part of the advantages', () => {
     const s = founder(); const n = grownApprentice(s);

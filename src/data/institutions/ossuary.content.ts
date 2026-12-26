@@ -146,6 +146,16 @@ export default [content('campus', [{
     { id: 'rest', name: 'Take it gently', desc: 'Health and spirits.' },
   ],
   scenes: [
+    { event: 'oss_new_room', when: 'term', newcomer: true, year: [1, 1], slot: 'wen', weight: 50 },
+    { event: 'oss_new_lamp', when: 'term', newcomer: true, year: [1, 3], slot: 'wen', weight: 4 },
+    { event: 'oss_new_homesick', when: 'term', newcomer: true, year: [1, 2], slot: 'wen', weight: 4 },
+    { event: 'oss_new_rival', when: 'term', newcomer: true, year: [1, 4], slot: 'ilse', weight: 6 },
+    { event: 'oss_new_index', when: 'term', newcomer: true, year: [1, 4], slot: 'tobar', weight: 4 },
+    { event: 'oss_new_errand', when: 'term', newcomer: true, year: [2, 4], slot: 'sefa', weight: 4 },
+    { event: 'oss_new_wall', when: 'term', newcomer: true, year: [2, 4], slot: 'corin', weight: 4 },
+    { event: 'oss_new_doubt', when: 'term', newcomer: true, year: [1, 3], slot: 'dell', weight: 4 },
+    { event: 'oss_new_hunger', when: 'term', newcomer: true, year: [1, 4], slot: 'maud', weight: 4 },
+    { event: 'oss_new_letter', when: 'after', newcomer: true, slot: 'wen', weight: 3 },
     { event: 'oss_first_night', when: 'term', year: [1, 1], term: 0, slot: 'wen', weight: 50 },
     { event: 'oss_porridge', when: 'term', year: [1, 1], slot: 'maud', weight: 6 },
     { event: 'oss_skull_tutor', when: 'term', year: [1, 2], weight: 5 },
@@ -234,6 +244,56 @@ content('event', [
   ], 'class'),
 
   // ---------------------------------------------------------------- the first year
+  // ---------------------------------------------------- a later generation: your own year, nobody's history
+  scene('oss_new_room', 'A New Roommate', 'The other bed has someone in it, unpacking slowly and reading the names cut into the frame by everyone who slept there before.', [
+    ['Read them out together', 'Some of the names are very old. One was scratched out and cut again, larger.', [rel('wen', 6), research(2)]],
+    ['Claim the better shelf', '"There is a better shelf?" They look so seriously that you give it up.', [rel('wen', 3)]],
+    ['Leave them to it', 'By evening the room is half somebody else’s.'],
+  ], 'npc'),
+  scene('oss_new_lamp', 'One Lamp', 'There is one good lamp and two of you with reading to do.', [
+    ['Share it, shoulder to shoulder', 'You both get through more than you would have alone.', [rel('wen', 5), prep(1)]],
+    ['Take turns', 'Fair, slow, and nobody sulks.', [prep(1)]],
+    ['Let them have it', '"I will remember that," they say, and look as if they will.', [rel('wen', 7), strain(2)]],
+  ], 'npc'),
+  scene('oss_new_homesick', 'After the Bell', 'Long after the bell, your roommate asks whether you are awake, and then whether it gets easier.', [
+    ['"I think so. Talk."', 'You hear about a kitchen, a dog and a stair that creaks.', [rel('wen', 8)]],
+    ['Tell them honestly you do not know', '"Good. I hate it when people know." You both sleep, eventually.', [rel('wen', 5)]],
+    ['Pretend to be asleep', 'The other bed is quiet for a long time.', [rel('wen', -3)]],
+  ], 'npc'),
+  scene('oss_new_rival', 'Across the Table', 'Somebody in your year answers the master a breath before you can, and looks round to see whether you noticed.', [
+    ['Answer the next one first', 'By the end of the hour the master is enjoying it and nobody else is.', [edge('ilse', 25), prep(1)]],
+    ['Ask to compare notes', 'Their notes are better ordered. Yours have the better question in the margin.', [rel('ilse', 6), research(4)]],
+    ['Let them have it', 'They seem almost disappointed.', [rel('ilse', 1)]],
+  ], 'npc'),
+  scene('oss_new_index', 'Shelf Mark', 'Someone from your year has been standing at the same case for an hour with a slip of paper and the wrong shelf.', [
+    ['Show them how the marks run', '"Oh. From the bottom." They write it on their wrist.', [rel('tobar', 6), prep(1)]],
+    ['Search with them', 'What you find is not what they wanted and is much more interesting.', [rel('tobar', 4), research(5)]],
+  ], 'npc'),
+  scene('oss_new_errand', 'Coin for Candles', 'One of your year is counting coppers on a step, twice, and coming out short both times.', [
+    ['Lend the difference', '"I will pay it." They write the sum down where you can see.', [rel('sefa', 7), res('stamina', -2)]],
+    ['Tell them who pays for copying', 'They go straight there. Later they save you the dry seat.', [rel('sefa', 4)]],
+    ['Look away', 'They would rather you had.'],
+  ], 'npc'),
+  scene('oss_new_wall', 'Over the Wall', 'A classmate has found a way over the back wall to where the city sells hot chestnuts, and wants a second pair of eyes.', [
+    ['Keep watch', 'Nobody comes. The chestnuts are excellent.', [rel('corin', 6), res('sanity', 4)]],
+    ['Go over too', 'You tear a sleeve and see the Lower Ossuary by evening lamps.', [rel('corin', 7), strain(2), res('sanity', 4)]],
+    ['Remind them of the rule', '"There is always a rule." They go alone.', [rel('corin', -2), meter('honor', 1)]],
+  ], 'npc'),
+  scene('oss_new_doubt', 'Packing', 'The youngest of your year is folding a shirt very carefully, having failed something.', [
+    ['Go through the paper together', 'It was one mistake, made four times. They unpack.', [rel('dell', 8), prep(1)]],
+    ['Sit with them', 'Nothing is solved. The shirt goes back in the chest.', [rel('dell', 6)]],
+    ['Say it is their choice', '"It is," they say, and go on folding for a while.', [rel('dell', 1)]],
+  ], 'npc'),
+  scene('oss_new_hunger', 'Seconds', 'Someone small from your year has worked out which cook gives seconds and is prepared to share the secret for a price.', [
+    ['Pay it in help with the reading', 'A good trade for both stomachs.', [rel('maud', 6), res('stamina', 6)]],
+    ['Refuse, and watch', 'You learn the secret for nothing and they find this very funny.', [rel('maud', 3), res('stamina', 4)]],
+  ], 'npc'),
+  scene('oss_new_letter', 'A Letter, Later', 'A letter from someone who once slept across the room from you. They are doing well enough, and want to know whether you are.', [
+    ['Answer at length', 'It takes an evening and you are glad of it.', [rel('wen', 6), res('sanity', 5)]],
+    ['Send a line', '"Well. Busy. You?" It is something.', [rel('wen', 2)]],
+    ['Let it lie', 'It stays on the table for a long time.', [rel('wen', -4)]],
+  ], 'npc'),
+
   scene('oss_first_night', 'The First Night', 'Your roommate is pouring a line of salt along the windowsill. "For draughts," says Wen. There is no draught. "Do you want some for your side?"', [
     ['Accept, gravely', 'Wen pours your line with great care and gives you the rest in a twist of paper.', [rel('wen', 6), keep('salt_twist')]],
     ['Ask what it is really for', '"My gran said the newly dead count the grains and forget what they came for." A pause. "She may have made that up."', [rel('wen', 4), research(2)]],
