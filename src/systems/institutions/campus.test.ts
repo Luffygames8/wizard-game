@@ -11,8 +11,8 @@ import { all, get } from '../../core';
 import type { RunState } from '../../core/state';
 import { st } from './state';
 import { inTerm } from './academylife';
-import { campusOf, campusDef } from './campus';
-import { openParts, planProblem, coursesWanted } from './term';
+import { campusOf, campusDef, ensureCampus } from './campus';
+import { openParts, planProblem, coursesWanted, campusView, eligibleScenes } from './term';
 
 boot();
 const ID = 'ossuary_athenaeum';
@@ -161,5 +161,49 @@ describe('when it goes badly, or differently', () => {
     const s = student(14); begin(s);
     for (let i = 0; i < 40 && s.pending; i++) answer(s);
     expect(s.pending).toBeUndefined();
+  });
+});
+
+describe('people and saves', () => {
+  it('brings a classmate from home as the same person, and sends them home for the break with the hero', () => {
+    const s = student(15);
+    const R = st(s).recruiting ??= { apps: {}, places: {}, evidence: {}, log: [] } as never;
+    s.npcs.mill_friend = { id: 'mill_friend', name: 'Tam', race: 'human', role: 'child', location: 'millbrook', morality: 0, honor: 0, skills: {}, values: [], personality: [], likes: [], alive: true, generated: true, seed: 1 };
+    s.relations.mill_friend = { value: 25, loyalty: 0, lastTurn: 0, tags: [] };
+    (R as { places: Record<string, unknown> }).places.mill_friend = { academy: ID };
+    st(s).home = 'millbrook';
+    doAction(s, 'campus_term', { courses: courses(s), pursuit: 'friends' });
+    expect(s.npcs.mill_friend.location).toBe('duskhallow');
+    expect(campusOf(s)!.cohort['mill:mill_friend']).toBe('mill_friend');
+    expect(s.relations.mill_friend.value).toBeGreaterThanOrEqual(25);
+  });
+  it('draws nothing from the run’s random stream to write the students in', () => {
+    const a = student(16), b = student(16);
+    const before = a.rng;
+    ensureCampus(a);
+    expect(a.rng).toBe(before);
+    expect(campusOf(b)).toBeUndefined();
+    expect(Object.keys(campusOf(a)!.cohort)).toHaveLength(7);
+  });
+  it('never offers a later generation scenes about people they did not meet', () => {
+    const s = student(17); ensureCampus(s);
+    const C = campusOf(s)!, def = campusDef(ID)!;
+    for (const p of def.students) C.cohort[p.slot] = 'stranger';
+    s.npcs.stranger = { ...s.npcs[`${ID}:wen`], id: 'stranger', name: 'Someone Else' };
+    const names = def.students.map(p => p.name.split(' ')[0]);
+    for (const when of ['term', 'break', 'home', 'after'] as const) for (const x of eligibleScenes(s, C, def, when)) expect(names.some(n => JSON.stringify(get('event', x.event)).includes(n)), x.event).toBe(false);
+  });
+  it('making the record a second time changes nothing', () => {
+    const s = student(18); ensureCampus(s);
+    const one = serialize(s, 1); ensureCampus(s); campusView(s);
+    expect(serialize(s, 1)).toBe(one);
+    expect(serialize(deserialize(one), 1)).toBe(one);
+  });
+  it('the other academies keep their courses and have no campus', () => {
+    const s = newRun({ mode: 'custom', seed: 19, startAge: 16, class: 'wizard', race: 'human' });
+    applyEffects(s, [{ op: 'enroll', academy: 'royal_arcanum' }], newCtx());
+    expect(campusView(s)).toBeUndefined();
+    expect(doAction(s, 'campus_term', { courses: [], pursuit: 'rest' }).ok).toBe(false);
+    expect(campusOf(s)).toBeUndefined();
   });
 });

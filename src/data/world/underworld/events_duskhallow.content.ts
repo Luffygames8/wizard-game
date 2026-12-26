@@ -287,6 +287,7 @@ export default content('event', [
         } },
       { text: 'Listen, and take a pamphlet', outcomes: [{ text: 'The Ascendant promises an end to hunger, to rot, to the living. Some of it is persuasive. That is the horror.', effects: [cor(3), flag('uw_lich_pamphlet'), schoolXp('necromancy', 10, 'tome')] }] },
       { text: 'Report them to the Pale Court', outcomes: [{ text: 'The Court thanks you for the names. The preachers are gone by morning. So, oddly, is one of the Court\'s own lords.', effects: [court(6)] }] },
+      { text: 'Name who is paying for the pamphlets', show: { craft: 'court_memory' }, badge: 'Practised', outcomes: [{ text: 'You know the house whose seal that paper carries, and say it aloud. The preachers remember another engagement.', effects: [court(4), rep(3)] }] },
     ],
   },
   {
@@ -302,6 +303,7 @@ export default content('event', [
       { text: 'Read the wards before you touch it', show: { any: [{ school: { id: 'warding' } }, { school: { id: 'runecraft' } }, { school: { id: 'necromancy' } }] }, badge: 'Arcana',
         outcomes: [{ text: 'The wards keep something IN. You unpick them carefully, take the gold and leave the bones sealed.', effects: [loot('loot_t3'), schoolXp('*', 15)] }] },
       { text: 'Tell the Lantern Watch', outcomes: [{ text: 'Captain Rusk thanks you, and the reliquary vanishes into the Court\'s vaults. A small reward follows.', effects: [gold(15), court(3), rel('uw_captain_rusk', 3)] }] },
+      { text: 'Find where the sealing was tied off', show: { craft: 'unpicking' }, badge: 'Practised', outcomes: [{ text: 'The knot is where a tired hand left it. The lid opens without complaint.', effects: [loot('loot_t3'), loot('loot_undead')] }] },
     ],
   },
   {
@@ -313,6 +315,7 @@ export default content('event', [
       { text: 'Lend it your own name for a while', outcomes: [{ text: 'It leaves wearing your name. For a season, people call you "you there".', effects: [moral(6), fame(-3), san(-3), flag('uw_name_lent')] }] },
       { text: 'Take it to Sister Ashveil', cost: [time(1)], outcomes: [{ text: 'She sings it back its true name: Ilsabet, a weaver. It weeps without eyes. The Sister remembers your kindness.', effects: [moral(5), piety(6), rel('uw_sister_ashveil', 5)] }] },
       { text: 'Shake it off', outcomes: [{ text: 'It drifts to the next sleeve.', effects: [] }] },
+      { text: 'Call its name true', show: { craft: 'calling_a_name' }, badge: 'Practised', outcomes: [{ text: 'You wait, as you were taught, and it comes: hers, not one you chose. She says it twice and walks home.', effects: [moral(5), piety(5)] }] },
     ],
   },
   {
