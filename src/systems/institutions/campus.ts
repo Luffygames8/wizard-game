@@ -3,7 +3,7 @@
  * State is additive under `s.sys.institutions.campus`, made on the first use; looking never makes it. Students are written into the world without drawing on the run's
  * random stream. The term itself is in term.ts.
  */
-import { addRel, calendar, find, log, relation, seedFromString, withDerivedRng, ageYears, type RunState } from '../../core';
+import { addRel, all, calendar, find, log, relation, seedFromString, withDerivedRng, ageYears, type RunState } from '../../core';
 import type { CampusDef } from '../../data/schemas';
 import { generateNpc } from '../social/npcs';
 import { st, type Enrollment } from './state';
@@ -174,8 +174,8 @@ export function releaseCohort(s: RunState, C: Campus) {
  */
 export function growUp(s: RunState) {
   const C = campusOf(s), studying = st(s).academy?.id;
-  for (const id of ['ossuary_athenaeum']) {
-    const def = campusDef(id); if (!def) continue;
+  for (const def of all('campus') as CampusDef[]) {
+    const id = def.id;
     const held = C?.academy === id && !C.left;
     if (studying === id && held) continue;
     const slots = new Set(def.students.map(p => `${id}:${p.slot}`));

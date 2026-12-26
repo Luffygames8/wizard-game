@@ -117,6 +117,8 @@ export function eligibleScenes(s: RunState, C: Campus, def: CampusDef, when: 'te
     if (x.year && e && ((e.year ?? 1) < x.year[0] || (e.year ?? 1) > x.year[1])) return false;
     if (x.term !== undefined && e && seasonInYear(s, e) !== x.term) return false;
     if (x.slot && !person(s, C, x.slot)) return false;
+    // nobody writes as a working adult while still a child in somebody's classroom
+    if (when === 'after' && x.slot && person(s, C, x.slot)!.role === 'student') return false;
     if (x.after && !C.seen.includes(x.after)) return false;
     return evalCond(s, find('event', x.event)!.cond, newCtx());
   });
@@ -202,8 +204,8 @@ function liveBreak(s: RunState, activity: string): string {
   const turn = s.clock.turn;
   if (activity === 'archive') { teach(s, 'research', 'research', 10); for (const p of Object.keys(C.prep)) C.prep[p]++; }
   else if (activity === 'vigil') { teach(s, 'faith:morrowen', 'faith', 10); meter(s, 'piety', 3, 'morrowen'); }
-  // only Maudlin has nowhere else to go
-  else if (activity === 'friends') { const now = regardFor(s, C, 'maud'); if (now < ROUTINE_CAP) regard(s, C, 'maud', Math.min(8, ROUTINE_CAP - now)); }
+  // one of the year has nowhere else to go
+  else if (activity === 'friends') { const now = regardFor(s, C, 'maud'); if (!C.left && now < ROUTINE_CAP) regard(s, C, 'maud', Math.min(8, ROUTINE_CAP - now)); }
   else if (activity === 'work') s.gold += 80;
   else for (const id of ['health', 'stamina', 'sanity']) applyEffects(s, [{ op: 'res', id, amount: 30 }], newCtx({ source: 'campus' }));
   toDay(s, 30);
@@ -213,7 +215,7 @@ function liveBreak(s: RunState, activity: string): string {
 
 export const BREAK_ACTIVITIES: [string, string, string][] = [
   ['archive', 'Work in the open archive', 'Study, and preparation for what you have not yet passed.'], ['vigil', 'Keep the vigil with Sister Ashveil', 'Faith.'],
-  ['friends', 'Spend it with Maudlin and the porter', 'She stays every break.'], ['work', 'Take paid work in the city', 'Coin.'], ['rest', 'Rest', 'Health and spirits.'],
+  ['friends', 'Spend it with whoever else stayed', 'One of your year stays every break.'], ['work', 'Take paid work in the city', 'Coin.'], ['rest', 'Rest', 'Health and spirits.'],
 ];
 
 /** A day of pay for finishing a part, once in a life: credits, a technique from the advanced part, and proof of rank in a school. */
@@ -346,10 +348,11 @@ export function installTerm() {
     C.term = undefined;
   });
   registerSeasonHook('institutions:campus_people', 516, s => {
+    // first: a year nobody's record holds any more (a successor's world) still grows up
+    growUp(s);
     const C = campusOf(s); const def = campusDef(C?.academy); if (!C || !def) return;
     // they wait for a hero who is still studying beside them
     if (!C.left && s.clock.turn >= C.leaves && st(s).academy?.id !== C.academy) releaseCohort(s, C);
-    growUp(s);
     // in later years, now and then, one of them turns up
     if (C.left && st(s).academy?.id !== C.academy && (s.clock.turn - C.leaves) % 4 === 0 && !s.pending) {
       const pool = eligibleScenes(s, C, def, 'after').filter(x => !x.slot || regardFor(s, C, x.slot) >= 20 || (C.edge[x.slot] ?? 0) >= 25);
@@ -376,7 +379,7 @@ export function campusView(s: RunState) {
     const n = s.npcs[id]; if (!n) return [];
     const p = def.students.find(x => `${def.id}:${x.slot}` === id);
     return [{ id, name: n.name, standing: standing(id, slot), gone: !n.alive,
-      about: p ? (C!.left ? `${p.after.note[0].toUpperCase()}${p.after.note.slice(1)}.` : `${p.desc}${p.roommate ? '' : ''} Ambition: ${p.ambition}`) : slot.startsWith('mill:') ? 'From home.' : 'In your year.' }];
+      about: p ? (C!.left && n.role !== 'student' ? `${p.after.note[0].toUpperCase()}${p.after.note.slice(1)}.` : `${p.desc}${p.roommate ? '' : ''} Ambition: ${p.ambition}`) : slot.startsWith('mill:') ? 'From home.' : 'In your year.' }];
   });
   const running = here ? C?.term : undefined;
   const open = here ? openParts(s).map(o => ({ ...o, desc: partOf(def, o.id)!.course.desc, credits: creditsOf(def, o.id) })) : [];

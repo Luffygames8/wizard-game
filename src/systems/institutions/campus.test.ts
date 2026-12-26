@@ -10,7 +10,7 @@ import { serialize, deserialize } from '../../core/save';
 import { all, get } from '../../core';
 import type { RunState } from '../../core/state';
 import { st } from './state';
-import { campusOf, campusDef, ensureCampus } from './campus';
+import { campusOf, campusDef, ensureCampus, campusRank } from './campus';
 import { openParts, planProblem, campusView, eligibleScenes } from './term';
 import { student, well, answer, courses, career, beforeCampus } from './campus.testkit';
 
@@ -220,5 +220,34 @@ describe('in later years', () => {
     for (let i = 0; i < 80; i++) { well(s); if (s.pending) { met.add(s.pending.id); answer(s); continue; } endSeason(s); }
     for (const id of campusOf(s)!.seen) if (id.startsWith('oss_after')) met.add(id);
     expect([...met].filter(id => id.startsWith('oss_after')).length).toBeGreaterThan(0);
+  });
+});
+
+describe('the finer rules', () => {
+  const idle = (s: RunState) => { well(s); s.pending = undefined; s.queue = []; endSeason(s); };
+  it('does not pass a near thing at a first sitting, and does at a resit', () => {
+    const s = student(27);
+    expect(doAction(s, 'campus_term', { courses: courses(s), pursuit: 'rest' }).ok).toBe(true);
+    for (let i = 0; i < 20 && !s.pending?.id.startsWith('oss_ex'); i++) { if (s.pending) answer(s); else doAction(s, 'campus_term', {}); }
+    const exam = () => campusOf(s)!.term!.exams!.find(e => e.state === 'open')!;
+    const part = exam().part;
+    applyEffects(s, [{ op: 'campusExam', tier: 'scrape' }], newCtx());
+    expect(campusOf(s)!.resit).toContain(part);
+    expect(st(s).academy!.passed).not.toContain(part);
+    const e = campusOf(s)!.term!.exams!.find(x => x.part === part)!; e.state = 'open'; e.sitting = 2;
+    applyEffects(s, [{ op: 'campusExam', tier: 'scrape' }], newCtx());
+    expect(st(s).academy!.passed).toContain(part);
+  });
+  it('grades the degree on examination marks', () => {
+    const C = { marks: [3, 3, 3, 2] } as never;
+    expect(campusRank(C)).toBe('honours');
+    expect(campusRank({ marks: [1, 1, 2] } as never)).toBe('pass');
+  });
+  it('lets a year grow up even when no record holds it any longer', () => {
+    const s = student(28, 10);
+    const ids = Object.values(campusOf(s)!.cohort);
+    delete (st(s) as { campus?: unknown }).campus; st(s).academy = undefined;
+    for (let i = 0; i < 40; i++) idle(s);
+    for (const id of ids) expect(s.npcs[id].role, id).not.toBe('student');
   });
 });

@@ -1,12 +1,12 @@
 /**
  * Taking up a letter of place (offers come from intake.ts, S12), and the escorted journeys an opening child makes between home and an academy (S11).
  */
-import { ageYears, DAY, find, isOpeningLife, log, registerAction, registerActionOptions, startEvent, type RunState } from '../../core';
+import { ageYears, DAY, find, isOpeningLife, log, registerAction, registerActionOptions, startEvent, type RunState, calendar } from '../../core';
 import { st } from './state';
 import { doEnroll } from './academy';
 import { inTerm, onLeave, onBreak } from './academylife';
 import { openLetters } from './intake';
-import { campusDef, companyTravels, ensureCampus, pathFromDoor } from './campus';
+import { campusDef, companyTravels, ensureCampus, pathFromDoor, LATE } from './campus';
 import { campusHome } from './term';
 
 export const JOURNEY_DAYS = 14;
@@ -29,6 +29,8 @@ export function installRecruit() {
       if (door) S.academy!.door = door;
       // a new student of a campus academy: the record and the year's cohort begin here
       if (campusDef(a.id)) {
+        // lateness is a matter of when they arrive, and the road takes a fortnight
+        if (calendar(s).dayOfSeason + JOURNEY_DAYS >= LATE) S.academy!.yearStart = s.clock.turn + 1;
         const c = ensureCampus(s)!; if (!c.C.marks.length && !c.C.changed) c.C.path = pathFromDoor(c.def, door);
         companyTravels(s, false);
       }

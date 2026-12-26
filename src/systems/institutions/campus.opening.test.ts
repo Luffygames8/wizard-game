@@ -51,7 +51,7 @@ describe('an opening child at the Ossuary', () => {
     expect(ageYears(s)).toBeLessThan(16);
     expect(s.location).toBe('millbrook');
     expect(st(s).home).toBeUndefined();
-    expect(s.hero.class === 'none' || !s.flags.calling).toBeTruthy();
+    expect(s.hero.class).toBeFalsy();
     expect(serialize(deserialize(serialize(s, 1)), 1)).toBe(serialize(s, 1));
   });
 });
