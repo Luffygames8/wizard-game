@@ -20,10 +20,12 @@ const TRACKS: Record<string, Disc> = { magic: 'magic', martial: 'martial', style
 /** who can judge aptitude in what; the guardian keeps the lamp */
 const SPECIALIST: Partial<Record<Disc, string>> = { smithing: 'hl_miller_odo', alchemy: 'hl_herbalist_wren', bond: 'hl_tamer_bramble', exploration: 'hl_reeve_hollis' };
 const TRADE: Record<string, Disc[]> = { farmer: ['bond', 'exploration'], smith: ['smithing'], healer: ['alchemy'], merchant: ['research', 'exploration'] };
+/** how long the unnamed applicants have been at it, in seasons */
+const FIELD_SEASONS = [6, 24] as const as unknown as [number, number];
 const TALENT_WEIGHTS = [40, 28, 16, 9, 4.5, 2, 0.5], TALENT_RATE = [1, 1.15, 1.3, 1.5, 1.75, 2.05, 2.4];
 
 export interface Evidence { last: Partial<Record<Disc, number>>; obs: { d: Disc; by: string; turn: number; rate: number }[]; appraisals: { d: Disc; by: string; turn: number; score: number }[] }
-export interface Intake { places: number; reserved: number; applicants: number; hero?: 'offered' | 'standard' | 'full' | 'no_trial' }
+export interface Intake { places: number; reserved: number; applicants: number; hero?: 'offered' | 'standard' | 'full' | 'no_trial'; /** the hero's score when it was decided: kept for balance work, never shown */ score?: number }
 export interface Recruiting {
   v: 1; ev: Evidence;
   apps: Record<string, { turn: number; trial?: number }>;
@@ -101,7 +103,7 @@ function drawRecord(s: RunState, academy: string, n: number): Record_ {
   const a = ACADEMIES[academy];
   const d = weighted(s, [...DISC], x => a.disciplines[DISC.indexOf(x)] + 3)!;
   const talent = () => TALENT_RATE[weighted(s, TALENT_WEIGHTS.map((_, i) => i), i => TALENT_WEIGHTS[i])!];
-  const diligence = 0.4 + rint(s, 0, 60) / 100, age = 10 + n / 4;
+  const diligence = 0.55 + rint(s, 0, 45) / 100, age = 10 + n / 4;
   const r: Record_ = { prof: {}, attr: {}, rates: [], appraisal: {}, seen: {}, letters: {}, varied: 0, background: {}, reputation: rint(s, 20, 65) };
   const interests: [Disc, number][] = [[d, 1], ['research', 0.7]];
   if (chance(s, 0.3)) interests.push([pick(s, DISC.filter(x => x !== d && x !== 'research')), 0.4]);
@@ -136,8 +138,12 @@ function peerChoice(s: RunState, npc: string, year: number): { academy: string; 
   });
 }
 
+/** The unnamed field's scores for one intake, for balance work. */
+export const fieldScores = (s: RunState, academy: string) => withDerivedRng(s, `recruit:field:${academy}:${s.clock.turn}`, () =>
+  Array.from({ length: ACADEMIES[academy].field }, (_, i) => entry(s, `f${i}`, drawRecord(s, academy, rint(s, ...FIELD_SEASONS)), academy).total));
+
 /** One academy decides, once. */
-export function holdIntake(s: RunState, academy: string) {
+export function holdIntake(s: RunState, academy: string, strength = 0) {
   const a = ACADEMIES[academy], key = `${academy}:${s.clock.turn}`;
   if (!a || !find('academy', academy)) return;
   const R = recruiting(s);
@@ -161,16 +167,14 @@ export function holdIntake(s: RunState, academy: string) {
       if (c.academy === academy) { entries.push(entry(s, npc, c.rec, academy)); named.push(npc); }
     }
     // a strong or a weak year
-    const shift = rint(s, -4, 4);
-    for (let i = named.length; i < a.field; i++) entries.push(entry(s, `f${i}`, drawRecord(s, academy, rint(s, 2, 20)), academy, shift));
+    const shift = rint(s, -4, 4) + strength;
+    for (let i = named.length; i < a.field; i++) entries.push(entry(s, `f${i}`, drawRecord(s, academy, rint(s, ...FIELD_SEASONS)), academy, shift));
     return { got: select(entries, places, a.threshold), named };
   });
   for (const npc of named) if (got.has(npc)) R.places[npc] = { academy, turn: s.clock.turn };
-  if (applying) {
-    const mine = got.has('hero');
-    heroState = mine ? 'offered' : score(heroRecord(s, academy), academy).total >= a.threshold - 8 ? 'full' : 'standard';
-  }
-  R.intakes[key] = { places, reserved, applicants: a.field + (applying ? 1 : 0), ...(heroState ? { hero: heroState } : {}) };
+  const mine = applying ? score(heroRecord(s, academy), academy).total : undefined;
+  if (applying) heroState = got.has('hero') ? 'offered' : mine! >= a.threshold - 8 ? 'full' : 'standard';
+  R.intakes[key] = { places, reserved, applicants: a.field + (applying ? 1 : 0), ...(heroState ? { hero: heroState } : {}), ...(mine !== undefined ? { score: mine } : {}) };
   for (const k of Object.keys(R.intakes)) if (s.clock.turn - Number(k.split(':')[1]) > 8) delete R.intakes[k];
   if (!heroState) return;
   delete R.apps[academy]; delete R.invited[academy];

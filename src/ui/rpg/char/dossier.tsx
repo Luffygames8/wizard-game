@@ -1,3 +1,4 @@
+import { ACADEMIES } from '../../../systems/institutions/admission';
 /** The Character screen's compact internal tabs. Everything shown is read from the engine's own state; nothing is invented or hidden-and-revealed here (undiscovered talents and hidden traits stay hidden). */
 import { assessmentState, SKILLS } from '../../../systems/assessment';
 import { INTEREST_NAMES } from '../../../systems/childhood';
@@ -78,6 +79,10 @@ function Learning({ s }: { s: RunState }) {
     }) : <Empty text="No qualifications yet." />}
     {openLetters(s).length > 0 && <><SectionHead>Offers of a place</SectionHead>
       {openLetters(s).map(l => <Row key={l.academy} k={nameOf('academy', l.academy)} v={`${l.until - s.clock.turn} more seasons`} sub="No examination, no charge" />)}</>}
+    {Object.keys(inst?.recruiting?.apps ?? {}).length + (inst?.recruiting?.waiting.length ?? 0) + Object.keys(inst?.recruiting?.invited ?? {}).length > 0 && <><SectionHead>Academies</SectionHead>
+      {Object.keys(inst!.recruiting!.invited).filter(id => !inst!.recruiting!.apps[id]).map(id => <Row key={id} k={nameOf('academy', id)} v="Has invited you to apply" />)}
+      {Object.entries(inst!.recruiting!.apps).map(([id, a]) => <Row key={id} k={nameOf('academy', id)} v={ACADEMIES[id].route === 'open' && a.trial === undefined ? 'Applied: trial not sent' : 'Applied'} sub={`decides in ${ACADEMIES[id].season}`} />)}
+      {inst!.recruiting!.waiting.map(w => <Row key={w.academy} k={nameOf('academy', w.academy)} v="Holding a place for you" sub="turn a letter down to take it" />)}</>}
     <SectionHead>Schooling</SectionHead>
     {c.education.length ? c.education.map((e, i) => <Row key={i} k={nice(e.kind)} v={e.result ?? (e.toTurn === undefined ? 'ongoing' : 'done')} sub={nameOf(e.kind === 'academy' ? 'academy' : 'location', e.place)} />) : <Empty text="No formal schooling recorded." />}
     <SectionHead>Books read</SectionHead>

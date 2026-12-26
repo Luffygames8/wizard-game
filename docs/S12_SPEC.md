@@ -22,7 +22,7 @@ Total 0-100 = Σ selection weight × component. A component with no evidence has
 | Current ability | per discipline: attributes 25, practical proficiency 25, mastered techniques 20, varied experience 15, demonstrated performance 10, accomplishments 5 (absent parts redistributed), then weighted by the academy's discipline weights; a discipline never shown scores 0 | never |
 | Estimated growth | per discipline `50 + confidence × (observed − 50)`; observed = learning rate 60, transfer 25, appraisal 15; weighted by discipline weights | never |
 | Assessment or trial | the best of the trial for this application and the published Assessment letters in the academy's disciplines | neither exists |
-| Curriculum compatibility | share of the applicant's demonstrated strength that falls in what the academy teaches | nothing demonstrated |
+| Curriculum compatibility | how much of the applicant's demonstrated strength falls in what the academy teaches (square root of relative weight, so a side subject still counts); schooling is never counted against them | nothing demonstrated |
 | Relevant background | the guardian's trade, time spent with someone who does the work, lessons and preparation; only for the academy's disciplines | never (0 is real) |
 | Reputation | the applicant's own standing and recognised deeds | never |
 

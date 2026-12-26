@@ -17,14 +17,14 @@ export interface Profile {
   season: 'spring' | 'summer' | 'autumn' | 'winter';
 }
 export const ACADEMIES: Record<string, Profile> = {
-  royal_arcanum: { route: 'open', threshold: 65, selection: [25, 25, 20, 15, 10, 5], disciplines: [20, 50, 10, 10, 0, 0, 5, 5], places: 24, field: 300, season: 'autumn' },
-  skald_dojo: { route: 'open', threshold: 48, selection: [35, 20, 10, 25, 2, 8], disciplines: [5, 0, 0, 65, 0, 0, 15, 15], places: 36, field: 160, season: 'winter' },
-  starlight_conservatory: { route: 'open', threshold: 50, selection: [15, 35, 10, 30, 5, 5], disciplines: [10, 5, 5, 0, 0, 60, 0, 20], places: 24, field: 90, season: 'winter' },
-  anvil_college: { route: 'open', threshold: 48, selection: [35, 20, 10, 20, 10, 5], disciplines: [10, 0, 10, 5, 70, 0, 0, 5], places: 40, field: 160, season: 'winter' },
-  tidewright_college: { route: 'open', threshold: 50, selection: [25, 25, 20, 20, 5, 5], disciplines: [20, 5, 60, 0, 5, 0, 0, 10], places: 34, field: 140, season: 'autumn' },
-  ossuary_athenaeum: { route: 'portfolio', threshold: 63, selection: [15, 35, 10, 30, 5, 5], disciplines: [25, 40, 10, 0, 0, 0, 20, 5], places: 20, field: 120, season: 'autumn' },
-  concordium_arcanum: { route: 'invitation', threshold: 82, selection: [20, 35, 25, 15, 0, 5], disciplines: [35, 45, 10, 0, 0, 0, 0, 10], places: 8, field: 40, season: 'winter' },
-  grand_forge_collegium: { route: 'invitation', threshold: 80, selection: [30, 30, 15, 15, 5, 5], disciplines: [15, 10, 15, 0, 60, 0, 0, 0], places: 8, field: 40, season: 'spring' },
+  royal_arcanum: { route: 'open', threshold: 65, selection: [25, 25, 20, 15, 10, 5], disciplines: [20, 50, 10, 10, 0, 0, 5, 5], places: 18, field: 300, season: 'autumn' },
+  skald_dojo: { route: 'open', threshold: 48, selection: [35, 20, 10, 25, 2, 8], disciplines: [5, 0, 0, 65, 0, 0, 15, 15], places: 24, field: 160, season: 'winter' },
+  starlight_conservatory: { route: 'open', threshold: 50, selection: [15, 35, 10, 30, 5, 5], disciplines: [10, 5, 5, 0, 0, 60, 0, 20], places: 16, field: 90, season: 'winter' },
+  anvil_college: { route: 'open', threshold: 48, selection: [35, 20, 10, 20, 10, 5], disciplines: [10, 0, 10, 5, 70, 0, 0, 5], places: 24, field: 160, season: 'winter' },
+  tidewright_college: { route: 'open', threshold: 53, selection: [25, 25, 20, 20, 5, 5], disciplines: [20, 5, 60, 0, 5, 0, 0, 10], places: 12, field: 240, season: 'autumn' },
+  ossuary_athenaeum: { route: 'portfolio', threshold: 65, selection: [15, 35, 10, 30, 5, 5], disciplines: [25, 40, 10, 0, 0, 0, 20, 5], places: 12, field: 120, season: 'autumn' },
+  concordium_arcanum: { route: 'invitation', threshold: 66, selection: [20, 35, 25, 15, 0, 5], disciplines: [35, 45, 10, 0, 0, 0, 0, 10], places: 8, field: 40, season: 'winter' },
+  grand_forge_collegium: { route: 'invitation', threshold: 59, selection: [30, 30, 15, 15, 5, 5], disciplines: [15, 10, 15, 0, 60, 0, 0, 0], places: 8, field: 40, season: 'spring' },
 };
 
 /** What an academy can see of an applicant. A discipline absent from `prof` was never shown. */
@@ -69,7 +69,9 @@ export function estimatedGrowth(r: Record_, d: Disc): number {
 export function ability(r: Record_, d: Disc): number {
   const prof = r.prof[d] ?? 0;
   if (!prof) return 0;
-  return blend([[r.attr[d], 25], [prof, 25], [r.varied, 15], [r.letters[d], 10]])!;
+  const shown = blend([[r.attr[d], 25], [prof, 25], [r.varied, 15]])!;
+  // a published letter is demonstrated performance when it adds to what is already seen; a modest one never counts against, or sitting would be a mistake
+  return Math.max(shown, blend([[r.attr[d], 25], [prof, 25], [r.varied, 15], [r.letters[d], 10]])!);
 }
 /** The disciplines an academy is chiefly about: proficiency there is what a specialist place asks for. */
 const chief = (a: Profile) => { const top = Math.max(...a.disciplines); return DISC.filter(d => weight(a, d) >= Math.min(35, top)); };
@@ -81,13 +83,15 @@ export function score(r: Record_, academy: string): Score {
   const total = shown.reduce((n, d) => n + r.prof[d]!, 0);
   const best = chief(a).reduce((x, d) => ((r.prof[d] ?? 0) > (r.prof[x] ?? 0) ? d : x), chief(a)[0]);
   const letters = DISC.filter(d => weight(a, d) >= 15 && r.letters[d] !== undefined).map(d => r.letters[d]!);
+  // everyone is schooled, so time at lessons never makes someone look less fitted to a trade
+  const fit = (ds: Disc[]) => { const all = ds.reduce((n, d) => n + r.prof[d]!, 0); return all ? (100 * ds.reduce((n, d) => n + r.prof[d]! * Math.sqrt(weight(a, d) / top), 0)) / all : 0; };
   const marks = [...letters, ...(r.trial !== undefined ? [r.trial] : [])];
   const parts: Score['parts'] = {
     ability: over(a, d => ability(r, d)),
     growth: over(a, d => estimatedGrowth(r, d)),
     trial: marks.length ? Math.max(...marks) : undefined,
     // how much of what they can do is what is taught here; the root keeps a side subject from counting for nothing
-    curriculum: total ? (100 * shown.reduce((n, d) => n + r.prof[d]! * Math.sqrt(weight(a, d) / top), 0)) / total : undefined,
+    curriculum: total ? Math.max(fit(shown), fit(shown.filter(d => d !== 'research'))) : undefined,
     background: over(a, d => r.background[d] ?? 0),
     reputation: r.reputation,
   };
