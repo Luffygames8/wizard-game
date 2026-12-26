@@ -3,7 +3,7 @@ import { boot } from '../../core/boot';
 import { actionMenu, advanceMinutes, character, deserialize, doAction, listActionOptions, serialize, SEASON_MINUTES, type RunState } from '../../core';
 import { morning } from '../morning/grown.test.helpers';
 import { st } from './state';
-import { ACADEMIES, DISC, score, select, ability, estimatedGrowth, type Entry, type Record_ } from './admission';
+import { ACADEMIES, DISC, OWN_SESSIONS, doorOf, score, select, ability, estimatedGrowth, type Entry, type Record_ } from './admission';
 import { applicantHero, deliver, gather, heroRecord, holdIntake, intakeSeason, judgeResults, mayApply, openLetters, recruiting, MAX_OFFERS } from './intake';
 
 beforeAll(() => { boot(); });
@@ -12,8 +12,10 @@ const child = (seed = 3) => { const s = morning(seed); clear(s); return s; };
 const childState = (s: RunState) => s.sys.childhood as { practice: Record<string, number>; lessons: number };
 const send = (s: RunState, academy: string) => doAction(s, 'academy_send_application', { academy });
 const rec = (over: Partial<Record_> = {}): Record_ => ({ prof: {}, attr: {}, rates: [], appraisal: {}, seen: {}, letters: {}, varied: 0, background: {}, reputation: 20, ...over });
-const watched = (s: RunState, d: 'smithing', rate: number) => { for (let turn = 0; turn < 6; turn++) recruiting(s).ev.obs.push({ d, by: 'hl_miller_odo', turn, rate }); };
-const skilled = (s: RunState, d: string, practice = 400) => { childState(s).practice[d] = practice; };
+const watched = (s: RunState, d: 'smithing' | 'magic' | 'faith', rate: number) => { for (let turn = 0; turn < 6; turn++) recruiting(s).ev.obs.push({ d, by: 'hl_miller_odo', turn, rate }); };
+/** Sessions of their own, beside someone: what every academy now asks to see. */
+const worked = (s: RunState, d: string, n = OWN_SESSIONS) => { s.flags[`know:hl_miller_odo:sessions:${d}`] = n; };
+const skilled = (s: RunState, d: string, practice = 400) => { childState(s).practice[d] = practice; worked(s, d); };
 
 describe('admission scoring', () => {
   it('uses the profiles as given: weights sum to a hundred', () => {
@@ -91,11 +93,51 @@ describe('applying and deciding', () => {
     const before = JSON.stringify(recruiting(s)); holdIntake(s, 'anvil_college'); expect(JSON.stringify(recruiting(s))).toBe(before);
   });
   it('says no to a child who has shown nothing, and lets them ask again', () => {
-    const s = child(); childState(s).practice = {}; send(s, 'royal_arcanum'); doAction(s, 'academy_trial', { academy: 'royal_arcanum', approach: 'steady' }); clear(s);
+    const s = child(); childState(s).practice = {}; worked(s, 'magic'); send(s, 'royal_arcanum'); doAction(s, 'academy_trial', { academy: 'royal_arcanum', approach: 'steady' }); clear(s);
     holdIntake(s, 'royal_arcanum');
     expect(recruiting(s).intakes[`royal_arcanum:${s.clock.turn}`].hero).toBe('standard');
     expect(s.pending?.id).toBe('rc_none'); clear(s);
     expect(mayApply(s, 'royal_arcanum')).toBe(true);
+  });
+  it('asks for work of one’s own: talent, practice tallies and lessons alone open nothing', () => {
+    const s = child(); childState(s).practice = { research: 400, magic: 400 }; childState(s).lessons = 60; s.flags[`know:${s.flags['morning:teacher']}:lessons`] = 60; watched(s, 'magic', 90);
+    send(s, 'ossuary_athenaeum'); holdIntake(s, 'ossuary_athenaeum'); clear(s);
+    expect(recruiting(s).intakes[`ossuary_athenaeum:${s.clock.turn}`].hero).toBe('unpractised'); expect(openLetters(s)).toEqual([]);
+    worked(s, 'magic', OWN_SESSIONS); s.clock.turn += 4; send(s, 'ossuary_athenaeum'); holdIntake(s, 'ossuary_athenaeum'); clear(s);
+    expect(recruiting(s).intakes[`ossuary_athenaeum:${s.clock.turn}`].hero).toBe('offered');
+  });
+  it('lets a side door take what the main one would not, keeps its place there, and says who wrote', () => {
+    const s = child(); skilled(s, 'faith'); watched(s, 'faith', 90); send(s, 'ossuary_athenaeum'); holdIntake(s, 'ossuary_athenaeum'); clear(s);
+    const k = recruiting(s).intakes[`ossuary_athenaeum:${s.clock.turn}`];
+    expect([k.hero, k.door]).toEqual(['offered', 'remembrancers']);
+    expect(score(heroRecord(s), 'ossuary_athenaeum').total).toBeLessThan(ACADEMIES.ossuary_athenaeum.threshold);
+    expect(openLetters(s)).toEqual([expect.objectContaining({ academy: 'ossuary_athenaeum', door: 'remembrancers' })]);
+    const copy = deserialize(serialize(s, 0)); expect(openLetters(copy)).toEqual(openLetters(s));
+    // the reserved place is the remembrancers', not one of the main twelve
+    s.clock.turn += 4; holdIntake(s, 'ossuary_athenaeum'); expect(recruiting(s).intakes[`ossuary_athenaeum:${s.clock.turn}`].reserved).toBe(0);
+  });
+  it('gives each side door weights of its own that add up, and known disciplines', () => {
+    for (const [id, a] of Object.entries(ACADEMIES)) for (const d of a.doors ?? []) {
+      expect(d.disciplines, `${id}:${d.id}`).toHaveLength(DISC.length);
+      expect(d.disciplines.reduce((x, y) => x + y, 0)).toBe(100);
+      expect(doorOf(id, d.id).selection).toEqual(a.selection);
+    }
+  });
+  it('keeps no place for someone already studying, and drops their waiting answers', () => {
+    const s = child(); deliver(s, 'royal_arcanum'); deliver(s, 'anvil_college'); clear(s);
+    expect(doAction(s, 'academy_set_out', { academy: 'royal_arcanum' }).ok).toBe(true); clear(s);
+    expect(openLetters(s).map(l => l.academy)).toEqual(['anvil_college']);   // the other letter still stands, for later
+    holdIntake(s, 'anvil_college');
+    expect(recruiting(s).intakes[`anvil_college:${s.clock.turn}`]).toMatchObject({ reserved: 0, places: ACADEMIES.anvil_college.places });
+    expect(recruiting(s).waiting).toEqual([]);
+  });
+  it('keeps a classmate with a place at home through childhood, and sends them up at sixteen', () => {
+    const s = child(); const [mate] = (s.sys.awakening as { peers: string[] }).peers, town = s.npcs[mate].location;
+    recruiting(s).places[mate] = { academy: 'anvil_college', turn: s.clock.turn };
+    intakeSeason(s); clear(s); expect(s.npcs[mate].location).toBe(town);
+    s.clock.turn += 24; s.hero.ageSeasons = 64; intakeSeason(s); clear(s);
+    expect(s.npcs[mate].location).toBe('hammerdeep');
+    expect(deserialize(serialize(s, 0)).npcs[mate].location).toBe('hammerdeep');
   });
   it('lapses an open application whose trial was never sent, without calling it a refusal', () => {
     const s = child(); send(s, 'skald_dojo'); holdIntake(s, 'skald_dojo');
@@ -122,7 +164,7 @@ describe('applying and deciding', () => {
     expect(recruiting(s).apps).toEqual({});
   });
   it('says the places were filled only when they were', () => {
-    const s = child(); childState(s).practice = { research: 40 }; let refused = 0;
+    const s = child(); childState(s).practice = { research: 40 }; worked(s, 'magic'); let refused = 0;
     for (let y = 0; y < 30; y++) {
       recruiting(s).apps.royal_arcanum = { turn: s.clock.turn, trial: 90 }; holdIntake(s, 'royal_arcanum'); clear(s);
       const k = recruiting(s).intakes[`royal_arcanum:${s.clock.turn}`];

@@ -15,16 +15,36 @@ export interface Profile {
   places: number; field: number;
   /** the season the academy decides */
   season: 'spring' | 'summer' | 'autumn' | 'winter';
+  /** other ways in (S12.1): each has its own few places and its own rivals, and weighs other disciplines; everything else is the academy's */
+  doors?: Door[];
+}
+/** Every academy asks to see this many sessions of the applicant's own work in something it chiefly teaches: the lessons every child gets do not count. */
+export const OWN_SESSIONS = 30;
+export interface Door { id: string; name: string; disciplines: number[]; threshold: number; places: number; field: number }
+/** The academy as seen through one of its doors (the main one when none is named). */
+export function doorOf(academy: string, door?: string): Profile {
+  const a = ACADEMIES[academy], d = door ? a.doors?.find(x => x.id === door) : undefined;
+  return d ? { ...a, disciplines: d.disciplines, threshold: d.threshold, places: d.places, field: d.field, doors: undefined } : a;
 }
 export const ACADEMIES: Record<string, Profile> = {
-  royal_arcanum: { route: 'open', threshold: 65, selection: [25, 25, 20, 15, 10, 5], disciplines: [20, 50, 10, 10, 0, 0, 5, 5], places: 18, field: 300, season: 'autumn' },
+  royal_arcanum: { route: 'open', threshold: 65, selection: [25, 25, 20, 15, 10, 5], disciplines: [20, 50, 10, 10, 0, 0, 5, 5], places: 14, field: 1500, season: 'autumn',
+    doors: [{ id: 'war_mages', name: 'the war-mages', disciplines: [0, 55, 0, 45, 0, 0, 0, 0], threshold: 68, places: 4, field: 180 }] },
   skald_dojo: { route: 'open', threshold: 48, selection: [35, 20, 10, 25, 2, 8], disciplines: [5, 0, 0, 65, 0, 0, 15, 15], places: 24, field: 160, season: 'winter' },
-  starlight_conservatory: { route: 'open', threshold: 50, selection: [15, 35, 10, 30, 5, 5], disciplines: [10, 5, 5, 0, 0, 60, 0, 20], places: 16, field: 90, season: 'winter' },
+  starlight_conservatory: { route: 'open', threshold: 50, selection: [15, 35, 10, 30, 5, 5], disciplines: [10, 5, 5, 0, 0, 60, 0, 20], places: 16, field: 90, season: 'winter',
+    doors: [
+      { id: 'wardens', name: 'the wild wardens', disciplines: [10, 0, 0, 0, 0, 20, 0, 70], threshold: 58, places: 6, field: 30 },
+      { id: 'herd_physic', name: 'the herd physicians', disciplines: [0, 0, 50, 0, 0, 50, 0, 0], threshold: 70, places: 4, field: 80 },
+    ] },
   anvil_college: { route: 'open', threshold: 48, selection: [35, 20, 10, 20, 10, 5], disciplines: [10, 0, 10, 5, 70, 0, 0, 5], places: 24, field: 160, season: 'winter' },
-  tidewright_college: { route: 'open', threshold: 53, selection: [25, 25, 20, 20, 5, 5], disciplines: [20, 5, 60, 0, 5, 0, 0, 10], places: 12, field: 240, season: 'autumn' },
-  ossuary_athenaeum: { route: 'portfolio', threshold: 65, selection: [15, 35, 10, 30, 5, 5], disciplines: [25, 40, 10, 0, 0, 0, 20, 5], places: 12, field: 120, season: 'autumn' },
-  concordium_arcanum: { route: 'invitation', threshold: 66, selection: [20, 35, 25, 15, 0, 5], disciplines: [35, 45, 10, 0, 0, 0, 0, 10], places: 8, field: 40, season: 'winter' },
-  grand_forge_collegium: { route: 'invitation', threshold: 59, selection: [30, 30, 15, 15, 5, 5], disciplines: [15, 10, 15, 0, 60, 0, 0, 0], places: 8, field: 40, season: 'spring' },
+  tidewright_college: { route: 'open', threshold: 53, selection: [25, 25, 20, 20, 5, 5], disciplines: [20, 5, 60, 0, 5, 0, 0, 10], places: 12, field: 240, season: 'autumn',
+    doors: [{ id: 'surveyors', name: 'the coast surveyors', disciplines: [60, 0, 0, 0, 0, 0, 0, 40], threshold: 73, places: 4, field: 40 }] },
+  ossuary_athenaeum: { route: 'portfolio', threshold: 65, selection: [15, 35, 10, 30, 5, 5], disciplines: [25, 40, 10, 0, 0, 0, 20, 5], places: 12, field: 120, season: 'autumn',
+    doors: [
+      { id: 'remembrancers', name: 'the remembrancers', disciplines: [30, 0, 0, 0, 0, 0, 70, 0], threshold: 60, places: 6, field: 30 },
+      { id: 'archive', name: 'the bone archive', disciplines: [90, 0, 0, 0, 0, 0, 10, 0], threshold: 70, places: 4, field: 50 },
+    ] },
+  concordium_arcanum: { route: 'invitation', threshold: 66, selection: [20, 35, 25, 15, 0, 5], disciplines: [35, 45, 10, 0, 0, 0, 0, 10], places: 8, field: 240, season: 'winter' },
+  grand_forge_collegium: { route: 'invitation', threshold: 59, selection: [30, 30, 15, 15, 5, 5], disciplines: [15, 10, 15, 0, 60, 0, 0, 0], places: 8, field: 80, season: 'spring' },
 };
 
 /** What an academy can see of an applicant. A discipline absent from `prof` was never shown. */
@@ -76,8 +96,8 @@ export function ability(r: Record_, d: Disc): number {
 /** The disciplines an academy is chiefly about: proficiency there is what a specialist place asks for. */
 const chief = (a: Profile) => { const top = Math.max(...a.disciplines); return DISC.filter(d => weight(a, d) >= Math.min(35, top)); };
 
-export function score(r: Record_, academy: string): Score {
-  const a = ACADEMIES[academy];
+export function score(r: Record_, academy: string, door?: string): Score {
+  const a = doorOf(academy, door);
   const shown = DISC.filter(d => (r.prof[d] ?? 0) > 0);
   const top = Math.max(...a.disciplines);
   const total = shown.reduce((n, d) => n + r.prof[d]!, 0);
