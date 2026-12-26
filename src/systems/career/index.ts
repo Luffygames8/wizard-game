@@ -157,7 +157,6 @@ function visit(s: RunState, approach: Approach) {
   }
   j.trust = (j.trust ?? 0) + gain;
   learn(s, 'tamer', 'bond', tier === 'fail' ? 4 : 12, tier === 'success' || tier === 'crit' ? 'tame' : '_case');
-  advanceMinutes(s, 6 * 60);
   if (j.trust >= c.need) {
     const pay = j.pay;
     complete(s, j, d, pay, 'case');
@@ -175,7 +174,6 @@ function lead(s: RunState, id: string) {
   const rank = rankOf(s, 'research');
   const using = l.how === 'field' ? [{ attr: 'agility' as const }] : l.how === 'witness' ? [{ attr: 'charisma' as const }] : [{ attr: 'intellect' as const }];
   const tier = withDerivedRng(s, `career:lead:${j.turn}:${j.opp}:${id}:${j.visits}`, () => rollCheck(s, { dc: l.dc - 2 * rank, using, label: 'inquiry' }).tier);
-  advanceMinutes(s, l.how === 'field' ? 2 * 24 * 60 : 24 * 60);
   learn(s, 'research', 'research', 10, 'self_study');
   if (tier === 'fail') return 'You come away with nothing you can use. It could be tried again.';
   (j.found ??= []).push(id);
