@@ -155,7 +155,6 @@ export default [content('campus', [{
     { event: 'oss_new_wall', when: 'term', newcomer: true, year: [2, 4], slot: 'corin', weight: 4 },
     { event: 'oss_new_doubt', when: 'term', newcomer: true, year: [1, 3], slot: 'dell', weight: 4 },
     { event: 'oss_new_hunger', when: 'term', newcomer: true, year: [1, 4], slot: 'maud', weight: 4 },
-    { event: 'oss_new_letter', when: 'after', newcomer: true, slot: 'wen', weight: 3 },
     { event: 'oss_first_night', when: 'term', year: [1, 1], term: 0, slot: 'wen', weight: 50 },
     { event: 'oss_porridge', when: 'term', year: [1, 1], slot: 'maud', weight: 6 },
     { event: 'oss_skull_tutor', when: 'term', year: [1, 2], weight: 5 },
@@ -198,10 +197,6 @@ export default [content('campus', [{
     { event: 'oss_home_table', when: 'home' },
     { event: 'oss_home_old_friend', when: 'home', year: [2, 4] },
     { event: 'oss_home_changed', when: 'home', year: [3, 4] },
-    { event: 'oss_after_wen', when: 'after', slot: 'wen' },
-    { event: 'oss_after_ilse', when: 'after', slot: 'ilse' },
-    { event: 'oss_after_tobar', when: 'after', slot: 'tobar' },
-    { event: 'oss_after_sefa', when: 'after', slot: 'sefa' },
   ],
   keepsakes: [
     { id: 'salt_twist', name: 'A twist of salt', text: 'From Wen, the first night, against nothing in particular.' },
@@ -288,12 +283,6 @@ content('event', [
     ['Pay it in help with the reading', 'A good trade for both stomachs.', [rel('maud', 6), res('stamina', 6)]],
     ['Refuse, and watch', 'You learn the secret for nothing and they find this very funny.', [rel('maud', 3), res('stamina', 4)]],
   ], 'npc'),
-  scene('oss_new_letter', 'A Letter, Later', 'A letter from someone who once slept across the room from you. They are doing well enough, and want to know whether you are.', [
-    ['Answer at length', 'It takes an evening and you are glad of it.', [rel('wen', 6), res('sanity', 5)]],
-    ['Send a line', '"Well. Busy. You?" It is something.', [rel('wen', 2)]],
-    ['Let it lie', 'It stays on the table for a long time.', [rel('wen', -4)]],
-  ], 'npc'),
-
   scene('oss_first_night', 'The First Night', 'Your roommate is pouring a line of salt along the windowsill. "For draughts," says Wen. There is no draught. "Do you want some for your side?"', [
     ['Accept, gravely', 'Wen pours your line with great care and gives you the rest in a twist of paper.', [rel('wen', 6), keep('salt_twist')]],
     ['Ask what it is really for', '"My gran said the newly dead count the grains and forget what they came for." A pause. "She may have made that up."', [rel('wen', 4), research(2)]],
@@ -517,27 +506,5 @@ content('event', [
     ['Sit with them', 'No rite, no book. It was what they came for.', [meter('morality', 4), faith(4)], craft('sitting_with'), 'Sitting With'],
     ['Say you are not qualified', 'True. They nod, and go.'],
   ], 'social'),
-
-  // ---------------------------------------------------------------- after
-  scene('oss_after_wen', 'Wen Again', 'A letter in a remembered hand, spelling unimproved. Wen keeps the vigil now, and there is a family with no one to sing. "Would you? Like before."', [
-    ['Go', 'You stand together and she is still flat.', [rel('wen', 6), meter('piety', 4, 'morrowen'), meter('reputation', 2, 'underworld')]],
-    ['Send something for the family', 'She writes that they cried, and that she did too.', [rel('wen', 2), meter('morality', 2)]],
-    ['Let it lie', 'Another letter will come, or not.', [rel('wen', -4)]],
-  ], 'npc'),
-  scene('oss_after_ilse', 'A Rival’s Offer', 'Ilse has a commission too large for one. "I asked three others first," she says, which you both know is untrue.', [
-    ['Work it with her', 'You argue the whole way and do the best work either of you has done.', [rel('ilse', 8), meter('prestige', 3), gold(60)]],
-    ['Bid against her', 'You meet across a table, delighted to hate it.', [edge('ilse', 20), meter('reputation', 2, 'underworld'), gold(35)]],
-    ['Decline', '"Still dull," she says, fondly or not.'],
-  ], 'npc'),
-  scene('oss_after_tobar', 'A Query', 'Tobar writes, on a numbered slip: a date in your own old notes does not agree with a register. He cannot sleep, being able to.', [
-    ['Look it up with him', 'You were right. He is delighted and appalled.', [rel('tobar', 6), research(8)]],
-    ['Send him your notes to keep', 'He files them, with a cross-reference to friendship, which is not a heading.', [rel('tobar', 8)]],
-    ['Tell him it does not matter', 'You will receive three more slips.', [rel('tobar', -3)]],
-  ], 'npc'),
-  scene('oss_after_sefa', 'The Masons’ Hall', 'Sefa has a door that shuts, and behind it a dispute about whose great-grandfather carved what. She would value a second reader. She will pay.', [
-    ['Read for her', 'A good day’s work and a better supper.', [rel('sefa', 6), gold(30), research(5)]],
-    ['Refuse the fee', 'She argues until you take half.', [rel('sefa', 8), gold(15)]],
-    ['Send your regrets', 'She understands work.', [rel('sefa', -1)]],
-  ], 'npc'),
 ]),
 ];

@@ -9,6 +9,7 @@ import {
   withoutProof, type RunState,
 } from '../../core';
 import type { CampusDef } from '../../data/schemas';
+import { afterLine } from './alumni';
 import { st, meter, type Enrollment } from './state';
 import { faculty, inTerm, onBreak, onLeave, seasonInYear } from './academylife';
 import { checkGraduation } from './academy';
@@ -104,11 +105,11 @@ function ties(s: RunState, C: Campus, def: CampusDef) {
 }
 
 /** Scenes that could come up now. */
-export function eligibleScenes(s: RunState, C: Campus, def: CampusDef, when: 'term' | 'break' | 'home' | 'after', term?: Term) {
+export function eligibleScenes(s: RunState, C: Campus, def: CampusDef, when: 'term' | 'break' | 'home', term?: Term) {
   const e = st(s).academy;
   // in a later generation other people hold the year's places; nothing that speaks of the authored students is offered then
   // (and once the year has gone its ways, nobody is at the next table)
-  const strangers = def.students.filter(p => C.cohort[p.slot] !== `${def.id}:${p.slot}` || (C.left && when !== 'after')).map(p => p.name.split(' ')[0]);
+  const strangers = def.students.filter(p => C.cohort[p.slot] !== `${def.id}:${p.slot}` || C.left).map(p => p.name.split(' ')[0]);
   return def.scenes.filter(x => {
     if (x.when !== when || C.seen.includes(x.event) || !find('event', x.event)) return false;
     if (x.newcomer) { if (!x.slot || !C.cohort[x.slot] || C.cohort[x.slot] === `${def.id}:${x.slot}`) return false; }
@@ -118,13 +119,11 @@ export function eligibleScenes(s: RunState, C: Campus, def: CampusDef, when: 'te
     if (x.year && e && ((e.year ?? 1) < x.year[0] || (e.year ?? 1) > x.year[1])) return false;
     if (x.term !== undefined && e && seasonInYear(s, e) !== x.term) return false;
     if (x.slot && !person(s, C, x.slot)) return false;
-    // nobody writes as a working adult while still a child in somebody's classroom
-    if (when === 'after' && x.slot && person(s, C, x.slot)!.role === 'student') return false;
     if (x.after && !C.seen.includes(x.after)) return false;
     return evalCond(s, find('event', x.event)!.cond, newCtx());
   });
 }
-export function openScene(s: RunState, C: Campus, def: CampusDef, when: 'term' | 'break' | 'home' | 'after', key: string, term?: Term): boolean {
+export function openScene(s: RunState, C: Campus, def: CampusDef, when: 'term' | 'break' | 'home', key: string, term?: Term): boolean {
   const pool = eligibleScenes(s, C, def, when, term);
   if (!pool.length) return false;
   const pick = withDerivedRng(s, `campus:scene:${key}`, () => weighted(s, pool, x => (x.weight ?? 1) * (x.pursuit ? 3 : 1)))!;
@@ -361,12 +360,6 @@ export function installTerm() {
     const C = campusOf(s); const def = campusDef(C?.academy); if (!C || !def) return;
     // they wait for a hero who is still studying beside them
     if (!C.left && s.clock.turn >= C.leaves && st(s).academy?.id !== C.academy) releaseCohort(s, C);
-    // in later years, now and then, one of them turns up
-    if (C.left && st(s).academy?.id !== C.academy && (s.clock.turn - C.leaves) % 4 === 0 && !s.pending) {
-      const pool = eligibleScenes(s, C, def, 'after').filter(x => !x.slot || regardFor(s, C, x.slot) >= 20 || (C.edge[x.slot] ?? 0) >= 25);
-      const next = withDerivedRng(s, `campus:after:${s.clock.turn}`, () => (pool.length && rint(s, 0, 1) ? weighted(s, pool, x => x.weight ?? 1) : undefined));
-      if (next) { C.seen.push(next.event); s.queue.push(next.event); }
-    }
   });
 }
 
@@ -386,7 +379,7 @@ export function campusView(s: RunState) {
   const people = Object.entries(C?.cohort ?? {}).flatMap(([slot, id]) => {
     const n = s.npcs[id]; if (!n) return [];
     const p = def.students.find(x => `${def.id}:${x.slot}` === id);
-    return [{ id, name: n.name, standing: standing(id, slot), gone: !n.alive,
+    return [{ id, slot, ...(n.alive ? afterLine(s, slot) : {}), name: n.name, standing: standing(id, slot), gone: !n.alive,
       about: p ? (C!.left && n.role !== 'student' ? `${p.after.note[0].toUpperCase()}${p.after.note.slice(1)}.` : `${p.desc}${p.roommate ? '' : ''} Ambition: ${p.ambition}`) : slot.startsWith('mill:') ? 'From home.' : 'In your year.' }];
   });
   const running = here ? C?.term : undefined;

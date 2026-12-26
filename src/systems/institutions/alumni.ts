@@ -1,0 +1,200 @@
+/**
+ * S14: life after the academy (docs/S14_SPEC.md). Experiences of adult life follow from how a person learned their craft: a degree, a dismissal, years of their own
+ * work, the people of their year. At most one comes up at a time, seasons apart, and each only once in a life. Everything is remembered under
+ * `s.sys.institutions.after`, never in flags, so a successor inherits none of it. Choosing uses its own random stream: a life nothing applies to is unchanged.
+ */
+import { z } from 'zod';
+import {
+  actionInFlight, addRel, advanceMinutes, ageYears, all, currentMode, DAY, evalCond, find, isOpeningLife, log, newCtx, registerAction, registerCapability, registerCondition,
+  registerEffect, registerPostAction, registerSeasonHook, rint, startEvent, weighted, withDerivedRng, COMING_OF_AGE, type RunState,
+} from '../../core';
+import type { AftermathDef } from '../../data/schemas';
+import { st } from './state';
+import { campusDef, campusOf, person, regardFor, type Campus } from './campus';
+
+const O = 'institutions';
+export type Fate = 'rising' | 'steady' | 'struggling';
+export interface After {
+  v: 1;
+  last?: number;
+  met: Record<string, number>;
+  marks: Record<string, number>;
+  /** how things stood with each of the year when it went its ways */
+  parted?: Record<string, { regard: number; edge: number }>;
+  fate?: Record<string, Fate>;
+  wrote?: Record<string, number>;
+  /** somebody once taught them, person to person */
+  mentored?: boolean;
+}
+export const HOME_ACADEMY = 'ossuary_athenaeum';
+const GAP = 2, BOND_REGARD = 20, BOND_EDGE = 25, WRITE_CAP = 60;
+const RANKS = ['pass', 'merit', 'honours'] as const;
+
+export const afterOf = (s: RunState): After | undefined => (st(s) as { after?: After }).after;
+function ensureAfter(s: RunState): After {
+  const S = st(s) as ReturnType<typeof st> & { after?: After };
+  return (S.after ??= { v: 1, met: {}, marks: {} });
+}
+
+/** Once the year has dispersed: how things stood, and what becomes of each of them. Drawn from the year itself, never from the day it is looked at. */
+export function settleYear(s: RunState) {
+  const C = campusOf(s), def = campusDef(C?.academy);
+  if (!C || !def || !C.left || afterOf(s)?.parted) return;
+  const A = ensureAfter(s);
+  A.parted = {}; A.fate = {};
+  for (const p of def.students) {
+    const id = C.cohort[p.slot]; if (!id) continue;
+    A.parted[p.slot] = { regard: regardFor(s, C, p.slot), edge: C.edge[p.slot] ?? 0 };
+    // those who were held close by the others tend to be helped along; nothing about how well the hero did enters into it
+    const held = Object.entries(C.ties).filter(([k]) => k.split('|').includes(p.slot)).reduce((n, [, v]) => n + v, 0);
+    A.fate[p.slot] = withDerivedRng(s, `after:fate:${C.academy}:${C.leaves}:${p.slot}`, () => {
+      const roll = rint(s, 1, 20) + Math.max(-4, Math.min(4, Math.round(held / 40)));
+      return roll >= 14 ? 'rising' : roll <= 6 ? 'struggling' : 'steady';
+    });
+  }
+}
+
+/** The turn school was left, or adulthood for those who never went. */
+export function leftSchool(s: RunState): number {
+  const ended = (s.hero.char?.education ?? []).filter(e => e.kind === 'academy' && e.toTurn !== undefined).map(e => e.toTurn!);
+  if (ended.length) return Math.max(...ended);
+  const degrees = (st(s).qualifications ?? []).map(q => q.turn).filter((t): t is number => t !== undefined);
+  if (degrees.length) return Math.max(...degrees);
+  return s.clock.turn - Math.max(0, s.hero.ageSeasons - COMING_OF_AGE * 4);
+}
+
+const bond = (s: RunState, C: Campus, slot: string) => regardFor(s, C, slot) >= BOND_REGARD || (C.edge[slot] ?? 0) >= BOND_EDGE
+  || (afterOf(s)?.parted?.[slot]?.regard ?? 0) >= BOND_REGARD || (afterOf(s)?.parted?.[slot]?.edge ?? 0) >= BOND_EDGE;
+
+/** The classmate an entry brings in, if they can come: alive, grown, the year dispersed, and the right one (authored, or a newcomer of a later year). */
+function caller(s: RunState, x: AftermathDef): string | undefined {
+  const academy = x.academy ?? HOME_ACADEMY, C = campusOf(s);
+  if (!C || !C.left || C.academy !== academy || !x.person) return undefined;
+  const n = person(s, C, x.person);
+  if (!n || n.role === 'student') return undefined;
+  if ((C.cohort[x.person] !== `${academy}:${x.person}`) !== !!x.newcomer) return undefined;
+  if (x.bond !== false && !bond(s, C, x.person)) return undefined;
+  return n.id;
+}
+
+export function eligible(s: RunState): { x: AftermathDef; npc?: string }[] {
+  const A = afterOf(s), C = campusOf(s);
+  const since = Math.floor((s.clock.turn - leftSchool(s)) / 4);
+  return (all('aftermath') as AftermathDef[]).flatMap(x => {
+    const ev = find('event', x.event);
+    if (!ev || A?.met[x.id] !== undefined || C?.seen.includes(x.event)) return [];
+    // nobody who has died writes, or is met
+    if (ev.npc?.id && s.npcs[ev.npc.id] && !s.npcs[ev.npc.id].alive) return [];
+    if (x.years && (since < x.years[0] || since > x.years[1])) return [];
+    if (x.since) {
+      const at = A?.marks[x.since.mark]; if (at === undefined) return [];
+      const gone = s.clock.turn - at; if (gone < x.since.seasons[0] || gone > x.since.seasons[1]) return [];
+    }
+    let npc: string | undefined;
+    if (x.person) { npc = caller(s, x); if (!npc) return []; }
+    const ctx = newCtx({ npc });
+    return evalCond(s, x.when, ctx) && evalCond(s, ev.cond, ctx) ? [{ x, npc }] : [];
+  });
+}
+
+/** Whether adult life has room for something to come of the past: grown, out of school, nothing else waiting. */
+export function free(s: RunState) {
+  return s.status === 'active' && !s.pending && !s.queue.length && !s.victoryChoice && !st(s).academy && ageYears(s) >= COMING_OF_AGE
+    && !(isOpeningLife(s) && !s.flags['grown:marked']) && currentMode(s).id === 'world';
+}
+
+export function seasonOfAfter(s: RunState) {
+  settleYear(s);
+  if (!free(s)) return;
+  const last = afterOf(s)?.last;
+  if (last !== undefined && s.clock.turn - last < GAP) return;
+  const pool = eligible(s);
+  if (!pool.length) return;
+  const next = withDerivedRng(s, `after:${s.clock.turn}`, () => (rint(s, 0, 1) ? weighted(s, pool, p => p.x.weight ?? 1) : undefined));
+  if (!next) return;
+  const A = ensureAfter(s);
+  A.met[next.x.id] = s.clock.turn; A.last = s.clock.turn;
+  campusOf(s)?.seen.push(next.x.event);
+  startEvent(s, next.x.event, next.npc);
+}
+
+export function installAlumni() {
+  registerSeasonHook('institutions:after', 970, seasonOfAfter);
+
+  registerEffect('aftermark', (s, e) => { ensureAfter(s).marks[e.id] = s.clock.turn; }, { owner: O, schema: z.object({ op: z.literal('aftermark'), id: z.string() }).strict() });
+
+  registerCondition('alumnus', (s, a: { academy?: string; how?: string; rank?: (typeof RANKS)[number]; path?: string }) => {
+    const S = st(s), is = (id: string) => a.academy === undefined || a.academy === id;
+    const degree = S.graduated.some(is), expelled = !degree && S.expelled.some(is), withdrew = !degree && !expelled && S.dropouts.some(is);
+    const how = a.how ?? 'any';
+    if (!(how === 'degree' ? degree : how === 'expelled' ? expelled : how === 'withdrew' ? withdrew : degree || expelled || withdrew)) return false;
+    if (a.rank && !(S.qualifications ?? []).some(q => is(q.academy) && RANKS.indexOf(q.rank as never) >= RANKS.indexOf(a.rank!))) return false;
+    const C = campusOf(s);
+    return !a.path || (!!C && is(C.academy) && C.path === a.path);
+  }, { owner: O, schema: z.object({ academy: z.string().optional(), how: z.enum(['degree', 'expelled', 'withdrew', 'any']).optional(), rank: z.enum(RANKS).optional(), path: z.string().optional() }).strict() });
+  registerCondition('neverSchooled', (s, a: boolean) => {
+    const S = st(s);
+    return (!S.academy && !S.graduated.length && !S.expelled.length && !S.dropouts.length && !(s.hero.char?.education ?? []).some(e => e.kind === 'academy')) === a;
+  }, { owner: O, schema: z.boolean() });
+  registerCondition('familySchooled', (s, a: boolean) => (!!s.flags.successor_of && !!s.flags['family:graduated']) === a, { owner: O, schema: z.boolean() });
+  registerCondition('mentored', (s, a: boolean) => !!afterOf(s)?.mentored === a, { owner: O, schema: z.boolean() });
+  registerPostAction('institutions:mentored', s => { const id = actionInFlight()?.id; if (id === 'social_learn' || id === 'path_seek_mentor') ensureAfter(s).mentored = true; });
+  registerCondition('campusParted', (s, a: { slot: string; min?: number; max?: number }) => {
+    const p = afterOf(s)?.parted?.[a.slot]; return !!p && p.regard >= (a.min ?? -100) && p.regard <= (a.max ?? 100);
+  }, { owner: O, schema: z.object({ slot: z.string(), min: z.number().optional(), max: z.number().optional() }).strict() });
+  registerCondition('campusFate', (s, a: { slot: string; is: Fate }) => afterOf(s)?.fate?.[a.slot] === a.is,
+    { owner: O, schema: z.object({ slot: z.string(), is: z.enum(['rising', 'steady', 'struggling']) }).strict() });
+
+  // what school gave is one way among others to do a piece of work
+  registerCapability('craft', (s, c: { craft: string }) => {
+    const C = campusOf(s); if (C?.crafts[c.craft] === undefined) return [];
+    return [{ id: `craft:${c.craft}`, label: campusDef(C.academy)?.crafts.find(x => x.id === c.craft)?.name ?? c.craft, system: O, bonus: 3 }];
+  });
+  registerCapability('degree', (s, c: { degree: string; minRank?: (typeof RANKS)[number] }) => (st(s).qualifications ?? [])
+    .filter(q => (c.degree === '*' || q.academy === c.degree) && RANKS.indexOf(q.rank as never) >= RANKS.indexOf(c.minRank ?? 'pass'))
+    .map(q => ({ id: `degree:${q.academy}`, label: `${find('academy', q.academy)?.name ?? q.academy}: ${q.rank}`, system: O, bonus: 1 + Math.max(0, RANKS.indexOf(q.rank as never)) })));
+
+  // ---------------------------------------------------------------- writing to someone from your year
+  const writable = (s: RunState, slot: string) => {
+    const C = campusOf(s); if (!C?.left || st(s).academy) return undefined;
+    const n = person(s, C, slot);
+    return n && n.role !== 'student' ? { C, n } : undefined;
+  };
+  registerAction<{ slot: string }>({
+    id: 'alumni_write', name: 'Write to someone from your year', category: 'social', unlisted: true, slots: 0, minutes: () => 0,
+    available: (s, p) => {
+      if (!p?.slot) return 'hidden';
+      if (!writable(s, p.slot)) return 'hidden';
+      const at = afterOf(s)?.wrote?.[p.slot];
+      return at !== undefined && s.clock.turn - at < 4 ? 'You wrote this year' : true;
+    },
+    run: (s, p) => {
+      const { n } = writable(s, p.slot)!;
+      settleYear(s);
+      const A = ensureAfter(s);
+      (A.wrote ??= {})[p.slot] = s.clock.turn;
+      const now = s.relations[n.id]?.value ?? 0;
+      if (now < WRITE_CAP) addRel(s, n.id, Math.min(3, WRITE_CAP - now));
+      advanceMinutes(s, DAY);
+      const fate = A.fate?.[p.slot] ?? 'steady';
+      const answer = now < -10 ? `${n.name} does not answer.`
+        : fate === 'rising' ? `${n.name} answers briefly and well: busy, and doing better than either of you expected.`
+        : fate === 'struggling' ? `${n.name} answers at length. Things have not gone as they meant them to.`
+        : `${n.name} answers with the small news of an ordinary year.`;
+      log(s, answer, 'info');
+      return { ok: true, msg: answer };
+    },
+  });
+}
+
+/** Lines for the Year page once the year has gone its ways. Reading changes nothing. */
+export function afterLine(s: RunState, slot: string): { line?: string; write?: true | string } {
+  const C = campusOf(s); if (!C?.left) return {};
+  const fate = afterOf(s)?.fate?.[slot];
+  const line = fate === 'rising' ? 'Doing well.' : fate === 'struggling' ? 'Having a hard time of it.' : undefined;
+  const n = person(s, C, slot);
+  if (!n || n.role === 'student' || st(s).academy) return { line };
+  const at = afterOf(s)?.wrote?.[slot];
+  return { line, write: at !== undefined && s.clock.turn - at < 4 ? 'You wrote this year' : true };
+}
+

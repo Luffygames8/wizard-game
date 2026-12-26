@@ -158,6 +158,8 @@ export interface EffectOps {
   campusTeach: { track: string; system: string; amount: number };
   campusStrain: { amount: number };
   campusCapstone: Record<never, never>;
+  /** S14: something that happened after school, remembered on the person (never in flags: a successor would carry it) */
+  aftermark: { id: string };
 }
 export type Effect = { [K in keyof EffectOps]: { op: K } & EffectOps[K] }[keyof EffectOps];
 
@@ -223,6 +225,11 @@ export interface CondLeaves {
   arenaBracket: { min?: string };                            // K
   /** S13: a technique learned at a campus, the path followed there, and how things stand with a student of the year */
   craft: string; campusPath: string; campusRel: { slot: string; min?: number; max?: number }; campusEdge: { slot: string; min: number };
+  // --- S14 life after the academy (systems/institutions/alumni.ts)
+  alumnus: { academy?: string; how?: 'degree' | 'expelled' | 'withdrew' | 'any'; rank?: 'pass' | 'merit' | 'honours'; path?: string };
+  neverSchooled: boolean; familySchooled: boolean; mentored: boolean;
+  campusParted: { slot: string; min?: number; max?: number };
+  campusFate: { slot: string; is: 'rising' | 'steady' | 'struggling' };
 }
 export type Cond = { [K in keyof CondLeaves]?: CondLeaves[K] };
 
@@ -279,6 +286,9 @@ export const Capability = z.union([
   z.object({ discipline: z.string(), rank: z.number() }).strict(),
   /** plain ability: an attribute at a minimum (work anyone capable can do) */
   z.object({ attrMin: Attr, min: z.number() }).strict(),
+  /** S14: a technique learned at an academy, and a degree held (academy "*" = any) */
+  z.object({ craft: z.string() }).strict(),
+  z.object({ degree: z.string(), minRank: z.enum(['pass', 'merit', 'honours']).optional() }).strict(),
 ]);
 export type Capability = z.infer<typeof Capability>;
 export const Requirement = z.object({ id: Id, label: text, anyOf: z.array(Capability).min(1), optional: z.boolean().optional() }).strict();
@@ -519,6 +529,8 @@ export const Contract = z.object({
   id: Id, title: text, desc: text, type: z.enum(CONTRACT_TYPES), locations: z.array(z.string()).default([]), cond: CondZ.optional(),
   requirements: z.array(Requirement).default([]), dc: z.number(), slots: z.number(), pay: z.number(), risk: z.number().min(0).max(5),
   guild: z.string().optional(), minGuildRank: z.number().optional(), illegal: z.boolean().default(false),
+  /** S14: specialist work that is only ever offered to someone, never posted on a board */
+  byOffer: z.boolean().optional(),
   outcomes: z.object({ crit: Effects.optional(), success: Effects, partial: Effects.optional(), fail: Effects }).strict(),
   abandon: Effects.default([]),
 }).strict();
@@ -545,11 +557,24 @@ export const Campus = z.object({
     after: z.object({ role: z.string(), location: z.string(), note: text }).strict() }).strict()).min(6).max(8),
   pursuits: z.array(z.object({ id: Id, name: text, desc: text }).strict()),
   /** when a scene may come up; the scene itself is an ordinary event. Met `slot` is bound as its person. */
-  scenes: z.array(z.object({ event: Id, when: z.enum(['term', 'break', 'home', 'after']), pursuit: Id.optional(), path: CampusPath.optional(), slot: Id.optional(),
+  scenes: z.array(z.object({ event: Id, when: z.enum(['term', 'break', 'home']), pursuit: Id.optional(), path: CampusPath.optional(), slot: Id.optional(),
     year: z.tuple([z.number().int().min(1).max(4), z.number().int().min(1).max(4)]).optional(), term: z.number().int().min(0).max(2).optional(), after: Id.optional(), weight: z.number().positive().optional(),
     /** only when a newcomer holds the place (a later generation): the scene names nobody and borrows nobody’s history */
     newcomer: z.boolean().optional() }).strict()),
   keepsakes: z.array(z.object({ id: Id, name: text, text: text }).strict()),
+}).strict();
+
+// ---------------------------------------------------------------- life after the academy (S14)
+/** An experience of adult life that follows from how someone learned their craft. Met at most once in a life. */
+export const Aftermath = z.object({
+  id: Id, event: Id, when: CondZ.optional(),
+  /** whole years since leaving school (or, for those who never went, since coming of age) */
+  years: z.tuple([z.number().min(0), z.number().min(0)]).optional(),
+  /** brings in a student of the year; without `bond: false` they come only if there is regard or rivalry left */
+  person: Id.optional(), academy: Id.optional(), bond: z.boolean().optional(), newcomer: z.boolean().optional(),
+  /** follows something marked earlier, this many seasons after it */
+  since: z.object({ mark: Id, seasons: z.tuple([z.number().int().min(0), z.number().int().min(0)]) }).strict().optional(),
+  weight: z.number().positive().optional(),
 }).strict();
 
 // ---------------------------------------------------------------- dungeons & arena
@@ -872,7 +897,7 @@ export const SCHEMAS = {
   winPath: WinPath, metaUnlock: MetaUnlock, achievement: Achievement, discoveryChain: DiscoveryChain,
   merchant: Merchant, businessType: BusinessType, innateTrait: InnateTrait, path: Path, advancedClass: AdvancedClass,
   historicalFigure: HistoricalFigure, ancientSystem: AncientSystem, folktale: Folktale, ancientCombination: AncientCombination,
-  tileset: Tileset, map: GameMap, mapTemplate: MapTemplate, facility: Facility, presence: Presence, campus: Campus,
+  tileset: Tileset, map: GameMap, mapTemplate: MapTemplate, facility: Facility, presence: Presence, campus: Campus, aftermath: Aftermath,
 } as const;
 export type ContentType = keyof typeof SCHEMAS;
 export type ContentOf<T extends ContentType> = z.infer<(typeof SCHEMAS)[T]>;
@@ -882,7 +907,7 @@ export type ContentInput<T extends ContentType> = z.input<(typeof SCHEMAS)[T]>;
 export type ClassDef = ContentOf<'class'>; export type RaceDef = ContentOf<'race'>; export type BackgroundDef = ContentOf<'background'>;
 export type PowerSystemDef = ContentOf<'powerSystem'>; export type SchoolDef = ContentOf<'school'>; export type SpellDef = ContentOf<'spell'>;
 export type MeterDef = ContentOf<'meter'>; export type LocationDef = ContentOf<'location'>; export type RegionDef = ContentOf<'region'>;
-export type NpcDef = ContentOf<'npc'>; export type CampusDef = ContentOf<'campus'>; export type FeatDef = ContentOf<'feat'>;
+export type NpcDef = ContentOf<'npc'>; export type CampusDef = ContentOf<'campus'>; export type AftermathDef = ContentOf<'aftermath'>; export type FeatDef = ContentOf<'feat'>;
 export type MetaUnlockDef = ContentOf<'metaUnlock'>; export type ItemDef = ContentOf<'item'>; export type InjuryDef = ContentOf<'injury'>;
 export type ChainDef = ContentOf<'eventChain'>; export type WinPathDef = ContentOf<'winPath'>;
 export type TilesetDef = ContentOf<'tileset'>; export type MapDef = ContentOf<'map'>; export type MapTemplateDef = ContentOf<'mapTemplate'>;

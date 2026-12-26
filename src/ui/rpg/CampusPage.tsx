@@ -59,7 +59,8 @@ export default function CampusPage({ s, onBack, onAct }: { s: RunState; onBack: 
         {v.studying && <Panel title="Your path">{list(v.paths.map(p => ({ id: p.id, label: p.name, hint: p.desc, disabled: !!p.why, why: p.why })), id => onAct('campus_change_path', { path: id }))}</Panel>}
       </>}
       {tab === 'year' && <Panel title="Your year">
-        {v.people.length === 0 ? <p>You have not met them yet.</p> : v.people.map(p => <div key={p.id} className="stack-s"><p><b>{p.name}</b> · {p.gone ? 'Gone' : p.standing}</p><p className="small muted">{p.about}</p></div>)}
+        {v.people.length === 0 ? <p>You have not met them yet.</p> : v.people.map(p => <div key={p.id} className="stack-s"><p><b>{p.name}</b> · {p.gone ? 'Gone' : p.standing}</p><p className="small muted">{p.about}{p.line ? ` ${p.line}` : ''}</p>
+          {p.write !== undefined && <button className="rpg-btn rpg-btn-plain" disabled={p.write !== true} onClick={() => onAct('alumni_write', { slot: p.slot })}>{p.write === true ? `Write to ${p.name.split(' ')[0]}` : p.write}</button>}</div>)}
       </Panel>}
       {tab === 'room' && <>
         <Panel title="Kept things">{v.keepsakes.length === 0 ? <p>The shelf is bare.</p> : v.keepsakes.map(k => <div key={k.id}><p><b>{k.name}</b></p><p className="small muted">{k.text}</p></div>)}</Panel>

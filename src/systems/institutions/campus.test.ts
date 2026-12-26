@@ -152,7 +152,7 @@ describe('people and saves', () => {
     for (const p of def.students) C.cohort[p.slot] = 'stranger';
     s.npcs.stranger = { ...s.npcs[`${ID}:wen`], id: 'stranger', name: 'Someone Else' };
     const names = def.students.map(p => p.name.split(' ')[0]);
-    for (const when of ['term', 'break', 'home', 'after'] as const) for (const x of eligibleScenes(s, C, def, when)) expect(names.some(n => JSON.stringify(get('event', x.event)).includes(n)), x.event).toBe(false);
+    for (const when of ['term', 'break', 'home'] as const) for (const x of eligibleScenes(s, C, def, when)) expect(names.some(n => JSON.stringify(get('event', x.event)).includes(n)), x.event).toBe(false);
   });
   it('making the record a second time changes nothing', () => {
     const s = student(18); ensureCampus(s);

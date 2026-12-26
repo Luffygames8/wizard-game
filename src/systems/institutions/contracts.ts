@@ -50,7 +50,7 @@ export function board(s: RunState): string[] {
   let b = S.boards[s.location];
   if (!b || b.turn !== s.clock.turn) {
     // open work is sampled once per season; guild-only work is always posted at the hall for eligible members
-    const pool = all('contract').filter(c => !c.guild && atPlace(s, c)).map(c => c.id);
+    const pool = all('contract').filter(c => !c.guild && !c.byOffer && atPlace(s, c)).map(c => c.id);
     b = S.boards[s.location] = { turn: s.clock.turn, ids: shuffle(fork(s, `board:${s.location}:${s.clock.turn}`), pool).slice(0, BOARD_SIZE) };
   }
   const guildJobs = all('contract').filter(c => c.guild).map(c => c.id);

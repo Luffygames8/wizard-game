@@ -109,7 +109,8 @@ function meetCohort(s: RunState, C: Campus, def: CampusDef) {
   for (const p of def.students) {
     let id = `${def.id}:${p.slot}`;
     const age = Math.max(11, ageYears(s) + p.age);
-    if (s.npcs[id]) {
+    if (s.npcs[id] || s.runId.split('~').includes(id)) {
+      // (a successor may once have sat beside these students: they are never made their own classmate)
       // a generation later the names have changed: a plain newcomer takes the place in the year
       id = withDerivedRng(s, `campus:${def.id}:${p.slot}:${s.clock.turn}`, () => generateNpc(s, { role: 'student', location, age, young: age < 16 }).id);
     } else {
@@ -203,6 +204,8 @@ export function growUp(s: RunState) {
     const members = new Set([...slots, ...(C?.academy === id ? Object.values(C.cohort) : [])]);
     for (const nid of members) {
       const n = s.npcs[nid]; if (!n?.alive || n.role !== 'student') continue;
+      // whoever travels with the hero or learns from them stays where they are
+      if (n.mentor === 'hero' || (s.sys.social as { companions?: string[] } | undefined)?.companions?.includes(nid)) continue;
       const age = (s.clock.turn - (n.bornTurn ?? 0)) / 4;
       if (held || age < 16) continue;
       const p = def.students.find(x => `${id}:${x.slot}` === nid || C?.cohort[x.slot] === nid);

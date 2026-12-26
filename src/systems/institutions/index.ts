@@ -7,6 +7,7 @@ import { installAcademyLife } from './academylife';
 import { installAdventurers } from './adventurers';
 import { installRecruit } from './recruit';
 import { installIntake } from './intake';
+import { installAlumni } from './alumni';
 import { installInheritance } from './inheritance';
 import { installTerm } from './term';
 
@@ -21,6 +22,7 @@ export function install() {
   installIntake();
   installTerm();
   installInheritance();
+  installAlumni();
 }
 export { academyView, enrollment } from './academy';
 export { openLetters } from './intake';
