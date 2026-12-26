@@ -2,7 +2,9 @@
 
 ## Current state (read first; update before ending any session)
 
-*Last updated: S13 Playable Academy Life (D44, option A, the Ossuary Athenaeum) delivered. Waiting for the owner.*
+*Last updated: S13 accepted; S13.1 and S14 (D45) in progress.*
+
+**Now (D45):** S13.1 (realistic academy simulation, difficulty, successor qualification leakage, full-career browser test), then S14 (`docs/S14_SPEC.md`: review, spec, architect review, implement). Next action: read the newest of `docs/S13_1_REPORT.md` / `docs/S14_SPEC.md` and the git log.
 
 **S13 (D44, 2026-12-26):** spec `docs/S13_SPEC.md` (section 11 = as built), report `docs/S13_REPORT.md` (verification, balance, audit and limitations). The other seven academies are unchanged; no new art, combat, succession, romance, marriage or children. Unverified: a hand playthrough of four years and a physical phone. Open for the owner: whether the academy should be harsher (a diligent student almost always graduates); which academy, or what system, comes next. **S12.1** accepted at `f86f3e3`; its audit fixes and threshold change were re-audited before S13 delivery.
 
@@ -108,6 +110,7 @@ prototype scope before any implementation.
 | D42 | **S12 competitive academy recruitment authorised (2026-12-25), steps 0-5.** Demonstrated ability and perceived potential scored separately; no hidden talent, wealth, class or ancestry; limited yearly places; free applications from ten; invitations; save stays v13. |
 | D43 | **S12 accepted at `0094a42`; S12.1 authorised (2026-12-26):** recruitment balance, accessibility and simulation integrity; then a proposal (not implementation) for S13 Playable Academy Life. Exceptional talent with dedicated practice may be nearly certain; no arbitrary rejection; hidden talent alone never suffices; no multiplier aimed at the player. |
 | D44 | **S12.1 accepted at `f86f3e3` (2026-12-26). S13 Playable Academy Life authorised, option A** (the Ossuary Athenaeum, deeply), continuous to completion; `docs/S13_SPEC.md`. The 30-session rule is kept provisionally (lessons excluded; rank two still counts); no forced equal admission rates; re-audit the S12.1 fixes and the threshold change first. |
+| D45 | **S13 accepted at `e984149`** as a functional milestone. **S13.1 Academic Balance and Simulation Integrity, then S14 Life After the Academy, authorised**, both to completion without routine approval. Realistic simulations without restored resources; no forced failure quotas; a successor keeps knowledge of a predecessor's achievements, not their qualifications; no second academy, combat redesign, new art or succession redesign. |
 
 ### `CLAUDE.md` and agent instructions: updated (this revision)
 The binding decisions about birth, the Calamity clock and "no sprites, portraits or illustrated maps" are replaced with the approved direction.
