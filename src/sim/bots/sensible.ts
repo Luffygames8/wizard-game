@@ -593,6 +593,32 @@ function decide(s: RunState, cfg: ClassCfg, m: Mem): Decision {
   return { id: 'end_season' };
 }
 
+/**
+ * The same player's choices without any journey: what a person does with their trade where they live. Used by the career simulator for lives that cannot cross
+ * between the living and the dead realms; `guild` is the hall of the town they live in. Returns `end_season` when nothing more is worth doing.
+ */
+export function localDecide(s: RunState, cls: string, mem: Record<string, any>, guild?: string, perSeason = 5): Decision {
+  const base = CLASS_CFG[cls], cfg = guild ? { ...base, guild } : base;
+  const m = (mem.local ??= { seasonActs: {}, turn: -1, chainTries: 0, chainTurn: -1 }) as Mem;
+  if (m.turn !== s.clock.turn) { m.turn = s.clock.turn; m.seasonActs = {}; }
+  const surv = survival(s, 0.4);
+  if (surv) return surv;
+  const treat = candidatesFor(s, 'treat_injury')[0];
+  if (treat && gold(s) > reserve(s)) return dec(treat);
+  if (can(s, 'standing:fulfill_obligation')) return { id: 'standing:fulfill_obligation' };
+  if (s.debt.overdue >= 2 || gold(s) < 0) { const bc = bestContract(s, 0.45); if (bc) return dec(bc.cand); }
+  if (Object.values(m.seasonActs).reduce((a, b) => a + b, 0) >= perSeason) return { id: 'end_season' };
+  const opts: Scored[] = [...breakthroughs(s), ...institutions(s, cfg), ...cfg.train(s, m)];
+  const bc = bestContract(s, 0.6);
+  if (bc) opts.push({ d: dec(bc.cand), score: gold(s) < reserve(s) ? 40 + bc.ev / 4 : 18 + bc.ev / 6 });
+  for (const o of opts) o.score -= 6 * (m.seasonActs[o.d.id] ?? 0);
+  opts.sort((a, b) => b.score - a.score);
+  const best = opts.find(o => o.score > 12);
+  if (!best) return { id: 'end_season' };
+  m.seasonActs[best.d.id] = (m.seasonActs[best.d.id] ?? 0) + 1;
+  return best.d;
+}
+
 export function sensibleBot(cls: string): Bot {
   const cfg = CLASS_CFG[cls];
   return {

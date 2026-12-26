@@ -1,4 +1,7 @@
 /**
+ * CONTROLLED CONTENT-AVAILABILITY TEST (not a measure of play): regard, mastery and rank are set directly, resources are refilled every season, and self-taught
+ * mastery stands in as martial practice. It says what CAN be offered to each kind of life. For what lives actually earn and receive, see `career-sim.ts`.
+ *
  * S14: what different adult lives are offered. Each life is built by the real academy routes where it went to school, then lived for thirty years, answering
  * whatever comes of the past with a seeded choice. Reports how many experiences came, which, what they were worth, and how far apart the lives are.
  *
