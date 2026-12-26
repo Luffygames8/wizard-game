@@ -30,7 +30,7 @@ export const PERSONAL_FLAGS = ['custodian', 'villain', 'heir_of', 'heir_school',
  * Schooling is the dead mentor's own. A successor keeps the knowledge of it (`family:…`), never the qualification itself: no degree, capstone, dismissal or
  * withdrawal of someone else's counts as theirs.
  */
-export const PERSONAL_SCHOOLING = /^(graduated|capstone|expelled|dropout|misconduct)(:|$)|^graduation_rank$/;
+export const PERSONAL_SCHOOLING = /^(graduated|capstone|expelled|dropout|misconduct|sponsor|recommendation|restricted_library)(:|$)|^graduation_rank$/;
 
 /** Living, grown apprentices of the hero who could take up the work, best first. */
 export function successors(s: RunState): NpcRuntime[] {

@@ -255,12 +255,13 @@ export function installTerm() {
   registerEffect('campusExam', (s, e, ctx) => {
     const c = studentCampus(s); const x = c?.C.term?.exams?.find(x => x.state === 'open');
     if (!c || !x) return;
-    const { C, def } = c; const thorough = x.sitting === 1 && (C.prep[x.part] ?? 0) + (c.e.prep ?? 0) >= THOROUGH;
+    const { C, def } = c; const thorough = x.sitting === 1 && !C.failed?.includes(x.part) && (C.prep[x.part] ?? 0) + (c.e.prep ?? 0) >= THOROUGH;
     x.state = 'done'; x.tier = e.tier; st(s).academy!.prep = 0;
     C.resit = C.resit.filter(p => p !== x.part);
     // a near thing passes only at the second asking
     if (e.tier === 'fail' || (e.tier === 'scrape' && x.sitting === 1)) {
       C.prep[x.part] = (C.prep[x.part] ?? 0) + 2;
+      if (!C.failed?.includes(x.part)) (C.failed ??= []).push(x.part);
       if (x.sitting === 1) { C.resit.push(x.part); ctx.notes.push('Not passed. You may resit it next term.'); }
       else ctx.notes.push('Not passed again. You will have to take the course again.');
       return;

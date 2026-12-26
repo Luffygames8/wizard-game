@@ -43,6 +43,8 @@ export interface Campus {
   /** years past the fourth granted for a capstone alone */
   grace?: number;
   heldBack?: number;
+  /** parts that have been failed at a sitting: passing them later is a pass, not a thorough one */
+  failed?: string[];
   /** S13.1: records made from then on also ask each year for the courses graduation needs, and count thorough preparation in the degree. Older ones keep their rules. */
   rules?: 2;
   /** turn the cohort goes its own ways, and whether it has */
@@ -169,7 +171,8 @@ export function yearShortfall(def: CampusDef, C: Campus, e: Enrollment): string 
   const missing: string[] = [];
   if (e.credits < gate) missing.push(`${gate - e.credits} more of the ${gate} credits`);
   if (C.rules === 2) {
-    const passed = new Set(e.passed);
+    // a paper still waiting for its resit does not yet count against the year: the resit was promised
+    const passed = new Set([...e.passed, ...C.resit]);
     const core = def.courses.filter(c => c.path === 'core' && !passed.has(c.id));
     if (year >= 2 && core.length) missing.push(`the core course${core.length > 1 ? 's' : ''} ${core.map(c => c.name).join(' and ')}`);
     if (year >= 3 && !def.paths.some(p => def.courses.filter(c => c.path === p.id && passed.has(c.id)).length >= 3)) missing.push('three courses of one path');
@@ -181,7 +184,8 @@ export function yearShortfall(def: CampusDef, C: Campus, e: Enrollment): string 
 export function campusRank(C: Campus): 'pass' | 'merit' | 'honours' {
   const m = C.marks.length ? C.marks.reduce((a, b) => a + b, 0) / C.marks.length : 0;
   const [honours, merit] = C.rules === 2 ? [2.45, 2.2] : [2.55, 2.15];
-  return m >= honours ? 'honours' : m >= merit ? 'merit' : 'pass';
+  // honours is for work sustained over the whole degree: a repeated year rules it out
+  return m >= honours && !(C.rules === 2 && C.heldBack) ? 'honours' : m >= merit ? 'merit' : 'pass';
 }
 
 /** The cohort goes its own ways. Called when the hero graduates, or once their four years are over and the hero is no longer studying beside them. */

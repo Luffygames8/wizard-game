@@ -63,3 +63,13 @@ describe('a successor’s own year at the Ossuary', () => {
     expect(seen.filter(e => e.startsWith('oss_new_'))).toEqual([]);
   });
 });
+
+describe('a capstone and a patron are the person’s own', () => {
+  it('moves a capstone nobody graduated from, and keeps one that is the hero’s', () => {
+    const s = heir(); s.flags['capstone:royal_arcanum'] = true; settleInheritance(s);
+    expect(s.flags['capstone:royal_arcanum']).toBeUndefined();
+    const own = heir(); own.flags['capstone:royal_arcanum'] = true; st(own).dropouts.push('royal_arcanum'); settleInheritance(own);
+    expect(own.flags['capstone:royal_arcanum']).toBe(true);
+  });
+});
+

@@ -38,6 +38,8 @@ interface Plan {
   noCraft?: boolean;
   child?: 'faith' | 'research' | 'magic';
   controlled?: boolean;
+  /** the realistic plan with resources topped up, to measure what that alone does */
+  refill?: boolean;
 }
 const diligent: Plan = { who: 'ordinary', exam: 'best', events: 'best', pursuit: 'library', path: 'scholarship', courses: 'smart', mentor: true, breaks: 'archive' };
 const d = (p: Plan = {}): Plan => ({ ...diligent, ...p });
@@ -65,6 +67,10 @@ const SCENARIOS: Record<string, Plan> = {
   probation_weak: d({ who: 'weak', absent: true }),
   child_faith: d({ child: 'faith', path: 'remembrancers', mentor: false }),
   child_research: d({ child: 'research', path: 'archivists', mentor: false }),
+  skip_half: d({ skip: 2 }),
+  skip_third: d({ skip: 3 }),
+  careless_only: d({ pursuit: 'rest', exam: 'first', events: 'first', courses: 'careless', mentor: false, breaks: 'rest' }),
+  refill_diligent: d({ refill: true }),
   ctl_diligent: d({ controlled: true }),
   ctl_weak: d({ who: 'weak', controlled: true }),
 };
@@ -95,7 +101,7 @@ function child(seed: number, p: Plan): S | string {
   return 'no offer';
 }
 
-interface Tally { first: number; firstPass: number; resits: number; resitPass: number; minSanity: number; years: number[]; year: number; craftUsed: number; probation: number; core: number[]; own: number[]; ready: number[] }
+interface Tally { first: number; firstPass: number; resits: number; resitPass: number; minSanity: number; years: number[]; year: number; craftUsed: number; probation: number; core: number[]; own: number[]; ready: number[]; seed: number }
 function answer(s: S, p: Plan, t?: Tally) {
   if (s.pending!.result) { closeEvent(s); return; }
   const open = choiceViews(s).filter(v => v.enabled);
@@ -133,6 +139,7 @@ function study(s: S, p: Plan, t: Tally) {
   let term = 0, lastTurn = -1, asked = -1, lectured = -1, away = 0;
   for (let i = 0; i < 900 && s.status === 'active' && st(s).academy; i++) {
     const e = st(s).academy!;
+    if (p.refill) for (const id of ['health', 'stamina', 'sanity']) s.res[id].cur = s.res[id].max;
     t.minSanity = Math.min(t.minSanity, s.res.sanity.cur / s.res.sanity.max);
     if ((e.year ?? 1) > t.year) {
       const C0 = campusOf(s)!, has = (path: string) => def.courses.filter(c => c.path === path && e.passed.includes(c.id)).length;
@@ -145,7 +152,8 @@ function study(s: S, p: Plan, t: Tally) {
       if (C.path !== path) doAction(s, 'campus_change_path', { path });
       if (s.clock.turn !== lastTurn) { lastTurn = s.clock.turn; term++; }
       if (p.lectures && lectured !== s.clock.turn && !C.term) { lectured = s.clock.turn; for (let k = 0; k < p.lectures; k++) doAction(s, 'academy_lecture', { npc: faculty(s, ID)[k % 5].npc }); continue; }
-      if (!(p.skip && term % p.skip === 0)) {
+      // which terms are missed varies from life to life and year to year, so skipping never happens to line up with the last term
+      if (!(p.skip && ((Math.imul(t.seed * 31 + term, 2654435761) >>> 16) % p.skip) === 0)) {
         let chosen = courses(s, p, C.path);
         if (C.path !== path && (e.year ?? 1) >= 2) { const other = openParts(s).find(o => o.path === path); if (other && !chosen.includes(other.id)) chosen = [chosen[0], other.id].filter(Boolean); }
         const pursuit = p.events === 'best' && worn(s) ? 'rest' : p.pursuit ?? 'library';
@@ -163,7 +171,7 @@ function study(s: S, p: Plan, t: Tally) {
 }
 
 function life(name: string, p: Plan, seed: number) {
-  const t: Tally = { first: 0, firstPass: 0, resits: 0, resitPass: 0, minSanity: 1, years: [], year: 1, craftUsed: 0, probation: 0, core: [], own: [], ready: [] };
+  const t: Tally = { first: 0, firstPass: 0, resits: 0, resitPass: 0, minSanity: 1, years: [], year: 1, craftUsed: 0, probation: 0, core: [], own: [], ready: [], seed };
   let s: S | string;
   if (p.controlled) {
     s = student(seed, 16, p.who === 'weak' ? 5 : 9);

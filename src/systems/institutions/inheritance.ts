@@ -14,6 +14,8 @@ export function settleInheritance(s: RunState) {
     const [kind, id] = k.split(':');
     if (!id) continue;
     if (kind === 'graduated' && !S.graduated.includes(id)) { move(k); move(`capstone:${id}`); }
+    // (a capstone finished by somebody who never graduated is theirs alone too)
+    else if (kind === 'capstone' && !S.graduated.includes(id) && S.academy?.id !== id && !S.dropouts.includes(id) && !S.expelled.includes(id)) move(k);
     else if (kind === 'expelled' && !S.expelled.includes(id)) move(k);
     else if (kind === 'dropout' && !S.dropouts.includes(id)) move(k);
   }

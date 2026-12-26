@@ -280,4 +280,13 @@ describe('S13.1 year requirements and grades', () => {
       expect(needs[0], `${c.id} would need its own technique, which its last paper teaches`).not.toBe(c.craft);
     }
   });
+  it('does not count a paper still waiting for its resit against the year', () => {
+    const s = at(2); const core = campusDef(ID)!.courses.filter(c => c.path === 'core').map(c => c.id);
+    st(s).academy!.passed = core.slice(1); campusOf(s)!.resit = [core[0]];
+    expect(short(s)).toBeUndefined();
+  });
+  it('gives no honours to somebody who had to repeat a year', () => {
+    expect(campusRank({ marks: [3, 3, 3], rules: 2, heldBack: 1 } as never)).toBe('merit');
+    expect(campusRank({ marks: [3, 3, 3], heldBack: 1 } as never)).toBe('honours');
+  });
 });
