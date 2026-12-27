@@ -908,6 +908,10 @@ export const Facility = z.object({
   id: Id, name: text,
   /** action ids; a trailing * matches a prefix */
   actions: z.array(z.string()).default([]), categories: z.array(z.string()).default([]),
+  /** offered here only to somebody of age (S18): nobody under sixteen sees them, not even as refused */
+  grownActions: z.array(z.string()).default([]),
+  /** what the object says when there is nothing to do at it (a notice board a child can only read) */
+  plain: text.optional(),
   /** gold a room costs where this facility offers sleep (0 or absent: free); a free alternative is always offered beside a paid room */
   fee: z.number().min(0).optional(),
 }).strict();

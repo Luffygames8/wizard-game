@@ -35,6 +35,14 @@ function TalkPanel({ tag, inter, onClose, onTalk, perform }: { tag: string; inte
   );
 }
 
+type ActRow = MenuEntry & { go: () => void };
+/** The engine's entries as rows, each option a row. */
+function entryRows(entries: ActionMenuEntry[], perform: Perform): ActRow[] {
+  return entries.flatMap(e => e.options?.length
+    ? e.options.map(o => ({ id: `${e.id}:${o.label}`, label: o.label, hint: e.name, meta: cost(o.minutes) || undefined, disabled: !o.ok, why: o.why, go: () => perform(e.id, o.params) }))
+    : [{ id: e.id, label: e.name, meta: cost(e.minutes) || undefined, disabled: !e.ok, why: e.why, go: () => perform(e.id) }]);
+}
+
 /** A bed: what the night costs, when you wake, and why not if it is too early. */
 function BedPanel({ s, title, onClose, perform }: { s: RunState; title: string; onClose: () => void; perform: Perform }) {
   let opts: ActionOptionView[] = []; try { opts = listActionOptions(s, 'sleep'); } catch { opts = []; }
@@ -89,14 +97,11 @@ function MerchantPanel({ s, title, onClose, perform }: { s: RunState; title: str
 
 /** Anything else a facility offers: the engine's entries, each option a row. */
 function GenericFacility({ inter, onClose, perform }: { inter: Extract<Interaction, { kind: 'facility' }>; onClose: () => void; perform: Perform }) {
-  const rows: (MenuEntry & { go: () => void })[] = [];
-  for (const e of inter.entries as ActionMenuEntry[]) {
-    if (e.options?.length) for (const o of e.options) rows.push({ id: `${e.id}:${o.label}`, label: o.label, hint: e.name, meta: cost(o.minutes) || undefined, disabled: !o.ok, why: o.why, go: () => perform(e.id, o.params) });
-    else rows.push({ id: e.id, label: e.name, meta: cost(e.minutes) || undefined, disabled: !e.ok, why: e.why, go: () => perform(e.id) });
-  }
+  const rows = entryRows(inter.entries, perform);
   return (
     <BottomPanel title={inter.facility.label ?? inter.facility.name} tag={inter.facility.name} onClose={onClose}>
-      <ChoiceRows items={rows} onCancel={onClose} onPick={e => (e as (typeof rows)[number]).go()} />
+      {inter.facility.note && <p className="rpg-info">{inter.facility.note}</p>}
+      <ChoiceRows items={rows} onCancel={onClose} onPick={e => (e as ActRow).go()} />
     </BottomPanel>
   );
 }

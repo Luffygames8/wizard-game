@@ -130,9 +130,12 @@ describe('interaction calls the existing engine', () => {
     const menu = new Set(actionMenu(s).map(e => e.id));
     for (const e of i.entries) expect(menu.has(e.id)).toBe(true);
   });
-  it('a sign is read from the next tile', () => {
+  it('the notice board is only words to a child, and work as well to somebody grown', () => {
     const s = hero(); at(s, 11, 7, 'n');
-    const i = interact(s); expect(i.kind).toBe('sign'); if (i.kind === 'sign') expect(i.text).toMatch(/MILLBROOK/);
+    const i = interact(s); if (i.kind !== 'facility') throw new Error(i.kind);
+    expect(i.facility.note).toMatch(/MILLBROOK/); expect(i.entries.map(e => e.id)).toContain('contract_board');
+    s.hero.ageSeasons = 10 * 4;
+    const c = interact(s); expect(c.kind).toBe('sign'); if (c.kind === 'sign') expect(c.text).toMatch(/MILLBROOK/);
   });
   it('talking starts an event through the existing event engine, and repeating it yields nothing new', () => {
     const s = hero(12); at(s, 15, 10, 'n');

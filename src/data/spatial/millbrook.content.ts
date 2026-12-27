@@ -95,7 +95,7 @@ export default [
         D: { type: 'door', id: 'inn_door', to: { map: 'millbrook_inn', door: 'exit' }, arrive: 's' },
         M: { type: 'facility', id: 'stall', facility: 'market', label: 'Crossroads General' },
         J: { type: 'facility', id: 'bench', facility: 'bench', label: 'Bench' },
-        N: { type: 'sign', id: 'sign', text: 'MILLBROOK. A market town of mills and gossip. East: Aldermere. West: Thornvale. South: Coralreach.' },
+        N: { type: 'facility', id: 'sign', facility: 'notice_board', label: 'Notice board' },
         P: { type: 'spawn', id: 'spawn' },
         L: { type: 'door', id: 'school_door', to: { map: 'millbrook_school', door: 'exit' }, arrive: 's' },
         Q: { type: 'sign', id: 'school_sign', text: 'SCHOOLROOM.' },
@@ -172,7 +172,8 @@ export default [
   content('facility', [
     { id: 'inn', name: 'The inn', actions: ['sleep'], fee: 3 },
     { id: 'bench', name: 'A bench', actions: ['spatial_wait'] },
-    { id: 'school_seat', name: 'The schoolroom', actions: ['child_lessons', 'assessment_sit'] },
+    { id: 'school_seat', name: 'The schoolroom', actions: ['child_lessons', 'assessment_sit'], grownActions: ['study', 'take_examination', 'write_treatise'] },
+    { id: 'notice_board', name: 'Notice board', grownActions: ['contract_board', 'contract_take', 'contract_accept', 'contract_work', 'contract_abandon'], plain: 'MILLBROOK. A market town of mills and gossip. East: Aldermere. West: Thornvale. South: Coralreach.' },
     { id: 'market', name: 'Market stall', actions: ['merchant_buy', 'sell_to_merchant'] },
   ]),
 

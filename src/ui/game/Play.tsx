@@ -5,7 +5,7 @@
  */
 import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 import {
-  actionMenu, doAction, activitySeq, activitySince, formatDuration, choose, closeEvent, declineEvent, afterChange, find, all, get, getMeter, resMax, seasonName, year, formatTime, ageYears, log, calendar,
+  actionMenu, doAction, activitySeq, activitySince, formatDuration, choose, closeEvent, declineEvent, afterChange, find, all, get, getMeter, resMax, seasonName, year, formatTime, ageYears, COMING_OF_AGE, log, calendar,
   SLOTS_PER_SEASON, type RunState, type ActionMenuEntry, type ActionOptionView,
 } from '../../core';
 import { chooseRoom, closeRoom, dismissReport, delveView } from '../../systems/dungeons';
@@ -42,8 +42,8 @@ const HEADLINE_METERS = ['fame', 'honor', 'morality', 'infamy', 'prestige', 'inf
 type Page = null | StartPage;
 
 /** Start-menu entries that run an ordinary action, for opening-test lives in the walking world. */
-const FROM_MENU = { apply: 'academy_send_application', trial: 'academy_trial', accept_offer: 'academy_set_out', decline: 'academy_decline', travel_back: 'academy_travel_back', calling: 'come_of_age' } as const;
-const FROM_MENU_LABELS: Record<keyof typeof FROM_MENU, string> = { apply: 'Apply to an academy', trial: 'Sit an academy’s trial', decline: 'Turn down an offer', accept_offer: 'Accept an offer of a place', travel_back: 'Travel back to the academy', calling: 'Take up a calling' };
+const FROM_MENU = { apply: 'academy_send_application', trial: 'academy_trial', accept_offer: 'academy_set_out', decline: 'academy_decline', travel_back: 'academy_travel_back', calling: 'come_of_age', deliver: 'career_deliver', visit: 'career_visit', lead: 'career_lead', conclude: 'career_conclude', drop: 'career_drop', rest: 'rest', season: 'end_season' } as const;
+const FROM_MENU_LABELS: Record<keyof typeof FROM_MENU, string> = { apply: 'Apply to an academy', trial: 'Sit an academy’s trial', decline: 'Turn down an offer', accept_offer: 'Accept an offer of a place', travel_back: 'Travel back to the academy', calling: 'Take up a calling', deliver: 'Deliver work you were asked for', visit: 'Work with the animal in your care', lead: 'Follow a lead', conclude: 'Give your answer', drop: 'Give up a piece of work', rest: 'Rest', season: 'Let the season pass' };
 
 export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunState; onEnd: (s: RunState) => void; onQuit: () => void; onLoadRun: (run: RunState) => void }) {
   const [, force] = useReducer((x: number) => x + 1, 0);
@@ -106,7 +106,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
     ...(can('opening_go_home') ? [{ id: 'go_home' as const, label: 'Go home and sleep until morning', icon: 'star' }] : []),
     ...(safe(() => routineOpen(s)) ? [{ id: 'week' as const, label: 'Plan your time', icon: 'star' }] : []),
     // the walking world has no action list, so these appear here when they can be done
-    ...Object.entries(FROM_MENU).filter(([, action]) => can(action)).map(([id]) => ({ id: id as keyof typeof FROM_MENU, label: FROM_MENU_LABELS[id as keyof typeof FROM_MENU], icon: 'star' })),
+    ...Object.entries(FROM_MENU).filter(([, action]) => can(action) && (!['rest', 'end_season'].includes(action) || ageYears(s) >= COMING_OF_AGE)).map(([id]) => ({ id: id as keyof typeof FROM_MENU, label: FROM_MENU_LABELS[id as keyof typeof FROM_MENU], icon: 'star' })),
     { id: 'awakening' as const, label: 'Awakening', icon: 'journal' },
   ] : [];
   // S13: the Academy page, for any life that studies (or studied) at a campus

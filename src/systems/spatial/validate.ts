@@ -70,7 +70,7 @@ export function validateSpatial(): string[] {
   // facilities must match something the engine can do
   const actionIds = [...REG.actions.keys()];
   for (const f of all('facility')) {
-    const hit = f.actions.some(p => (p.endsWith('*') ? actionIds.some(a => a.startsWith(p.slice(0, -1))) : actionIds.includes(p)));
+    const hit = [...f.actions, ...f.grownActions].some(p => (p.endsWith('*') ? actionIds.some(a => a.startsWith(p.slice(0, -1))) : actionIds.includes(p)));
     if (!hit && !f.categories.length) out.push(`facility ${f.id}: matches no registered action`);
   }
   // presence must point at real NPCs, maps and anchors, on the NPC's own location
