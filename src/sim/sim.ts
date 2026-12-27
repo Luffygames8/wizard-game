@@ -56,6 +56,8 @@ export interface RunRecord {
 export interface SimOpts { bot: Bot; cls?: string; race?: string; seeds: number[]; meta?: 'none' | 'all'; maxSteps?: number;
   /** Phase 12: a meta carried across lives (campaign play); each finished life is recorded into it */
   carry?: MetaState; keepEvents?: boolean; keepActions?: boolean;
+  /** continue a life already begun (S18: one that had its childhood by hand) instead of creating one */
+  from?: (seed: number) => RunState;
   /** tests only: look at the finished run's state (the Activity Log growth test uses it) */
   inspect?: (s: RunState) => void }
 
@@ -106,7 +108,7 @@ export function runOne(o: SimOpts, seed: number): RunRecord {
   capitalsSeen = new Set<string>();
   const metaKind = o.meta ?? 'none';
   const opts = creation(o, seed, metaKind);
-  const s = newRun(opts, o.carry ?? metaFor(metaKind));
+  const s = o.from ? o.from(seed) : newRun(opts, o.carry ?? metaFor(metaKind));
   const ctx: BotCtx = { rng: { rng: (seed ^ hash(`bot:${o.bot.id}`)) | 0 }, mem: {} };
   const maxSteps = o.maxSteps ?? 12000;
   const rec: RunRecord = {
