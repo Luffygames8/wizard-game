@@ -92,7 +92,7 @@ const asked = (s: RunState, m: { forged?: number }): Decision | undefined => {
     // no stock: buy what the work calls for
     const stock = (s.sys.smithing as { materials?: Record<string, number> } | undefined)?.materials ?? {};
     const need = want.material ?? 'iron';
-    if ((stock[need] ?? 0) < 3) { const buy = candidatesFor(s, 'smith_buy_material').filter(x => (x.params as { id?: string }).id === need).pop(); if (buy) return { id: buy.id, params: buy.params }; }
+    if ((stock[need] ?? 0) < (want.item === 'armor' ? 3 : 2)) { const buy = candidatesFor(s, 'smith_buy_material').filter(x => (x.params as { id?: string }).id === need).pop(); if (buy) return { id: buy.id, params: buy.params }; }
   }
   // work that cannot be done is given up, not held for ever
   if (c && s.clock.turn - c.turn > 16) return { id: 'career_drop', params: { kind: 'commission' } };
@@ -130,7 +130,9 @@ const gearList = (s: RunState) => ((s.sys.smithing as { gear?: { uid: string; va
 function mindsForge(s: RunState, m: { ordered?: number; sold?: number }, strategy: Strategy): Decision | undefined {
   if (actionView(s, 'smith_upgrade_forge').ok && forgeFlag(s) === 0 && s.gold >= 320) return { id: 'smith_upgrade_forge' };
   // S15.1 ways in for somebody without a fire of their own (absent before that phase)
-  if (forgeFlag(s) === 0 && can(s, 'smith_hire_bench') && s.gold >= 40) return { id: 'smith_hire_bench' };
+  const waiting = !!jobOfKind(s, 'commission');
+  if (can(s, 'smith_hire_bench') && (waiting || s.gold >= 40)) return { id: 'smith_hire_bench' };
+  if (waiting && !actionView(s, 'smith_take_order').ok && can(s, 'smith_workshop_shift')) return { id: 'smith_workshop_shift' };
   if (m.ordered !== s.clock.turn && !(s.sys.career as { jobs?: unknown[] } | undefined)?.jobs?.length && actionView(s, 'smith_take_order').ok) { m.ordered = s.clock.turn; return { id: 'smith_take_order' }; }
   // hired hands: when there is no money to work on one's own account
   if (s.gold < 40 && can(s, 'smith_workshop_shift') && m.ordered !== s.clock.turn) { m.ordered = s.clock.turn; return { id: 'smith_workshop_shift' }; }
