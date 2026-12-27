@@ -271,7 +271,7 @@ describe('every career scene', () => {
     for (const d of all('opportunity')) {
       const n = find('event', d.event)!.choices.length;
       for (let i = 0; i < n; i++) {
-        const s = life(20); s.location = 'duskhallow'; const npc = alive(s, 'asker');
+        const s = life(20); s.location = 'duskhallow'; s.gold = 100; const npc = alive(s, 'asker');
         startEvent(s, d.event, npc);
         expect(() => choose(s, i), `${d.event}:${i}`).not.toThrow();
       }

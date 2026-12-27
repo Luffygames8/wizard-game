@@ -8,6 +8,11 @@ import { log, sys, type RunState } from '../../core/state';
 import { CRAFTS, type Craft, type OpportunityDef } from '../../data/schemas';
 
 export interface Job { opp: string; npc: string; turn: number; pay: number; labour?: number; stock?: { id: string; qty: number }; advance?: number; last?: number; trust?: number; visits?: number; found?: string[] }
+/** Somebody work was done, or not done, for. `soured`: the latest thing between them went badly. */
+export interface Known { jobs: number; last: number; good: number; craft?: Craft; soured?: boolean; superb?: number; patronDone?: boolean }
+export interface Patron { npc: string; craft: Craft; since: number; sum: number; asking?: string; asked?: number; declines: number }
+/** A person in the same trade. `base` and `cap` are theirs: nothing the hero does moves their skill. `regard` is private and runs from -3 to 3. */
+export interface Rival { npc: string; base: number; cap: number; since: number; regard: number; closed?: boolean }
 export interface CareerState {
   v: 1;
   /** craft -> "kind:difficulty" -> times shown (counted to three) */
@@ -17,7 +22,12 @@ export interface CareerState {
   /** opportunity id -> turn it last came */
   met: Record<string, number>;
   jobs: Job[];
-  people: Record<string, { jobs: number; last: number; good: number }>;
+  people: Record<string, Known>;
+  /** S16 */
+  patron?: Patron; patronEnded?: number; lastPeople?: number;
+  rivals?: Partial<Record<Craft, Rival>>;
+  /** the last season each connection was drawn on */
+  used?: Record<string, number>;
   last?: number;
   advanced?: true;
   /** what a client's material cost that was never made good: taken from the next fee */

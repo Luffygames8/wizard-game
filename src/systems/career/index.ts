@@ -10,8 +10,10 @@ import {
 } from '../../core';
 import { CRAFTS, WEAPON_GRADES, type Craft, type OpportunityDef } from '../../data/schemas';
 import { jobOfKind, kindOf, mark, milestone, oppDef, peek, st, standing, type Job } from './state';
+import { contacts, drawOn, freeContacts, installPeople, isRival, nameOf, patronDue, payPatron, peopleSeason, settlePeople } from './people';
 
 export { standing, bestStanding, STANDING, MILESTONES, kindOf, oppDef, peek } from './state';
+export { contacts, rivalOf, rivalSkill, gone, peopleView } from './people';
 
 const O = 'career';
 /** Seasons between one piece of work finding somebody and the next. */
@@ -33,16 +35,23 @@ export function atLiberty(s: RunState) {
     && !(s.sys.institutions as { academy?: unknown } | undefined)?.academy && currentMode(s).id === 'world';
 }
 
+/** Set while looking for work that somebody's word could open: one step of standing is vouched for, never anything else. */
+let vouched = 0;
+function ready(s: RunState, d: OpportunityDef) {
+  const at = peek(s)?.met[d.id];
+  if (at !== undefined && (!d.cooldown || s.clock.turn - at < d.cooldown)) return false;
+  if (kindOf(d) !== 'offer' && jobOfKind(s, kindOf(d))) return false;
+  if (d.returning && !whoFits(s, d).length) return false;
+  const ev = find('event', d.event);
+  return !!ev && evalCond(s, d.when) && evalCond(s, ev.cond);
+}
 export function eligible(s: RunState): OpportunityDef[] {
-  const C = peek(s);
-  return (all('opportunity') as OpportunityDef[]).filter(d => {
-    const at = C?.met[d.id];
-    if (at !== undefined && (!d.cooldown || s.clock.turn - at < d.cooldown)) return false;
-    if (kindOf(d) !== 'offer' && jobOfKind(s, kindOf(d))) return false;
-    if (d.returning && !whoFits(s, d).length) return false;
-    const ev = find('event', d.event);
-    return !!ev && evalCond(s, d.when) && evalCond(s, ev.cond);
-  });
+  return (all('opportunity') as OpportunityDef[]).filter(d => !d.with && ready(s, d));
+}
+/** Work a connection could bring a step before the hero's own name would. */
+function byWord(s: RunState, open: OpportunityDef[]): OpportunityDef[] {
+  vouched = 1;
+  try { return eligible(s).filter(d => !d.returning && !open.includes(d)); } finally { vouched = 0; }
 }
 
 /** People of everyday station, any of whom might plausibly be the one asking. Titled and holy people ask only for what is named for them. */
@@ -50,7 +59,7 @@ const ORDINARY = ['client', 'merchant', 'trader', 'farmer', 'hunter', 'guard', '
 /** Everybody here who could be the one asking: never a student, an apprentice or somebody who thinks ill of the hero; a returning client only if asked for. */
 function whoFits(s: RunState, d: OpportunityDef): string[] {
   return Object.values(s.npcs).filter(n => n.alive && n.location === s.location && !n.young && npcAge(s, n) >= 18 && n.role !== 'student' && n.role !== 'apprentice'
-    && (s.relations[n.id]?.value ?? 0) >= -20 && !s.relations[n.id]?.tags.includes('apprentice'))
+    && (s.relations[n.id]?.value ?? 0) >= -20 && !s.relations[n.id]?.tags.includes('apprentice') && !peek(s)?.people[n.id]?.soured && !isRival(s, n.id))
     .filter(n => d.returning ? !!peek(s)?.people[n.id]?.good : n.role === d.role || ORDINARY.includes(n.role) && ORDINARY.includes(d.role))
     .map(n => n.id).sort();
 }
@@ -68,26 +77,48 @@ export function seasonOfWork(s: RunState) {
   if (last !== undefined && s.clock.turn - last < GAP) return;
   // never in the same season as something out of the past
   if ((s.sys.institutions as { after?: { last?: number } } | undefined)?.after?.last === s.clock.turn) return;
+  if (patronDue(s) && askOfPatron(s)) return;
   const pool = eligible(s);
-  if (!pool.length) return;
+  const known = contacts(s).length > 0;
+  const early = freeContacts(s).length ? byWord(s, pool) : [];
+  if (!pool.length && !early.length) return;
   const drawn = withDerivedRng(s, `career:offer:${s.clock.turn}`, () => {
-    if (!rint(s, 0, 1)) return undefined;
+    // somebody who knows people hears of more
+    if (known ? !rint(s, 0, 3) : !rint(s, 0, 1)) return undefined;
+    if (early.length && (!pool.length || !rint(s, 0, 2))) {
+      const d = weighted(s, early, x => x.weight ?? 1)!;
+      return { d, npc: client(s, d), by: pick(s, freeContacts(s)) };
+    }
+    if (!pool.length) return undefined;
     const d = weighted(s, pool, x => x.weight ?? 1)!;
     return { d, npc: client(s, d) };
   });
   if (!drawn?.npc) return;
   const C = st(s);
   C.met[drawn.d.id] = s.clock.turn; C.last = s.clock.turn;
+  if (drawn.by) { drawOn(s, drawn.by); log(s, `${nameOf(s, drawn.by)} has spoken for you.`, 'info'); }
   startEvent(s, drawn.d.event, drawn.npc);
+}
+/** A patron's ask is ordinary work of their craft, with them as the asker. */
+function askOfPatron(s: RunState): boolean {
+  const p = peek(s)!.patron!;
+  const pool = eligible(s).filter(d => d.craft === p.craft && kindOf(d) !== 'offer');
+  if (!pool.length) return false;
+  const d = withDerivedRng(s, `career:patron:${s.clock.turn}`, () => weighted(s, pool, x => x.weight ?? 1)!);
+  const C = st(s);
+  C.met[d.id] = s.clock.turn; C.last = s.clock.turn;
+  C.patron!.asking = d.id; C.patron!.asked = s.clock.turn;
+  startEvent(s, d.event, p.npc);
+  return true;
 }
 
 /** Word about somebody stays in the region where the work was done. */
 const repute = (s: RunState, amount: number) => { if (find('meter', 'reputation')) applyEffects(s, [{ op: 'meter', id: 'reputation', amount, key: '$region' }], newCtx({ source: O })); };
-const nameOf = (s: RunState, id: string) => s.npcs[id]?.name ?? 'your client';
-function remember(s: RunState, id: string, good: boolean) {
+function remember(s: RunState, id: string, good: boolean, craft: Craft, superb = false) {
   const C = st(s), p = (C.people[id] ??= { jobs: 0, last: s.clock.turn, good: 0 });
-  p.jobs++; p.last = s.clock.turn; if (good) p.good++;
-  const open = new Set(C.jobs.map(j => j.npc));
+  p.jobs++; p.last = s.clock.turn; p.craft = craft; if (good) p.good++; if (superb) p.superb = (p.superb ?? 0) + 1;
+  if (good) delete p.soured; else p.soured = true;
+  const open = new Set([...C.jobs.map(j => j.npc), ...(C.patron ? [C.patron.npc] : [])]);
   const extra = Object.entries(C.people).filter(([k]) => !open.has(k)).sort((a, b) => a[1].last - b[1].last);
   while (Object.keys(C.people).length > PEOPLE_CAP && extra.length) delete C.people[extra.shift()![0]];
 }
@@ -108,7 +139,7 @@ function learn(s: RunState, key: string, system: string, amount: number, source:
   gainXp(s, key, amount, source);
 }
 
-function complete(s: RunState, j: Job, d: OpportunityDef, pay: number, kind: 'commission' | 'case' | 'inquiry') {
+function complete(s: RunState, j: Job, d: OpportunityDef, pay: number, kind: 'commission' | 'case' | 'inquiry', superb = false) {
   const C = st(s);
   const held = Math.min(C.owed ?? 0, Math.max(0, pay));
   if (held) { C.owed = (C.owed ?? 0) - held || undefined; pay -= held; log(s, `${held} gold is held back against material that was never returned.`, 'info'); }
@@ -118,7 +149,7 @@ function complete(s: RunState, j: Job, d: OpportunityDef, pay: number, kind: 'co
   mark(s, d.craft, d.commission ? `${kind}_${d.commission.item}` : kind, d.diff);
   if (s.npcs[j.npc]) { applyEffects(s, [{ op: 'rel', npc: j.npc, amount: 8 }], newCtx({ source: O })); }
   repute(s, 2);
-  remember(s, j.npc, true);
+  remember(s, j.npc, true, d.craft, superb);
   drop(s, j);
   milestone(s, kind === 'commission' ? 'first_commission' : kind === 'case' ? 'first_case' : 'first_discovery',
     kind === 'commission' ? 'The first thing somebody asked you to make is in their hands.' : kind === 'case' ? 'An animal that was given up on is not given up on any more.' : 'A question has your name under its answer.');
@@ -164,7 +195,7 @@ function deliver(s: RunState, ref: string) {
   const pay = j.pay + (superb && !d.commission!.superb ? Math.round((j.labour ?? j.pay) * SUPERB_BONUS) : 0);
   learn(s, 'smithing', 'smithing', 25, 'commission');
   if (superb && d.diff >= 3) milestone(s, 'exceptional_work', `${v.name} is the kind of thing people bring others to see.`);
-  complete(s, j, d, pay, 'commission');
+  complete(s, j, d, pay, 'commission', superb);
   return `${nameOf(s, j.npc)} takes the ${v.name}. +${pay} gold.`;
 }
 
@@ -198,7 +229,7 @@ function visit(s: RunState, approach: Approach) {
     complete(s, j, d, pay, 'case');
     return `${c.good} +${pay} gold.`;
   }
-  if (j.trust <= -3 || j.visits >= c.need + 3) { remember(s, j.npc, false); drop(s, j); return c.bad; }
+  if (j.trust <= -3 || j.visits >= c.need + 3) { remember(s, j.npc, false, d.craft); drop(s, j); return c.bad; }
   return `${text} (${c.animal}: trust ${Math.max(0, j.trust)} of ${c.need}.)`;
 }
 
@@ -221,12 +252,12 @@ function conclude(s: RunState, id: string) {
   const proven = (j.found?.length ?? 0) >= 2;
   if (!a.sound) {
     repute(s, -3);
-    remember(s, j.npc, false); drop(s, j);
+    remember(s, j.npc, false, d.craft); drop(s, j);
     return `${a.text} Someone shows where it fails. It is remembered for a while.`;
   }
   if (!proven) {
     const half = Math.round(j.pay / 2);
-    s.gold += half; remember(s, j.npc, true); drop(s, j);
+    s.gold += half; remember(s, j.npc, true, d.craft); drop(s, j);
     return `${a.text} You were right and could not show it. ${nameOf(s, j.npc)} pays half.`;
   }
   const pay = j.pay;
@@ -242,7 +273,7 @@ export function install() {
     mark(s, x.craft, x.kind, x.diff);
     if (x.craft === 'smithing' && x.diff >= 5) milestone(s, 'exceptional_work', 'You have made something that will outlast the argument about who taught you.');
   });
-  registerCondition('renown', (s, a: { craft: Craft; min: number }) => standing(s, a.craft) >= a.min,
+  registerCondition('renown', (s, a: { craft: Craft; min: number }) => { const have = standing(s, a.craft); return have + (have > 0 ? vouched : 0) >= a.min; },
     { owner: O, schema: z.object({ craft: z.enum(CRAFTS), min: z.number().int().min(1).max(4) }).strict() });
 
   registerEffect('careerTake', (s, e, ctx) => {
@@ -252,19 +283,33 @@ export function install() {
     const job: Job = { opp: d.id, npc, turn: s.clock.turn, pay: d.pay };
     if (d.commission) {
       const f = commissionFee(s, d);
-      job.pay = f.pay; job.labour = f.labour;
+      const k = C.people[npc], back = k && k.good > 0 && !k.soured ? Math.round(f.labour * 0.1) : 0;
+      if (back) ctx.notes.push('They have had your work before');
+      job.pay = f.pay + back; job.labour = f.labour;
       if (f.supplied) {
         job.stock = f.stock;
         applyEffects(s, [{ op: 'material', id: f.stock.id, qty: f.stock.qty }], newCtx({ source: O }));
         ctx.notes.push(`${nameOf(s, npc)} leaves ${f.stock.qty} ${find('material', f.stock.id)?.name ?? f.stock.id} for the work`);
       }
-      ctx.notes.push(`Agreed: ${f.pay} gold`);
+      ctx.notes.push(`Agreed: ${job.pay} gold`);
     }
     C.jobs = [...C.jobs.filter(j => { const x = oppDef(j.opp); return !!x && kindOf(x) !== kindOf(d); }), job];
+    // those who have had good work before pay a little more for more of it
+    const before = C.people[npc];
+    if (before && before.good > 0 && !before.soured && !d.commission) { job.pay = Math.round(job.pay * 1.1); ctx.notes.push('They have had your work before'); }
+    if (C.patron?.npc === npc) C.patron.asking = undefined;
     ctx.notes.push(`You take on work for ${nameOf(s, npc)}`);
   }, { owner: O, schema: z.object({ op: z.literal('careerTake'), id: z.string() }).strict() });
 
-  registerSeasonHook('career:work', 972, s => { settleDead(s); seasonOfWork(s); });
+  installPeople();
+  // one hook, one scene a season at most: the dead first, then what a patron sends, then work, and only in a season without it a scene with a person
+  registerSeasonHook('career:work', 972, s => {
+    settleDead(s);
+    if (!isOpeningLife(s)) return;
+    settlePeople(s); payPatron(s);
+    seasonOfWork(s);
+    if (atLiberty(s) && (s.sys.institutions as { after?: { last?: number } } | undefined)?.after?.last !== s.clock.turn) peopleSeason(s, d => ready(s, d));
+  });
 
   const here = (s: RunState, j: Job) => s.npcs[j.npc]?.location === s.location || `Find ${nameOf(s, j.npc)} at ${find('location', s.npcs[j.npc]?.location)?.name ?? 'home'}`;
   registerAction<{ ref: string }>({
@@ -329,7 +374,7 @@ export function install() {
       const back = Math.min(j.advance ?? 0, Math.max(0, s.gold));
       s.gold -= back;
       const said = returnStock(s, j);
-      remember(s, j.npc, false); drop(s, j);
+      remember(s, j.npc, false, oppDef(j.opp)!.craft); drop(s, j);
       return { ok: true, msg: `${back ? `You hand back ${back} gold. ` : ''}${said}You tell ${nameOf(s, j.npc)} that you will not finish it.` };
     },
   });

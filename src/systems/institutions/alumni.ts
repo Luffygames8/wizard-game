@@ -5,7 +5,7 @@
  */
 import { z } from 'zod';
 import {
-  actionInFlight, actionView, addRel, advanceMinutes, ageYears, all, currentMode, DAY, evalCond, find, isOpeningLife, log, newCtx, registerAction, registerCapability, registerCondition,
+  actionInFlight, actionView, addRel, registerAcquaintance, advanceMinutes, ageYears, all, currentMode, DAY, evalCond, find, isOpeningLife, log, newCtx, registerAction, registerCapability, registerCondition,
   registerEffect, registerPostAction, registerSeasonHook, rint, startEvent, tracks, weighted, withDerivedRng, COMING_OF_AGE, type RunState,
 } from '../../core';
 import type { AftermathDef } from '../../data/schemas';
@@ -161,6 +161,12 @@ export function installAlumni() {
   registerCondition('openingLife', (s, a: boolean) => isOpeningLife(s) === a, { owner: O, schema: z.boolean() });
   registerCondition('mentored', (s, a: boolean) => (!!afterOf(s)?.mentored || (isOpeningLife(s) && !!s.flags.successor_of)) === a, { owner: O, schema: z.boolean() });
   registerPostAction('institutions:parting', settleYear);
+  // the people of the hero's year, once their ways have parted: history that others may build on (S16)
+  registerAcquaintance(O, s => {
+    const C = campusOf(s);
+    if (!C?.left) return [];
+    return Object.keys(C.cohort).sort().filter(slot => regardFor(s, C, slot) >= 25 && person(s, C, slot)).map(slot => ({ npc: C.cohort[slot], how: 'classmate' }));
+  });
   registerPostAction('institutions:mentored', s => { const id = actionInFlight()?.id; if (id && (isOpeningLife(s) ? TAUGHT : TAUGHT.slice(0, 2)).includes(id)) ensureAfter(s).mentored = true; });
   registerCondition('campusParted', (s, a: { slot: string; min?: number; max?: number }) => {
     const p = afterOf(s)?.parted?.[a.slot]; return !!p && p.regard >= (a.min ?? -100) && p.regard <= (a.max ?? 100);

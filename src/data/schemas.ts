@@ -158,6 +158,9 @@ export interface EffectOps {
   campusTeach: { track: string; system: string; amount: number };
   campusStrain: { amount: number; res?: 'sanity' | 'health' };
   careerTake: { id: string };
+  careerRival: { craft: 'smithing' | 'beasts' | 'research'; act: 'compete' | 'together' | 'share' | 'walk' | 'concede' | 'insist' };
+  careerPatron: {};
+  careerMark: { craft: 'smithing' | 'beasts' | 'research'; kind: string; diff: number };
   campusCapstone: Record<never, never>;
   /** S14: something that happened after school, remembered on the person (never in flags: a successor would carry it) */
   aftermark: { id: string };
@@ -228,7 +231,7 @@ export interface CondLeaves {
   craft: string; campusPath: string; campusRel: { slot: string; min?: number; max?: number }; campusEdge: { slot: string; min: number };
   // --- S14 life after the academy (systems/institutions/alumni.ts)
   alumnus: { academy?: string; how?: 'degree' | 'expelled' | 'withdrew' | 'any'; rank?: 'pass' | 'merit' | 'honours'; path?: string };
-  neverSchooled: boolean; familySchooled: boolean; mentored: boolean; mastery: { system?: string; min: number }; openingLife: boolean; renown: { craft: Craft; min: number };
+  neverSchooled: boolean; familySchooled: boolean; mentored: boolean; mastery: { system?: string; min: number }; openingLife: boolean; renown: { craft: Craft; min: number }; careerRival: { craft: 'smithing' | 'beasts' | 'research'; min?: number; max?: number };
   campusParted: { slot: string; min?: number; max?: number };
   campusFate: { slot: string; is: 'rising' | 'steady' | 'struggling' };
 }
@@ -599,6 +602,8 @@ export const Opportunity = z.object({
   pay: z.number().int().min(0).default(0),
   /** what kind of person asks (chosen from those already here, else someone new) */
   role: z.string().default('client'),
+  /** S16: a scene with a person from the hero's working life rather than a piece of work */
+  with: z.enum(['client', 'contact', 'rival', 'patron']).optional(),
   /** asked only by somebody the hero has already done good work for */
   returning: z.boolean().optional(),
   /** seasons before it can come again; without it, once in a life */

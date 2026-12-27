@@ -10,6 +10,7 @@ import type { RunState } from './state';
 import { _resetCapabilities } from './capabilities';
 import { _resetCombat } from './combat';
 import { _resetDeeds } from './deeds';
+import { _resetAcquaintances } from './acquaintances';
 
 export interface Ctx {
   /** NPC bound to the current event ("$npc") */
@@ -121,7 +122,7 @@ export function setNpcResolver(fn: (s: RunState, sel: any) => string | undefined
 
 /** For tests: wipe all registrations (core, systems, capabilities, combat). */
 export function resetRegistry() {
-  _resetCapabilities(); _resetCombat(); _resetActivity(); _resetDeeds();
+  _resetCapabilities(); _resetCombat(); _resetActivity(); _resetDeeds(); _resetAcquaintances();
   REG.conditions.clear(); REG.effects.clear(); REG.actions.clear(); REG.actionOptions.clear(); REG.seasonHooks.length = 0; REG.postAction.length = 0;
   REG.checkProviders.clear(); REG.oddsRevealers.length = 0; REG.lossChecks.length = 0; REG.modProviders.length = 0;
   REG.runStart.length = 0; REG.deckProviders.length = 0; REG.meterHooks.length = 0; REG.npcResolver = undefined;
