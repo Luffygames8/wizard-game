@@ -65,6 +65,7 @@ export interface SmithState {
   /** S15.1, opening-test lives: a public forge hired (or earned by a shift) for one season in one place; the last season a shift was worked */
   bench?: { location: string; turn: number };
   shift?: number;
+  shifts?: number;
   /** blueprints learned (roadmap §6.16): fine and better patterns need one; common patterns are known to every smith */
   blueprints?: string[];
 }

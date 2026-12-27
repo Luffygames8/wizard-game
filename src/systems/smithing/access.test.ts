@@ -45,6 +45,20 @@ describe('a shift at a workshop', () => {
   });
 });
 
+describe('what a workshop teaches', () => {
+  it('shows a journeyman one fine pattern every fourth shift, and a novice none', () => {
+    const work = (s: ReturnType<typeof life>, n: number) => { for (let i = 0; i < n; i++) { expect(doAction(s, 'smith_workshop_shift').ok).toBe(true); s.clock.turn++; s.clock.slot = 0; s.res.stamina.cur = s.res.stamina.max; } };
+    const novice = life(); work(novice, 8);
+    expect((novice.sys.smithing as { blueprints?: string[] }).blueprints).toBeUndefined();
+    const s = life(); work(s, 1); tracks(s).smithing.rank = 2; work(s, 3);
+    expect((s.sys.smithing as { blueprints?: string[] }).blueprints).toBeUndefined();
+    work(s, 1);
+    expect((s.sys.smithing as { blueprints?: string[] }).blueprints).toEqual(['steel_sword']);
+    work(s, 4);
+    expect((s.sys.smithing as { blueprints?: string[] }).blueprints).toEqual(['steel_sword', 'studded_leather']);
+  });
+});
+
 describe('a hired bench', () => {
   it('costs a fee, lasts the season in that town, and pays less than one’s own fire', () => {
     const s = life(); s.gold = 100;

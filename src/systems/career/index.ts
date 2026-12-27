@@ -114,7 +114,8 @@ function complete(s: RunState, j: Job, d: OpportunityDef, pay: number, kind: 'co
   if (held) { C.owed = (C.owed ?? 0) - held || undefined; pay -= held; log(s, `${held} gold is held back against material that was never returned.`, 'info'); }
   if (pay > 0) s.gold += pay;
   C.done[d.craft] = (C.done[d.craft] ?? 0) + 1;
-  mark(s, d.craft, kind, d.diff);
+  // a blade and a coat are different things to have been trusted with; a second blade of the same difficulty is less news
+  mark(s, d.craft, d.commission ? `${kind}_${d.commission.item}` : kind, d.diff);
   if (s.npcs[j.npc]) { applyEffects(s, [{ op: 'rel', npc: j.npc, amount: 8 }], newCtx({ source: O })); }
   repute(s, 2);
   remember(s, j.npc, true);

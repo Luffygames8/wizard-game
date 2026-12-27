@@ -136,6 +136,20 @@ function mindsForge(s: RunState, m: { ordered?: number; sold?: number }, strateg
   if (m.ordered !== s.clock.turn && !(s.sys.career as { jobs?: unknown[] } | undefined)?.jobs?.length && actionView(s, 'smith_take_order').ok) { m.ordered = s.clock.turn; return { id: 'smith_take_order' }; }
   // hired hands: when there is no money to work on one's own account
   if (s.gold < 40 && can(s, 'smith_workshop_shift') && m.ordered !== s.clock.turn) { m.ordered = s.clock.turn; return { id: 'smith_workshop_shift' }; }
+  // what any smith who means to get on does: learn from a workshop, and make the best work one can once it can be afforded
+  const S = s.sys.smithing as { blueprints?: string[] } | undefined;
+  if ((tracks(s).smithing?.rank ?? 0) >= 2) {
+    if ((S?.blueprints?.length ?? 0) < 3 && s.clock.turn % 2 === 0 && can(s, 'smith_workshop_shift')) return { id: 'smith_workshop_shift' };
+    const fine = okOpts(s, 'smith_forge').find(p => (find('weapon', p.template) ?? find('armor', p.template))?.grade === 'fine');
+    if (fine && s.gold >= 60 && m.sold !== s.clock.turn && s.clock.turn % 3 === 0) { m.sold = s.clock.turn; return { id: 'smith_forge', params: fine }; }
+  }
+  const piece = okOpts(s, 'smith_masterpiece')[0];
+  if (piece) return { id: 'smith_masterpiece', params: piece };
+  if (tracks(s).smithing?.ready && s.gold >= 80) {
+    const buy = candidatesFor(s, 'smith_buy_material').filter(x => (x.params as { id?: string }).id === 'steel').pop();
+    const have = (s.sys.smithing as { materials?: Record<string, number> } | undefined)?.materials?.steel ?? 0;
+    if (have < 2 && buy && (S?.blueprints?.length ?? 0) > 0) return { id: buy.id, params: buy.params };
+  }
   if (strategy !== 'optimized') return undefined;
   if (m.sold !== s.clock.turn) {
     const eq = new Set(Object.values((s.sys.smithing as { equipped?: Record<string, string> } | undefined)?.equipped ?? {}));
@@ -304,7 +318,7 @@ export function life(back: Back, prof: Prof, seed: number, mod = '') {
     else money(gold, PRO.test(dec.id) || tradeContract(contractId) ? 'work' : '');
   }
   look();
-  if (process.env.TRACE) console.log(name, acts, tracks(s), s.location);
+  if (process.env.TRACE) console.log(name, seed, JSON.stringify(career(s)?.marks), JSON.stringify(career(s)?.done), (s.sys.smithing as any)?.blueprints, acts.smith_forge, acts.career_deliver, acts.smith_masterpiece, tracks(s).smithing?.rank);
   if ((back === 'never' || back === 'mentored') && (st(s).academy || st(s).graduated.length || st(s).dropouts.length || st(s).expelled.length)) return { name, seed, out: 'attended after all' };
   const C = campusOf(s), guild = mainGuild(s);
   const relations = Object.values(s.relations);
@@ -340,7 +354,7 @@ function report(files: string[]) {
   }
 }
 
-const argv = process.argv.slice(2).filter(a => a !== '--' && !a.endsWith('.ts'));
+const argv = process.argv[1]?.includes('_diag') ? [] : process.argv.slice(2).filter(a => a !== '--' && !a.endsWith('.ts'));
 if (argv[0] === '--report') { boot(); report(argv.slice(1)); }
 else if (argv.length >= 3) {
   boot();

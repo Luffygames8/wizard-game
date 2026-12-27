@@ -126,6 +126,16 @@ describe('commissions', () => {
   });
 });
 
+describe('a smith’s ordinary work', () => {
+  it('can make a name: a blade and a coat are two things to be trusted with, the same thing twice is one', () => {
+    const s = life(5);
+    for (let i = 0; i < 20; i++) mark(s, 'smithing', 'commission_weapon', 2);
+    expect(standing(s, 'smithing')).toBe(0);
+    mark(s, 'smithing', 'commission_armor', 2);
+    expect(standing(s, 'smithing')).toBe(1);
+  });
+});
+
 describe('what the audit found', () => {
   it('refuses a trinket for a coat', () => {
     const s = life(21); s.location = 'duskhallow'; take(s, 'c_watch_coat');

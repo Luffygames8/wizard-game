@@ -146,7 +146,8 @@ export function installForge() {
       s.gold += wage;
       xp(s, 12, 'order', ctx.scale);
       st(s).shift = s.clock.turn; st(s).bench = { location: s.location, turn: s.clock.turn };
-      return { ok: true, msg: `A shift at the workshop. +${wage} gold, and the bench is yours when the others go home.` };
+      const shown = showsPattern(s);
+      return { ok: true, msg: `A shift at the workshop. +${wage} gold, and the bench is yours when the others go home.${shown ? ` When they trust your hands, they show you how they make ${shown}.` : ''}` };
     },
   });
 
@@ -400,6 +401,18 @@ export function orderTerms(s: RunState) {
   const full = Math.round(25 * (smithRank(s) + 1) * (1 + 0.1 * tier));
   // the public forge takes its share when the work is not done at one's own
   return { pay: benchHere(s) && forgeReady(s) !== true ? Math.round(full * 0.85) : full, cost: Math.round(full * 0.35) };
+}
+/** Fine patterns are not bought off a shelf: a journeyman who keeps turning up is shown them, one every few shifts, in a fixed order. */
+const WORKSHOP_PATTERNS = ['steel_sword', 'studded_leather', 'winged_spear', 'scale_hauberk', 'bearded_axe'], SHIFTS_PER_PATTERN = 4;
+function showsPattern(s: RunState): string | undefined {
+  if (smithRank(s) < 2) return undefined;
+  const S = st(s);
+  S.shifts = (S.shifts ?? 0) + 1;
+  if (S.shifts % SHIFTS_PER_PATTERN) return undefined;
+  const next = WORKSHOP_PATTERNS.find(id => !knowsBlueprint(s, id));
+  if (!next) return undefined;
+  learnBlueprint(s, next);
+  return (find('weapon', next) ?? find('armor', next))?.name;
 }
 export const benchFee = (s: RunState) => 6 + 2 * (find('location', s.location)?.tier ?? 1);
 export const shiftWage = (s: RunState) => 8 + 6 * Math.min(3, smithRank(s));
