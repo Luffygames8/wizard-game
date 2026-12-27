@@ -58,6 +58,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
     toast(`You awaken ${how}, ${who}. Your gifts are now known to you (see Character). Open Start to go home and sleep.`, 'good');
   }, [awakened, toast]);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [openHint, setOpenHint] = useState<string>();
   const [page, setPage] = useState<Page>(null);
   const [settings, setSettings] = useState<UiSettings>(() => loadSettings());
   const [actTab, setActTab] = useState('main');
@@ -146,7 +147,9 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
           </div>
         )}
 
-      {hint && (
+      {/* a small chip until tapped: a hint never hides the town somebody is trying to read */}
+      {hint && openHint !== hint.id && <button className="hint-chip" onClick={() => setOpenHint(hint.id)}>Hint: {hint.title}</button>}
+      {hint && openHint === hint.id && (
         <aside className="hint-card" role="note" aria-label="Hint">
           <b>{hint.title}</b>
           <p>{hint.text}</p>
