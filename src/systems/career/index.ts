@@ -150,7 +150,7 @@ function learn(s: RunState, key: string, system: string, amount: number, source:
   gainXp(s, key, amount, source);
 }
 
-function complete(s: RunState, j: Job, d: OpportunityDef, pay: number, kind: 'commission' | 'case' | 'inquiry', superb = false) {
+function complete(s: RunState, j: Job, d: OpportunityDef, pay: number, kind: 'commission' | 'case' | 'inquiry', superb = false, judged = false) {
   const C = st(s);
   const held = Math.min(C.owed ?? 0, Math.max(0, pay));
   if (held) { C.owed = (C.owed ?? 0) - held || undefined; pay -= held; log(s, `${held} gold is held back against material that was never returned.`, 'info'); }
@@ -158,7 +158,8 @@ function complete(s: RunState, j: Job, d: OpportunityDef, pay: number, kind: 'co
   C.done[d.craft] = (C.done[d.craft] ?? 0) + 1;
   // a blade and a coat are different things to have been trusted with; a second blade of the same difficulty is less news
   mark(s, d.craft, d.commission ? `${kind}_${d.commission.item}` : d.inquiry?.original ? 'discovery' : kind, d.diff);
-  if (kind !== 'inquiry') workShown(s, d.craft, d.diff);
+  // a piece the judges have already seen proves nothing a second time
+  if (kind !== 'inquiry' && !judged) workShown(s, d.craft, d.id, d.diff);
   insightFrom(s, d.craft, d.diff);
   if (s.npcs[j.npc]) { applyEffects(s, [{ op: 'rel', npc: j.npc, amount: 8 }], newCtx({ source: O })); }
   repute(s, 2);
@@ -208,7 +209,7 @@ function deliver(s: RunState, ref: string) {
   const pay = j.pay + (superb && !d.commission!.superb ? Math.round((j.labour ?? j.pay) * SUPERB_BONUS) : 0);
   learn(s, 'smithing', 'smithing', 25, 'commission');
   if (superb && d.diff >= 3) milestone(s, 'exceptional_work', `${v.name} is the kind of thing people bring others to see.`);
-  complete(s, j, d, pay, 'commission', superb);
+  complete(s, j, d, pay, 'commission', superb, !!v.made!.judged);
   return `${nameOf(s, j.npc)} takes the ${v.name}. +${pay} gold.`;
 }
 

@@ -318,7 +318,7 @@ export function installForge() {
   // ------------------------------------------------------------------ breakthroughs: a masterpiece judged by a guild
   registerAction<{ uid: string }>({
     id: 'smith_masterpiece', name: 'Submit a masterpiece', category: 'smithing', slots: 2,
-    desc: 'Rank breakthroughs need a masterpiece judged by a guild.',
+    desc: 'Rank breakthroughs need a masterpiece judged by a guild. Two different demanding commissions, already delivered, can be offered instead.',
     available: (s, p) => {
       if (!track(s, TRACK)?.ready) return 'hidden';
       if (!service(s, 'guild') && !service(s, 'forge')) return 'Find a guild hall or a smiths\' forge';
@@ -352,7 +352,7 @@ export function installForge() {
   // S17.1: the same judges, the same standard, on the strength of commissions already delivered
   registerAction({
     id: 'smith_stand_on_record', name: 'Be judged on your commissions', category: 'smithing', slots: 2,
-    desc: 'Two demanding commissions you have delivered stand in place of a masterpiece. Each is offered only once.',
+    desc: 'Two different demanding commissions you have delivered stand in place of a masterpiece. Each is offered only once.',
     available: s => {
       if (!track(s, TRACK)?.ready || !hasWork(s, 'smithing', smithRank(s) + 1)) return 'hidden';
       return !service(s, 'guild') && !service(s, 'forge') ? 'Find a guild hall or a smiths\' forge' : true;

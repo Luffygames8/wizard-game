@@ -4,6 +4,7 @@
  * Private run state (`s.sys.mastery`), made only when first needed. A successor starts with none.
  */
 import { character, DISCIPLINES, TALENT_MULT } from './character';
+import { ageYears } from './clock';
 import { isOpeningLife } from './opening';
 import { registerDeed, type Deed } from './deeds';
 import { tierFor, tierOdds } from './checks';
@@ -20,7 +21,7 @@ export interface MasteryState {
   /** discipline -> difficulties of extraordinary work already learned from */
   feats: Record<string, number[]>;
   /** S17.1: difficulties of work finished for others and not yet offered as proof of a breakthrough, by discipline */
-  shown?: Record<string, number[]>;
+  shown?: Record<string, Record<string, number>>; bonded?: string[];
   /** seasons of real practice in a late-blooming discipline after it opened, and whether it has been found */
   after?: number;
   afterTurn?: number;
@@ -143,20 +144,37 @@ export function trialResult(s: RunState, key: string, rank: number, success: boo
 
 const CRAFT_DISCIPLINE: Record<string, string> = { smithing: 'smithing', beasts: 'bond', research: 'research', martial: 'martial', magic: 'magic', alchemy: 'alchemy', faith: 'faith' };
 // ---------------------------------------------------------------- S17.1: work already done for others, offered as proof
-/** How hard the work offered for a rank must be: two such pieces, each used once. */
+/**
+ * Proof for a rank is two DIFFERENT demanding jobs (the same client work done again proves nothing new), each used once. Ranks 6 and above
+ * need one of the two to be of the hardest kind.
+ */
 export const PROOF_PIECES = 2;
-export const proofDiff = (rank: number) => Math.min(5, Math.max(3, rank - 1));
-export function workShown(s: RunState, craft: string, diff: number) {
+export const proofDiff = (rank: number) => Math.min(4, Math.max(3, rank - 1));
+export function workShown(s: RunState, craft: string, job: string, diff: number) {
   const d = CRAFT_DISCIPLINE[craft];
   if (!isOpeningLife(s) || !d || diff < 3) return;
-  const list = ((st(s).shown ??= {})[d] ??= []);
-  list.push(Math.min(6, diff)); list.sort((a, b) => b - a); list.length = Math.min(list.length, 12);
+  const mine = ((st(s).shown ??= {})[d] ??= {});
+  mine[job] = Math.min(6, Math.max(mine[job] ?? 0, diff));
 }
-export const hasWork = (s: RunState, discipline: string, rank: number) => (masteryOf(s)?.shown?.[discipline] ?? []).filter(x => x >= proofDiff(rank)).length >= PROOF_PIECES;
-/** Spend the two least of the pieces that are good enough, keeping the best for later. */
+/** The two jobs that would be offered for this rank (the least that will do, so the best are kept), or nothing. */
+function proofFor(s: RunState, discipline: string, rank: number): string[] | undefined {
+  const fit = Object.entries(masteryOf(s)?.shown?.[discipline] ?? {}).filter(([, v]) => v >= proofDiff(rank)).sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1));
+  if (fit.length < PROOF_PIECES) return undefined;
+  if (rank < 6) return fit.slice(0, PROOF_PIECES).map(x => x[0]);
+  const hard = fit.find(x => x[1] >= 5);
+  return hard ? [hard[0], fit.find(x => x[0] !== hard[0])![0]] : undefined;
+}
+export const hasWork = (s: RunState, discipline: string, rank: number) => !!proofFor(s, discipline, rank);
 export function useWork(s: RunState, discipline: string, rank: number) {
-  const list = masteryOf(s)?.shown?.[discipline]; if (!list) return;
-  for (let n = 0, i = list.length - 1; i >= 0 && n < PROOF_PIECES; i--) if (list[i] >= proofDiff(rank)) { list.splice(i, 1); n++; }
+  for (const job of proofFor(s, discipline, rank) ?? []) delete st(s).shown![discipline][job];
+}
+/** A companion brought to the deepest trust is something shown: once for each animal and each kind, by a grown keeper, and it is theirs alone. */
+export function firstBond(s: RunState, uid: string, species: string): boolean {
+  if (!isOpeningLife(s) || ageYears(s) < 16) return false;
+  const seen = masteryOf(s)?.bonded ?? [];
+  if (seen.includes(uid) || seen.includes(species)) return false;
+  (st(s).bonded ??= []).push(uid, species);
+  return true;
 }
 
 /** Extraordinary work teaches what no curriculum does: once for each of the two highest difficulties. */

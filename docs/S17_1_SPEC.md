@@ -21,14 +21,14 @@ Written before implementation. Design detail is added below the criteria after i
 Talent rebalancing; new combat; new professions.
 
 ## Findings (30 lives a cell, measured before changing anything)
-- **A fault:** a difficulty-7 accomplishment made the standing score not-a-number, so standing read "Unknown". Fixed: harder than the table counts as its hardest.
+- **A guard, not a fault seen in play:** passing difficulty 7 straight to the scoring function gives a not-a-number score. The audit found that accomplishments are already capped at 6 on the way in, so no life could reach it; the guard stays, and no published figure was affected.
 - Smiths hold a ready breakthrough for about 80 seasons a life with no piece the judges will take.
 - Tamers hold one for about 70-100 seasons with no qualifying beast.
 - Independent scholars cannot exceed about 40 points against a threshold of 45: client inquiries, capped treatises and contracts are all there is.
 - Tamers reach about 38 in simulated play; taming rarer beasts would reach 45, but the simulated player never does it.
 
 ## Design
-1. **Work already done for others can stand as proof** of a breakthrough: two finished pieces of client work of difficulty at least min(5, max(3, target rank - 1)), each usable once, same trial roll and difficulty. Smiths: commissions. Tamers: difficult cases, without needing a qualifying beast of their own.
+1. **Work already done for others can stand as proof** of a breakthrough: two finished pieces of client work from two different jobs, of difficulty at least min(4, max(3, target rank - 1)), one of them 5 or harder from rank 6, each usable once (a piece already judged does not count), same trial roll and difficulty. Smiths: commissions. Tamers: difficult cases, without needing a qualifying beast of their own.
 2. **Original discoveries count as their own kind of accomplishment**, apart from client inquiries.
-3. **A deeply bonded companion** (Bond 5) is an accomplishment, once per species.
+3. **A deeply bonded companion** (Bond 5) is an accomplishment, once per animal and per species, for a grown keeper.
 4. Nothing already earned is recreated: only work finished from now on counts.

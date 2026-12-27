@@ -144,7 +144,7 @@ export function installActions() {
   // at Keeper. The Tamer's breakthrough is a proving with a deeply bonded companion.
   registerAction({
     id: 'tamer_trial', name: 'Tamer\'s proving', category: C, slots: 2,
-    desc: 'Prove your mastery with your closest companion. Needs a healthy beast bonded deeply enough for the rank you seek.',
+    desc: 'Prove your mastery with your closest companion. Needs a healthy beast bonded deeply enough for the rank you seek, or two different difficult cases you have brought round for others.',
     available: (s) => {
       if (!track(s, TAMER_TRACK)?.ready) return hidden;
       if (s.flags['tamer_trial:turn'] === s.clock.turn) return 'Already tried this season';
@@ -159,7 +159,8 @@ export function installActions() {
       const roll = rollPro(s, { dc: n.dc, using: [{ tamer: true }, { attr: 'charisma' }, { attr: 'willpower' }], label: 'tamer_trial' }, 'bond', TAMER_TRACK, true);
       const ok = roll.tier === 'success' || roll.tier === 'crit';
       breakthrough(s, TAMER_TRACK, ok);
-      if (ok) deed(s, { craft: 'beasts', kind: 'trial', diff: n.dc >= 18 ? 4 : 2 });
+      // cases brought round already stand on the record; only a proving with a companion is a new accomplishment
+      if (ok && b) deed(s, { craft: 'beasts', kind: 'trial', diff: n.dc >= 18 ? 4 : 2 });
       if (ok && b) addLoyalty(b, 10);
       if (ok && find('meter', 'prestige')) addMeter(s, 'prestige', 5);
       if (!ok && b) { addLoyalty(b, -5); ctx.notes.push(`${b.name} senses your doubt.`); }
