@@ -1,5 +1,6 @@
 /** Forging (§8.2): the forge property, basic work, Unique projects, orders, selling, masterpieces, Legendary reforging. */
 import { rollPro, } from '../../core';
+import { hasWork, useWork } from '../../core/mastery';
 import { find } from '../../core/db';
 import { registerAction, registerSeasonHook, REG } from '../../core/registry';
 import { log, bump, type RunState } from '../../core/state';
@@ -345,6 +346,25 @@ export function installForge() {
       if (ok) deed(s, { craft: 'smithing', kind: 'masterpiece', diff: target });
       if (ok && find('meter', 'prestige')) addMeter(s, 'prestige', 5);
       return { ok: true, msg: ok ? `The guild names you ${RANK_NAMES[smithRank(s)]}.` : 'The judges find it wanting.' };
+    },
+  });
+
+  // S17.1: the same judges, the same standard, on the strength of commissions already delivered
+  registerAction({
+    id: 'smith_stand_on_record', name: 'Be judged on your commissions', category: 'smithing', slots: 2,
+    desc: 'Two demanding commissions you have delivered stand in place of a masterpiece. Each is offered only once.',
+    available: s => {
+      if (!track(s, TRACK)?.ready || !hasWork(s, 'smithing', smithRank(s) + 1)) return 'hidden';
+      return !service(s, 'guild') && !service(s, 'forge') ? 'Find a guild hall or a smiths\' forge' : true;
+    },
+    run: s => {
+      const target = smithRank(s) + 1;
+      useWork(s, 'smithing', target);
+      const roll = rollPro(s, { dc: 10 + 2 * target, using: [{ smithing: true }], label: 'masterpiece' }, 'smithing', TRACK, true);
+      const ok = roll.tier === 'success' || roll.tier === 'crit';
+      breakthrough(s, TRACK, ok);
+      if (ok && find('meter', 'prestige')) addMeter(s, 'prestige', 5);
+      return { ok: true, msg: ok ? `The guild names you ${RANK_NAMES[smithRank(s)]}.` : 'The judges want to see more.' };
     },
   });
 

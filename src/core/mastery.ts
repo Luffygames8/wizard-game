@@ -19,6 +19,8 @@ export interface MasteryState {
   tries: Record<string, { rank: number; n: number }>;
   /** discipline -> difficulties of extraordinary work already learned from */
   feats: Record<string, number[]>;
+  /** S17.1: difficulties of work finished for others and not yet offered as proof of a breakthrough, by discipline */
+  shown?: Record<string, number[]>;
   /** seasons of real practice in a late-blooming discipline after it opened, and whether it has been found */
   after?: number;
   afterTurn?: number;
@@ -140,6 +142,23 @@ export function trialResult(s: RunState, key: string, rank: number, success: boo
 }
 
 const CRAFT_DISCIPLINE: Record<string, string> = { smithing: 'smithing', beasts: 'bond', research: 'research', martial: 'martial', magic: 'magic', alchemy: 'alchemy', faith: 'faith' };
+// ---------------------------------------------------------------- S17.1: work already done for others, offered as proof
+/** How hard the work offered for a rank must be: two such pieces, each used once. */
+export const PROOF_PIECES = 2;
+export const proofDiff = (rank: number) => Math.min(5, Math.max(3, rank - 1));
+export function workShown(s: RunState, craft: string, diff: number) {
+  const d = CRAFT_DISCIPLINE[craft];
+  if (!isOpeningLife(s) || !d || diff < 3) return;
+  const list = ((st(s).shown ??= {})[d] ??= []);
+  list.push(Math.min(6, diff)); list.sort((a, b) => b - a); list.length = Math.min(list.length, 12);
+}
+export const hasWork = (s: RunState, discipline: string, rank: number) => (masteryOf(s)?.shown?.[discipline] ?? []).filter(x => x >= proofDiff(rank)).length >= PROOF_PIECES;
+/** Spend the two least of the pieces that are good enough, keeping the best for later. */
+export function useWork(s: RunState, discipline: string, rank: number) {
+  const list = masteryOf(s)?.shown?.[discipline]; if (!list) return;
+  for (let n = 0, i = list.length - 1; i >= 0 && n < PROOF_PIECES; i--) if (list[i] >= proofDiff(rank)) { list.splice(i, 1); n++; }
+}
+
 /** Extraordinary work teaches what no curriculum does: once for each of the two highest difficulties. */
 export function insightFrom(s: RunState, craft: string, diff: number) {
   const d = CRAFT_DISCIPLINE[craft];

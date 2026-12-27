@@ -147,6 +147,7 @@ function mindsForge(s: RunState, m: { ordered?: number; sold?: number }, strateg
   }
   const piece = okOpts(s, 'smith_masterpiece')[0];
   if (piece) return { id: 'smith_masterpiece', params: piece };
+  if (can(s, 'smith_stand_on_record')) return { id: 'smith_stand_on_record' };
   if (tracks(s).smithing?.ready && s.gold >= 80) {
     const buy = candidatesFor(s, 'smith_buy_material').filter(x => (x.params as { id?: string }).id === 'steel').pop();
     const have = (s.sys.smithing as { materials?: Record<string, number> } | undefined)?.materials?.steel ?? 0;
@@ -170,7 +171,7 @@ const scholarly = (s: RunState): Decision | undefined => {
   return undefined;
 };
 /** The working life: the class's sensible player at home, plus what a person in that trade also does with their time. */
-function worker(prof: Prof, back: Back, loner: boolean, surface: boolean, strategy: Strategy) {
+function worker(prof: Prof, back: Back, loner: boolean, surface: boolean, strategy: Strategy, multi = false) {
   // (S16.1) the living outside Duskhallow play exactly as those in it do, in their own town: the old generic player made the comparison unfair
   return (s: RunState, ctx: BotCtx): Decision => {
     const m = ctx.mem as { written?: number; extra?: number; exam?: number; forged?: number; ordered?: number; sold?: number };
@@ -192,6 +193,8 @@ function worker(prof: Prof, back: Back, loner: boolean, surface: boolean, strate
         if (t) return { id: t.id, params: t.params };
       }
       if (prof === 'scholar') { const r = scholarly(s); if (r) return r; }
+      // a second craft, kept up alongside the first
+      if (multi && s.clock.turn % 2 === 1) { const r = prof === 'scholar' ? mindsForge(s, m, strategy) : scholarly(s); if (r) return r; }
     }
     if (!loner && m.written !== s.clock.turn) {
       const C = campusOf(s);
@@ -229,7 +232,7 @@ export function life(back: Back, prof: Prof, seed: number, mod = '') {
   const start = { age: ageYears(s), gold: s.gold, turn: s.clock.turn };
   const entries = all('aftermath') as AftermathDef[];
   const special = all('contract').filter(c => c.byOffer).map(c => c.id);
-  const first = worker(prof, back, loner, surface, strategy);
+  const first = worker(prof, back, loner, surface, strategy, mods.has('multi'));
   // a career changer takes up scholarship at thirty, or smithing if scholarship was what they left
   const second = worker(prof === 'scholar' ? 'smith' : 'scholar', back, loner, surface, strategy);
   const act = (x: RunState, c: BotCtx) => (mods.has('switch') && ageYears(x) >= 30 ? second(x, c) : first(x, c));
@@ -345,6 +348,7 @@ export function life(back: Back, prof: Prof, seed: number, mod = '') {
     degree: C && st(s).graduated.length ? campusRank(C) : undefined,
     gold: s.gold, earned, spent, broke, debtSeasons, rests,
     friends: relations.filter(r => r.value >= 25).length, rivals: relations.filter(r => r.value <= -20).length,
+    disciplines: Object.values(tracks(s)).filter(t => t.rank >= 2).length, level: character(s).level,
     gotIds: got, wait, marks: career(s)?.marks[trade.craft] ?? {},
     at, trial, rankAges: gainedRanks, xpRaw: Math.round(raw), xpLost: Math.round(lost), bloom: bloomOf(s),
     forged: (s.sys.smithing as { forged?: number } | undefined)?.forged ?? 0,

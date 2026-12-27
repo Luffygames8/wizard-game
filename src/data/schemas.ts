@@ -591,6 +591,8 @@ const Commission = z.object({ item: z.enum(['weapon', 'armor']), grade: z.enum(W
   kinds: z.array(z.string()).optional() }).strict();
 const AnimalCase = z.object({ animal: text, temper: z.enum(['wary', 'fierce', 'grieving']), need: z.number().int().min(2).max(10), dc: z.number().int(), good: text, bad: text }).strict();
 const Inquiry = z.object({
+  /** S17.1: a question nobody has answered: its solving is remembered apart from ordinary client work */
+  original: z.boolean().optional(),
   question: text,
   leads: z.array(z.object({ id: Id, label: text, how: z.enum(['archive', 'field', 'witness', 'trial']), dc: z.number().int(), found: text }).strict()).min(2).max(4),
   answers: z.array(z.object({ id: Id, label: text, sound: z.boolean(), text }).strict()).min(2).max(3),

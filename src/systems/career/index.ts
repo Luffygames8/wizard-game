@@ -2,6 +2,7 @@
  * S15 (docs/S15_SPEC.md): work that comes to a person for what they have shown. Three kinds that play differently: an object made and handed over,
  * a troubled creature looked after across seasons, a question answered from evidence. For opening-test lives only; ordinary lives are not touched.
  */
+import { workShown } from '../../core/mastery';
 import { z } from 'zod';
 import {
   ageYears, all, applyEffects, COMING_OF_AGE, currentMode, evalCond, find, gainXp, isOpeningLife, log, newCtx, npcAge,
@@ -156,7 +157,8 @@ function complete(s: RunState, j: Job, d: OpportunityDef, pay: number, kind: 'co
   if (pay > 0) s.gold += pay;
   C.done[d.craft] = (C.done[d.craft] ?? 0) + 1;
   // a blade and a coat are different things to have been trusted with; a second blade of the same difficulty is less news
-  mark(s, d.craft, d.commission ? `${kind}_${d.commission.item}` : kind, d.diff);
+  mark(s, d.craft, d.commission ? `${kind}_${d.commission.item}` : d.inquiry?.original ? 'discovery' : kind, d.diff);
+  if (kind !== 'inquiry') workShown(s, d.craft, d.diff);
   insightFrom(s, d.craft, d.diff);
   if (s.npcs[j.npc]) { applyEffects(s, [{ op: 'rel', npc: j.npc, amount: 8 }], newCtx({ source: O })); }
   repute(s, 2);

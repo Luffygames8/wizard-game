@@ -1,4 +1,5 @@
 /** Player actions for beasts (§9). All repeatable ones declare a fatigueKey and scale gains with ctx.scale. */
+import { hasWork, useWork } from '../../core/mastery';
 import { deed } from '../../core/deeds';
 import { registerAction, REG, find, all, calendar, gainCharXp, DAY, travelMinutes, chance, applyEffects, bump, evalCond, track, breakthrough, rollCheck, addMeter, type RunState, rollPro, } from '../../core';
 import {
@@ -148,18 +149,21 @@ export function installActions() {
       if (!track(s, TAMER_TRACK)?.ready) return hidden;
       if (s.flags['tamer_trial:turn'] === s.clock.turn) return 'Already tried this season';
       const n = tamerTrialNeeds(s);
-      return tamerTrialBeast(s) ? true : `Needs a healthy beast at Bond ${n.bond}${n.rarity ? ' of rare stock or better' : ''}`;
+      // S17.1: difficult cases brought round for other people stand as proof for somebody without the companion for it
+      return tamerTrialBeast(s) || hasWork(s, 'bond', n.rank) ? true : `Needs a healthy beast at Bond ${n.bond}${n.rarity ? ' of rare stock or better' : ''}`;
     },
     run: (s, _p, ctx) => {
       s.flags['tamer_trial:turn'] = s.clock.turn;
-      const n = tamerTrialNeeds(s), b = tamerTrialBeast(s)!;
+      const n = tamerTrialNeeds(s), b = tamerTrialBeast(s);
+      if (!b) useWork(s, 'bond', n.rank);
       const roll = rollPro(s, { dc: n.dc, using: [{ tamer: true }, { attr: 'charisma' }, { attr: 'willpower' }], label: 'tamer_trial' }, 'bond', TAMER_TRACK, true);
       const ok = roll.tier === 'success' || roll.tier === 'crit';
       breakthrough(s, TAMER_TRACK, ok);
       if (ok) deed(s, { craft: 'beasts', kind: 'trial', diff: n.dc >= 18 ? 4 : 2 });
-      if (ok) { addLoyalty(b, 10); if (find('meter', 'prestige')) addMeter(s, 'prestige', 5); }
-      else { addLoyalty(b, -5); ctx.notes.push(`${b.name} senses your doubt.`); }
-      return { ok: true, msg: ok ? `With ${b.name} at your side, you cross a threshold in the Tamer's art.` : 'The proving goes badly. You will have to earn your way back.' };
+      if (ok && b) addLoyalty(b, 10);
+      if (ok && find('meter', 'prestige')) addMeter(s, 'prestige', 5);
+      if (!ok && b) { addLoyalty(b, -5); ctx.notes.push(`${b.name} senses your doubt.`); }
+      return { ok: true, msg: ok ? (b ? `With ${b.name} at your side, you cross a threshold in the Tamer's art.` : 'The animals you brought round speak for you, and you cross a threshold in the Tamer\'s art.') : 'The proving goes badly. You will have to earn your way back.' };
     },
   });
 

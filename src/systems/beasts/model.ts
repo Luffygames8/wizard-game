@@ -254,6 +254,8 @@ export function addBondXp(s: RunState, inst: BeastInst, amount: number, source: 
       notes?.push(`${inst.name}: bond ${inst.bond}`);
       log(s, `Your bond with ${inst.name} deepens (Bond ${inst.bond}).`, 'good');
       bump(s, 'bondUps');
+      // S17.1: a companion brought to the deepest trust is something shown, once for each kind of creature
+      if (inst.bond === 5 && !s.flags[`bonded:${inst.def}`]) { s.flags[`bonded:${inst.def}`] = true; deed(s, { craft: 'beasts', kind: 'bond', diff: 4 }); }
     }
   }
   refresh(inst);
