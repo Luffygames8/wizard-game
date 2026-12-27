@@ -59,6 +59,8 @@ describe('work shown', () => {
     expect(actionView(s, 'tamer_trial').ok).toBe(true);
     expect(doAction(s, 'tamer_trial').ok).toBe(true);
     expect(hasWork(s, 'bond', 7)).toBe(false);
+    // the cases already stand on the record, so a proving without a companion adds no second accomplishment
+    expect(Object.keys((s.sys.career as { marks?: { beasts?: Record<string, number> } } | undefined)?.marks?.beasts ?? {}).filter(k => k.startsWith('trial'))).toEqual([]);
   });
 });
 

@@ -28,7 +28,7 @@ Talent rebalancing; new combat; new professions.
 - Tamers reach about 38 in simulated play; taming rarer beasts would reach 45, but the simulated player never does it.
 
 ## Design
-1. **Work already done for others can stand as proof** of a breakthrough: two finished pieces of client work from two different jobs, of difficulty at least min(4, max(3, target rank - 1)), one of them 5 or harder from rank 6, each usable once (a piece already judged does not count), same trial roll and difficulty. Smiths: commissions. Tamers: difficult cases, without needing a qualifying beast of their own.
+1. **Work already done for others can stand as proof** of a breakthrough: two finished pieces of client work from two different jobs, of difficulty at least min(4, max(3, target rank - 1)), one of them 5 or harder from rank 6, each usable once (a piece already judged does not count). A job done again after it has been spent is new work and counts again: the long cooldowns and the standing each job asks for are the limit. Accepted: a smith's fifth and seventh ranks rest on the same two hardest commissions, and fine work is enough there, where the masterpiece route asks for a unique piece, same trial roll and difficulty. Smiths: commissions. Tamers: difficult cases, without needing a qualifying beast of their own.
 2. **Original discoveries count as their own kind of accomplishment**, apart from client inquiries.
 3. **A deeply bonded companion** (Bond 5) is an accomplishment, once per animal and per species, for a grown keeper.
 4. Nothing already earned is recreated: only work finished from now on counts.
