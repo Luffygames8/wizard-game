@@ -143,7 +143,7 @@ describe('patronage', () => {
 
 describe('introductions', () => {
   it('bring work a step early, spoken for by somebody other than the asker', () => {
-    let spoken = 0, self = 0;
+    let spoken = 0, self = 0; const brought = new Set<string>();
     for (let seed = 1; seed <= 30; seed++) {
       const s = life(seed); s.location = 'duskhallow'; served(s); served(s, 'other'); s.npcs.other.name = 'Other';
       for (const k of ['a', 'b']) mark(s, 'smithing', k, 2);
@@ -153,11 +153,13 @@ describe('introductions', () => {
         s.clock.turn += 4; delete st(s).used; st(s).met = {}; delete st(s).last; s.log = [];
         seasonOfWork(s);
         const by = s.log.map(l => l.text).find(x => x.endsWith('has spoken for you.'));
-        if (by && s.pending) { spoken++; expect(own.has(s.pending.id)).toBe(false); expect((all('opportunity') as OpportunityDef[]).find(o => o.event === s.pending!.id)!.diff).toBeLessThan(4); if (Object.keys(peek(s)!.used!)[0] === s.pending.npc) self++; }
+        if (by && s.pending) { spoken++; brought.add(s.pending.id); expect(own.has(s.pending.id)).toBe(false); expect((all('opportunity') as OpportunityDef[]).find(o => o.event === s.pending!.id)!.diff).toBeLessThan(5); if (Object.keys(peek(s)!.used!)[0] === s.pending.npc) self++; }
         s.pending = undefined;
       }
     }
     expect(spoken).toBeGreaterThan(0);
+    // a real commission, not only an errand: work that asks for a name one step above the hero's
+    expect(brought.has('cw_c_captain_harness')).toBe(true);
     expect(self).toBe(0);
   });
   it('open work one step early and never from nothing', () => {
