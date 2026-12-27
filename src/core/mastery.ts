@@ -21,6 +21,7 @@ export interface MasteryState {
   feats: Record<string, number[]>;
   /** seasons of real practice in a late-blooming discipline after it opened, and whether it has been found */
   after?: number;
+  afterTurn?: number;
   told?: true;
 }
 const fresh = (): MasteryState => ({ v: 1, seasons: {}, last: {}, tries: {}, feats: {} });
@@ -74,8 +75,9 @@ export function practised(s: RunState, key: string, discipline: string | undefin
   const M = st(s);
   M.seasons[key] = (M.seasons[key] ?? 0) + 1; M.last[key] = s.clock.turn;
   const b = bloomOf(s);
-  if (M.told || !b || b.discipline !== discipline || ageOf(s) < b.age) return;
-  M.after = (M.after ?? 0) + 1;
+  if (M.told || !b || b.discipline !== discipline || ageOf(s) < b.age || M.afterTurn === s.clock.turn) return;
+  // several tracks of one craft practised in a season are still one season
+  M.after = (M.after ?? 0) + 1; M.afterTurn = s.clock.turn;
   if (M.after < BLOOM_FOUND_AFTER) return;
   M.told = true;
   log(s, `Something in your ${discipline} has opened that was not there before. There is more in you than you thought.`, 'gold');

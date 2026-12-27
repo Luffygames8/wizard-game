@@ -54,7 +54,7 @@ export function gainStyle(s: RunState, id: string, amount: number, source: strin
   syncStyleCaps(s);
   const pc = preCap(s, STYLE_SYSTEM, styleKey(id), source, amt);
   if (pc.amt <= 0) return { gained: 0, rankUps: 0, blocked: 'season_cap' };
-  const r = gainXp(s, styleKey(id), pc.amt, source, 1);
+  const r = gainXp(s, styleKey(id), pc.amt, source, 1, { cap: FALLBACK_CAPS[source] });
   if (r.gained) note(ctx, `+${r.gained} ${def?.name ?? id} XP`);
   if (pc.capped && !r.blocked) r.blocked = 'season_cap';
   return r;

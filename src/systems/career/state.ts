@@ -86,7 +86,7 @@ export function mark(s: RunState, craft: string, kind: string, diff: number) {
   // only so far. (Applied as marks are made: nothing already earned is taken away.)
   if (kind === 'treatise') {
     const set = Object.keys(m).filter(k => k.startsWith('treatise:')).reduce((a, k) => a + WORTH[Number(k.split(':')[1])] * REPEAT[m[k] - 1], 0);
-    if (m[key] || set >= SELF_CAP) return;
+    if (m[key] || set + WORTH[diff] > SELF_CAP) return;
   }
   if ((m[key] ?? 0) >= 3) return;
   const before = standing(s, craft as Craft);

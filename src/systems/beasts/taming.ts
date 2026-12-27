@@ -2,12 +2,13 @@
  * Taming (§9): requirement (affinity match OR item/spell/potion), a bond check scaled by rarity,
  * failure can injure you or anger the beast, released beasts remember you.
  */
+import { TAMER_TRACK } from './model';
 import { deed } from '../../core/deeds';
 import { isOpeningLife } from '../../core/opening';
 import { withoutProof } from '../../core/progress';
 import type { CheckDef } from '../../data/schemas';
 import {
-  find, REG, evalCond, hasCapability, rollCheck, oddsView, chance, applyEffects, bump, log, type Ctx, type RunState, type CheckTier, rollPro,
+  find, REG, evalCond, hasCapability, rollCheck, oddsView, chance, applyEffects, bump, log, type Ctx, type RunState, type CheckTier, rollPro, band, proOdds, proFor,
 } from '../../core';
 import {
   st, beastDef, rarityIdx, RARITY_DC, makeBeast, addToParty, tamerXp, isTamerClass, type BeastDef,
@@ -68,7 +69,14 @@ export function tamePlan(s: RunState, beastId: string, dcMod = 0): TamePlan {
   const dc = Object.values(parts).reduce((a, x) => a + x, 0);
   return { ok: !why, why, dc, check: { ...check, dc }, parts, item };
 }
-export function tameOdds(s: RunState, beastId: string, dcMod = 0) { return oddsView(s, tamePlan(s, beastId, dcMod).check); }
+export function tameOdds(s: RunState, beastId: string, dcMod = 0) { return tamerOdds(s, tamePlan(s, beastId, dcMod).check); }
+/** The odds as they are shown: a talent the tamer knows of counts in them. */
+export function tamerOdds(s: RunState, check: CheckDef) {
+  const view = oddsView(s, check);
+  if (!isOpeningLife(s)) return view;
+  const o = proOdds(s, view.bonus, check.dc, proFor(s, 'bond', TAMER_TRACK)), pSuccess = o.crit + o.success;
+  return { ...view, odds: o, pSuccess, band: band(pSuccess), text: view.mode === 'exact' ? `${Math.round(pSuccess * 100)}%` : band(pSuccess) };
+}
 
 /** Roll a taming attempt. Returns the tier (or undefined if not allowed). */
 export function attemptTame(s: RunState, beastId: string, dcMod: number, ctx: Ctx): CheckTier | undefined {

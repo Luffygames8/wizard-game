@@ -4,7 +4,7 @@ import { boot } from '../boot';
 import { newRun } from '../run';
 import { serialize, deserialize } from '../save';
 import {
-  APTITUDE_POINTS, DISCIPLINES, aptitudeOf, bloomOf, breakthrough, dedication, deed, gainXp, learningMult, masteryOf, openTrack, proOdds, proTier, seasonCurve, TALENT_MULT, tierOdds, tracks,
+  APTITUDE_POINTS, DISCIPLINES, aptitudeOf, bloomOf, breakthrough, dedication, deed, gainXp, learningMult, masteryOf, openTrack, proOdds, proTier, seasonCurve, TALENT_MULT, tierOdds, tracks, rollCheck, rollPro, withDerivedRng,
 } from '../index';
 import type { RunState } from '../state';
 
@@ -144,6 +144,28 @@ describe('late bloomers', () => {
     openTrack(s, key, sys).mult = 1000;
     for (let i = 0; i < 8; i++) { s.clock.turn++; s.caps = {}; gainXp(s, key, 25, 'tome'); }
     expect(s.log.filter(l => l.text.includes('more in you')).length).toBe(1);
+  });
+});
+
+describe('what the audit found', () => {
+  it('keeps a season limit on style practice of every kind', () => {
+    for (const source of ['technique', 'training', 'arena', 'event']) {
+      const s = life(2); s.hero.char!.affinities = {};
+      const before = () => tracks(s)['style:x'];
+      openTrack(s, 'style:x', 'style').mult = 1000;
+      let total = 0; for (let i = 0; i < 50; i++) total += gainXp(s, 'style:x', 15, source, 1, { cap: 20 }).gained;
+      expect(before()).toBeDefined(); expect(total).toBeLessThanOrEqual(26);
+    }
+  });
+  it('rolls the same after a reload, derived stream or not', () => {
+    const s = life(9, true, 6); smith(s, 6);
+    const roll = (x: RunState) => [rollPro(x, { dc: 14, using: [{ smithing: true }] }, 'smithing', 'smithing'), withDerivedRng(x, 'k', () => rollPro(x, { dc: 14, using: [{ smithing: true }] }, 'smithing', 'smithing'))];
+    expect(roll(deserialize(serialize(s, 1)))).toEqual(roll(s));
+  });
+  it('rolls exactly as an ordinary check does in an ordinary life', () => {
+    const a = life(9, false, 6), b = life(9, false, 6); smith(a, 6); smith(b, 6);
+    for (let i = 0; i < 40; i++) expect(rollPro(a, { dc: 14, using: [{ smithing: true }] }, 'smithing', 'smithing')).toEqual(rollCheck(b, { dc: 14, using: [{ smithing: true }] }));
+    expect(a.rng).toBe(b.rng);
   });
 });
 

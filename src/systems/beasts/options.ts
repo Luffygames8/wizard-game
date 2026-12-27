@@ -1,8 +1,8 @@
 /** Parameter choices for beast actions (UI pickers, bots). Behaviour lives in actions.ts. */
-import { registerActionOptions, find, oddsView, type RunState, type ActionOption } from '../../core';
+import { registerActionOptions, find, type RunState, type ActionOption } from '../../core';
 import { st, type BeastInst } from './model';
 import { encounters } from './actions';
-import { tamePlan } from './taming';
+import { tamePlan, tamerOdds } from './taming';
 
 const label = (b: BeastInst) => `${b.name} (${find('beast', b.def)?.name ?? b.def}, bond ${b.bond})`;
 const beastOpts = (s: RunState) => st(s).party.map(b => ({ label: label(b), params: { beast: b.uid } }));
@@ -12,7 +12,7 @@ export function installOptions() {
   registerActionOptions('release_beast', beastOpts);
   registerActionOptions('tame_beast', s => encounters(s).map(id => {
     const plan = tamePlan(s, id);
-    return { label: find('beast', id)?.name ?? id, params: { beast: id }, hint: plan.ok ? `odds ${oddsView(s, plan.check).text}` : plan.why };
+    return { label: find('beast', id)?.name ?? id, params: { beast: id }, hint: plan.ok ? `odds ${tamerOdds(s, plan.check).text}` : plan.why };
   }));
   registerActionOptions('breed_beasts', s => {
     const elig = st(s).party.filter(b => b.bond >= 3);

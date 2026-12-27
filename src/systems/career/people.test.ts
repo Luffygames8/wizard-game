@@ -274,13 +274,13 @@ describe('a patron whose ask was turned down', () => {
 });
 
 describe('original discovery (S16.1)', () => {
-  it('comes only to somebody renowned and far advanced, and can come again', () => {
+  it('comes only to somebody renowned and far advanced, and each question only once', () => {
     const s = life(6); s.location = 'duskhallow'; openTrack(s, 'research', 'research');
     const open = () => eligible(s).map(d => d.id);
     tracks(s).research.rank = 4; expect(open()).not.toContain('q_unasked');
     st(s).marks.research = { 'inquiry:3': 3, 'inquiry:4': 3, 'inquiry:5': 3, 'exam:4': 1 }; tracks(s).research.rank = 3; expect(open()).not.toContain('q_unasked');
     tracks(s).research.rank = 4; expect(open()).toContain('q_unasked');
-    st(s).met.q_unasked = s.clock.turn; expect(open()).not.toContain('q_unasked');
-    s.clock.turn += 40; expect(open()).toContain('q_unasked');
+    expect(open()).toEqual(expect.arrayContaining(['q_two_scripts', 'q_salt_fever']));
+    st(s).met.q_unasked = s.clock.turn; s.clock.turn += 200; expect(open()).not.toContain('q_unasked');
   });
 });
