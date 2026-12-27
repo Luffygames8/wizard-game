@@ -2,9 +2,9 @@
 
 ## Current state (read first; update before ending any session)
 
-*Last updated: 2026-12-27, D48 recorded; S16.1 starting.*
+*Last updated: 2026-12-27, S16.1 and S17 delivered.*
 
-**Now (D48):** S15.1 and S16 accepted at `f97c4ee`. Authorised: S16.1 (`docs/S16_1_SPEC.md`), then S17 (`docs/S17_SPEC.md`), then a read-only S18 proposal. Binding decisions are in CLAUDE.md under D48. **Next action:** investigate why independents cannot reach standing 4, write both specs, architect review.
+**Now (D48):** S16.1 and S17 are built, audited and verified (`docs/S16_1_REPORT.md`, `docs/S17_REPORT.md`); the S18 proposal is written (`docs/S18_PROPOSAL.md`) and is NOT authorised. **Open for the owner:** S18 direction; whether trial requirements should ease (they, not talent, set the final rank of tamers and limit smiths); maximum standing is unreached by simulated tamers and scholars; the 45 threshold stays provisional. Unverified: a hand playthrough and a physical phone. **Exact next action:** none until the owner reviews.
 
 **S13 (D44, 2026-12-26):** spec `docs/S13_SPEC.md` (section 11 = as built), report `docs/S13_REPORT.md` (verification, balance, audit and limitations). The other seven academies are unchanged; no new art, combat, succession, romance, marriage or children. Unverified: a hand playthrough of four years and a physical phone. Open for the owner: whether the academy should be harsher (a diligent student almost always graduates); which academy, or what system, comes next. **S12.1** accepted at `f86f3e3`; its audit fixes and threshold change were re-audited before S13 delivery.
 

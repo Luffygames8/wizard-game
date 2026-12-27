@@ -1,5 +1,7 @@
 # S16 report: professional relationships, patronage and competition (D47)
 
+> **Correction (2026-12-27, S16.1).** The independent-versus-graduate comparison below was confounded: the independent rows were surface humans played by a weaker generic simulated player, the graduate rows wights in Duskhallow played by the trade player. "No independent reaches the top standing" and the unmet standing criterion are artefacts of that. On matched footing independents surpass the median graduate; see `docs/S16_1_REPORT.md`.
+
 Spec: `docs/S16_SPEC.md` (with "As built"). Opening-test lives only; save version 13 (additive private state).
 
 ## What the player gets
