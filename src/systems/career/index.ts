@@ -64,8 +64,8 @@ function whoFits(s: RunState, d: OpportunityDef): string[] {
     .map(n => n.id).sort();
 }
 /** Somebody already here who could be asking; a new person only when there is nobody. */
-function client(s: RunState, d: OpportunityDef): string {
-  const pool = whoFits(s, d);
+function client(s: RunState, d: OpportunityDef, not?: string): string {
+  const pool = whoFits(s, d).filter(id => id !== not);
   if (pool.length) return pick(s, pool);
   const ctx = applyEffects(s, [{ op: 'meetNpc', role: d.role }], newCtx({ source: O }));
   return ctx.npc!;
@@ -87,7 +87,9 @@ export function seasonOfWork(s: RunState) {
     if (known ? !rint(s, 0, 3) : !rint(s, 0, 1)) return undefined;
     if (early.length && (!pool.length || !rint(s, 0, 2))) {
       const d = weighted(s, early, x => x.weight ?? 1)!;
-      return { d, npc: client(s, d), by: pick(s, freeContacts(s)) };
+      // nobody speaks for themselves
+      const by = pick(s, freeContacts(s));
+      return { d, npc: client(s, d, by), by };
     }
     if (!pool.length) return undefined;
     const d = weighted(s, pool, x => x.weight ?? 1)!;
@@ -118,6 +120,7 @@ function remember(s: RunState, id: string, good: boolean, craft: Craft, superb =
   const C = st(s), p = (C.people[id] ??= { jobs: 0, last: s.clock.turn, good: 0 });
   p.jobs++; p.last = s.clock.turn; p.craft = craft; if (good) p.good++; if (superb) p.superb = (p.superb ?? 0) + 1;
   if (good) delete p.soured; else p.soured = true;
+  if (!good && C.patron?.npc === id) C.patron.declines++;
   const open = new Set([...C.jobs.map(j => j.npc), ...(C.patron ? [C.patron.npc] : [])]);
   const extra = Object.entries(C.people).filter(([k]) => !open.has(k)).sort((a, b) => a[1].last - b[1].last);
   while (Object.keys(C.people).length > PEOPLE_CAP && extra.length) delete C.people[extra.shift()![0]];

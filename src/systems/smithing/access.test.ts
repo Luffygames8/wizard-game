@@ -6,6 +6,7 @@ import { actionView, doAction } from '../../core/actions';
 import { endSeason } from '../../core/clock';
 import { serialize, deserialize } from '../../core/save';
 import { allItems, tracks } from '../../core';
+import { smithBonus } from './state';
 import { benchFee, nearestForge, orderTerms, shiftWage } from './forge';
 
 boot();
@@ -78,6 +79,14 @@ describe('a hired bench', () => {
     tracks(s).smithing.rank = 3;
     expect(actionView(s, 'smith_start_unique', { base: 'dagger', material: 'iron' }).why).toMatch(/no forge/);
   });
+});
+
+it('a cold forge left in the same town adds nothing beyond the bench', () => {
+  const s = life(); s.gold = 100; tracks(s).smithing ??= { system: 'smithing', rank: 1, xp: 0 } as never;
+  expect(doAction(s, 'smith_hire_bench').ok).toBe(true);
+  const bare = smithBonus(s);
+  s.flags.forge = 6; (s.sys.smithing as { forge: { cold: boolean; location?: string } }).forge = { cold: true, unpaid: 1, location: s.location } as never;
+  expect(smithBonus(s)).toBe(bare);
 });
 
 it('ordinary lives are offered neither', () => {

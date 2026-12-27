@@ -13,7 +13,7 @@ import type { OpportunityDef } from '../../data/schemas';
 import { alive } from './career.testkit';
 import { contacts, eligible, peek, peopleView, rivalOf, rivalSkill, seasonOfWork } from './index';
 import { peopleSeason, payPatron, settlePeople } from './people';
-import { mark, st } from './state';
+import { mark, standing, st } from './state';
 
 boot();
 const life = (seed = 1, opening = true) => {
@@ -109,6 +109,21 @@ describe('patronage', () => {
     s.clock.turn += 40; peopleSeason(s, () => false);
     expect(s.pending).toBeUndefined();
   });
+  it('is not paid for letting the patron down, and ends the second time', () => {
+    const { s, id } = backed(); st(s).jobs = [];
+    const letDown = () => { st(s).jobs = [{ opp: 'c_hunting_blade', npc: id, turn: s.clock.turn, pay: 45 }]; expect(doAction(s, 'career_drop', { kind: 'commission' }).ok).toBe(true); };
+    letDown();
+    s.gold = 0; payPatron(s);
+    expect(s.gold).toBe(0);
+    letDown(); payPatron(s);
+    expect(peek(s)!.patron).toBeUndefined();
+  });
+  it('stops paying when a long while has passed with nothing asked', () => {
+    const { s } = backed(); s.clock.turn += 17; s.gold = 0;
+    payPatron(s);
+    expect(s.gold).toBe(0);
+    expect(peek(s)!.patron).toBeDefined();
+  });
   it('can be ended by the hero, and survives a reload until then', () => {
     const { s } = backed();
     const r = deserialize(serialize(s, 1));
@@ -120,6 +135,24 @@ describe('patronage', () => {
 });
 
 describe('introductions', () => {
+  it('bring work a step early, spoken for by somebody other than the asker', () => {
+    let spoken = 0, self = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      const s = life(seed); s.location = 'duskhallow'; served(s); served(s, 'other'); s.npcs.other.name = 'Other';
+      for (const k of ['a', 'b']) mark(s, 'smithing', k, 2);
+      expect(standing(s, 'smithing')).toBe(1);
+      const own = new Set(eligible(s).map(d => d.event));
+      for (let t = 0; t < 40; t++) {
+        s.clock.turn += 4; delete st(s).used; st(s).met = {}; delete st(s).last; s.log = [];
+        seasonOfWork(s);
+        const by = s.log.map(l => l.text).find(x => x.endsWith('has spoken for you.'));
+        if (by && s.pending) { spoken++; expect(own.has(s.pending.id)).toBe(false); if (Object.keys(peek(s)!.used!)[0] === s.pending.npc) self++; }
+        s.pending = undefined;
+      }
+    }
+    expect(spoken).toBeGreaterThan(0);
+    expect(self).toBe(0);
+  });
   it('open work one step early and never from nothing', () => {
     const s = life(8); s.location = 'duskhallow'; served(s);
     const open = () => eligible(s).map(d => d.id);

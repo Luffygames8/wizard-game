@@ -33,7 +33,7 @@ export function contacts(s: RunState): string[] {
   const C = peek(s);
   const known = Object.entries(C?.people ?? {}).filter(([id, p]) => !p.soured && p.good > 0 && (p.good >= 2 || (s.relations[id]?.value ?? 0) >= 20)).map(([id]) => id);
   const others = acquaintances(s).map(a => a.npc);
-  return [...new Set([...known, ...others])].filter(id => !gone(s, id) && !isRival(s, id) && (s.relations[id]?.value ?? 0) >= 0).sort();
+  return [...new Set([...known, ...others])].filter(id => !gone(s, id) && !isRival(s, id) && !C?.people[id]?.soured && (s.relations[id]?.value ?? 0) >= 0).sort();
 }
 /** Those not drawn on lately. */
 export const freeContacts = (s: RunState) => contacts(s).filter(id => { const at = peek(s)?.used?.[id]; return at === undefined || s.clock.turn - at >= CONTACT_REST; });
@@ -70,13 +70,17 @@ function endPatronage(s: RunState) {
   C.patron = undefined; C.patronEnded = s.clock.turn;
 }
 
-/** A patron pays while nothing of theirs has waited long. Declining them twice ends it. */
+/**
+ * A patron pays for work they can have: nothing while something of theirs has waited long, while the last thing done for them went wrong, or when a long while
+ * has passed with nothing to ask. Turning them down or letting them down counts against it, and twice ends it.
+ */
 export function payPatron(s: RunState) {
   const p = peek(s)?.patron; if (!p) return;
   const C = st(s), held = C.jobs.find(j => j.npc === p.npc);
   if (p.asking) { p.asking = undefined; p.declines++; }
   if (p.declines >= 2) { log(s, `${nameOf(s, p.npc)} takes their support elsewhere. There is no quarrel in it.`, 'info'); endPatronage(s); return; }
   if (held && s.clock.turn - held.turn > PATRON_PATIENCE) return;
+  if (C.people[p.npc]?.soured || s.clock.turn - (p.asked ?? p.since) > PATRON_EVERY + 2 * PATRON_PATIENCE) return;
   s.gold += p.sum;
   log(s, `${nameOf(s, p.npc)} sends your support. +${p.sum} gold.`, 'info');
 }
@@ -91,12 +95,14 @@ function patronCandidate(s: RunState): { npc: string; craft: Craft } | undefined
   return fit && { npc: fit[0], craft: fit[1].craft! };
 }
 
+/** Clients of a craft who were well served and are still about. */
+const served = (s: RunState, craft: Craft) => Object.entries(peek(s)?.people ?? {}).filter(([id, p]) => !p.soured && p.good > 0 && p.craft === craft && !gone(s, id)).map(([id]) => id).sort();
 /** Who a scene with a person would be with, if anybody. */
 function whom(s: RunState, d: OpportunityDef): string | undefined {
   if (d.with === 'rival') return rivalOf(s, d.craft)?.npc;
   if (d.with === 'contact') { const free = freeContacts(s); return free.length ? pick(s, free) : undefined; }
   if (d.with === 'client') {
-    const good = Object.entries(peek(s)?.people ?? {}).filter(([id, p]) => !p.soured && p.good > 0 && p.craft === d.craft && !gone(s, id)).map(([id]) => id).sort();
+    const good = served(s, d.craft);
     const here = good.filter(id => s.npcs[id].location === s.location);
     return good.length ? pick(s, here.length ? here : good) : undefined;
   }
@@ -122,7 +128,7 @@ export function peopleSeason(s: RunState, ready: (d: OpportunityDef) => boolean)
   if (!pool.length) return;
   const drawn = withDerivedRng(s, `career:people:${s.clock.turn}`, () => {
     if (!rint(s, 0, 1)) return undefined;
-    const able = pool.filter(d => d.with === 'rival' ? !!rivalOf(s, d.craft) : d.with === 'contact' ? freeContacts(s).length > 0 : true);
+    const able = pool.filter(d => d.with === 'rival' ? !!rivalOf(s, d.craft) : d.with === 'contact' ? freeContacts(s).length > 0 : served(s, d.craft).length > 0);
     if (!able.length) return undefined;
     const d = weighted(s, able, x => x.weight ?? 1)!;
     const npc = whom(s, d);

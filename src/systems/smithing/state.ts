@@ -217,7 +217,7 @@ function hasPotion(s: RunState, id: string) {
 export function smithBonus(s: RunState) {
   const r = smithRank(s);
   // at a hired bench, the fine furnace somewhere else is no help
-  const level = benchHere(s) && !atForge(s) ? 1 : forgeLevel(s);
+  const level = benchHere(s) && (!atForge(s) || st(s).forge.cold) ? 1 : forgeLevel(s);
   return (r <= 0 ? 0 : 2 + Math.round((r - 1) * 1.5)) + Math.floor(level / 3);
 }
 export function forgeCheck(dc: number, label = 'forge'): CheckDef { return { dc, using: [{ smithing: true }], label }; }

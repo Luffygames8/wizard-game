@@ -23,6 +23,7 @@ export default [
     scene('cw_k_mill_horse', 'A Horse That Will Not Cross', 'A carter’s horse has stopped at the bridge for nine days. "She is not stupid. Something frightened her and I did not see what."', 'k_mill_horse', 'Take it in hand', 'Not something you can take on.'),
     scene('cw_k_pit_beast', 'Off the Fighting Pits', '"I bought it out of the pits and I cannot manage it. If you cannot either, somebody will put it down."', 'k_pit_beast', 'Take it in hand', 'Not something you can take on.'),
     scene('cw_k_temple_beast', 'What the Temple Keeps', 'An old temple creature has not eaten since its keeper died. The priests have tried prayer. "They say you hear them."', 'k_temple_beast', 'Take it in hand', 'Not something you can take on.'),
+    scene('cw_q_boundary_again', 'The Field Again', 'Another pair of neighbours, another field. "They say you settled one of these."', 'q_boundary_again', 'Look into it', 'Leave them to it.'),
     scene('cw_q_two_wills', 'Two Wills', 'Two wills, one dead farmer, and a family no longer speaking. "Tell us which is his. We will believe you because you are not us."', 'q_two_wills', 'Look into it', 'Leave them to it.'),
     scene('cw_q_sick_well', 'The Sick Well', 'Three households that share a well have been ill since the thaw, and the talk has turned to who cursed whom.', 'q_sick_well', 'Look into it', 'Leave them to it.'),
     scene('cw_q_old_boundary', 'The Stone That Moved', 'Two villages will come to blows over a field. Each has an old man who swears where the boundary stone stood.', 'q_old_boundary', 'Look into it', 'Leave them to it.'),
@@ -48,6 +49,15 @@ export default [
       case: { animal: 'the pit beast', temper: 'fierce', need: 7, dc: 16, good: 'It takes food from your open hand, and then from theirs.', bad: 'It goes to people with stronger pens than you have.' } },
     { id: 'k_temple_beast', event: 'cw_k_temple_beast', craft: 'beasts', diff: 5, pay: 340, role: 'healer', cooldown: 24, when: { renown: { craft: 'beasts', min: 3 } },
       case: { animal: 'the temple creature', temper: 'grieving', need: 8, dc: 18, good: 'It eats. The priests write down the hour, and your name beside it.', bad: 'It is let go into the deep wood, which may be the kinder thing.' } },
+    { id: 'q_boundary_again', event: 'cw_q_boundary_again', craft: 'research', diff: 2, pay: 45, role: 'farmer', cooldown: 12, weight: 0.5, when: { renown: { craft: 'research', min: 2 } },
+      inquiry: { question: 'Two neighbours disagree about where a field ends.', leads: [
+        { id: 'rolls', label: 'Read the old rolls', how: 'archive', dc: 13, found: 'An entry names a stone, and the year it was set.' },
+        { id: 'stone', label: 'Walk the line', how: 'field', dc: 13, found: 'The stone is there, sunk to its shoulders.' },
+        { id: 'elder', label: 'Ask who remembers', how: 'witness', dc: 12, found: 'An old man remembers being told not to plough past it.' },
+      ], answers: [
+        { id: 'stone_line', label: 'The stone marks it', sound: true, text: 'You give the line as the stone has it.' },
+        { id: 'custom_line', label: 'Where it has lately been ploughed', sound: false, text: 'You give the line where the furrows are.' },
+      ] } },
     { id: 'q_two_wills', event: 'cw_q_two_wills', craft: 'research', diff: 2, pay: 40, role: 'farmer', when: { any: [{ mastery: { system: 'research', min: 1 } }, { renown: { craft: 'research', min: 1 } }, { alumnus: { how: 'degree' } }] },
       inquiry: { question: 'Which will did the old man mean?',
         leads: [{ id: 'ink', label: 'Look at the paper and ink', how: 'archive', dc: 12, found: 'The second is on paper the chandler only began selling this spring.' }, { id: 'neighbour', label: 'Ask the neighbour who witnessed', how: 'witness', dc: 11, found: 'The neighbour witnessed one signing, last autumn, and says the old man could still see then.' }, { id: 'hand', label: 'Compare his hand over the years', how: 'archive', dc: 13, found: 'His hand shook from midsummer on. One of the signatures does not.' }],
