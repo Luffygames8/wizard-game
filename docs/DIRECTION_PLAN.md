@@ -2,9 +2,9 @@
 
 ## Current state (read first; update before ending any session)
 
-*Last updated: 2026-12-27, S15.1 and S16 delivered.*
+*Last updated: 2026-12-27, D48 recorded; S16.1 starting.*
 
-**Now (D47):** S15.1 (`docs/S15_1_REPORT.md`), S16 (`docs/S16_REPORT.md`) and the read-only S17 proposal (`docs/S17_PROPOSAL.md`) are delivered and await the owner. Verification as recorded in the S15.1 report. **Open for the owner:** no independent smith finishes above the median graduate in standing (they match the median and beat the mean); 21% of graduate smiths reach the top standing (raising its threshold from 45 to 52 would make it about 3%, estimated); talent does nothing visible for tamers and little for smiths; the S17 decisions in its section 6. **Next action:** none authorised; wait for the owner.
+**Now (D48):** S15.1 and S16 accepted at `f97c4ee`. Authorised: S16.1 (`docs/S16_1_SPEC.md`), then S17 (`docs/S17_SPEC.md`), then a read-only S18 proposal. Binding decisions are in CLAUDE.md under D48. **Next action:** investigate why independents cannot reach standing 4, write both specs, architect review.
 
 **S13 (D44, 2026-12-26):** spec `docs/S13_SPEC.md` (section 11 = as built), report `docs/S13_REPORT.md` (verification, balance, audit and limitations). The other seven academies are unchanged; no new art, combat, succession, romance, marriage or children. Unverified: a hand playthrough of four years and a physical phone. Open for the owner: whether the academy should be harsher (a diligent student almost always graduates); which academy, or what system, comes next. **S12.1** accepted at `f86f3e3`; its audit fixes and threshold change were re-audited before S13 delivery.
 
