@@ -21,7 +21,7 @@ const TRACKS: Record<string, string> = { smithing: 'smithing', beasts: 'tamer', 
 /** Being at somebody's side proves nothing by itself: a mark needs the skill to have done that part of it, and is never harder than that skill reaches. */
 function shown(s: RunState, craft: Craft, kind: string, diff: number) {
   const rank = rankOf(s, TRACKS[craft]);
-  if (rank >= 2) mark(s, craft, kind, Math.min(diff, rank + 1));
+  if (rank >= 2) mark(s, craft, `peer_${kind}`, Math.min(diff, rank + 1));
 }
 const note = (s: RunState, id: string, amount: number) => applyEffects(s, [{ op: 'rel', npc: id, amount }], newCtx({ source: O }));
 export const nameOf = (s: RunState, id: string) => s.npcs[id]?.name ?? 'your client';

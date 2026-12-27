@@ -88,8 +88,14 @@ describe('scenes and standing', () => {
     expect(before()).toBeUndefined();
     s.pending = undefined; openTrack(s, 'smithing', 'smithing').rank = 2;
     startEvent(s, 'cw_p_workshop', 'friend'); choose(s, 0);
-    expect(before()).toEqual({ 'joint:2': 1 });
+    expect(before()).toEqual({ 'peer_joint:2': 1 });
   });
+});
+
+it('scene marks alone never carry a name past being noticed', () => {
+  const s = life(14);
+  for (const k of ['contest', 'joint', 'repair', 'rearing', 'referral', 'publication']) for (let i = 0; i < 3; i++) mark(s, 'smithing', `peer_${k}`, 5);
+  expect(standing(s, 'smithing')).toBe(1);
 });
 
 describe('patronage', () => {

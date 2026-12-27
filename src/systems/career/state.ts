@@ -52,8 +52,9 @@ export function standing(s: RunState, craft: Craft): number {
   for (const [key, n] of Object.entries(C.marks[craft] ?? {})) {
     const diff = Number(key.split(':')[1]);
     const v = WORTH[diff] * REPEAT[Math.min(3, n) - 1];
-    if (diff <= 1) easy += v; else hard += v;
-    best = Math.max(best, diff);
+    // what was done beside other people is worth no more, all told, than routine work: a name is made by work somebody asked for
+    if (diff <= 1 || key.startsWith('peer_')) easy += v;
+    else { hard += v; best = Math.max(best, diff); }
   }
   const score = Math.min(EASY_CAP, easy) + hard;
   let level = STEPS.filter(t => score >= t).length;
