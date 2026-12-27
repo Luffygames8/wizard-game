@@ -36,6 +36,7 @@ try {
     await p.getByRole('button', { name: 'Begin this life' }).click(); await ready(p);
     const s0 = await snap(p);
     check(`${t} a new life is ten, unawakened, in Millbrook`, s0.age === 10 && s0.location === 'millbrook' && !!s0.flags['opening:life'] && Object.keys(s0.awakening.people).length === 0);
+    await p.waitForFunction(() => !document.querySelector('.toasts .toast'), null, { timeout: 15000 });
     const boxes = await p.evaluate(() => [document.querySelector('.hint-card'), document.querySelector('[aria-label="Start menu"]')].map(el => { const r = el?.getBoundingClientRect(); return r && [r.left, r.top, r.right, r.bottom].map(Math.round); }));
     const [h, st] = boxes;
     check(`${t} one hint card, on screen, clear of the Start button`, (await p.locator('.hint-card').count()) === 1 && await inside(p, '.hint-card') && !!st && (h[3] <= st[1] || h[1] >= st[3] || h[2] <= st[0] || h[0] >= st[2]), JSON.stringify(boxes));
