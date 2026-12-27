@@ -51,7 +51,8 @@ export function eligible(s: RunState): OpportunityDef[] {
 /** Work a connection could bring a step before the hero's own name would. */
 function byWord(s: RunState, open: OpportunityDef[]): OpportunityDef[] {
   vouched = 1;
-  try { return eligible(s).filter(d => !d.returning && !open.includes(d)); } finally { vouched = 0; }
+  // nobody's word gets anybody the most demanding work: that comes to a name alone
+  try { return eligible(s).filter(d => !d.returning && d.diff < 4 && !open.includes(d)); } finally { vouched = 0; }
 }
 
 /** People of everyday station, any of whom might plausibly be the one asking. Titled and holy people ask only for what is named for them. */

@@ -153,7 +153,7 @@ describe('introductions', () => {
         s.clock.turn += 4; delete st(s).used; st(s).met = {}; delete st(s).last; s.log = [];
         seasonOfWork(s);
         const by = s.log.map(l => l.text).find(x => x.endsWith('has spoken for you.'));
-        if (by && s.pending) { spoken++; expect(own.has(s.pending.id)).toBe(false); if (Object.keys(peek(s)!.used!)[0] === s.pending.npc) self++; }
+        if (by && s.pending) { spoken++; expect(own.has(s.pending.id)).toBe(false); expect((all('opportunity') as OpportunityDef[]).find(o => o.event === s.pending!.id)!.diff).toBeLessThan(4); if (Object.keys(peek(s)!.used!)[0] === s.pending.npc) self++; }
         s.pending = undefined;
       }
     }
