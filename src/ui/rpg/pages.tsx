@@ -67,6 +67,10 @@ export function SettingsPage({ settings, onChange, onBack }: { settings: UiSetti
         <p className="small muted">The Start button is always shown: it leads back here. Settings are kept on this device only and never change your game.</p>
         <RpgButton onClick={() => onChange(sanitizeSettings({ ...settings, controls: DEFAULT_SETTINGS.controls }))}>Restore default controls</RpgButton>
       </Panel>
+      <Panel title="Hints">
+        <Switch label="Show short hints" on={settings.hints} onChange={v => onChange({ ...settings, hints: v })} />
+        <RpgButton onClick={() => onChange({ ...settings, hints: true, seenHints: [] })}>Show hints again</RpgButton>
+      </Panel>
       <Panel title="Reading">
         <div className="rpg-seg" role="radiogroup" aria-label="Text size">
           {SIZES.map(z => <button key={z.id} role="radio" aria-checked={settings.textSize === z.id} className={settings.textSize === z.id ? 'on' : ''} onClick={() => onChange({ ...settings, textSize: z.id })}>{z.label}</button>)}

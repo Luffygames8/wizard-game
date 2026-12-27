@@ -15,11 +15,11 @@ export interface ControlSettings {
 }
 export type TextSize = 'normal' | 'large' | 'larger';
 export const TEXT_ZOOM: Record<TextSize, number> = { normal: 1, large: 1.15, larger: 1.3 };
-export interface UiSettings { v: 1; controls: ControlSettings; /** how the Bag shows items: a slot grid or a list */ bagView: 'grid' | 'list'; /** readable-text preference for the menu pages and panels (the world is drawn at its own scale) */ textSize: TextSize }
+export interface UiSettings { v: 1; controls: ControlSettings; /** how the Bag shows items: a slot grid or a list */ bagView: 'grid' | 'list'; /** readable-text preference for the menu pages and panels (the world is drawn at its own scale) */ textSize: TextSize; /** S18: show the short introductory hints, and which have been read */ hints: boolean; seenHints: string[] }
 
 export const OPACITY_MIN = 0.15, OPACITY_MAX = 1, SCALE_MIN = 0.7, SCALE_MAX = 1.5;
 export const DEFAULT_SETTINGS: UiSettings = {
-  v: 1, bagView: 'grid', textSize: 'normal',
+  v: 1, bagView: 'grid', textSize: 'normal', hints: true, seenHints: [],
   controls: { opacity: 0.6, scale: 1, actionSide: 'right', tapToMove: true, visible: { dpad: true, a: true, b: true, start: true } },
 };
 export const SETTINGS_KEY = 'arcane.ui.v1';
@@ -32,9 +32,11 @@ export function sanitizeSettings(raw: unknown): UiSettings {
   const D = DEFAULT_SETTINGS.controls;
   const c = (raw && typeof raw === 'object' ? (raw as { controls?: Record<string, unknown> }).controls : undefined) ?? {};
   const vis = (c.visible && typeof c.visible === 'object' ? c.visible : {}) as Record<string, unknown>;
-  const r = raw && typeof raw === 'object' ? (raw as { bagView?: unknown; textSize?: unknown }) : {};
+  const r = raw && typeof raw === 'object' ? (raw as { bagView?: unknown; textSize?: unknown; hints?: unknown; seenHints?: unknown }) : {};
   return {
     v: 1,
+    hints: bool(r.hints, true),
+    seenHints: Array.isArray(r.seenHints) ? r.seenHints.filter((x): x is string => typeof x === 'string').slice(-100) : [],
     bagView: r.bagView === 'list' ? 'list' : 'grid',
     textSize: r.textSize === 'large' || r.textSize === 'larger' ? r.textSize : 'normal',
     controls: guardControls({

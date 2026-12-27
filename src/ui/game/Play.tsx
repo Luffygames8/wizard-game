@@ -16,6 +16,7 @@ import WeekPage from '../rpg/WeekPage';
 import CampusPage from '../rpg/CampusPage';
 import { campusView, campusOf } from '../../systems/institutions';
 import { routineOpen } from '../../systems/morning/week';
+import { nextHint } from '../onboarding/hints';
 import WorldScreen from '../world/WorldScreen';
 import { loadSettings, saveSettings, type UiSettings } from '../settings';
 import { autosave, ACTION_TABS, CATEGORY_NAMES, slotText, nice } from './engine';
@@ -115,6 +116,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   // after a scene is closed a running term goes on by itself; it never answers anything
   const resumeTerm = () => { if (campusOf(s)?.term && !s.pending && !s.queue.length && s.status === 'active') { const r = doAction(s, 'campus_term', {}); if (r.ok && r.msg && !s.pending) toast(r.msg, 'info'); } };
   const pausedWorld = menuOpen || !!page || !!picker;
+  const hint = settings.hints && !s.pending && !s.queue.length && !menuOpen && !page && !picker ? safe(() => nextHint(s, settings.seenHints)) : undefined;
   const closeAll = () => { setMenuOpen(false); setPage(null); };
   const backToMenu = () => { setPage(null); setMenuOpen(true); };
 
@@ -142,6 +144,17 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
             </div>
           </div>
         )}
+
+      {hint && (
+        <aside className="hint-card" role="note" aria-label="Hint">
+          <b>{hint.title}</b>
+          <p>{hint.text}</p>
+          <div className="row gap">
+            <button className="btn small" onClick={() => changeSettings({ ...settings, seenHints: [...settings.seenHints, hint.id] })}>Got it</button>
+            <button className="btn small" onClick={() => changeSettings({ ...settings, hints: false })}>No more hints</button>
+          </div>
+        </aside>
+      )}
 
       {menuOpen && !page && <StartMenu onClose={closeAll} extra={startEntries} onPage={p => { setMenuOpen(false); if (p === 'wait_awakening') { perform('opening_wait_awakening'); return; } if (p === 'go_home') { perform('opening_go_home'); return; } if (p in FROM_MENU) { const a = menuList.find(x => x.id === FROM_MENU[p as keyof typeof FROM_MENU]); if (a) onAction(a); return; } setPage(p); }} />}
       {page === 'campus' && <CampusPage s={s} onBack={backToMenu} onAct={(id, p) => { closeAll(); perform(id, p); }} />}

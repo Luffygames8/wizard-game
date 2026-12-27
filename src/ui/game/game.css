@@ -184,3 +184,8 @@
 .menu-item.danger { color: var(--bad); }
 @media (prefers-reduced-motion: reduce) { .modal, .modal-back { animation: none !important; } .btn { transition: none; } }
 .tabs button { min-height: 44px; font-size: 14px; color: var(--text); }
+
+/* S18: a hint card, clear of the on-screen controls at the bottom */
+.hint-card { position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 3.2rem); width: min(92vw, 26rem); padding: .6rem .8rem; border: 1px solid var(--accent); border-radius: .5rem; background: rgba(20, 18, 28, .96); color: #f2ecdc; font-size: .9rem; }
+.hint-card p { margin: .25rem 0 .5rem; }
+@media (max-height: 460px) { .hint-card { top: calc(env(safe-area-inset-top, 0px) + .4rem); font-size: .8rem; padding: .4rem .6rem; } }
