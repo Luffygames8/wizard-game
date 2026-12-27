@@ -1,8 +1,9 @@
 /** Character creation: quick random, preset bundles, or custom (each part pickable or Random), with locked options shown. */
 import { useMemo, useState } from 'react';
-import { creationCost, raceBudget, MAX_ATTR_BUY, newRun, find, type NewRunOpts, type RunState } from '../../core';
+import { creationCost, raceBudget, MAX_ATTR_BUY, find, type NewRunOpts, type RunState } from '../../core';
 import { ATTRS, type Attr } from '../../data/schemas';
-import { creationOptions, startRun, RANDOM, type CreationOption, type CreationPart } from '../../systems/creation';
+import { creationOptions, creationState, resolveRandomParts, RANDOM, type CreationOption, type CreationPart } from '../../systems/creation';
+import { newOpeningRun } from '../../systems/awakening';
 import { getMeta } from './engine';
 import Sheet from './Sheet';
 import { useToast } from './App';
@@ -24,7 +25,7 @@ export default function Create({ onBack, onStart }: { onBack: () => void; onStar
   const { toast } = useToast();
   const [mode, setMode] = useState<Mode>('custom');
   const [name, setName] = useState('');
-  const [pick, setPick] = useState<Record<string, string>>({ class: RANDOM, race: RANDOM, lineage: RANDOM, background: RANDOM, family: RANDOM, gift: RANDOM, flaw: '' });
+  const [pick, setPick] = useState<Record<string, string>>({ race: RANDOM, lineage: RANDOM, background: RANDOM, family: RANDOM, gift: RANDOM, flaw: '' });
   const [preset, setPreset] = useState<string>('');
   const [attrBuy, setAttrBuy] = useState<Partial<Record<Attr, number>>>({});
   const [open, setOpen] = useState<CreationPart | null>(null);
@@ -42,10 +43,19 @@ export default function Create({ onBack, onStart }: { onBack: () => void; onStar
 
   const start = () => {
     try {
+      // every new life begins at ten, on the last evening of the year (S18)
+      const seed = Math.floor(Math.random() * 2 ** 31);
       let s: RunState;
-      if (mode === 'random') s = newRun({ mode: 'random', name }, meta);
-      else if (mode === 'preset') { if (!preset) { toast('Choose a preset.', 'bad'); return; } s = newRun({ mode: 'preset', preset, name }, meta); }
-      else s = startRun(opts, meta);
+      if (mode === 'random') s = newOpeningRun({ mode: 'random', name, seed }, meta);
+      else if (mode === 'preset') { if (!preset) { toast('Choose a preset.', 'bad'); return; } s = newOpeningRun({ mode: 'preset', preset, name, seed }, meta); }
+      else {
+        // a profession is not chosen until sixteen, so it is never rolled here
+        const { class: _profession, ...chosen } = opts;
+        const { opts: resolved, rolled } = resolveRandomParts({ ...chosen, seed }, meta);
+        const { startAge: _a, class: _c, holdKit: _h, ...parts } = resolved;
+        s = newOpeningRun(parts, meta);
+        creationState(s).randomParts = rolled;
+      }
       onStart(s);
     } catch (e) { toast((e as Error).message, 'bad'); }
   };
@@ -62,7 +72,6 @@ export default function Create({ onBack, onStart }: { onBack: () => void; onStar
     setOpen(null);
   };
   const buy = (a: Attr, d: number) => setAttrBuy(b => ({ ...b, [a]: Math.max(0, Math.min(MAX_ATTR_BUY, (b[a] ?? 0) + d)) }));
-  const cls = find('class', pick.class);
   const race = find('race', pick.race);
 
   return (
@@ -88,7 +97,7 @@ export default function Create({ onBack, onStart }: { onBack: () => void; onStar
             {presets.map(o => (
               <button key={o.id} className={`choice ${preset === o.id ? 'sel' : ''} ${o.locked ? 'disabled' : ''}`} onClick={() => choose('preset', o)}>
                 <div className="row between"><b>{o.name}</b>{o.locked && <span className="tag neg">Locked</span>}</div>
-                <span className="small muted">{o.locked ? unlockHint(o) : o.desc}</span>
+                <span className="small muted">{o.locked ? unlockHint(o) : find('background', o.id)?.childDesc ?? o.desc}</span>
               </button>
             ))}
           </div>
@@ -108,9 +117,8 @@ export default function Create({ onBack, onStart }: { onBack: () => void; onStar
                 );
               })}
             </div>
-            {(cls || race) && (
+            {race && (
               <div className="card small">
-                {cls && <div><b>{cls.name}</b>: {cls.desc}</div>}
                 {race && <div><b>{race.name}</b>: {race.desc} <span className="muted">Trait: {race.trait.name}, {race.trait.desc}</span></div>}
               </div>
             )}
@@ -127,7 +135,7 @@ export default function Create({ onBack, onStart }: { onBack: () => void; onStar
                   </div>
                 </div>
               ))}
-              <p className="small muted">You are born, not made: your profession is chosen when you come of age at 16. Upbringing, family and gift cost points; a flaw refunds some. Parts left on Random are rolled within the budget.</p>
+              <p className="small muted">Your story begins at ten, on the last evening of the year; a profession is yours to choose from sixteen, if you ever want one. What a background would put in an adult's hands waits until then. Upbringing, family and gift cost points; a flaw refunds some. Parts left on Random are rolled within the budget.</p>
             </div>
           </>
         )}

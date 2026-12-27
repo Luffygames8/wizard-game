@@ -5,6 +5,7 @@
  * Family, region and race shape the actions, events, schooling and people met; talent is innate and hidden until
  * discovered; the profession (the old class) is chosen at 16 and childhood gains are kept.
  */
+import { releaseKit } from '../../core/opening';
 import { rollBirthTraits } from '../paths';
 import { z } from 'zod';
 import {
@@ -236,6 +237,7 @@ export function install() {
     delete s.flags['opening:short_steps'];
     closeSchooling(s);
     restoreStanding(s);
+    releaseKit(s);
     s.fatigue = { repeats: 0 };
     if (ch.inheritance > 0) { applyEffects(s, [{ op: 'gold', amount: ch.inheritance }], newCtx({ source: 'inheritance' })); ch.inheritance = 0; }
   }, { owner: O, schema: z.object({ op: z.literal('grownUp') }).strict() });
@@ -324,6 +326,7 @@ export function install() {
       s.fatigue = { repeats: 0 };
       restoreStanding(s);
       applyProfession(s, p!.profession);
+      releaseKit(s);
       if (ch.inheritance > 0) { applyEffects(s, [{ op: 'gold', amount: ch.inheritance }], newCtx({ source: 'inheritance' })); ch.inheritance = 0; }
       return { ok: true };
     },

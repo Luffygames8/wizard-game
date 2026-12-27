@@ -6,6 +6,8 @@ import type { RunState } from './state';
 import { COMING_OF_AGE } from './run';
 import { calendar } from './clock';
 import { find } from './db';
+import { applyEffects, newCtx } from './effects';
+import type { Effect } from '../data/schemas';
 
 export const OPENING_ACTIONS: ReadonlySet<string> = new Set(['sleep', 'spatial_wait', 'merchant_buy', 'sell_to_merchant', 'spatial_talk', 'spatial_look', 'opening_wait_awakening', 'opening_go_home']);
 export const isOpeningLife = (s: RunState) => !!s.flags['opening:life'];
@@ -15,6 +17,13 @@ export const openingAllows = (s: RunState, actionId: string) => isOpeningLife(s)
  * `seasonsAgo` asks about an earlier season: a season boundary settles the season that just ENDED, and `ageSeasons` has already been advanced when the hooks run.
  */
 export const householdSupports = (s: RunState, seasonsAgo = 0) => isOpeningLife(s) && Math.floor((s.hero.ageSeasons - seasonsAgo) / 4) < COMING_OF_AGE;
+
+/** What a background and a flaw kept for this child (S18): handed over once, at coming of age, by whichever road gets there first. */
+export function releaseKit(s: RunState) {
+  const held = s.sys.openingKit as Effect[] | undefined; if (!held) return;
+  delete s.sys.openingKit;
+  applyEffects(s, held, newCtx({ source: 'inheritance' }));
+}
 
 /** The schoolroom (P2A-2). The hero's seat is a mark in the map content, so its place is read from there, never repeated here. */
 export const SCHOOL = { map: 'millbrook_school', seat: 'school_seat' } as const;

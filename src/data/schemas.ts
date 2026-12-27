@@ -388,6 +388,8 @@ export const Race = z.object({
 }).strict();
 export const Background = z.object({
   id: Id, name: text, desc: text,
+  /** S18: how the same circumstances read for a ten-year-old; `desc` tells of an adult past that such a child cannot have had */
+  childDesc: text.optional(),
   /** preset = complete bundle (§2.1 mode 1); upbringing = custom-mode part */
   kind: z.enum(['preset', 'upbringing']),
   race: z.string().optional(), lineage: z.string().optional(), class: z.string().optional(), region: z.string().optional(),

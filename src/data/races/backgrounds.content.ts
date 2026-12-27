@@ -10,6 +10,7 @@ export default content('background', [
   // ------------------------------------------------------------------ presets
   {
     id: 'orphan_of_the_docks', name: 'Orphan of the Docks', kind: 'preset',
+    childDesc: "Your first years were spent near Saltmere's piers, where children learn early to share and to hide things. You still watch doors and pockets more than other children do.",
     desc: 'You grew up under Saltmere\'s piers, fighting gulls and bigger children for scraps. You know every alley and owe a few of them.',
     race: 'human', class: 'swordsman', family: 'destitute', gift: 'fortunate', region: 'tidelands',
     startEffects: [
@@ -20,6 +21,7 @@ export default content('background', [
   },
   {
     id: 'smiths_apprentice', name: 'Smith\'s Apprentice', kind: 'preset',
+    childDesc: 'Your family are forge people from Hammerdeep. You were sweeping a smithy floor as soon as you could hold a broom, and the smith still remembers you.',
     desc: 'Seven years of bellows and burns in a Hammerdeep forge. Your master sent you off with a hammer, three bars of iron and a bill for them.',
     race: 'dwarf', class: 'blacksmith', family: 'commoner', gift: 'keen_senses', region: 'ironpeaks',
     startEffects: [
@@ -30,6 +32,7 @@ export default content('background', [
   },
   {
     id: 'disgraced_noble', name: 'Disgraced Noble', kind: 'preset',
+    childDesc: 'A scandal cost your house its seat when you were small. The manners and the lessons stayed; so did the creditors, who will come to you in time.',
     desc: 'A scandal stripped your house of its seat but not its pride. You kept your tutors\' lessons, a ring, a pile of creditors and a few dangerous enemies.',
     race: 'human', class: 'wizard', family: 'noble', gift: 'silver_tongue', region: 'heartlands',
     startEffects: [
@@ -41,6 +44,7 @@ export default content('background', [
   },
   {
     id: 'temple_foundling', name: 'Temple Foundling', kind: 'preset',
+    childDesc: "You were left on the steps of Solenne's temple and taken in among herbs, prayers and the sick, until a household here made room for you.",
     desc: 'Left on the steps of Solenne\'s temple, raised among herbs, prayers and the sick. You learned to mix remedies before you could read.',
     race: 'halfling', class: 'alchemist', family: 'peasant', gift: 'iron_constitution', region: 'heartlands',
     startEffects: [
@@ -52,6 +56,7 @@ export default content('background', [
   },
   {
     id: 'nomad_beastherd', name: 'Nomad Beastherd', kind: 'preset',
+    childDesc: 'Your people followed the herds across the Northmarch. Walls and crowds still make your hackles rise.',
     desc: 'Your pack followed the herds across the Northmarch. You can track a thunder ram for a week, but towns make your hackles rise.',
     race: 'beastfolk', lineage: 'lupine', class: 'beast_tamer', family: 'peasant', gift: 'beast_star', region: 'northmarch',
     startEffects: [
@@ -62,6 +67,7 @@ export default content('background', [
   },
   {
     id: 'sylvan_ward', name: 'Ward of the Sylvan Court', kind: 'preset',
+    childDesc: 'Your family fostered for a time among the courts of Lumenhal, and expects something of you because of it.',
     desc: 'A minor scion fostered among the starlit courts of Lumenhal. Elegant, well-read, and expected to bring honour back home.',
     race: 'elf', class: 'wizard', family: 'gentry', gift: 'arcane_spark', region: 'sylvara',
     startEffects: [
@@ -73,6 +79,7 @@ export default content('background', [
   },
   {
     id: 'ash_cult_runaway', name: 'Ash-Cult Runaway', kind: 'preset',
+    childDesc: 'You were taken away from the dragon cult of the Ashen Slopes as a small child. Somebody has not stopped looking.',
     desc: 'The dragon cult on the Ashen Slopes raised you as a sacred vessel. You ran the night before the rite. They have not stopped looking.',
     race: 'dragonkin', class: 'wizard', family: 'destitute', gift: 'battle_born', region: 'ironpeaks',
     startEffects: [
@@ -83,6 +90,7 @@ export default content('background', [
   },
   {
     id: 'pit_fighter', name: 'Pit Fighter', kind: 'preset',
+    childDesc: 'You grew up in the shadow of the Grand Colosseum among people who fought for their bread, and you learned their stubbornness.',
     desc: 'Sold to the pits under the Grand Colosseum at fourteen. You won your freedom with a borrowed axe, and the crowd still remembers.',
     race: 'orc', class: 'swordsman', family: 'destitute', gift: 'iron_constitution', region: 'heartlands',
     startEffects: [
@@ -92,7 +100,8 @@ export default content('background', [
     mods: [{ target: 'check:duel', add: 1 }, { target: 'res:sanity:max', add: -10 }],
   },
   {
-    id: 'clan_shieldbearer', name: 'Clan Shieldbearer', kind: 'preset', unlock: 'bg_clan_shieldbearer',
+    id: 'clan_shieldbearer', name: 'Clan Shieldbearer', kind: 'preset',
+    childDesc: 'Your family holds a place at the Skaldhold moot, and a shield that is meant to be yours one day.', unlock: 'bg_clan_shieldbearer',
     desc: 'You carried your jarl\'s shield at the Skaldhold moot. Now the clan sends you south to win glory, or to settle an old feud.',
     race: 'clanborn', class: 'swordsman', family: 'commoner', gift: 'battle_born', region: 'northmarch',
     startEffects: [
@@ -102,14 +111,16 @@ export default content('background', [
     mods: [{ target: 'meter:honor', mul: 1.1 }],
   },
   {
-    id: 'risen_sentinel', name: 'Risen Sentinel', kind: 'preset', unlock: 'bg_risen_sentinel',
+    id: 'risen_sentinel', name: 'Risen Sentinel', kind: 'preset',
+    childDesc: 'Your family keep an old post at the Bonegate, and the dead greet you by name.', unlock: 'bg_risen_sentinel',
     desc: 'You died holding the Bonegate and woke still at your post. The Pale Court pays you in grave salts and asks no questions.',
     race: 'revenant', class: 'swordsman', family: 'peasant', gift: 'iron_constitution', region: 'underworld',
     startEffects: [{ op: 'item', id: 'grave_salts', qty: 1 }, { op: 'meter', id: 'honor', amount: 5 }, { op: 'meter', id: 'reputation', key: 'faction:pale_court', amount: 10 }],
     mods: [],
   },
   {
-    id: 'ossuary_scribe', name: 'Ossuary Scribe', kind: 'preset', unlock: 'bg_ossuary_scribe',
+    id: 'ossuary_scribe', name: 'Ossuary Scribe', kind: 'preset',
+    childDesc: 'You grew up among the shelves of the Ossuary Athenaeum, where the bones sometimes answer back.', unlock: 'bg_ossuary_scribe',
     desc: 'You catalogue the bones of the Ossuary Athenaeum, and sometimes the bones answer back.',
     race: 'wight', class: 'wizard', family: 'burgher', gift: 'quick_study', region: 'underworld',
     startEffects: [{ op: 'item', id: 'forbidden_codex' }, { op: 'meter', id: 'prestige', amount: 5 }, { op: 'res', id: 'corruption', amount: 5 }],

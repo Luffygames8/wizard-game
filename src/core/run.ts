@@ -42,9 +42,12 @@ export interface NewRunOpts {
    * chosen at coming of age. 16+ starts an adult directly with `class` as profession (tests, tools, imported saves).
    */
   startAge?: number;
+  /** a child's start (S18): what a background or flaw would put in an adult's hands (possessions, standing, debts) waits until coming of age */
+  holdKit?: boolean;
 }
 /** Owner decision: every life begins at birth. */
 export const DEFAULT_START_AGE = 0;
+const OWN_AT_BIRTH: ReadonlySet<string> = new Set(['attr', 'res', 'resMax']);
 
 /**
  * Per-race creation budget (roadmap §6.4) with a shown rationale: races with large innate bonuses (attributes,
@@ -187,11 +190,17 @@ export function newRun(o: NewRunOpts, meta: MetaState = newMeta()): RunState {
 
   const ctx = newCtx({ source: 'creation' });
   applyEffects(s, race.startEffects, ctx);
-  applyEffects(s, bg?.startEffects, ctx);
+  const flaw = find('flaw', c.flaw);
+  // S18: body and nature are a child's own; everything else a background brings is kept for them (see core/opening `releaseKit`)
+  const bgNow = o.holdKit ? (bg?.startEffects ?? []).filter(e => OWN_AT_BIRTH.has(e.op)) : bg?.startEffects;
+  const flawNow = o.holdKit ? (flaw?.startEffects ?? []).filter(e => e.op !== 'debt') : flaw?.startEffects;
+  const held = o.holdKit ? [...(bg?.startEffects ?? []).filter(e => !OWN_AT_BIRTH.has(e.op)), ...(flaw?.startEffects ?? []).filter(e => e.op === 'debt')] : [];
+  if (held.length) s.sys.openingKit = held;
+  applyEffects(s, bgNow, ctx);
   applyEffects(s, find('family', c.family)?.startEffects, ctx);
   if (find('family', c.family) && find('meter', 'social_class')) s.meters.social_class = find('family', c.family)!.socialClass;
   applyEffects(s, find('gift', c.gift)?.startEffects, ctx);
-  applyEffects(s, find('flaw', c.flaw)?.startEffects, ctx);
+  applyEffects(s, flawNow, ctx);
   if (adult) applyEffects(s, cls.startEffects, ctx);
 
   placeUniques(s);
