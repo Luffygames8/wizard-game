@@ -48,7 +48,7 @@ The novice row matters: the bench and shift are there for a player who looks for
 | tamer, graduate / never | 1.68 / 1.66 | 3% / 0% | 4.92 / 4.98 | 1591 / 2195 |
 | scholar, graduate / never | 1.03 / 2.82 | 0% / 79% | 2.18 / 3.88 | 2817 / 2482 |
 
-The scholar gap is large and was not introduced here. The graduate rows finish with guild rank 4.5 against 1.0 and fulfil 89 contracts against 67, so the simulated graduate's time goes to guild work. That is a likely confound, not a demonstrated cause.
+The scholar gap was not introduced here. The graduate rows finish with guild rank 4.5 against 1.0 and fulfil 89 contracts against 67. A controlled run with no guild and no contracts (40 seeds) closes it: graduate 1.62 against never-schooled 1.65, rank 2.54 against 2.55. So the gap is how the simulated graduate spends seasons, not something the academy takes away. Whether real players who join a guild feel the same crowding is not tested.
 
 ## Limits
 - Simulated players, not real ones. No physical device was used.
