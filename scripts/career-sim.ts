@@ -243,6 +243,18 @@ export function life(back: Back, prof: Prof, seed: number, mod = '') {
   const trial = { open: 0, tried: 0, passed: 0 };
   let lost = 0, raw = 0, gainedRanks: number[] = [];
   const mine = () => tracks(s)[TRADE[prof].track];
+  let seen = -1;
+  // seasons spent waiting, and on what
+  const wait: Record<string, number> = {};
+  const TRIAL = { smith: 'smith_masterpiece', tamer: 'tamer_trial', scholar: '' }[prof];
+  const waitingOn = () => {
+    const t = mine(); if (!t?.ready) return;
+    if (t.gate !== 'trial') { wait.proof = (wait.proof ?? 0) + 1; return; }
+    const opts = TRIAL === 'smith_masterpiece' ? (optionsOf(TRIAL)?.(s) ?? []).map(o => o.params as Record<string, string>) : [{}];
+    const views = opts.map(p => actionView(s, TRIAL, p));
+    const why = views.some(v => v.ok) ? 'open' : (views[0] as { why?: string })?.why ?? 'nothing to submit';
+    wait[why] = (wait[why] ?? 0) + 1;
+  };
   observeSeasonLimit((key, offered, earned) => { if (key.startsWith(`${TRADE[prof].track}:`)) { raw += offered; lost += offered - earned; } });
   const trade = TRADE[prof];
   let inTrade = 0, costTrade = 0, ownForge = 0, coldForge = 0, lostForge: number | undefined;
@@ -293,7 +305,8 @@ export function life(back: Back, prof: Prof, seed: number, mod = '') {
     const id = (dec.params as { contract?: string } | undefined)?.contract ?? st(s).active?.id;
     const contractId = dec.id.startsWith('contract_') ? id : undefined;
     const forge0 = Number(s.flags.forge ?? 0), upkeep0 = dec.id === 'end_season' && forge0 > 0 && s.gold >= forgeUpkeep(s) ? forgeUpkeep(s) : 0;
-    if (dec.id === 'end_season' && mine()?.ready && mine().gate === 'trial') trial.open++;
+    if (s.clock.turn !== seen && mine()?.ready && mine().gate === 'trial') trial.open++;
+    if (s.clock.turn !== seen) { waitingOn(); seen = s.clock.turn; }
     const waiting = mine()?.ready && mine().gate === 'trial' ? mine().rank : undefined;
     const r = doAction(s, dec.id, dec.params);
     if (waiting !== undefined && mine() && !(mine().ready)) { trial.tried++; if (mine().rank > waiting) trial.passed++; }
@@ -332,7 +345,7 @@ export function life(back: Back, prof: Prof, seed: number, mod = '') {
     degree: C && st(s).graduated.length ? campusRank(C) : undefined,
     gold: s.gold, earned, spent, broke, debtSeasons, rests,
     friends: relations.filter(r => r.value >= 25).length, rivals: relations.filter(r => r.value <= -20).length,
-    gotIds: got,
+    gotIds: got, wait, marks: career(s)?.marks[trade.craft] ?? {},
     at, trial, rankAges: gainedRanks, xpRaw: Math.round(raw), xpLost: Math.round(lost), bloom: bloomOf(s),
     forged: (s.sys.smithing as { forged?: number } | undefined)?.forged ?? 0,
     superb: gearList(s).filter(g => g.forgedBy === 'hero' && (g as { quality?: string }).quality === 'superb').length,

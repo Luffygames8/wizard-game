@@ -45,13 +45,15 @@ export const jobOfKind = (s: RunState, kind: string) => peek(s)?.jobs.find(j => 
 
 export const STANDING = ['Unknown', 'Noticed', 'Trusted', 'Renowned', 'Master of note'] as const;
 const WORTH = [1, 1, 2, 3, 5, 7, 9], REPEAT = [1, 1.4, 1.6], EASY_CAP = 4, SELF_CAP = 12, STEPS = [4, 12, 26, 45];
+/** What one kind of work at one difficulty is worth. Anything harder than the table knows counts as the hardest it knows. */
+const worthOf = (diff: number) => WORTH[Math.max(0, Math.min(WORTH.length - 1, Math.floor(diff) || 0))];
 /** How a craft's people regard somebody, from what they have shown and nothing else: not rank, degree, gold, class or fame. */
 export function standing(s: RunState, craft: Craft): number {
   const C = peek(s); if (!C) return 0;
   let easy = 0, hard = 0, best = 0;
   for (const [key, n] of Object.entries(C.marks[craft] ?? {})) {
     const diff = Number(key.split(':')[1]);
-    const v = WORTH[diff] * REPEAT[Math.min(3, n) - 1];
+    const v = worthOf(diff) * REPEAT[Math.min(3, n) - 1];
     // what was done beside other people is worth no more, all told, than routine work: a name is made by work somebody asked for
     if (diff <= 1 || key.startsWith('peer_')) easy += v;
     else { hard += v; best = Math.max(best, diff); }
@@ -86,13 +88,13 @@ export function mark(s: RunState, craft: string, kind: string, diff: number) {
   // only so far. (Applied as marks are made: nothing already earned is taken away.)
   if (kind === 'treatise') {
     if (m[key]) return;
-    const worth = (k: string) => WORTH[Number(k.split(':')[1])] * REPEAT[m[k] - 1];
+    const worth = (k: string) => worthOf(Number(k.split(':')[1])) * REPEAT[m[k] - 1];
     const written = Object.keys(m).filter(k => k.startsWith('treatise:')).sort((a, b) => Number(a.split(':')[1]) - Number(b.split(':')[1]));
     const was = written.reduce((a, k) => a + worth(k), 0);
     // a harder treatise takes the place of easier single ones, so that the order they were written in does not matter
     let left = was; const replaced: string[] = [];
-    for (const k of written) if (left + WORTH[diff] > SELF_CAP && m[k] === 1 && Number(k.split(':')[1]) < diff) { left -= worth(k); replaced.push(k); }
-    if (left + WORTH[diff] > SELF_CAP || left + WORTH[diff] <= was) return;
+    for (const k of written) if (left + worthOf(diff) > SELF_CAP && m[k] === 1 && Number(k.split(':')[1]) < diff) { left -= worth(k); replaced.push(k); }
+    if (left + worthOf(diff) > SELF_CAP || left + worthOf(diff) <= was) return;
     for (const k of replaced) delete m[k];
   }
   if ((m[key] ?? 0) >= 3) return;

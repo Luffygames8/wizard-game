@@ -260,6 +260,11 @@ describe('standing is not made by setting oneself exercises (D48)', () => {
     for (const d of [5, 4, 3, 2]) mark(down, 'research', 'treatise', d);
     expect(standing(up, 'research')).toBe(standing(down, 'research'));
   });
+  it('counts the hardest accomplishments rather than losing everything to them', () => {
+    const s = life(3); for (const k of ['a', 'b', 'c']) mark(s, 'smithing', k, 5);
+    const before = standing(s, 'smithing'); mark(s, 'smithing', 'masterpiece', 7);
+    expect(before).toBeGreaterThan(0); expect(standing(s, 'smithing')).toBeGreaterThanOrEqual(before);
+  });
   it('takes nothing from what was already earned', () => {
     const s = life(4); st(s).marks.research = { 'treatise:4': 3, 'treatise:5': 3, 'treatise:6': 3 };
     const before = standing(s, 'research');
