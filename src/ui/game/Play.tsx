@@ -108,7 +108,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
     ...(can('opening_go_home') ? [{ id: 'go_home' as const, label: 'Go home and sleep until morning', icon: 'star' }] : []),
     ...(safe(() => routineOpen(s)) ? [{ id: 'week' as const, label: 'Plan your time', icon: 'star' }] : []),
     // the walking world has no action list, so these appear here when they can be done
-    ...Object.entries(FROM_MENU).filter(([, action]) => can(action) && (!['rest', 'end_season'].includes(action) || ageYears(s) >= COMING_OF_AGE)).map(([id]) => ({ id: id as keyof typeof FROM_MENU, label: id === 'repay' ? `Repay what you owe (${s.debt.amount} gold)` : FROM_MENU_LABELS[id as keyof typeof FROM_MENU], icon: 'star' })),
+    ...Object.entries(FROM_MENU).filter(([id, action]) => (can(action) || (id === 'repay' && s.debt.amount > 0)) && (!['rest', 'end_season'].includes(action) || ageYears(s) >= COMING_OF_AGE)).map(([id]) => ({ id: id as keyof typeof FROM_MENU, label: id === 'repay' ? `Repay what you owe (${s.debt.amount} gold)` : FROM_MENU_LABELS[id as keyof typeof FROM_MENU], icon: 'star' })),
     ...(awakeningState(s)?.opening ? [{ id: 'awakening' as const, label: 'Awakening', icon: 'journal' }] : []),
   ] : [];
   // S13: the Academy page, for any life that studies (or studied) at a campus

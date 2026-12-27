@@ -8,6 +8,7 @@ import { calendar } from './clock';
 import { find } from './db';
 import { applyEffects, newCtx } from './effects';
 import { log } from './state';
+import { notable } from './activity';
 import type { Effect } from '../data/schemas';
 
 export const OPENING_ACTIONS: ReadonlySet<string> = new Set(['sleep', 'spatial_wait', 'merchant_buy', 'sell_to_merchant', 'spatial_talk', 'spatial_look', 'opening_wait_awakening', 'opening_go_home']);
@@ -26,7 +27,10 @@ export function releaseKit(s: RunState) {
   const owed = s.debt.amount;
   applyEffects(s, held, newCtx({ source: 'inheritance' }));
   // a debt nobody mentions could end the life unnoticed: it is named the moment it becomes theirs
-  if (s.debt.amount > owed) log(s, `A debt comes to you with it: ${s.debt.amount - owed} gold, owed in your name. It grows while it is left unpaid, and creditors will not wait for ever. You can repay it from the Start menu.`, 'bad');
+  if (s.debt.amount > owed) {
+    const text = `A debt comes to you with it: ${s.debt.amount - owed} gold, owed in your name. It grows while it is left unpaid, and creditors will not wait for ever. You can repay it from the Start menu.`;
+    log(s, text, 'bad'); notable(s, 'story', text, { tone: 'bad' });
+  }
 }
 
 /** The schoolroom (P2A-2). The hero's seat is a mark in the map content, so its place is read from there, never repeated here. */

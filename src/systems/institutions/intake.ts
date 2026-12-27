@@ -320,7 +320,7 @@ export function markDue(s: RunState) {
   ];
   const before = String(s.flags['recruit:due'] ?? '').split(' ');
   for (const [key, text] of due) if (!before.includes(key)) log(s, text, 'gold');
-  if (due.length) s.flags['recruit:due'] = due.map(d => d[0]).join(' '); else delete s.flags['recruit:due'];
+  if (due.length) { s.flags['recruit:due'] = due.map(d => d[0]).join(' '); s.flags['recruit:due_text'] = due.map(d => d[1]).join(' '); } else { delete s.flags['recruit:due']; delete s.flags['recruit:due_text']; }
 }
 
 export function intakeSeason(s: RunState) {
@@ -417,6 +417,7 @@ export function installIntake() {
     run: (s, p) => {
       st(s).letters = openLetters(s).filter(l => l.academy !== p.academy);
       fillHand(s);
+      markDue(s);
       return { ok: true, msg: `You write back to ${get('academy', p.academy).name}: not this time.` };
     },
   });

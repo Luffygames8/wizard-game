@@ -1,6 +1,6 @@
 /** Regressions from the S18 audit: a held debt is announced and payable; a calling taken early is a coming of age; the routine stops for an academy's deadline. */
 import { expect, it } from 'vitest';
-import { ageYears, doAction } from '../../core';
+import { activityView, ageYears, doAction } from '../../core';
 import { ensureBoot, metaFor } from '../../sim/sim';
 import { lesson, meetGuardian, meetTeacher, newChild, settle, tryInterest } from '../../sim/childDriver';
 import { releaseKit } from '../../core/opening';
@@ -40,4 +40,10 @@ it('an outstanding trial is flagged and said once', () => {
   const said = s.log.filter(e => /have not sent your trial/.test(e.text)).length; markDue(s);
   expect(said).toBe(1);
   expect(s.log.filter(e => /have not sent your trial/.test(e.text)).length).toBe(1);
+});
+
+it('the debt is in the Activity Log the player can read, on the ordinary road to sixteen', () => {
+  const s = child(); s.sys.openingKit = [{ op: 'debt', amount: 80 }]; s.hero.ageSeasons = 16 * 4;
+  expect(doAction(s, 'come_of_age', { profession: 'blacksmith' }).ok).toBe(true);
+  expect(activityView(s).some(e => /80 gold/.test(e.x))).toBe(true);
 });

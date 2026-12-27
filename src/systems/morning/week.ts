@@ -118,10 +118,10 @@ export function liveRoutine(s: RunState, plan: RoutinePlan): string {
     if (!isChildTime(s)) why = 'Your childhood is over.';
     else if (r.why && r.why !== NEW_SEASON) why = r.why;
     else if (s.pending || s.queue.length) why = 'Something is waiting for you.';
+    // once for each: a trial not sent, a letter or invitation in its last season; asked first so the academy is named
+    else if (due && s.flags['plan:due_seen'] !== due) { s.flags['plan:due_seen'] = due; why = String(s.flags['recruit:due_text'] ?? '') || 'An academy is about to stop waiting for you.'; }
     else if (s.log.slice(0, at < 0 ? s.log.length : at).some(e => e.tone === 'gold')) why = 'Something worth your notice has happened.';
     else if (needsYou(s)) why = needsYou(s);
-    // once for each: a trial not sent, a letter or invitation in its last season
-    else if (due && s.flags['plan:due_seen'] !== due) { s.flags['plan:due_seen'] = due; why = 'An academy is about to stop waiting for you.'; }
     else if (plan.until === 'season' && s.clock.turn !== season) why = NEW_SEASON;
     // once: the last season of childhood is not to be slept through
     else if (s.hero.ageSeasons === COMING_OF_AGE * 4 - 1 && !s.flags['plan:last_season']) { s.flags['plan:last_season'] = true; why = 'This is the last season of your childhood.'; }

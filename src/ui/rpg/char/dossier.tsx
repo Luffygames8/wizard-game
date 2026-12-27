@@ -41,6 +41,7 @@ function Gifts({ s }: { s: RunState }) {
     {traits.length ? traits.map(t => { const d = find('innateTrait', t.id); return <div key={t.id} className="rpg-dossier-card"><b>{d?.name ?? t.id}</b><small>tier {d?.tier ?? t.tier} · {t.awakened ? 'awake' : 'asleep'}{believedOf(t) !== 'none' ? ` · believed ${believedOf(t)}` : ''}</small><p>{t.awakened ? d?.awakenText : d?.desc}</p></div>; }) : <Empty text="Nothing marks you out, as far as you know." />}
     {origin.filter(([, id]) => id).map(([k, id, type]) => <Row key={k} k={k} v={nameOf(type, id)} />)}
     <Row k="Born in" v={nameOf('location', h.birthplace)} />
+    {s.debt.amount > 0 && <Row k="You owe" v={`${s.debt.amount} gold`} />}
   </>;
 }
 
