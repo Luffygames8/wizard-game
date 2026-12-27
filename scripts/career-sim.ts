@@ -11,6 +11,7 @@
  * `surface` (a living human, not a Duskhallow wight), `plain` (no meta unlocks), `poor` (born destitute), `loner`, `late`, `weak`, `gifted`, `switch`.
  * CONTROLLED experiments (they inject what a player could not; never read them as play): `cap` (250 gold more at the start), `noupkeep` (living and forge
  * costs handed back each season), `freestock` (iron never runs out), `t0`..`t6` (the trade's hidden talent set to that tier).
+ * S16: `nonet` (CONTROLLED: every connection counts as just drawn on), `nopatron` (turns patronage down; otherwise it is accepted), `norival` (walks away).
  * Every row is measured in ITS OWN profession: standing, rank, work and money of that craft. Unrelated money is counted separately.
  */
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
@@ -26,7 +27,7 @@ import { REG } from '../src/core/registry';
 import { character, DISCIPLINE_OF } from '../src/core';
 import { jobOfKind } from '../src/systems/career/state';
 import { forgeUpkeep } from '../src/systems/smithing/forge';
-import { bestStanding, oppDef, peek as career, standing } from '../src/systems/career';
+import { bestStanding, contacts, oppDef, peek as career, standing } from '../src/systems/career';
 import { CRAFTS, WEAPON_GRADES } from '../src/data/schemas';
 import { metaFor } from '../src/sim/sim';
 import type { BotCtx, Decision } from '../src/sim/bots/types';
@@ -258,7 +259,7 @@ export function life(back: Back, prof: Prof, seed: number, mod = '') {
   const act = (x: RunState, c: BotCtx) => (mods.has('switch') && ageYears(x) >= 30 ? second(x, c) : first(x, c));
   const ctx: BotCtx = { rng: { rng: (seed ^ 0x51f15e) | 0 }, mem: {} };
   const open = new Set<string>(), got: string[] = [], took: string[] = [], offered: string[] = [], done: string[] = [];
-  let got_work = 0;
+  let got_work = 0, scenes = 0, patronAsked = 0, patronSeasons = 0;
   let earned = 0, spent = 0, broke = 0, debtSeasons = 0, active = 0, seasons = 0, rests = 0, fails = 0, lastTurn = -1, worked = false, known: Record<string, number> = {};
   const acts: Record<string, number> = {};
   const trade = TRADE[prof];
@@ -272,7 +273,7 @@ export function life(back: Back, prof: Prof, seed: number, mod = '') {
   const look = () => {
     for (const id of special) { const until = st(s).offers[id]; if (until !== undefined && known[id] !== until) { offered.push(id); known[id] = until; } }
     if (s.clock.turn === lastTurn) return;
-    lastTurn = s.clock.turn; seasons++; if (worked) active++; worked = false;
+    lastTurn = s.clock.turn; seasons++; if (career(s)?.patron) patronSeasons++; if (worked) active++; worked = false;
     if (s.gold < 10) broke++; if (s.debt.amount > 0) debtSeasons++;
     if (Number(s.flags.forge ?? 0) > 0) { ownForge++; if ((s.sys.smithing as { forge?: { cold?: boolean } } | undefined)?.forge?.cold) coldForge++; }
     // what could come to this life now, whether or not it does: reading changes nothing
@@ -282,6 +283,7 @@ export function life(back: Back, prof: Prof, seed: number, mod = '') {
     look();
     const gold = s.gold;
     topUp();
+    if (mods.has('nonet') && career(s)) { const C = career(s)!; for (const id of contacts(s)) (C.used ??= {})[id] = s.clock.turn; }
     if (s.pending) {
       if (s.pending.result) { closeEvent(s); continue; }
       const views = choiceViews(s);
@@ -289,7 +291,11 @@ export function life(back: Back, prof: Prof, seed: number, mod = '') {
       const x = entries.find(e => e.event === s.pending!.id), event = s.pending.id;
       // somebody who wants the work takes it when a scene offers it, rather than the few coins beside it (the same in every row)
       const wants = find('event', event)?.choices.findIndex(c => c.outcomes && JSON.stringify(c.outcomes).includes('"offerContract"')) ?? -1;
-      const idx = views.some(v => v.index === wants && v.enabled) ? wants : bestEventChoice(s, views, sensibleBot(CLASS[prof]).weights);
+      // patronage and rivalry are choices of temperament, set by the row rather than weighed like a gamble
+      const temper = event === 'cw_patron' ? (mods.has('nopatron') ? 1 : 0) : mods.has('norival') && views.some(v => v.index === 3) && /^cw_p_(show|beast|finding)$/.test(event) ? 3 : undefined;
+      const idx = temper !== undefined && views.some(v => v.index === temper && v.enabled) ? temper : views.some(v => v.index === wants && v.enabled) ? wants : bestEventChoice(s, views, sensibleBot(CLASS[prof]).weights);
+      if (event.startsWith('cw_p_')) scenes++;
+      if (event === 'cw_patron') patronAsked++;
       if (x) { got.push(x.id); if (!wayOut(event, idx)) took.push(x.id); }
       if (event.startsWith('cw_')) got_work++;
       choose(s, idx); money(gold, event.startsWith('cw_') ? 'work' : ''); continue;
@@ -332,6 +338,7 @@ export function life(back: Back, prof: Prof, seed: number, mod = '') {
     askedFor: got_work, jobs: Object.values(career(s)?.done ?? {}).reduce((a, b) => a + b, 0), milestones: career(s)?.milestones.length ?? 0,
     // this row's own trade
     pStanding: standing(s, trade.craft), pRank: tracks(s)[trade.track]?.rank ?? 0, pJobs: career(s)?.done[trade.craft] ?? 0,
+    scenes, patron: patronAsked, patronYears: patronSeasons / 4, contacts: contacts(s).length, rivalsMet: Object.keys(career(s)?.rivals ?? {}).length, work: got_work,
     pEarned: inTrade, pCost: costTrade, pNet: inTrade - costTrade, ownForge: ownForge / 4, coldForge: coldForge / 4, lostForge,
     degree: C && st(s).graduated.length ? campusRank(C) : undefined,
     gold: s.gold, earned, spent, broke, debtSeasons, rests,
@@ -346,11 +353,11 @@ function report(files: string[]) {
   const pct = (g: any[], f: (r: any) => boolean) => Math.round((100 * g.filter(f).length) / Math.max(1, g.length));
   const mid = (g: any[], k: string) => `${q(g.map(r => r[k] ?? 0), 0.5)} (${q(g.map(r => r[k] ?? 0), 0.25)}–${q(g.map(r => r[k] ?? 0), 0.75)})`;
   const mean = (g: any[], k: string) => (g.reduce((a, r) => a + (r[k] ?? 0), 0) / Math.max(1, g.length)).toFixed(2);
-  console.log('| life | lived/seeds | standing mean | reach 3 % | reach 4 % | rank mean | work done | trade net gold, median (quartiles) | gold at end, median | broke seasons, median | ended under 10 gold % | lost forge % | friends |');
-  console.log(`|---|${'---|'.repeat(12)}`);
+  console.log('| life | lived/seeds | standing mean | reach 3 % | reach 4 % | rank mean | work done | trade net gold, median (quartiles) | gold at end, median | broke seasons, median | ended under 10 gold % | lost forge % | friends | work offers | people scenes | connections | patron years | rivals |');
+  console.log(`|---|${'---|'.repeat(17)}`);
   for (const name of [...new Set(rows.map(r => r.name))]) {
     const every = rows.filter(r => r.name === name), g = every.filter(r => r.out === 'lived');
-    console.log(`| ${name} | ${g.length}/${every.length} | ${mean(g, 'pStanding')} | ${pct(g, r => r.pStanding >= 3)} | ${pct(g, r => r.pStanding >= 4)} | ${mean(g, 'pRank')} | ${mean(g, 'pJobs')} | ${mid(g, 'pNet')} | ${q(g.map(r => r.gold), 0.5)} | ${q(g.map(r => r.broke), 0.5)} | ${pct(g, r => r.gold < 10)} | ${name.includes(':smith') ? pct(g, r => r.lostForge !== undefined) : '—'} | ${mean(g, 'friends')} |`);
+    console.log(`| ${name} | ${g.length}/${every.length} | ${mean(g, 'pStanding')} | ${pct(g, r => r.pStanding >= 3)} | ${pct(g, r => r.pStanding >= 4)} | ${mean(g, 'pRank')} | ${mean(g, 'pJobs')} | ${mid(g, 'pNet')} | ${q(g.map(r => r.gold), 0.5)} | ${q(g.map(r => r.broke), 0.5)} | ${pct(g, r => r.gold < 10)} | ${name.includes(':smith') ? pct(g, r => r.lostForge !== undefined) : '—'} | ${mean(g, 'friends')} | ${mean(g, 'work')} | ${mean(g, 'scenes')} | ${mean(g, 'contacts')} | ${mean(g, 'patronYears')} | ${mean(g, 'rivalsMet')} |`);
   }
 }
 
