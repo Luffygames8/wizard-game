@@ -22,3 +22,13 @@ Opening-test lives only. Builds on `src/systems/career` (standing, work, remembe
 5. Deceased or departed people end their part cleanly; successors start with no clients, patron or rival.
 6. Strong, weak and absent networks differ measurably in work offered over matched seeds.
 7. Ordinary lives, older saves, reload and unrelated random draws unchanged; browser check of each new visible control.
+
+## As built (after the architect review and the audit)
+- The offer chance rises from 50% to 75% of eligible seasons when the hero has a usable contact.
+- A connection is a well-served client (two good jobs, or one and regard 20+) or a classmate with regard 25+ once the year has parted; a soured one does not count. Nobody introduces themselves.
+- Past good clients pay about 10% more for further work.
+- Patronage: the sum is 6 + 2 × standing. It pauses, and says why, while their work has waited more than four seasons, while the last thing done for them went wrong, or after 16 seasons with nothing to ask. Letting them down or ignoring an ask counts once; twice ends it.
+- A rival's skill is its own (base 1-2, cap up to 4, one step each 16 seasons). Their regard is private and never feeds the game's feuds. Contest and joint-work marks need rank 2 and are never harder than rank + 1.
+- Scenes: fifteen, at most one every four seasons and never in a season that brought work. A supplier and an expedition scene are included; neither needs new systems.
+- A repeatable research question (`q_boundary_again`) was added so a scholar's patron has something to ask.
+- Not built: teachers as connections (the game records that someone was taught, not by whom).
