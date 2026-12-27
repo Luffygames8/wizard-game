@@ -23,6 +23,9 @@ export function ageStageOf(years: number): AgeStage {
 }
 export const ageStage = (s: RunState) => ageStageOf(Math.floor(s.hero.ageSeasons / 4));
 
+/** The crafts a person can have a talent for. */
+export const DISCIPLINES = ['magic', 'martial', 'alchemy', 'smithing', 'bond', 'faith', 'exploration', 'research'] as const;
+
 /** Seven-level discipline talent (spec §6). Index = level. */
 export const TALENT_LEVELS = ['Ordinary', 'Promising', 'Gifted', 'Exceptional', 'Prodigy', 'Genius', 'Once in an Age'] as const;
 /** Progress multiplier per talent level, fed into the study model; Ordinary still progresses, only slower. */

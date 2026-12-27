@@ -13,6 +13,11 @@ import { capped } from './actions';
 import { moddedExact } from './mods';
 import { sys, log, type RunState } from './state';
 import { gainCharXp, TALENT_MULT } from './character';
+import { isOpeningLife } from './opening';
+import { aptitudeOf, dedication, practised, proOdds, proTier, softGain, trialResult, type Pro } from './mastery';
+import { rollCheck } from './checks';
+import type { CheckDef } from '../data/schemas';
+import type { RngHolder } from './rng';
 
 export interface Track {
   system: string; rank: number; xp: number; mult: number; capBonus: number; ready: boolean; maxRank?: number;
@@ -77,17 +82,26 @@ export interface GainResult { gained: number; rankUps: number; blocked?: 'cap' |
 let teachingOnly = 0;
 /** Run `f` as tuition that teaches but proves nothing: the source and its season limit stay, no accomplishment is recorded. */
 export function withoutProof<T>(f: () => T): T { teachingOnly++; try { return f(); } finally { teachingOnly--; } }
-export function gainXp(s: RunState, key: string, amount: number, source: string, scale = 1): GainResult {
+export function gainXp(s: RunState, key: string, amount: number, source: string, scale = 1, opts: { cap?: number } = {}): GainResult {
   const t = tracks(s)[key];
   if (!t) throw new Error(`no progress track "${key}"`);
   const ps = find('powerSystem', t.system);
+  // S17 (opening-test lives): practice is counted as it was done; the limit on a season bends instead of stopping
+  const grown = isOpeningLife(s);
+  if (grown) practised(s, key, DISCIPLINE_OF[t.system], amount * scale);
   let amt = amount * scale * learningMult(s, t, key);
   amt = moddedExact(s, `xp:${t.system}:${key}`, moddedExact(s, `xp:${t.system}`, moddedExact(s, 'xp:*', amt)));
   const src = ps?.sources.find(x => x.id === source);
-  if (src) amt = capped(s, `${key}:${source}`, amt, src.seasonCap);
+  // real work is real even when the season has nothing left to teach
+  if (grown && amt > 0 && !teachingOnly && PROOF_SOURCES.has(source)) recordAccomplishment(s, key, source);
+  if (grown) {
+    // a caller's own limit is stated in practice as done, so it is read in the learner's terms
+    const limits = [src?.seasonCap, opts.cap === undefined ? undefined : opts.cap * learningMult(s, t, key)].filter((x): x is number => x !== undefined);
+    if (limits.length) amt = softGain(s, `${key}:${source}`, amt, Math.min(...limits), TALENT_MULT[talentLevel(s, t)]);
+  } else if (src) amt = capped(s, `${key}:${source}`, amt, src.seasonCap);
   amt = Math.round(amt);
   if (amt <= 0) return { gained: 0, rankUps: 0, blocked: src ? 'season_cap' : undefined };
-  if (!teachingOnly && PROOF_SOURCES.has(source)) recordAccomplishment(s, key, source);
+  if (!grown && !teachingOnly && PROOF_SOURCES.has(source)) recordAccomplishment(s, key, source);
   let rankUps = 0; let gained = 0; let blocked: GainResult['blocked'];
   const cap = rankCap(s, t);
   while (amt > 0) {
@@ -115,12 +129,13 @@ export function gainXp(s: RunState, key: string, amount: number, source: string,
 export function learningMult(s: RunState, t: Track, key: string) {
   const c = s.hero.char;
   if (!c) return 1;
-  const d = DISCIPLINE_OF[t.system];
-  const talent = d ? TALENT_MULT[c.talent[d] ?? 0] : 1;
+  const talent = TALENT_MULT[talentLevel(s, t)] + (isOpeningLife(s) ? dedication(s, key) : 0);
   const affKey = key.includes(':') ? key.split(':')[1] : key;
   const aff = c.affinities[affKey] ?? 0;
   return talent * (1 + Math.min(100, aff) / 200);
 }
+/** The talent tier that applies to a track (a late bloom included, for the lives that have them). */
+const talentLevel = (s: RunState, t: Track) => { const d = DISCIPLINE_OF[t.system]; return d ? aptitudeOf(s, d) : 0; };
 /**
  * Record a demonstrated accomplishment for a track: it opens a rank waiting on proof at once, else it is banked
  * (one at most) for the next threshold.
@@ -141,11 +156,24 @@ export function recordAccomplishment(s: RunState, key: string, what: string): bo
 export function breakthrough(s: RunState, key: string, success: boolean): boolean {
   const t = tracks(s)[key];
   if (!t || !t.ready) return false;
+  trialResult(s, key, t.rank, success);
   if (success) { t.ready = false; t.xp = 0; t.rank++; s.stats.breakthroughs = (s.stats.breakthroughs ?? 0) + 1; }
   else t.xp = Math.floor(xpToNext(s, t) * 0.6); // setback: lose 40% progress, must earn it back
   if (!success) t.ready = false;
   return success;
 }
+/** The hero's own craft behind a professional roll. */
+export function proFor(s: RunState, discipline: string, key: string, trial = false): Pro {
+  const t = tracks(s)[key];
+  const top = (find('powerSystem', t?.system ?? (key.includes(':') ? 'magic' : key))?.ranks.length ?? 8) - 1;
+  return { discipline, key, rank: t?.rank ?? 0, top, trial };
+}
+/** A professional roll (S17): an ordinary check, on which a talent for the craft may save the work. Opt in here, never in content. */
+export function rollPro(s: RunState & RngHolder, check: CheckDef, discipline: string, key: string, trial = false) {
+  const r = rollCheck(s, check);
+  return { ...r, tier: proTier(s, r.die, r.bonus, r.dc, proFor(s, discipline, key, trial)) };
+}
+export { proOdds, proTier };
 export function rankName(s: RunState, key: string): string {
   const t = tracks(s)[key];
   const ps = t && find('powerSystem', t.system);

@@ -18,6 +18,7 @@ import { drawEvent, releaseScheduled, setChain, startEvent, pumpQueue } from './
 import { repeatMult } from './actions';
 import { hasCapability } from './capabilities';
 import { installCharacter } from './character';
+import { installMastery } from './mastery';
 import { ageNpcs } from './npcage';
 import { installItems, provenanceNow } from './items';
 import { isUnique, claimUnique, releaseUnique, searchForUnique, announceUnique } from './uniques';
@@ -46,6 +47,7 @@ export function installCore() {
   if (installed) return;
   installed = true;
   installCharacter(O);
+  installMastery();
   installItems(O);
   // ------------------------------------------------------------ conditions
   registerCondition('all', (s, a: object[], c) => a.every(x => evalCond(s, x, c)), { owner: O });

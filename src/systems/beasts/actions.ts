@@ -1,6 +1,6 @@
 /** Player actions for beasts (§9). All repeatable ones declare a fatigueKey and scale gains with ctx.scale. */
 import { deed } from '../../core/deeds';
-import { registerAction, REG, find, all, calendar, gainCharXp, DAY, travelMinutes, chance, applyEffects, bump, evalCond, track, breakthrough, rollCheck, addMeter, type RunState } from '../../core';
+import { registerAction, REG, find, all, calendar, gainCharXp, DAY, travelMinutes, chance, applyEffects, bump, evalCond, track, breakthrough, rollCheck, addMeter, type RunState, rollPro, } from '../../core';
 import {
   st, findBeast, addBondXp, addLoyalty, tamerXp, tamerRank, removeBeast, checkCap, hasRoom, hasAbility, slotCap,
   BREED_MIN_RANK, TAMER_TRACK, rarityIdx, beastDef, type BeastInst,
@@ -153,7 +153,7 @@ export function installActions() {
     run: (s, _p, ctx) => {
       s.flags['tamer_trial:turn'] = s.clock.turn;
       const n = tamerTrialNeeds(s), b = tamerTrialBeast(s)!;
-      const roll = rollCheck(s, { dc: n.dc, using: [{ tamer: true }, { attr: 'charisma' }, { attr: 'willpower' }], label: 'tamer_trial' });
+      const roll = rollPro(s, { dc: n.dc, using: [{ tamer: true }, { attr: 'charisma' }, { attr: 'willpower' }], label: 'tamer_trial' }, 'bond', TAMER_TRACK, true);
       const ok = roll.tier === 'success' || roll.tier === 'crit';
       breakthrough(s, TAMER_TRACK, ok);
       if (ok) deed(s, { craft: 'beasts', kind: 'trial', diff: n.dc >= 18 ? 4 : 2 });

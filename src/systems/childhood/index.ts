@@ -10,7 +10,7 @@ import { z } from 'zod';
 import {
   registerAction, registerActionOptions, registerCondition, registerEffect, advanceMinutes, registerMode, registerRunStart, registerSeasonHook, registerItemHolder,
   find, all, get, sys, log, chance, rint, weighted, pick, applyEffects, newCtx, addRel, drawEvent, startEvent, gainCharXp,
-  character, revealTalent, setNpcAge, applyProfession, ageYears, ageStage, DAY, HOUR, SEASON_MINUTES, SLOT_MINUTES, COMING_OF_AGE, TALENT_LEVELS, isOpeningLife, openingAllows, openingLessonBlock,
+  character, DISCIPLINES, revealTalent, setNpcAge, applyProfession, ageYears, ageStage, DAY, HOUR, SEASON_MINUTES, SLOT_MINUTES, COMING_OF_AGE, TALENT_LEVELS, isOpeningLife, openingAllows, openingLessonBlock,
   type RunState,
 } from '../../core';
 import { generateNpc } from '../social/npcs';
@@ -18,7 +18,7 @@ import { ATTR_PER_SEASON, LESSON_BASE, LESSONS_PER_ATTR, PRACTICE_BASE, RECOGNIS
 
 void registerItemHolder;
 const O = 'childhood';
-export const DISCIPLINES = ['magic', 'martial', 'alchemy', 'smithing', 'bond', 'faith', 'exploration', 'research'] as const;
+export { DISCIPLINES };
 export type Discipline = (typeof DISCIPLINES)[number];
 /** S3: what each interest is called to the child, and how far a practice tally has come. No level and no cap: names only, the top one at 25. */
 export const INTEREST_NAMES: Record<Discipline, string> = { research: 'Study', magic: 'Quiet attention', alchemy: 'Herbs', bond: 'Animals', smithing: 'Mill ironwork', exploration: 'Walking the bounds', faith: 'The lamp observance', martial: 'Staff and footwork' };

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { boot } from '../../core/boot';
-import { actionMenu, advanceMinutes, ageYears, applyEffects, calendar, DAY, deserialize, doAction, find, gainXp, openTrack, tracks, withoutProof, HOUR, listActionOptions, newCtx, serialize, SEASON_MINUTES, type RunState } from '../../core';
+import { actionMenu, advanceMinutes, ageYears, applyEffects, calendar, DAY, deserialize, doAction, find, gainXp, openTrack, tracks, withoutProof, HOUR, listActionOptions, newCtx, serialize, SEASON_MINUTES, type RunState, isOpeningLife, TALENT_MULT } from '../../core';
 import { morning } from '../morning/grown.test.helpers';
 import { st } from './state';
 import { deliver, openLetters } from './intake';
@@ -78,7 +78,12 @@ describe('recruitment', () => {
       openTrack(s, key, system); const t = tracks(s)[key];
       let total = 0; for (let i = 0; i < 30; i++) total += withoutProof(() => gainXp(s, key, 50, source)).gained;
       const cap = find('powerSystem', system)!.sources.find(x => x.id === source)!.seasonCap;
-      expect(total, system).toBeLessThanOrEqual(cap); expect(total, system).toBeGreaterThan(0); expect(t.proofs ?? 0, system).toBe(0);
+      // S17: in an opening life the limit bends (never past cap + 0.3 x the best talent); in any other it is still a wall
+      expect(total, system).toBeLessThanOrEqual(isOpeningLife(s) ? Math.ceil(cap * (1 + 0.3 * TALENT_MULT[6])) : cap);
+      expect(total, system).toBeGreaterThan(0); expect(t.proofs ?? 0, system).toBe(0);
+      const plain = morning(3); delete plain.flags['opening:life']; openTrack(plain, key, system);
+      let hard = 0; for (let i = 0; i < 30; i++) hard += withoutProof(() => gainXp(plain, key, 50, source)).gained;
+      expect(hard, system).toBeLessThanOrEqual(cap);
     }
     const s = morning(3); openTrack(s, 'smithing:test', 'smithing'); gainXp(s, 'smithing:test', 5, 'mentor');
     expect(tracks(s)['smithing:test'].proofs).toBe(1);

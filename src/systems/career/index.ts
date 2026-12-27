@@ -6,7 +6,7 @@ import { z } from 'zod';
 import {
   ageYears, all, applyEffects, COMING_OF_AGE, currentMode, evalCond, find, gainXp, isOpeningLife, log, newCtx, npcAge,
   openTrack, pick, rankOf, registerAction, registerActionOptions, registerCondition, registerDeed, registerEffect, registerSeasonHook, rint, rollCheck,
-  startEvent, takeItem, allItems, itemByRef, track, weighted, withDerivedRng, type Deed, type ItemView, type RunState,
+  startEvent, takeItem, allItems, itemByRef, track, weighted, withDerivedRng, type Deed, type ItemView, type RunState, rollPro, insightFrom,
 } from '../../core';
 import { CRAFTS, WEAPON_GRADES, type Craft, type OpportunityDef } from '../../data/schemas';
 import { jobOfKind, kindOf, mark, milestone, oppDef, peek, st, standing, type Job } from './state';
@@ -157,6 +157,7 @@ function complete(s: RunState, j: Job, d: OpportunityDef, pay: number, kind: 'co
   C.done[d.craft] = (C.done[d.craft] ?? 0) + 1;
   // a blade and a coat are different things to have been trusted with; a second blade of the same difficulty is less news
   mark(s, d.craft, d.commission ? `${kind}_${d.commission.item}` : kind, d.diff);
+  insightFrom(s, d.craft, d.diff);
   if (s.npcs[j.npc]) { applyEffects(s, [{ op: 'rel', npc: j.npc, amount: 8 }], newCtx({ source: O })); }
   repute(s, 2);
   remember(s, j.npc, true, d.craft, superb);
@@ -221,9 +222,9 @@ function visit(s: RunState, approach: Approach) {
   const rank = rankOf(s, 'tamer');
   let gain: number, text: string;
   // the roll belongs to the job and the step, so a reload never draws it again
-  const tier = withDerivedRng(s, `career:case:${j.turn}:${j.opp}:${j.visits}`, () => rollCheck(s, {
+  const tier = withDerivedRng(s, `career:case:${j.turn}:${j.opp}:${j.visits}`, () => rollPro(s, {
     dc: c.dc - 2 * rank + (approach === FITS[c.temper] ? 0 : 3), using: [{ attr: approach === 'firmness' ? 'willpower' : 'charisma' }], label: 'handling',
-  }).tier);
+  }, 'bond', 'tamer').tier);
   if (approach === 'watching') { gain = tier === 'fail' ? 0 : FITS[c.temper] === 'watching' && tier !== 'partial' ? 2 : 1; text = `You watch. It is ${c.temper}, and it notices you watching.`; }
   else {
     gain = tier === 'crit' ? 3 : tier === 'success' ? 2 : tier === 'partial' ? 1 : -1;
@@ -250,7 +251,7 @@ function lead(s: RunState, id: string) {
   j.last = s.clock.turn; j.visits = (j.visits ?? 0) + 1;
   const rank = rankOf(s, 'research');
   const using = l.how === 'field' ? [{ attr: 'agility' as const }] : l.how === 'witness' ? [{ attr: 'charisma' as const }] : [{ attr: 'intellect' as const }];
-  const tier = withDerivedRng(s, `career:lead:${j.turn}:${j.opp}:${id}:${j.visits}`, () => rollCheck(s, { dc: l.dc - 2 * rank, using, label: 'inquiry' }).tier);
+  const tier = withDerivedRng(s, `career:lead:${j.turn}:${j.opp}:${id}:${j.visits}`, () => rollPro(s, { dc: l.dc - 2 * rank, using, label: 'inquiry' }, 'research', 'research').tier);
   learn(s, 'research', 'research', 10, 'self_study');
   if (tier === 'fail') return 'You come away with nothing you can use. It could be tried again.';
   (j.found ??= []).push(id);

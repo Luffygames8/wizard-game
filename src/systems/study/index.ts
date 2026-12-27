@@ -11,7 +11,7 @@ import { deed } from '../../core/deeds';
 import { z } from 'zod';
 import {
   registerAction, registerActionOptions, registerPostAction, find, all, tracks, track, openTrack, gainXp, recordAccomplishment, capped,
-  gainCharXp, rollCheck, applyEffects, newCtx, sys, log, HOUR, DAY, WEEK, xpToNext, type RunState, type Track,
+  gainCharXp, rollCheck, applyEffects, newCtx, sys, log, HOUR, DAY, WEEK, xpToNext, isOpeningLife, learningMult, type RunState, type Track, rollPro, trialResult,
 } from '../../core';
 import { registerCapability } from '../../core/capabilities';
 
@@ -120,15 +120,18 @@ export function install() {
       const t = track(s, k.key) ?? openTrack(s, k.key, k.system);
       const v = studyValue(s, t, SPANS[p!.span]);
       const amt = capped(s, `study:${k.key}`, v.xp, studyCap(t));
-      const r = gainXp(s, k.key, amt, 'self_study', ctx.scale);
+      // S17: in opening-test lives the season's limit bends, inside gainXp, so the study is handed over as it was done
+      const grown = isOpeningLife(s);
+      const r = gainXp(s, k.key, grown ? v.xp : amt, 'self_study', ctx.scale, { cap: studyCap(t) });
       gainCharXp(s, Math.round(amt / 2), 'study');
       if (k.system === 'research' && r.gained > 0) {
         // research feeds your strongest other discipline
         const best = Object.entries(tracks(s)).filter(([key]) => key !== 'research').sort((a, b) => b[1].rank - a[1].rank)[0];
-        if (best) gainXp(s, best[0], Math.round(r.gained / 4), 'self_study');
+        // what spills over is taken before research's own quickness, so that two talents never multiply each other
+        if (best) gainXp(s, best[0], Math.round(r.gained / 4 / (grown ? learningMult(s, t, k.key) : 1)), 'self_study');
       }
       applyEffects(s, [{ op: 'res', id: 'stamina', amount: -Math.min(15, Math.ceil(SPANS[p!.span] / DAY) * 2) }], ctx);
-      const msg = amt <= 0 ? `You go over ${label(k.key)} again, but nothing new sinks in this season.` : t.ready ? `You have learned all study can teach for now: prove it (${label(k.key)}).` : `You study ${label(k.key)} (+${r.gained} XP).`;
+      const msg = (grown ? !r.gained && !t.ready : amt <= 0) ? `You go over ${label(k.key)} again, but nothing new sinks in this season.` : t.ready ? `You have learned all study can teach for now: prove it (${label(k.key)}).` : `You study ${label(k.key)} (+${r.gained} XP).`;
       return { ok: true, msg };
     },
   });
@@ -179,7 +182,9 @@ export function install() {
     },
     run: s => {
       const t = track(s, 'research')!;
-      const res = rollCheck(s, { dc: 11 + 2 * t.rank, using: [{ attr: 'intellect' }] } as never);
+      const res = rollPro(s, { dc: 11 + 2 * t.rank, using: [{ attr: 'intellect' }] } as never, 'research', 'research', true);
+      // no trial stands between a scholar's ranks, so it is the written work that failed which teaches
+      trialResult(s, 'research', t.rank, res.tier === 'crit' || res.tier === 'success');
       if (res.tier === 'crit' || res.tier === 'success') { gainXp(s, 'research', 40, 'thesis'); gainCharXp(s, 80, 'research'); deed(s, { craft: 'research', kind: 'treatise', diff: t.rank }); return { ok: true, msg: 'Your treatise is well received.' }; }
       gainXp(s, 'research', 10, 'self_study');
       return { ok: true, msg: 'The treatise does not hold together. You learn from the attempt.' };

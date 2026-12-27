@@ -2,8 +2,9 @@
 import { addMeter } from '../../core/meters';
 import { applyEffects, newCtx } from '../../core/effects';
 import { attr, resMax } from '../../core/mods';
-import { breakthrough, gainXp, openTrack, track, type GainResult } from '../../core/progress';
+import { breakthrough, gainXp, openTrack, track, type GainResult, proFor, proOdds, proTier, } from '../../core/progress';
 import { capped } from '../../core/actions';
+import { isOpeningLife } from '../../core/opening';
 import { chance, d20 } from '../../core/rng';
 import { find } from '../../core/db';
 import { log, type RunState, type CheckTier } from '../../core/state';
@@ -25,6 +26,8 @@ function preCap(s: RunState, system: string, key: string, source: string, amt: n
   if (ps?.sources.some(x => x.id === source)) return { amt, capped: false };
   const cap = FALLBACK_CAPS[source];
   if (cap === undefined) return { amt, capped: false };
+  // S17: opening-test lives have the limit applied once, inside gainXp
+  if (isOpeningLife(s)) return { amt, capped: false };
   const allowed = capped(s, `${key}:${source}`, amt, cap);
   return { amt: allowed, capped: allowed < amt };
 }
@@ -34,7 +37,7 @@ export function gainMartial(s: RunState, amount: number, source: string, scale =
   ensureTrack(s);
   const pc = preCap(s, 'martial', TRACK, source, Math.max(0, amount * scale));
   if (pc.amt <= 0) return { gained: 0, rankUps: 0, blocked: 'season_cap' };
-  const r = gainXp(s, TRACK, pc.amt, source, 1);
+  const r = gainXp(s, TRACK, pc.amt, source, 1, { cap: FALLBACK_CAPS[source] });
   if (r.gained) note(ctx, `+${r.gained} martial XP`);
   if (pc.capped && !r.blocked) r.blocked = 'season_cap';
   sync(s);
@@ -119,7 +122,7 @@ export function trialCostText(s: RunState, kind: TrialKind) {
 /** Odds as words unless an odds revealer grants exact (label 'martial_trial'). */
 export function trialOdds(s: RunState, kind: TrialKind) {
   const dc = trialDc(s, kind), bonus = trialBonus(s, kind);
-  const o = tierOdds(bonus, dc);
+  const o = proOdds(s, bonus, dc, proFor(s, 'martial', TRACK, true));
   const p = o.crit + o.success;
   const check = { dc, using: [{ martial: true as const }], label: 'martial_trial' };
   const exact = REG.oddsRevealers.some(r => r(s, check) === 'exact');
@@ -129,7 +132,7 @@ export function trialOdds(s: RunState, kind: TrialKind) {
 /** Roll a trial (the action path). Costs are paid by the caller. */
 export function rollTrial(s: RunState, kind: TrialKind, ctx: Ctx): CheckTier {
   const die = d20(s);
-  const tier = tierFor(die, die + trialBonus(s, kind), trialDc(s, kind));
+  const tier = proTier(s, die, trialBonus(s, kind), trialDc(s, kind), proFor(s, 'martial', TRACK, true));
   resolveTrial(s, tier, kind, ctx);
   return tier;
 }

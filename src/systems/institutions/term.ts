@@ -6,7 +6,7 @@ import { z } from 'zod';
 import {
   addRel, advanceMinutes, applyEffects, calendar, capped, DAY, evalCond, find, gainCharXp, gainXp, log, newCtx, openTrack, pumpQueue, recordAccomplishment, registerAction,
   registerActionOptions, registerCondition, registerEffect, registerModProvider, registerSeasonHook, rint, SEASON_MINUTES, startEvent, weighted, withDerivedRng,
-  withoutProof, type RunState,
+  withoutProof, isOpeningLife, type RunState,
 } from '../../core';
 import type { CampusDef } from '../../data/schemas';
 import { afterLine } from './alumni';
@@ -62,6 +62,7 @@ function teach(s: RunState, track: string, system: string, amount: number) {
   withoutProof(() => {
     if (system === 'magic') { applyEffects(s, [{ op: 'schoolXp', school: track, amount, source: 'study' }], newCtx({ source: 'campus' })); return; }
     openTrack(s, track, system);
+    if (isOpeningLife(s)) { gainXp(s, track, amount, 'study', 1, { cap: 20 }); return; }
     const allowed = capped(s, `${track}:study`, amount, 20);
     if (allowed > 0) gainXp(s, track, allowed, 'study');
   });

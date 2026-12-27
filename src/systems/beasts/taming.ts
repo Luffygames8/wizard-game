@@ -7,7 +7,7 @@ import { isOpeningLife } from '../../core/opening';
 import { withoutProof } from '../../core/progress';
 import type { CheckDef } from '../../data/schemas';
 import {
-  find, REG, evalCond, hasCapability, rollCheck, oddsView, chance, applyEffects, bump, log, type Ctx, type RunState, type CheckTier,
+  find, REG, evalCond, hasCapability, rollCheck, oddsView, chance, applyEffects, bump, log, type Ctx, type RunState, type CheckTier, rollPro,
 } from '../../core';
 import {
   st, beastDef, rarityIdx, RARITY_DC, makeBeast, addToParty, tamerXp, isTamerClass, type BeastDef,
@@ -78,7 +78,7 @@ export function attemptTame(s: RunState, beastId: string, dcMod: number, ctx: Ct
   const b = st(s);
   if (plan.parts.calm) s.res.bond.cur -= CALM_BOND_COST;
   if (plan.item?.consumable) applyEffects(s, [{ op: 'item', id: plan.item.id, qty: -1 }], ctx);
-  const r = rollCheck(s, plan.check);
+  const r = rollPro(s, plan.check, 'bond', 'tamer');
   const ri = rarityIdx(d.rarity);
   bump(s, 'tameAttempts');
   if (r.tier === 'crit' || r.tier === 'success') {

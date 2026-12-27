@@ -1,7 +1,7 @@
 /** Gathering, brewing, experimentation, transmutation and breakthroughs (§7). */
 import {
   all, applyEffects, breakthrough, chance, find, gainXp, log, rint, rollCheck, track, weighted, bump,
-  type Ctx, type RunState,
+  type Ctx, type RunState, rollPro,
 } from '../../core';
 import type { CheckDef } from '../../data/schemas';
 import {
@@ -72,7 +72,7 @@ export function brew(s: RunState, r: RecipeDef, batches: number, given: string[]
     if (!ids) break;
     consumeAll(s, ids);
     res.batches++;
-    const roll = rollCheck(s, alchemyCheck(r.dc));
+    const roll = rollPro(s, alchemyCheck(r.dc), 'alchemy', TRACK);
     res.tiers.push(roll.tier);
     let made = roll.tier === 'crit' ? r.qty + 1 : roll.tier === 'success' ? r.qty : roll.tier === 'partial' ? Math.max(1, r.qty - 1) : 0;
     if (made > 0) addPotion(s, r.product, made);
@@ -146,7 +146,7 @@ export function experiment(s: RunState, ids: string[], ctx: Ctx): ExperimentResu
   let res: ExperimentResult;
   if (cand.length) {
     const r = cand[0];
-    const roll = rollCheck(s, alchemyCheck(r.dc + 2, true));
+    const roll = rollPro(s, alchemyCheck(r.dc + 2, true), 'alchemy', TRACK);
     if (roll.tier === 'crit' || roll.tier === 'success') {
       a.recipes.push(r.id); a.discovered.push(r.id);
       a.hints = a.hints.filter(h => h !== r.id);
@@ -268,7 +268,7 @@ export function attemptBreakthrough(s: RunState, p: { ingredients?: string[]; po
   consumeAll(s, pickRare(s, n.minIngredientRarity, n.rareCount, p?.ingredients)!);
   if (s.flags['alchemy:great_work']) delete s.flags['alchemy:great_work'];
   else addPotion(s, pickWork(s, n.minWorkRarity, p?.potion)!, -1);
-  const roll = rollCheck(s, alchemyCheck(n.dc, true));
+  const roll = rollPro(s, alchemyCheck(n.dc, true), 'alchemy', TRACK, true);
   const ok = roll.tier === 'crit' || roll.tier === 'success';
   breakthrough(s, TRACK, ok);
   if (ok) { meterAdd(s, 'prestige', 5 * n.rank); log(s, 'Your great work is recognised. You have crossed a threshold in the Art.', 'gold'); }

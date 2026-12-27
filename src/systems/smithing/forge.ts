@@ -1,4 +1,5 @@
 /** Forging (§8.2): the forge property, basic work, Unique projects, orders, selling, masterpieces, Legendary reforging. */
+import { rollPro, } from '../../core';
 import { find } from '../../core/db';
 import { registerAction, registerSeasonHook, REG } from '../../core/registry';
 import { log, bump, type RunState } from '../../core/state';
@@ -201,7 +202,7 @@ export function installForge() {
       const mat = find('material', p.material)!;
       addMat(s, mat.id, -(MAT_QTY[p.kind] ?? 2)); spendHeat(s, 10);
       const grade = p.kind === 'tool' ? 0 : gradeIdx(baseTemplate(p.template, p.kind)!.grade);
-      const roll = rollCheck(s, forgeCheck(8 + 2 * mat.tier + 2 * grade));
+      const roll = rollPro(s, forgeCheck(8 + 2 * mat.tier + 2 * grade), 'smithing', TRACK);
       xp(s, roll.tier === 'fail' ? 6 : 12, 'forge', ctx.scale);
       st(s).forged++;
       if (roll.tier === 'fail') return { ok: true, msg: 'The work fails; the materials are spent.' };
@@ -338,7 +339,7 @@ export function installForge() {
       const target = smithRank(s) + 1;
       const extra = (g.quality === 'superb' ? 3 : 0) + Math.max(0, gradeIdx(g.grade) - gradeIdx('masterwork')) * 2;
       // Phase 4: DC 12+2t → 10+2t, in line with the alchemy breakthrough (about even odds with plain masterwork)
-      const roll = rollCheck(s, { dc: 10 + 2 * target - extra, using: [{ smithing: true }], label: 'masterpiece' });
+      const roll = rollPro(s, { dc: 10 + 2 * target - extra, using: [{ smithing: true }], label: 'masterpiece' }, 'smithing', TRACK, true);
       const ok = roll.tier === 'success' || roll.tier === 'crit';
       breakthrough(s, TRACK, ok);
       if (ok) deed(s, { craft: 'smithing', kind: 'masterpiece', diff: target });
@@ -366,7 +367,7 @@ export function installForge() {
     run: (s, p) => {
       const g = gearById(s, p.uid)!;
       spendHeat(s, 40);
-      const roll = rollCheck(s, forgeCheck(22, 'legendary'));
+      const roll = rollPro(s, forgeCheck(22, 'legendary'), 'smithing', TRACK);
       if (roll.tier === 'success' || roll.tier === 'crit') {
         makeLegendary(s, g, 'hero');
         deed(s, { craft: 'smithing', kind: 'legendary', diff: 6 });
@@ -442,7 +443,7 @@ export function tryCompleteProject(s: RunState): boolean {
   const S = st(s), pr = S.project;
   if (!pr || pr.work < pr.need || s.clock.turn - pr.started < pr.minSeasons) return false;
   const mat = find('material', pr.material);
-  const roll = rollCheck(s, forgeCheck(12 + 2 * (mat?.tier ?? 1) + pr.catalysts.length, 'forge_unique'));
+  const roll = rollPro(s, forgeCheck(12 + 2 * (mat?.tier ?? 1) + pr.catalysts.length, 'forge_unique'), 'smithing', TRACK);
   const res = uniqueFromTier(s, pr, roll.tier, 'hero', smithRank(s));
   S.project = undefined;
   S.forged++;

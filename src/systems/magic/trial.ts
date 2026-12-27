@@ -6,6 +6,7 @@
  * Success → core breakthrough() (rank up, spells unlock, Prestige). Partial → mild backlash, may retry next season.
  * Failure → breakthrough(false) (lose 40% progress) + a full backlash roll (injury, mana burn, sanity, corruption; T4–T5 can kill).
  */
+import { proFor, proOdds, proTier, } from '../../core';
 import type { CheckDef } from '../../data/schemas';
 import { REG } from '../../core/registry';
 import { checkBonus, tierFor, tierOdds, band } from '../../core/checks';
@@ -43,7 +44,7 @@ export function trialOdds(s: RunState, id: string) {
   const check = { ...trialCheck(id), dc: trialDc(s, id) };
   const prep = ms(s).trials[id]?.prep ?? 0;
   const bonus = checkBonus(s, check).bonus + prep;
-  const o = tierOdds(bonus, check.dc);
+  const o = proOdds(s, bonus, check.dc, proFor(s, 'magic', keyOf(id), true));
   const p = o.crit + o.success;
   const exact = REG.oddsRevealers.some(r => r(s, check) === 'exact');
   return { bonus, dc: check.dc, odds: o, pSuccess: p, mode: exact ? 'exact' as const : 'band' as const, text: exact ? `${Math.round(p * 100)}%` : band(p) };
@@ -113,7 +114,7 @@ export function breakthroughStep(s: RunState, id: string, via: string | undefine
   const check = { ...trialCheck(id), dc: trialDc(s, id) };
   const bonus = checkBonus(s, check).bonus + tr.prep;
   const die = d20(s);
-  const tier = tierFor(die, die + bonus, check.dc);
+  const tier = proTier(s, die, bonus, check.dc, proFor(s, 'magic', keyOf(id), true));
   const from = t.rank;
   if (tier === 'crit' || tier === 'success') {
     breakthrough(s, keyOf(id), true);
