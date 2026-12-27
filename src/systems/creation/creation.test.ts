@@ -75,3 +75,11 @@ it('family statuses set social class and starting gold', () => {
   expect(rich.gold).toBeGreaterThan(poor.gold);
   expect(rich.flags.noble_blood).toBe(true);
 });
+
+it('leaving everything to fate never breaks the race\'s own budget (S18: it did for races with fewer points)', () => {
+  for (let seed = 1; seed <= 600; seed++) {
+    const { opts } = resolveRandomParts({ mode: 'custom', seed, class: RANDOM, race: RANDOM, lineage: RANDOM, background: RANDOM, family: RANDOM, gift: RANDOM });
+    const { cost, budget } = creationCost(opts);
+    expect(cost, `seed ${seed} ${opts.race}`).toBeLessThanOrEqual(budget);
+  }
+});

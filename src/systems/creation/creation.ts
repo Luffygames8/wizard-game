@@ -3,7 +3,7 @@
  * mode. Core newRun already supports preset/custom/random modes; `resolveRandomParts` turns every part set to
  * RANDOM into a concrete pick (seeded, budget-aware) before calling newRun.
  */
-import { all, creationCost, find, isUnlocked, isRevealed, newRun, seedFromString, pick, CREATION_BUDGET, type MetaState, type NewRunOpts, type RunState } from '../../core';
+import { all, creationCost, find, isUnlocked, isRevealed, newRun, seedFromString, pick, raceBudget, type MetaState, type NewRunOpts, type RunState } from '../../core';
 import { newMeta } from '../../core/meta';
 import { cs } from './state';
 
@@ -72,7 +72,7 @@ export function resolveRandomParts(o: NewRunOpts, meta: MetaState = newMeta()): 
   if (isR('flaw')) roll('flaw', all('flaw'));
   for (const k of ['background', 'family', 'gift'] as const) {
     if (!isR(k)) continue;
-    const left = CREATION_BUDGET - spent();
+    const left = raceBudget(out.race).budget - spent();
     const pool: { id: string }[] = k === 'background' ? all('background').filter(b => b.kind === 'upbringing' && ok(b) && b.cost <= left)
       : k === 'family' ? all('family').filter(f => f.cost <= left)
       : all('gift').filter(t => ok(t) && t.cost <= left);
