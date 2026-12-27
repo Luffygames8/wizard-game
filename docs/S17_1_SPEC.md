@@ -32,3 +32,4 @@ Talent rebalancing; new combat; new professions.
 2. **Original discoveries count as their own kind of accomplishment**, apart from client inquiries.
 3. **A deeply bonded companion** (Bond 5) is an accomplishment, once per animal and per species, for a grown keeper.
 4. Nothing already earned is recreated: only work finished from now on counts.
+5. **A remarkable case** (added after measurement): a case of difficulty 5 whose final visit is a critical success is its own accomplishment, once in a life, for grown opening lives. Critical results are judged unaided, so talent does not buy it. Why: with every ordinary mark a keeper stood at 43.2 of 45, and the other ways across (a second deeply bonded species, taming uncommon stock) depend on meeting another animal, which was rare in play (two encounters in 600 explorations).

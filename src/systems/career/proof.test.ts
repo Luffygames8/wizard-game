@@ -6,7 +6,7 @@ import { actionView, doAction } from '../../core/actions';
 import { serialize, deserialize } from '../../core/save';
 import { firstBond, hasWork, masteryOf, openTrack, proofDiff, tracks, useWork, workShown } from '../../core';
 import type { RunState } from '../../core/state';
-import { mark, standing } from './state';
+import { mark, st, standing } from './state';
 
 boot();
 const life = (seed = 1, opening = true, cls = 'blacksmith') => {
@@ -87,5 +87,18 @@ describe('original discoveries', () => {
     expect(standing(s, 'research')).toBe(3);
     mark(s, 'research', 'discovery', 5);
     expect(standing(s, 'research')).toBe(4);
+  });
+});
+
+describe('a remarkable case', () => {
+  it('a keeper with every ordinary mark falls just short of the top, and one brilliant hardest case closes the gap', () => {
+    const s = life(2, true, 'beast_tamer');
+    for (const d of [2, 3, 4, 5]) for (let i = 0; i < 3; i++) mark(s, 'beasts', 'case', d);
+    mark(s, 'beasts', 'bond', 4); mark(s, 'beasts', 'trial', 4); mark(s, 'beasts', 'evolve', 2);
+    for (let i = 0; i < 3; i++) mark(s, 'beasts', 'peer_rearing', 2);
+    st(s).done.beasts = 1;
+    expect(standing(s, 'beasts')).toBe(3);
+    mark(s, 'beasts', 'remedy', 5);
+    expect(standing(s, 'beasts')).toBe(4);
   });
 });

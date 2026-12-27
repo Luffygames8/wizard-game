@@ -150,7 +150,9 @@ function learn(s: RunState, key: string, system: string, amount: number, source:
   gainXp(s, key, amount, source);
 }
 
-function complete(s: RunState, j: Job, d: OpportunityDef, pay: number, kind: 'commission' | 'case' | 'inquiry', superb = false, judged = false) {
+/** the difficulty from which a brilliantly finished case is remarkable */
+const REMARKABLE_FROM = 5;
+function complete(s: RunState, j: Job, d: OpportunityDef, pay: number, kind: 'commission' | 'case' | 'inquiry', superb = false, judged = false, remarkable = false) {
   const C = st(s);
   const held = Math.min(C.owed ?? 0, Math.max(0, pay));
   if (held) { C.owed = (C.owed ?? 0) - held || undefined; pay -= held; log(s, `${held} gold is held back against material that was never returned.`, 'info'); }
@@ -160,6 +162,11 @@ function complete(s: RunState, j: Job, d: OpportunityDef, pay: number, kind: 'co
   mark(s, d.craft, d.commission ? `${kind}_${d.commission.item}` : d.inquiry?.original ? 'discovery' : kind, d.diff);
   // a piece the judges have already seen proves nothing a second time
   if (kind !== 'inquiry' && !judged) workShown(s, d.craft, d.id, d.diff);
+  // S17.1: the hardest kind of case, finished brilliantly, is a thing of its own in a keeper's name. Once in a life; grown opening lives only.
+  if (remarkable && d.diff >= REMARKABLE_FROM && isOpeningLife(s) && !Object.keys(st(s).marks[d.craft] ?? {}).some(k => k.startsWith('remedy:'))) {
+    mark(s, d.craft, 'remedy', d.diff);
+    log(s, `The way you brought ${d.case!.animal} round is something keepers will ask you about for years.`, 'gold');
+  }
   insightFrom(s, d.craft, d.diff);
   if (s.npcs[j.npc]) { applyEffects(s, [{ op: 'rel', npc: j.npc, amount: 8 }], newCtx({ source: O })); }
   repute(s, 2);
@@ -240,7 +247,7 @@ function visit(s: RunState, approach: Approach) {
   if (j.trust >= c.need) {
     const pay = j.pay;
     learn(s, 'tamer', 'bond', 20, 'tame');
-    complete(s, j, d, pay, 'case');
+    complete(s, j, d, pay, 'case', false, false, tier === 'crit');
     return `${c.good} +${pay} gold.`;
   }
   if (j.trust <= -3 || j.visits >= c.need + 3) { remember(s, j.npc, false, d.craft); drop(s, j); return c.bad; }
