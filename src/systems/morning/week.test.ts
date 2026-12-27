@@ -1,13 +1,13 @@
 /** S4 "Plan a Week" (docs/S4_SPEC.md): a planned week equals the same days by hand, every interruption stops it keeping what was done, and it is optional. */
 import { describe, it, expect } from 'vitest';
 import { boot } from '../../core/boot';
-import { advanceMinutes, calendar, choiceViews, choose, closeEvent, deserialize, doAction, HOUR, serialize, type RunState } from '../../core';
+import { advanceMinutes, ageYears, calendar, choiceViews, choose, closeEvent, deserialize, doAction, HOUR, serialize, type RunState } from '../../core';
 import { metaFor } from '../../sim/sim';
 import { newOpeningRun } from '../awakening';
 import { ensureSpatial, spatial } from '../spatial';
 import { guardianId, teacherId } from './index';
 import { MOMENTS } from './small';
-import { LESSON_HOUR, PRACTICE_HOUR, weekOptions, type WeekPlan } from './week';
+import { LESSON_HOUR, PRACTICE_HOUR, lastRoutine, weekOptions, type WeekPlan } from './week';
 
 boot();
 const META = metaFor('all');
@@ -96,5 +96,44 @@ describe('planning a week', () => {
   });
   it('draws no random numbers', () => {
     const s = ready(); const rng = s.rng; live(s, { lesson: true }); expect(s.rng).toBe(rng);
+  });
+});
+
+describe('keeping a routine (S18)', () => {
+  const routine = (s: S, until: 'season' | 'something', p: WeekPlan = plan) => doAction(s, 'child_routine', { ...p, until });
+  const state = (s: S) => { const { log: _l, runId: _r, flags, ...rest } = structuredClone(s); const { 'plan:last': _p, ...f } = flags; return { ...rest, f }; };
+
+  it('is the very same as living each week, including the random position', () => {
+    const a = ready(), b = ready();
+    const r = routine(a, 'season'); expect(r.ok, r.msg).toBe(true);
+    const weeks = /^(\d+) weeks/.test(r.msg!) ? Number(r.msg!.match(/^(\d+)/)![1]) : 1;
+    for (let i = 0; i < weeks; i++) live(b);
+    expect(state(a)).toEqual(state(b));
+  });
+  it('stops at the end of the season, or sooner for anything that needs the child, and answers nothing', () => {
+    const s = ready(), season = s.clock.turn;
+    const r = routine(s, 'season');
+    expect(r.ok).toBe(true);
+    expect(s.pending || s.queue.length || s.clock.turn !== season || /needs you|worth your notice/.test(r.msg!)).toBeTruthy();
+    if (s.pending) expect(routine(s, 'season').ok).toBe(false);
+  });
+  it('can pass quiet time with nothing chosen, remembers the plan, and survives a reload', () => {
+    const s = ready();
+    expect(live(s, { lesson: false }).ok).toBe(false);
+    expect(routine(s, 'something', { lesson: false }).ok).toBe(true);
+    expect(lastRoutine(deserialize(serialize(s, 1)))).toEqual({ lesson: false, until: 'something' });
+  });
+  it('brings a child to sixteen in few starts, stopping before the last season', () => {
+    const s = ready(); let starts = 0, warned = false;
+    for (let i = 0; i < 400 && ageYears(s) < 16; i++) {
+      for (let j = 0; j < 20 && s.pending; j++) { if (s.pending.result) closeEvent(s); else { choose(s, choiceViews(s)[0].index); finish(s); } }
+      const o = weekOptions(s);
+      const r = routine(s, 'something', { lesson: typeof o !== 'string' && o.lessonOffered });
+      if (!r.ok) { if (s.pending) continue; const t = routine(s, 'something', { lesson: false }); if (!t.ok) { until(s, 10); at(s, 4, 6, 'millbrook_school'); doAction(s, 'child_lessons'); continue; } }
+      starts++; warned ||= /last season/.test(r.msg ?? '');
+    }
+    expect(ageYears(s)).toBe(16); expect(warned).toBe(true);
+    console.log(`routine starts from the first morning to sixteen: ${starts}`);
+    expect(starts).toBeLessThanOrEqual(80);
   });
 });

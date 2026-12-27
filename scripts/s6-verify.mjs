@@ -19,7 +19,7 @@ try {
     for (; weeks < 16 && id !== 'wa_news'; weeks++) {
       id = await scene(page);
       if (id && id !== 'wa_news') { others++; await first(page); }
-      if (id !== 'wa_news') { await menu(page, 'Plan the week'); await page.getByRole('menuitem', { name: /Live the week/ }).click(); await t.sleep(900); id = await scene(page); }
+      if (id !== 'wa_news') { await menu(page, 'Plan your time'); await page.getByRole('menuitem', { name: /Live the week/ }).click(); await t.sleep(900); id = await scene(page); }
     }
     check(`${T} the notice arrives in a planned week`, id === 'wa_news', `${id} after ${weeks} weeks, ${others} other moments`); await settle(page, T, `${orient}_1_notice`);
     await reload(page); check(`${T} it survives a reload`, (await scene(page)) === 'wa_news', await scene(page));

@@ -15,7 +15,7 @@ import AwakeningPage from '../rpg/AwakeningPage';
 import WeekPage from '../rpg/WeekPage';
 import CampusPage from '../rpg/CampusPage';
 import { campusView, campusOf } from '../../systems/institutions';
-import { weekOptions } from '../../systems/morning/week';
+import { routineOpen } from '../../systems/morning/week';
 import WorldScreen from '../world/WorldScreen';
 import { loadSettings, saveSettings, type UiSettings } from '../settings';
 import { autosave, ACTION_TABS, CATEGORY_NAMES, slotText, nice } from './engine';
@@ -104,7 +104,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   const openingEntries = awakeningState(s)?.opening ? [
     ...(!awakened && can('opening_wait_awakening') ? [{ id: 'wait_awakening' as const, label: 'Wait until the awakening', icon: 'star', hint: heroPlace(s).kind === 'plaza' ? 'Here: you will be at the ceremony' : 'Here: you will be away from the ceremony' }] : []),
     ...(can('opening_go_home') ? [{ id: 'go_home' as const, label: 'Go home and sleep until morning', icon: 'star' }] : []),
-    ...(safe(() => weekOptions(s)) !== 'hidden' ? [{ id: 'week' as const, label: 'Plan the week', icon: 'star' }] : []),
+    ...(safe(() => routineOpen(s)) ? [{ id: 'week' as const, label: 'Plan your time', icon: 'star' }] : []),
     // the walking world has no action list, so these appear here when they can be done
     ...Object.entries(FROM_MENU).filter(([, action]) => can(action)).map(([id]) => ({ id: id as keyof typeof FROM_MENU, label: FROM_MENU_LABELS[id as keyof typeof FROM_MENU], icon: 'star' })),
     { id: 'awakening' as const, label: 'Awakening', icon: 'journal' },
@@ -145,7 +145,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
 
       {menuOpen && !page && <StartMenu onClose={closeAll} extra={startEntries} onPage={p => { setMenuOpen(false); if (p === 'wait_awakening') { perform('opening_wait_awakening'); return; } if (p === 'go_home') { perform('opening_go_home'); return; } if (p in FROM_MENU) { const a = menuList.find(x => x.id === FROM_MENU[p as keyof typeof FROM_MENU]); if (a) onAction(a); return; } setPage(p); }} />}
       {page === 'campus' && <CampusPage s={s} onBack={backToMenu} onAct={(id, p) => { closeAll(); perform(id, p); }} />}
-      {page === 'week' && <WeekPage s={s} onBack={backToMenu} onLive={p => { closeAll(); act(() => { const r = doAction(s, 'child_week', p); toast(r.msg ?? 'You cannot do that now.', r.ok ? 'good' : 'bad'); }); }} />}
+      {page === 'week' && <WeekPage s={s} onBack={backToMenu} onLive={(id, p) => { closeAll(); act(() => { const r = doAction(s, id, p); toast(r.msg ?? 'You cannot do that now.', r.ok ? 'good' : 'bad'); }); }} />}
       {page === 'awakening' && <AwakeningPage s={s} onBack={backToMenu} />}
       {page === 'character' && <CharacterPage s={s} onBack={backToMenu} perform={perform} />}
       {page === 'bag' && <BagPage s={s} onBack={backToMenu} perform={perform} view={settings.bagView} onView={v => { const next = { ...settings, bagView: v }; setSettings(next); saveSettings(next); }} />}

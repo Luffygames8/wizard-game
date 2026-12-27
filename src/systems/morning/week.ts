@@ -3,7 +3,7 @@
  * what was done, the moment something needs the child. No random draws and no saved state of its own.
  */
 import { z } from 'zod';
-import { advanceMinutes, applyEffects, calendar, DAY, isOpeningLife, log, minutesUntilHour, newCtx, registerAction, SEASON_MINUTES, SLOT_MINUTES, startEvent, type RunState } from '../../core';
+import { advanceMinutes, applyEffects, calendar, DAY, isOpeningLife, log, COMING_OF_AGE, minutesUntilHour, newCtx, registerAction, SEASON_MINUTES, SLOT_MINUTES, startEvent, type RunState } from '../../core';
 import { interestsView, type Discipline } from '../childhood';
 import { awakeningState, CEREMONY_SITE } from '../awakening';
 import { isChildTime } from './afterschool';
@@ -50,6 +50,9 @@ function halt(s: RunState, season: number): string | undefined {
 }
 
 export function liveWeek(s: RunState, plan: WeekPlan): string {
+  const r = week(s, plan); log(s, r.msg, 'info'); return r.msg;
+}
+function week(s: RunState, plan: WeekPlan): { msg: string; why?: string } {
   const season = s.clock.turn; let lessons = 0, sessions = 0; let why: string | undefined;
   const name = plan.interest ? interestsView(s).find(i => i.id === plan.interest)?.name : undefined;
   // today counts for whatever its hour has not passed; if nothing of the plan is left of it, the week starts tomorrow
@@ -82,7 +85,44 @@ export function liveWeek(s: RunState, plan: WeekPlan): string {
   // the morning after the last day is a new morning too: whatever it brings must not be skipped by stopping there (issue #2 review)
   if (!why) { applyEffects(s, [{ op: 'assessmentDay' }, { op: 'newsDay' }, { op: 'smallDay' }], newCtx({ source: 'week' })); why = halt(s, season); }
   const done = [lessons ? `${lessons} lesson${lessons > 1 ? 's' : ''}` : '', sessions ? `${sessions} session${sessions > 1 ? 's' : ''} of ${name}` : ''].filter(Boolean).join(' and ') || 'a quiet time at home';
-  const msg = `Your week: ${done}.${why ? ` ${why}` : ''}`;
+  return { msg: `Your week: ${done}.${why ? ` ${why}` : ''}`, why };
+}
+
+// ------------------------------------------------------------------ S18: keeping a routine going
+export type Span = 'season' | 'something';
+export interface RoutinePlan extends WeekPlan { until: Span }
+/** However quiet life is, a routine hands the child back after a year. */
+export const ROUTINE_WEEKS = 52;
+const NEW_SEASON = 'A new season has begun.';
+
+/** May this child let time run on a routine? Unlike a planned week it may be an empty one: nothing to choose is no reason to tap through seasons. */
+export function routineOpen(s: RunState): boolean {
+  return isOpeningLife(s) && !!awakeningState(s)?.people.hero && isChildTime(s) && s.status === 'active' && s.location === CEREMONY_SITE.location;
+}
+/** The plan last lived, to be offered again. */
+export function lastRoutine(s: RunState): RoutinePlan | undefined {
+  const [l, i, u] = String(s.flags['plan:last'] ?? '').split('|');
+  return u ? { lesson: l === '1', ...(i ? { interest: i as Discipline } : {}), until: u as Span } : undefined;
+}
+const needsYou = (s: RunState) => { const o = weekOptions(s); return typeof o === 'string' && o !== 'hidden' ? o : undefined; };
+
+/** Week after week of the same plan, by the very same steps as living each, and handed back the moment anything happens. Nothing is ever answered for the child. */
+export function liveRoutine(s: RunState, plan: RoutinePlan): string {
+  s.flags['plan:last'] = `${plan.lesson ? 1 : 0}|${plan.interest ?? ''}|${plan.until}`;
+  const season = s.clock.turn; let weeks = 0; let why: string | undefined;
+  while (weeks < ROUTINE_WEEKS && !why) {
+    const newest = s.log[0];
+    const r = week(s, plan); weeks++;
+    const at = newest ? s.log.indexOf(newest) : s.log.length;
+    if (r.why && r.why !== NEW_SEASON) why = r.why;
+    else if (s.pending || s.queue.length) why = 'Something is waiting for you.';
+    else if (s.log.slice(0, at < 0 ? s.log.length : at).some(e => e.tone === 'gold')) why = 'Something worth your notice has happened.';
+    else if (needsYou(s)) why = needsYou(s);
+    else if (plan.until === 'season' && s.clock.turn !== season) why = NEW_SEASON;
+    // once: the last season of childhood is not to be slept through
+    else if (s.hero.ageSeasons === COMING_OF_AGE * 4 - 1 && !s.flags['plan:last_season']) { s.flags['plan:last_season'] = true; why = 'This is the last season of your childhood.'; }
+  }
+  const msg = `${weeks === 1 ? 'A week' : `${weeks} weeks`} pass${weeks === 1 ? 'es' : ''}.${why ? ` ${why}` : ''}`;
   log(s, msg, 'info');
   return msg;
 }
@@ -90,7 +130,7 @@ export function liveWeek(s: RunState, plan: WeekPlan): string {
 export function installWeek(teacher: (s: RunState) => string | undefined, teacherPresent: (s: RunState) => boolean) {
   teacherOf = teacher; teacherIsHere = teacherPresent;
   registerAction<WeekPlan>({
-    id: 'child_week', name: 'Plan the week', category: 'childhood', unlisted: true, slots: 0, minutes: () => 0,
+    id: 'child_week', name: 'Plan your time', category: 'childhood', unlisted: true, slots: 0, minutes: () => 0,
     desc: 'Live seven days of a routine you choose.',
     available: (s, p) => {
       if (!p) return 'hidden';
@@ -102,5 +142,21 @@ export function installWeek(teacher: (s: RunState) => string | undefined, teache
       return true;
     },
     run: (s, p) => ({ ok: true, msg: liveWeek(s, p!) }),
+  });
+  registerAction<RoutinePlan>({
+    id: 'child_routine', name: 'Keep a routine', category: 'childhood', unlisted: true, slots: 0, minutes: () => 0,
+    desc: 'Live week after week of a routine until something needs you.',
+    available: (s, p) => {
+      if (!p || !routineOpen(s)) return 'hidden';
+      if (s.pending || s.queue.length) return 'Something is waiting for you first.';
+      const plan = z.object({ lesson: z.boolean(), interest: z.string().optional(), until: z.enum(['season', 'something']) }).safeParse(p);
+      if (!plan.success) return 'Choose how long.';
+      const o = weekOptions(s); if (typeof o === 'string' && o !== 'hidden') return o;
+      const can = typeof o === 'string' ? undefined : o;
+      if (p.lesson && !can?.lessonOffered) return 'There is no lesson to plan.';
+      if (p.interest && !can?.interests.some(i => i.id === p.interest)) return 'That has to be tried by hand first.';
+      return true;
+    },
+    run: (s, p) => ({ ok: true, msg: liveRoutine(s, p!) }),
   });
 }
