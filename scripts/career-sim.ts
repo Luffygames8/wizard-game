@@ -171,42 +171,17 @@ const scholarly = (s: RunState): Decision | undefined => {
 };
 /** The working life: the class's sensible player at home, plus what a person in that trade also does with their time. */
 function worker(prof: Prof, back: Back, loner: boolean, surface: boolean, strategy: Strategy) {
-  // the living who never went to Duskhallow: the whole of the class's player, journeys, halls and trainers included
-  if (surface) { const bot = sensibleBot(CLASS[prof]); return (s: RunState, ctx: BotCtx): Decision => {
-    const m = ctx.mem as { exam?: number; forged?: number; ordered?: number; sold?: number };
-    if (strategy !== 'novice') {
-      const job = asked(s, m); if (job) return job;
-      if (prof === 'smith') { const f = mindsForge(s, m, strategy); if (f) return f; }
-    }
-    if (m.exam !== s.clock.turn) { m.exam = s.clock.turn; const x = examined(s); if (x) return x; }
-    // those who go looking for a teacher do so every other season, wherever they live
-    const tm = ctx.mem as { taught?: number };
-    if (back === 'mentored' && s.clock.turn % 2 === 0 && tm.taught !== s.clock.turn) {
-      tm.taught = s.clock.turn;
-      const t = candidatesFor(s, 'social_learn')[0] ?? candidatesFor(s, 'path_seek_mentor')[0] ?? candidatesFor(s, 'guild_train')[0] ?? candidatesFor(s, 'magic_mentor')[0] ?? candidatesFor(s, 'martial_master')[0] ?? candidatesFor(s, 'guild_join')[0] ?? candidatesFor(s, 'social_talk')[0];
-      if (t) return { id: t.id, params: t.params };
-    }
-    const x = bot.act(s, ctx);
-    // the built-in player signs up for a college by itself; in these rows nobody ever goes
-    if (!ENROLS.includes(x.id) && x.id !== 'end_season') return x;
-    // a scholar without a college reads, writes and is examined: the same extras the others have
-    const mm = ctx.mem as { extra?: number };
-    if (prof === 'scholar' && mm.extra !== s.clock.turn) {
-      mm.extra = s.clock.turn;
-      const r = scholarly(s); if (r) return r;
-    }
-    return { id: 'end_season' };
-  }; }
+  // (S16.1) the living outside Duskhallow play exactly as those in it do, in their own town: the old generic player made the comparison unfair
   return (s: RunState, ctx: BotCtx): Decision => {
     const m = ctx.mem as { written?: number; extra?: number; exam?: number; forged?: number; ordered?: number; sold?: number };
-    if (s.location !== 'duskhallow') return { id: 'travel', params: { to: 'duskhallow' } };
+    if (!surface && s.location !== 'duskhallow') return { id: 'travel', params: { to: 'duskhallow' } };
     const rested = (s.res.stamina?.cur ?? 0) > (s.res.stamina?.max ?? 1) * 0.3 && (s.res.health?.cur ?? 0) > (s.res.health?.max ?? 1) * 0.5;
     if (m.exam !== s.clock.turn) { m.exam = s.clock.turn; const x = examined(s); if (x) return x; }
     if (strategy !== 'novice') {
       const job = asked(s, m); if (job) return job;
       if (prof === 'smith' && rested) { const f = mindsForge(s, m, strategy); if (f) return f; }
     }
-    const chosen = localDecide(s, CLASS[prof], ctx.mem, HOME_GUILD);
+    const chosen = localDecide(s, CLASS[prof], ctx.mem, surface ? undefined : HOME_GUILD);
     const dec = (back === 'never' || back === 'mentored') && ENROLS.includes(chosen.id) ? { id: 'end_season' } : chosen;
     if (dec.id !== 'end_season') return dec;
     // what is left of the season: the things a person also does with their time (after the work, so that a season's commission is not crowded out)
