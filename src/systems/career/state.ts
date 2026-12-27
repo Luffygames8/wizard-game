@@ -85,8 +85,15 @@ export function mark(s: RunState, craft: string, kind: string, diff: number) {
   // D48: nobody becomes exceptional by setting themselves the same exercise. A treatise counts once at each difficulty, and all of them together
   // only so far. (Applied as marks are made: nothing already earned is taken away.)
   if (kind === 'treatise') {
-    const set = Object.keys(m).filter(k => k.startsWith('treatise:')).reduce((a, k) => a + WORTH[Number(k.split(':')[1])] * REPEAT[m[k] - 1], 0);
-    if (m[key] || set + WORTH[diff] > SELF_CAP) return;
+    if (m[key]) return;
+    const worth = (k: string) => WORTH[Number(k.split(':')[1])] * REPEAT[m[k] - 1];
+    const written = Object.keys(m).filter(k => k.startsWith('treatise:')).sort((a, b) => Number(a.split(':')[1]) - Number(b.split(':')[1]));
+    const was = written.reduce((a, k) => a + worth(k), 0);
+    // a harder treatise takes the place of easier single ones, so that the order they were written in does not matter
+    let left = was; const replaced: string[] = [];
+    for (const k of written) if (left + WORTH[diff] > SELF_CAP && m[k] === 1 && Number(k.split(':')[1]) < diff) { left -= worth(k); replaced.push(k); }
+    if (left + WORTH[diff] > SELF_CAP || left + WORTH[diff] <= was) return;
+    for (const k of replaced) delete m[k];
   }
   if ((m[key] ?? 0) >= 3) return;
   const before = standing(s, craft as Craft);

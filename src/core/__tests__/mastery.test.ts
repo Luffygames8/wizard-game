@@ -4,9 +4,10 @@ import { boot } from '../boot';
 import { newRun } from '../run';
 import { serialize, deserialize } from '../save';
 import {
-  APTITUDE_POINTS, DISCIPLINES, aptitudeOf, bloomOf, breakthrough, dedication, deed, gainXp, learningMult, masteryOf, openTrack, proOdds, proTier, seasonCurve, TALENT_MULT, tierOdds, tracks, rollCheck, rollPro, withDerivedRng,
+  APTITUDE_POINTS, DISCIPLINES, aptitudeOf, bloomOf, breakthrough, dedication, deed, gainXp, learningMult, masteryOf, openTrack, proOdds, proTier, seasonCurve, TALENT_MULT, tierOdds, tracks, rollCheck, rollPro, withDerivedRng, all,
 } from '../index';
 import type { RunState } from '../state';
+import { gainStyle, learnStyle } from '../../systems/martial';
 
 boot();
 const life = (seed = 1, opening = true, talent = 0) => {
@@ -150,11 +151,10 @@ describe('late bloomers', () => {
 describe('what the audit found', () => {
   it('keeps a season limit on style practice of every kind', () => {
     for (const source of ['technique', 'training', 'arena', 'event']) {
-      const s = life(2); s.hero.char!.affinities = {};
-      const before = () => tracks(s)['style:x'];
-      openTrack(s, 'style:x', 'style').mult = 1000;
-      let total = 0; for (let i = 0; i < 50; i++) total += gainXp(s, 'style:x', 15, source, 1, { cap: 20 }).gained;
-      expect(before()).toBeDefined(); expect(total).toBeLessThanOrEqual(26);
+      const s = life(2); const id = all('martialStyle')[0].id;
+      openTrack(s, 'martial', 'martial').rank = 8; learnStyle(s, id); tracks(s)[`style:${id}`].mult = 1000;
+      let total = 0; for (let i = 0; i < 50; i++) total += gainStyle(s, id, 15, source).gained;
+      expect(total, source).toBeGreaterThan(0); expect(total, source).toBeLessThan(200);
     }
   });
   it('rolls the same after a reload, derived stream or not', () => {
