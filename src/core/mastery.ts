@@ -90,9 +90,13 @@ export function seasonCurve(total: number, cap: number, talent: number): number 
   const h = 0.3 * talent * cap;
   return h > 0 ? cap + h * (1 - Math.exp(-(total - cap) / h)) : cap;
 }
+/** For measurement only (the career simulator): practice offered to the season limit, and what it let through. */
+let observer: ((capKey: string, offered: number, earned: number) => void) | undefined;
+export const observeSeasonLimit = (fn: typeof observer) => { observer = fn; };
 export function softGain(s: RunState, capKey: string, amount: number, cap: number, talent: number): number {
   const k = `xp:${capKey}`, before = s.caps[k] ?? 0, after = quantise(before + Math.max(0, amount));
   s.caps[k] = after;
+  observer?.(capKey, after - before, seasonCurve(after, cap, talent) - seasonCurve(before, cap, talent));
   return Math.round(seasonCurve(after, cap, talent)) - Math.round(seasonCurve(before, cap, talent));
 }
 

@@ -25,7 +25,7 @@ import { bestEventChoice } from '../src/sim/policy';
 import { candidatesFor } from '../src/sim/candidates';
 import { optionsOf } from '../src/core';
 import { REG } from '../src/core/registry';
-import { character, DISCIPLINE_OF } from '../src/core';
+import { bloomOf, character, DISCIPLINE_OF, observeSeasonLimit } from '../src/core';
 import { jobOfKind } from '../src/systems/career/state';
 import { forgeUpkeep } from '../src/systems/smithing/forge';
 import { bestStanding, contacts, oppDef, peek as career, standing } from '../src/systems/career';
@@ -238,6 +238,12 @@ export function life(back: Back, prof: Prof, seed: number, mod = '') {
   let got_work = 0, scenes = 0, patronAsked = 0, patronSeasons = 0;
   let earned = 0, spent = 0, broke = 0, debtSeasons = 0, active = 0, seasons = 0, rests = 0, fails = 0, lastTurn = -1, worked = false, known: Record<string, number> = {};
   const acts: Record<string, number> = {};
+  // S17 measures: the trade's own track at fixed ages; trials open, tried and passed; practice and what the season's limit took from it
+  const at: Record<number, { rank: number; standing: number; gold: number }> = {};
+  const trial = { open: 0, tried: 0, passed: 0 };
+  let lost = 0, raw = 0, gainedRanks: number[] = [];
+  const mine = () => tracks(s)[TRADE[prof].track];
+  observeSeasonLimit((key, offered, earned) => { if (key.startsWith(`${TRADE[prof].track}:`)) { raw += offered; lost += offered - earned; } });
   const trade = TRADE[prof];
   let inTrade = 0, costTrade = 0, ownForge = 0, coldForge = 0, lostForge: number | undefined;
   const PRO = /^(career_|smith_(take_order|sell|buy_material|upgrade_forge|relocate_forge|hire_bench|workshop_shift))/;
@@ -257,6 +263,8 @@ export function life(back: Back, prof: Prof, seed: number, mod = '') {
   };
   for (let i = 0; i < 12000 && s.status === 'active' && ageYears(s) < AGE_END; i++) {
     look();
+    for (const age of [20, 30, 40, 47]) if (!at[age] && ageYears(s) >= age) at[age] = { rank: mine()?.rank ?? 0, standing: standing(s, trade.craft), gold: s.gold };
+    while (mine() && gainedRanks.length < mine().rank) gainedRanks.push(ageYears(s));
     const gold = s.gold;
     topUp();
     if (mods.has('nonet') && career(s)) { const C = career(s)!; for (const id of contacts(s)) (C.used ??= {})[id] = s.clock.turn; }
@@ -285,7 +293,10 @@ export function life(back: Back, prof: Prof, seed: number, mod = '') {
     const id = (dec.params as { contract?: string } | undefined)?.contract ?? st(s).active?.id;
     const contractId = dec.id.startsWith('contract_') ? id : undefined;
     const forge0 = Number(s.flags.forge ?? 0), upkeep0 = dec.id === 'end_season' && forge0 > 0 && s.gold >= forgeUpkeep(s) ? forgeUpkeep(s) : 0;
+    if (dec.id === 'end_season' && mine()?.ready && mine().gate === 'trial') trial.open++;
+    const waiting = mine()?.ready && mine().gate === 'trial' ? mine().rank : undefined;
     const r = doAction(s, dec.id, dec.params);
+    if (waiting !== undefined && mine() && !(mine().ready)) { trial.tried++; if (mine().rank > waiting) trial.passed++; }
     costTrade += upkeep0;
     if (forge0 > 0 && !Number(s.flags.forge ?? 0) && lostForge === undefined) lostForge = ageYears(s);
     if (process.env.TRACE && dec.id === 'career_drop' && !r.ok) console.log('DROP', r.msg);
@@ -322,6 +333,11 @@ export function life(back: Back, prof: Prof, seed: number, mod = '') {
     gold: s.gold, earned, spent, broke, debtSeasons, rests,
     friends: relations.filter(r => r.value >= 25).length, rivals: relations.filter(r => r.value <= -20).length,
     gotIds: got,
+    at, trial, rankAges: gainedRanks, xpRaw: Math.round(raw), xpLost: Math.round(lost), bloom: bloomOf(s),
+    forged: (s.sys.smithing as { forged?: number } | undefined)?.forged ?? 0,
+    superb: gearList(s).filter(g => g.forgedBy === 'hero' && (g as { quality?: string }).quality === 'superb').length,
+    patterns: (s.sys.smithing as { blueprints?: string[] } | undefined)?.blueprints?.length ?? 0,
+    beasts: Object.values(career(s)?.marks.beasts ?? {}).reduce((a, b) => a + b, 0),
   };
 }
 
