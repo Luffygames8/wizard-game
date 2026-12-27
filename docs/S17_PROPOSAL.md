@@ -19,7 +19,24 @@
 A single source worth 30 XP a season with a season cap of 40 reaches smithing rank 5 in 11.8 years at Ordinary, 9.1 at Gifted and 8.8 at Once in an Age. Without the cap the last figure would be 4.9: the cap takes most of the top tier's advantage from anyone who works steadily.
 
 ## 2. Controlled comparison
-**PENDING: the seven-tier runs.**
+100 matched seeds per tier, never-schooled lives, only the trade's own talent changed (controlled: a player cannot choose it). Code `05bc618`.
+
+| tier | smith rank / standing / reach 4 | scholar rank / standing / reach 4 | tamer rank / standing / reach 4 |
+|---|---|---|---|
+| 0 Ordinary | 2.91 / 2.67 / 0% | 3.95 / 2.90 / 5% | 4.98 / 2.35 / 0% |
+| 1 Promising | 2.98 / 2.76 / 0% | 4.25 / 3.10 / 22% | 4.98 / 2.35 / 0% |
+| 2 Gifted | 3.02 / 2.79 / 0% | 4.51 / 3.28 / 33% | 4.98 / 2.35 / 0% |
+| 3 Exceptional | 3.01 / 2.72 / 0% | 4.70 / 3.27 / 37% | 4.98 / 2.35 / 0% |
+| 4 Prodigy | 3.19 / 2.75 / 0% | 4.93 / 3.40 / 46% | 4.98 / 2.35 / 0% |
+| 5 Genius | 3.06 / 2.74 / 0% | 5.22 / 3.54 / 61% | 4.98 / 2.35 / 0% |
+| 6 Once in an Age | 3.03 / 2.71 / 0% | 5.47 / 3.48 / 56% | 4.98 / 2.35 / 0% |
+
+**What talent does today depends on what limits the discipline.**
+- **Scholar:** study XP is the limit, so talent has a large, steady effect on rank and on the top standing.
+- **Smith:** materials, gold and proof are the limits. Talent is worth about a quarter of a rank and nothing in standing.
+- **Tamer:** the simulated tamer reaches the same rank (about 5) at every tier. Talent has no visible effect by the end of a life; it may still bring that rank sooner, which this table does not measure.
+
+So one set of seven tiers means three different things. Item 1 below would change smiths little (their limit is not the season cap) and would need to be judged per discipline; an implementation should first decide what talent is meant to buy where XP is not the limit (for example, better odds at breakthroughs, or less material spoiled while learning).
 
 ## 3. Proposal
 Keep: seven tiers, no ceilings, talent never adds to a roll, demonstrated work decides rank and standing.

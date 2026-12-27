@@ -52,6 +52,6 @@ The scholar gap was not introduced here. The graduate rows finish with guild ran
 
 ## Limits
 - Simulated players, not real ones. No physical device was used.
-- These rows were run before S16; S16's report re-measures the final code.
+- These rows were run before S16. S16 raised graduate standing and changed the comparison with independents; `docs/S16_REPORT.md` has the final-code figures, and on them the standing half of acceptance criterion 5 is not met.
 - An S15 save that already holds the old single commission mark can earn the new blade and coat marks as well, so it may run slightly ahead of a new life. Accepted: nothing is lost.
 - The S15 test "advances materials once in a life" was replaced by tests for client stock, debt and the old advance.
