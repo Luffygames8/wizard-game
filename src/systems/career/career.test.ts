@@ -332,3 +332,22 @@ describe('proof', () => {
     expect(actionView(o, 'smith_masterpiece', { uid: g2.uid }).ok).toBe(false);
   });
 });
+
+describe('a remarkable case (S17.1)', () => {
+  const run = (seed: number, opening: boolean, rank: number) => {
+    let s = life(seed, opening); s.location = 'duskhallow'; openTrack(s, 'tamer', 'bond').rank = rank; take(s, 'k_temple_beast');
+    for (let i = 0; i < 30 && peek(s)!.jobs.length; i++) {
+      s = deserialize(serialize(s, 1));
+      act(s, 'career_visit', { approach: 'patience' });
+      s.res.stamina.cur = s.res.stamina.max; s.res.health.cur = s.res.health.max; nextSeason(s);
+    }
+    return Object.keys(peek(s)!.marks.beasts ?? {});
+  };
+  it('comes from a visit, stays rare however high the keeper\'s rank, and never in an ordinary life', () => {
+    const seeds = Array.from({ length: 120 }, (_, i) => i + 1);
+    const got = seeds.filter(n => run(n, true, 7).includes('remedy:5')).length;
+    expect(got).toBeGreaterThan(0);
+    expect(got).toBeLessThan(30);
+    expect(seeds.slice(0, 40).some(n => run(n, false, 7).some(k => k.startsWith('remedy')))).toBe(false);
+  });
+});

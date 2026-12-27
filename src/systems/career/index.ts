@@ -232,9 +232,13 @@ function visit(s: RunState, approach: Approach) {
   const rank = rankOf(s, 'tamer');
   let gain: number, text: string;
   // the roll belongs to the job and the step, so a reload never draws it again
-  const tier = withDerivedRng(s, `career:case:${j.turn}:${j.opp}:${j.visits}`, () => rollPro(s, {
-    dc: c.dc - 2 * rank + (approach === FITS[c.temper] ? 0 : 3), using: [{ attr: approach === 'firmness' ? 'willpower' : 'charisma' }], label: 'handling',
-  }, 'bond', 'tamer').tier);
+  const hard = c.dc + (approach === FITS[c.temper] ? 0 : 3);
+  const roll = withDerivedRng(s, `career:case:${j.turn}:${j.opp}:${j.visits}`, () => rollPro(s, {
+    dc: hard - 2 * rank, using: [{ attr: approach === 'firmness' ? 'willpower' : 'charisma' }], label: 'handling',
+  }, 'bond', 'tamer'));
+  const tier = roll.tier;
+  // remarkable is judged against the animal itself: neither rank nor aptitude, which make the work easier, make it extraordinary
+  const remarkable = tier === 'crit' && (roll.die === 20 || roll.die + roll.bonus >= hard + 10);
   if (approach === 'watching') { gain = tier === 'fail' ? 0 : FITS[c.temper] === 'watching' && tier !== 'partial' ? 2 : 1; text = `You watch. It is ${c.temper}, and it notices you watching.`; }
   else {
     gain = tier === 'crit' ? 3 : tier === 'success' ? 2 : tier === 'partial' ? 1 : -1;
@@ -247,7 +251,7 @@ function visit(s: RunState, approach: Approach) {
   if (j.trust >= c.need) {
     const pay = j.pay;
     learn(s, 'tamer', 'bond', 20, 'tame');
-    complete(s, j, d, pay, 'case', false, false, tier === 'crit');
+    complete(s, j, d, pay, 'case', false, false, remarkable);
     return `${c.good} +${pay} gold.`;
   }
   if (j.trust <= -3 || j.visits >= c.need + 3) { remember(s, j.npc, false, d.craft); drop(s, j); return c.bad; }
