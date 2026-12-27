@@ -11,6 +11,7 @@
  * `surface` (a living human, not a Duskhallow wight), `plain` (no meta unlocks), `poor` (born destitute), `loner`, `late`, `weak`, `gifted`, `switch`.
  * CONTROLLED experiments (they inject what a player could not; never read them as play): `cap` (250 gold more at the start), `noupkeep` (living and forge
  * costs handed back each season), `freestock` (iron never runs out), `t0`..`t6` (the trade's hidden talent set to that tier).
+ * `noguild` (CONTROLLED: no guild and no contracts, to see how much of a gap is time spent on them).
  * S16: `nonet` (CONTROLLED: every connection counts as just drawn on), `nopatron` (turns patronage down; otherwise it is accepted), `norival` (walks away).
  * Every row is measured in ITS OWN profession: standing, rank, work and money of that craft. Unrelated money is counted separately.
  */
@@ -303,7 +304,9 @@ export function life(back: Back, prof: Prof, seed: number, mod = '') {
     if (s.victoryChoice) { doAction(s, 'victory_continue'); continue; }
     if (inDelve(s)) { const rv = roomView(s); if (rv) { if (rv.result) closeRoom(s); else chooseRoom(s, roomChoice(s, rv, sensibleBot(CLASS[prof]).weights)); money(gold); continue; } }
     if ((s.sys.dungeons as { report?: unknown } | undefined)?.report) dismissReport(s);
-    const dec = inDelve(s) ? delveAction(s) : act(s, ctx);
+    let dec = inDelve(s) ? delveAction(s) : act(s, ctx);
+    // control for guild work crowding out the trade: never joins one, never takes a contract
+    if (mods.has('noguild') && /^(guild_|contract_)/.test(dec.id)) dec = { id: 'end_season' };
     const id = (dec.params as { contract?: string } | undefined)?.contract ?? st(s).active?.id;
     const contractId = dec.id.startsWith('contract_') ? id : undefined;
     const forge0 = Number(s.flags.forge ?? 0), upkeep0 = dec.id === 'end_season' && forge0 > 0 && s.gold >= forgeUpkeep(s) ? forgeUpkeep(s) : 0;

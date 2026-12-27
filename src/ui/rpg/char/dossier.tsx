@@ -104,7 +104,7 @@ function Work({ s }: { s: RunState }) {
       v={k === 'commission' ? `${j.pay} gold` : k === 'case' ? `Trust ${Math.max(0, j.trust ?? 0)}/${d.case!.need}` : `${j.found?.length ?? 0} leads`}
       sub={k === 'commission' ? `${d.commission!.grade}${d.commission!.material ? ` ${d.commission!.material}` : ''} ${d.commission!.item === 'armor' ? 'armour' : 'weapon'}${d.commission!.superb ? ', exceptional' : ''}` : k === 'case' ? d.case!.animal : d.inquiry!.question} />; })}
     {(C?.milestones ?? []).map(m => <Row key={m} k={MILESTONES[m] ?? m} />)}
-    {people.patron && <Row k={`Patron: ${people.patron.name}`} v={`${people.patron.sum} gold a season`} sub="First call on your work. Part with them from your work actions." />}
+    {people.patron && <Row k={`Patron: ${people.patron.name}`} v={people.patron.paused ? 'nothing just now' : `${people.patron.sum} gold a season`} sub={`${people.patron.paused ? `Paused: ${people.patron.paused}.` : 'First call on your work.'} Part with them from your work actions.`} />}
     {people.rivals.map(r => <Row key={r.craft} k={`Same trade: ${r.name}`} v={r.stand} sub={CRAFT_NAMES[r.craft]} />)}
     {people.contacts.map(c => <Row key={c.name} k={c.name} v={c.how} />)}
     {waiting.map(([key]) => <Row key={key} k={`${disciplineName(key)}: a rank is waiting`} sub="Prove it: work somebody asked for, a contract brought off, an examination or a mentor." />)}

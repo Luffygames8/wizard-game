@@ -123,6 +123,7 @@ describe('patronage', () => {
     payPatron(s);
     expect(s.gold).toBe(0);
     expect(peek(s)!.patron).toBeDefined();
+    expect(peopleView(s).patron!.paused).toMatch(/long while/);
   });
   it('can be ended by the hero, and survives a reload until then', () => {
     const { s } = backed();

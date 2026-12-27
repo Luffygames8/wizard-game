@@ -70,17 +70,25 @@ function endPatronage(s: RunState) {
   C.patron = undefined; C.patronEnded = s.clock.turn;
 }
 
+/** Why nothing is being sent just now, if nothing is. */
+function pausedBecause(s: RunState): string | undefined {
+  const C = peek(s), p = C?.patron; if (!C || !p) return undefined;
+  const held = C.jobs.find(j => j.npc === p.npc);
+  if (held && s.clock.turn - held.turn > PATRON_PATIENCE) return 'their work has waited too long';
+  if (C.people[p.npc]?.soured) return 'the last thing you did for them went wrong';
+  if (s.clock.turn - (p.asked ?? p.since) > PATRON_EVERY + 2 * PATRON_PATIENCE) return 'they have had nothing to ask of you in a long while';
+  return undefined;
+}
+
 /**
  * A patron pays for work they can have: nothing while something of theirs has waited long, while the last thing done for them went wrong, or when a long while
  * has passed with nothing to ask. Turning them down or letting them down counts against it, and twice ends it.
  */
 export function payPatron(s: RunState) {
   const p = peek(s)?.patron; if (!p) return;
-  const C = st(s), held = C.jobs.find(j => j.npc === p.npc);
   if (p.asking) { p.asking = undefined; p.declines++; }
   if (p.declines >= 2) { log(s, `${nameOf(s, p.npc)} takes their support elsewhere. There is no quarrel in it.`, 'info'); endPatronage(s); return; }
-  if (held && s.clock.turn - held.turn > PATRON_PATIENCE) return;
-  if (C.people[p.npc]?.soured || s.clock.turn - (p.asked ?? p.since) > PATRON_EVERY + 2 * PATRON_PATIENCE) return;
+  if (pausedBecause(s)) return;
   s.gold += p.sum;
   log(s, `${nameOf(s, p.npc)} sends your support. +${p.sum} gold.`, 'info');
 }
@@ -146,7 +154,7 @@ const HOW_THEY_STAND = ['bitter', 'bitter', 'cool', 'measuring you', 'cordial', 
 export function peopleView(s: RunState) {
   const C = peek(s);
   return {
-    patron: C?.patron && !gone(s, C.patron.npc) ? { name: nameOf(s, C.patron.npc), sum: C.patron.sum } : undefined,
+    patron: C?.patron && !gone(s, C.patron.npc) ? { name: nameOf(s, C.patron.npc), sum: C.patron.sum, paused: pausedBecause(s) } : undefined,
     rivals: PEOPLED.flatMap(craft => { const r = rivalOf(s, craft); return r ? [{ craft, name: nameOf(s, r.npc), stand: HOW_THEY_STAND[r.regard + 3] }] : []; }),
     contacts: contacts(s).filter(id => id !== C?.patron?.npc).slice(0, 6).map(id => ({ name: nameOf(s, id), how: C?.people[id]?.good ? 'you have worked for them' : 'from your year' })),
   };
@@ -196,7 +204,7 @@ export function installPeople() {
     { owner: O, schema: z.object({ op: z.literal('careerMark'), craft: z.enum(PEOPLED), kind: z.string(), diff: z.number().int().min(0).max(6) }).strict() });
   registerAction({
     id: 'career_end_patron', name: 'Part with your patron', category: 'work', slots: 0, minutes: () => 0,
-    desc: s => { const p = peek(s)?.patron; return p ? `${nameOf(s, p.npc)} sends ${p.sum} gold a season and has first call on your work.` : 'End a patronage.'; },
+    desc: s => { const p = peek(s)?.patron; const why = pausedBecause(s); return p ? `${nameOf(s, p.npc)} ${why ? `has stopped sending your ${p.sum} gold: ${why}` : `sends ${p.sum} gold a season and has first call on your work`}.` : 'End a patronage.'; },
     available: s => (peek(s)?.patron ? true : 'hidden'),
     run: s => {
       const p = st(s).patron!;
