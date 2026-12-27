@@ -78,11 +78,16 @@ try {
   }
 
   // ---- an ordinary life is unchanged: no awakening state, no opening entries in the Start menu
-  { const { ctx, page } = await fresh({ width: 390, height: 664 }); await clickTitle(page, /Explore Millbrook/); await ready(page);
+  { const { ctx, page } = await fresh({ width: 390, height: 664 }, '?test=1&kit=1'); await clickTitle(page, /Art integration test/); await ready(page);
     const o = await snap(page); check('an ordinary life carries no awakening state and no opening flags', o.awakening === null && !o.flags['opening:life'] && !o.flags['opening:short_steps']);
     await page.getByRole('button', { name: 'Start menu' }).click(); await sleep(300);
     check('and its Start menu has neither opening entry', (await page.getByRole('menuitem', { name: 'Awakening', exact: true }).count()) === 0 && (await page.getByRole('menuitem', { name: 'Wait until the awakening' }).count()) === 0); await ctx.close(); }
   { const { ctx, page } = await fresh({ width: 390, height: 664 }, '?test=1'); check('no opening buttons without ?opening=1', (await page.getByRole('button', { name: /TEST:/ }).count()) === 0); await ctx.close(); }
+  // S18: the ordinary New life button, no special address: a ten-year-old of the integrated rules
+  { const { ctx, page } = await fresh({ width: 390, height: 664 }, '?test=1'); await clickTitle(page, /^New life/); await page.getByRole('button', { name: 'Begin this life' }).click(); await ready(page);
+    const n = await snap(page); check('New life starts the integrated opening', n.awakening !== null && !!n.flags['opening:life']);
+    await page.getByRole('button', { name: 'Start menu' }).click(); await sleep(300);
+    check('and its Start menu offers the awakening', (await page.getByRole('menuitem', { name: 'Awakening', exact: true }).count()) === 1); await ctx.close(); }
   check('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 } finally { await b.close(); srv.kill(); }
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

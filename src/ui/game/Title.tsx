@@ -7,10 +7,10 @@ import { SavesPanel } from '../rpg/SavesPanel';
 import { installKeyRouting } from '../rpg/input';
 import { lastOpeningSeed } from './openingSeed';
 
-/** The two development entries (the plain placeholder Millbrook and the test-kit bag) are offered only with ?kit=1 in the address. Everyone else sees one button: Explore Millbrook. */
+/** The two development entries (the plain placeholder Millbrook and the test-kit bag) are offered only with ?kit=1 in the address. They are tools for building the game: a new life is always the ordinary New life button. */
 const DEV_KIT = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('kit') === '1');
-/** The P1 opening test entry: shown with ?opening=1, or in a build made with VITE_OPENING_TEST=1 (the private test artifact). Everyone else never sees it. */
-const OPENING_ENTRY = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('opening') === '1') || import.meta.env.VITE_OPENING_TEST === '1';
+/** Testing only (?opening=1): start, or replay by seed, a default character without going through creation. */
+const OPENING_ENTRY = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('opening') === '1');
 
 export default function Title({ onNew, onContinue, onLegacy, onPrototype, onPrototypeKit, onArtTest, onOpening, onOpeningReplay, onLoadRun }: { onNew: () => void; onContinue: () => void; onLegacy: () => void; onPrototype: () => void; onPrototypeKit: () => void; onArtTest: () => void; onOpening: () => void; onOpeningReplay: () => void; onLoadRun: (run: RunState) => void }) {
   const meta = getMeta();
@@ -48,7 +48,6 @@ export default function Title({ onNew, onContinue, onLegacy, onPrototype, onProt
           ))}
           {bootIssues.length > 0 && <div className="bad">Content warnings: {bootIssues.length}</div>}
         </div>
-        <button className={`btn proto-btn${armedWhich === 'art' ? ' armed' : ''}`} onClick={() => { if (autoFull && armedWhich !== 'art') { setArmed('art'); return; } onArtTest(); }}>{armedWhich === 'art' ? 'Tap again to replace your autosave' : 'Explore Millbrook'}<span className="btn-sub">{armedWhich === 'art' ? 'Your Autosave slot will be overwritten.' : 'Prototype: walk the pixel-art mill quarter (inn, market stall, river, bridge). Starts a new quick life.'}</span></button>
         {OPENING_ENTRY && <button className={`btn proto-btn${armedWhich === 'opening' ? ' armed' : ''}`} onClick={() => { if (autoFull && armedWhich !== 'opening') { setArmed('opening'); return; } onOpening(); }}>{armedWhich === 'opening' ? 'Tap again: replaces your saved life' : 'TEST: NEW character, last evening of the year (age 10)'}</button>}
         {OPENING_ENTRY && lastOpeningSeed() !== null && <button className={`btn proto-btn${armedWhich === 'openingReplay' ? ' armed' : ''}`} onClick={() => { if (autoFull && armedWhich !== 'openingReplay') { setArmed('openingReplay'); return; } onOpeningReplay(); }}>{armedWhich === 'openingReplay' ? 'Tap again: replaces your saved life' : `TEST: REPLAY the same character (seed ${lastOpeningSeed()})`}</button>}
         {DEV_KIT && <button className={`btn proto-btn${armed ? ' armed' : ''}`} onClick={() => { if (autoFull && armedWhich !== 'plain') { setArmed('plain'); return; } onPrototype(); }}>{armedWhich === 'plain' ? 'Tap again to replace your autosave' : 'Spatial prototype (Millbrook)'}<span className="btn-sub">{armedWhich === 'plain' ? 'Your Autosave slot will be overwritten.' : autoFull ? 'Technical prototype: walk around a mapped town. Starts a new quick life (asks before replacing your autosave).' : 'Technical prototype: walk around a mapped town. Starts a new quick life.'}</span></button>}

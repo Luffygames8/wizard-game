@@ -15,7 +15,6 @@ const outFile = resolve(process.argv[2] ?? join(outDir, 'arcane-life-spatial.htm
 
 process.env.VITE_HOSTED = '1';   // the artifact viewer refuses downloads
 process.env.VITE_DEV_KIT = '1';
-process.env.VITE_OPENING_TEST = '1';   // the private test artifact shows the P1 opening entry ("TEST: The last evening of the year") without a URL flag   // the prototype build offers the development test kit button
 await build({
   root, configFile: false, logLevel: 'warn', plugins: [react()], base: './',
   build: { outDir, emptyOutDir: true, assetsInlineLimit: 1e9, /* fonts become data URLs inside the CSS */ cssCodeSplit: false, modulePreload: false, chunkSizeWarningLimit: 6000, rollupOptions: { output: { inlineDynamicImports: true } } },

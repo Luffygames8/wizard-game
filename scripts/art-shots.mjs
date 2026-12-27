@@ -31,7 +31,7 @@ try {
   const only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1].split(',') : null;
   for (const [orient, vp, screen, dpr] of VPS) {
     const ctx = await b.newContext({ ...devices['iPhone 13'], viewport: vp, screen, deviceScaleFactor: dpr, reducedMotion: process.argv.includes('--reduced') ? 'reduce' : 'no-preference' }); const page = await ctx.newPage();
-    await page.goto(`http://localhost:${PORT}/?test=1&kit=1&camera=${cam}${dbg}${landmin}`); await page.getByRole('button', { name: /Explore Millbrook/ }).click();
+    await page.goto(`http://localhost:${PORT}/?test=1&kit=1&camera=${cam}${dbg}${landmin}`); await page.getByRole('button', { name: /Art integration test/ }).click();
     await page.waitForFunction(() => window.__arcane?.ready !== undefined); await sleep(2500);
     for (const [name, [x, y]] of Object.entries(POS).filter(([n]) => !only || only.includes(n))) {
       await page.evaluate(([x, y]) => window.__arcane.tapTile(x, y), [x, y]); await sleep(4200);
