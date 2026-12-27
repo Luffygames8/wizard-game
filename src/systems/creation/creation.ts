@@ -65,7 +65,10 @@ export function resolveRandomParts(o: NewRunOpts, meta: MetaState = newMeta()): 
     (out as unknown as Record<string, unknown>)[k] = pool.length ? pick(r, pool).id : undefined;
   };
   if (isR('class')) roll('class', all('class').filter(ok));
-  if (isR('race')) roll('race', all('race').filter(ok));
+  // a random part must leave room for what was already chosen: races have different budgets
+  const fits = (change: Partial<NewRunOpts>) => { const c = creationCost({ ...out, ...change }); return c.cost <= c.budget; };
+  const affordable = <T extends { id: string }>(pool: T[], k: 'race' | 'lineage') => { const f = pool.filter(x => fits({ [k]: x.id })); return f.length ? f : pool; };
+  if (isR('race')) roll('race', affordable(all('race').filter(ok), 'race'));
   if (isR('lineage') || (rolled.includes('race') && out.lineage && out.lineage !== RANDOM)) {
     roll('lineage', find('race', out.race)?.lineages ?? []);
   }

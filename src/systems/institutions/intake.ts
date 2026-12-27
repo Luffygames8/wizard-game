@@ -2,6 +2,7 @@
  * S12 competitive intake (docs/S12_SPEC.md), opening-test lives only: what academies get to see (gathered each season), applications and trials, one intake a year per
  * academy against a field drawn from the world's seed, and the letters that follow. Other systems' state is read as plain data; every draw is derived, so a reload changes nothing.
  */
+import { SEASONS } from '../../data/schemas';
 import {
   ageYears, chance, find, get, isOpeningLife, log, pick, registerAction, registerActionOptions, registerPostAction, registerSeasonHook, rint, seasonName,
   startEvent, weighted, withDerivedRng, xpToNext, COMING_OF_AGE, HOUR, SEASON_MINUTES, type RunState,
@@ -308,6 +309,20 @@ function classmatesLeave(s: RunState) {
   }
 }
 
+/** What an academy is about to close: kept as a flag (a routine stops for it) and said once. */
+export function markDue(s: RunState) {
+  const R = st(s).recruiting; if (!R) return;
+  const next = SEASONS[(SEASONS.indexOf(seasonName(s)) + 1) % 4];
+  const due: [string, string][] = [
+    ...Object.entries(R.apps).filter(([id, a]) => ACADEMIES[id]?.route === 'open' && a.trial === undefined && ACADEMIES[id].season === next).map(([id]) => [`trial:${id}`, `${find('academy', id)!.name} decides next season and you have not sent your trial.`] as [string, string]),
+    ...openLetters(s).filter(l => l.until === s.clock.turn + 1).map(l => [`offer:${l.academy}:${l.turn}`, `The offer from ${find('academy', l.academy)!.name} lapses when this season ends.`] as [string, string]),
+    ...Object.entries(R.invited).filter(([id, t]) => !st(s).academy && !R.apps[id] && find('academy', id) && s.clock.turn - t === OFFER_SEASONS - 1).map(([id]) => [`invite:${id}`, `The invitation from ${find('academy', id)!.name} runs out when this season ends.`] as [string, string]),
+  ];
+  const before = String(s.flags['recruit:due'] ?? '').split(' ');
+  for (const [key, text] of due) if (!before.includes(key)) log(s, text, 'gold');
+  if (due.length) s.flags['recruit:due'] = due.map(d => d[0]).join(' '); else delete s.flags['recruit:due'];
+}
+
 export function intakeSeason(s: RunState) {
   if (!applicantHero(s)) return;
   classmatesLeave(s);
@@ -318,6 +333,7 @@ export function intakeSeason(s: RunState) {
   }
   for (const [id, a] of Object.entries(ACADEMIES)) if (a.season === seasonName(s)) holdIntake(s, id);
   fillHand(s);
+  markDue(s);
 }
 
 /** Why the hero cannot apply there now, or true. */
@@ -366,6 +382,7 @@ export function installIntake() {
     run: (s, p) => {
       recruiting(s).apps[p.academy] = { turn: s.clock.turn };
       const a = ACADEMIES[p.academy], name = get('academy', p.academy).name;
+      markDue(s);
       return { ok: true, msg: `Your letter goes to ${name}. ${a.route === 'open' ? 'Send your trial before they decide' : 'Nothing more is needed'}; they decide in ${a.season}.` };
     },
   });
@@ -386,6 +403,7 @@ export function installIntake() {
       app.trial = mark(d);
       const doors = ACADEMIES[p.academy].doors;
       if (doors) app.side = Object.fromEntries(doors.map(x => [x.id, mark(trialSubject(s, p.academy, x.id))]));
+      markDue(s);
       return { ok: true, msg: `You seal your answer for ${get('academy', p.academy).name}. You showed them ${shown(s, p.academy)}.` };
     },
   });

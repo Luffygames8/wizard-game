@@ -244,6 +244,7 @@ function SelfTab({ s }: { s: RunState }) {
     <div className="card tight small">
       {parts.filter(([, id]) => id).map(([k, id, type]) => <div key={k}><span className="muted">{k}:</span> {nameOf(type, id)}{k === 'Race' && lineage ? ` (${lineage})` : ''}</div>)}
       <div><span className="muted">Born in:</span> {nameOf('location', h.birthplace)}</div>
+      {s.debt.amount > 0 && <div className="bad"><span className="muted">You owe:</span> {s.debt.amount} gold</div>}
     </div>
     <h3>Attributes</h3>
     {(character(s).statPoints ?? 0) > 0 && <p className="small gold-text">Level {character(s).level}: {character(s).statPoints} stat point{character(s).statPoints === 1 ? '' : 's'} to allocate. Use “Allocate a stat point” in your actions.</p>}

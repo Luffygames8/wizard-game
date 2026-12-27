@@ -83,3 +83,11 @@ it('leaving everything to fate never breaks the race\'s own budget (S18: it did 
     expect(cost, `seed ${seed} ${opts.race}`).toBeLessThanOrEqual(budget);
   }
 });
+
+it('a random race or lineage leaves room for attribute points already bought (S18 audit)', () => {
+  for (let seed = 1; seed <= 400; seed++) {
+    const { opts } = resolveRandomParts({ mode: 'custom', seed, class: RANDOM, race: RANDOM, lineage: RANDOM, background: RANDOM, family: RANDOM, gift: RANDOM, attrBuy: { intellect: 3, might: 3 } }, newMeta());
+    const { cost, budget } = creationCost(opts);
+    expect(cost, `seed ${seed} ${opts.race}`).toBeLessThanOrEqual(budget);
+  }
+});

@@ -327,6 +327,8 @@ export function install() {
       restoreStanding(s);
       applyProfession(s, p!.profession);
       releaseKit(s);
+      // choosing a calling is coming of age: the later scene must not be owed as well
+      if (isOpeningLife(s)) { s.flags['grown:marked'] = s.clock.turn; delete s.flags['opening:short_steps']; }
       if (ch.inheritance > 0) { applyEffects(s, [{ op: 'gold', amount: ch.inheritance }], newCtx({ source: 'inheritance' })); ch.inheritance = 0; }
       return { ok: true };
     },
