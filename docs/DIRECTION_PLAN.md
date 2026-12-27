@@ -2,9 +2,9 @@
 
 ## Current state (read first; update before ending any session)
 
-*Last updated: 2026-12-27, D49 recorded.*
+*Last updated: 2026-12-27, D49 in progress.*
 
-**Now (D49):** S16.1 and S17 accepted at `5ef42ac`. Order: S17.1 (`docs/S17_1_SPEC.md`), S18 (`docs/S18_SPEC.md`), S19 design only (`docs/S19_DESIGN.md`). Acceptance criteria written before code. **Next action:** S17.1 investigation of waiting time and the unreached top standing.
+**Now (D49):** S16.1 and S17 accepted at `5ef42ac`. **S17.1** built and audited (proof work, `docs/S17_1_SPEC.md`); matched career experiment running (scratch `m4.sh`, resumable) and `scripts/talent-lab.ts` done; report `docs/S17_1_REPORT.md` still to write. **S18** built, audited and rechecked (`docs/S18_REPORT.md`). **S19** design written (`docs/S19_DESIGN.md`, not for implementation). **Next action:** S17.1 report from the experiment; then full verification on final code, artifact update, issue #2 checkpoint, CLAUDE.md delivery note with `npm run skills:sync`, final report.
 
 **S13 (D44, 2026-12-26):** spec `docs/S13_SPEC.md` (section 11 = as built), report `docs/S13_REPORT.md` (verification, balance, audit and limitations). The other seven academies are unchanged; no new art, combat, succession, romance, marriage or children. Unverified: a hand playthrough of four years and a physical phone. Open for the owner: whether the academy should be harsher (a diligent student almost always graduates); which academy, or what system, comes next. **S12.1** accepted at `f86f3e3`; its audit fixes and threshold change were re-audited before S13 delivery.
 
