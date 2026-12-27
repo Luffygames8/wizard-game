@@ -55,3 +55,9 @@ The scholar gap was not introduced here. The graduate rows finish with guild ran
 - These rows were run before S16. S16 raised graduate standing and changed the comparison with independents; `docs/S16_REPORT.md` has the final-code figures, and on them the standing half of acceptance criterion 5 is not met.
 - An S15 save that already holds the old single commission mark can earn the new blade and coat marks as well, so it may run slightly ahead of a new life. Accepted: nothing is lost.
 - The S15 test "advances materials once in a life" was replaced by tests for client stock, debt and the old advance.
+
+## Verification of the final code (`dfe158d`; covers S15.1 and S16)
+- Typecheck clean; 1,593 tests; production build; skills, asset and terrain-hash checks.
+- Browser checks, all passing: `s16` 17, `s15` 21, `s14` 15, `s13` 21, `s12` 17, `s11` 11, morning 79, `s1`-`s6` 61/57/27/17/11/21, orchard 135, opening 46, transfer 15, storage 103, spatial smoke 221/221, touch 78/78, four-year academy career 11.
+- A container restart interrupted the suite; the checks from `s1` on were run again from a clean start, on the same code.
+- Chromium emulation only. No physical phone and no hand playthrough.
