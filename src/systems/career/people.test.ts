@@ -6,7 +6,7 @@ import { actionView, doAction } from '../../core/actions';
 import { choose, startEvent } from '../../core/events';
 import { endSeason } from '../../core/clock';
 import { serialize, deserialize } from '../../core/save';
-import { all, find, openTrack, registerAcquaintance } from '../../core';
+import { all, find, openTrack, registerAcquaintance, tracks } from '../../core';
 import { succeed } from '../succession';
 import type { RunState } from '../../core/state';
 import type { OpportunityDef } from '../../data/schemas';
@@ -148,6 +148,8 @@ describe('introductions', () => {
       const s = life(seed); s.location = 'duskhallow'; served(s); served(s, 'other'); s.npcs.other.name = 'Other';
       for (const k of ['a', 'b']) mark(s, 'smithing', k, 2);
       expect(standing(s, 'smithing')).toBe(1);
+      // the harness is fine work: it is only brought to hands that can make it
+      openTrack(s, 'smithing', 'smithing'); tracks(s).smithing.rank = 2;
       const own = new Set(eligible(s).map(d => d.event));
       for (let t = 0; t < 40; t++) {
         s.clock.turn += 4; delete st(s).used; st(s).met = {}; delete st(s).last; s.log = [];
@@ -161,6 +163,33 @@ describe('introductions', () => {
     // a real commission, not only an errand: work that asks for a name one step above the hero's
     expect(brought.has('cw_c_captain_harness')).toBe(true);
     expect(self).toBe(0);
+  });
+  it('never bring a piece the hero has not the rank to make', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const s = life(seed); s.location = 'duskhallow'; served(s); served(s, 'other'); s.npcs.other.name = 'Other';
+      for (const k of ['a', 'b']) mark(s, 'smithing', k, 2);
+      openTrack(s, 'smithing', 'smithing'); tracks(s).smithing.rank = 1;
+      for (let t = 0; t < 40; t++) {
+        s.clock.turn += 4; delete st(s).used; st(s).met = {}; delete st(s).last;
+        seasonOfWork(s);
+        expect(s.pending?.id).not.toBe('cw_c_captain_harness');
+        s.pending = undefined;
+      }
+    }
+  });
+  it('turned down, use up no work that comes only once', () => {
+    let seen = 0;
+    for (let seed = 1; seed <= 60 && !seen; seed++) {
+      const s = life(seed); s.location = 'duskhallow'; served(s); served(s, 'other'); s.npcs.other.name = 'Other';
+      for (const k of ['a', 'b']) mark(s, 'research', k, 2);
+      for (let t = 0; t < 60 && !seen; t++) {
+        s.clock.turn += 4; delete st(s).used; delete st(s).met.q_old_boundary; delete st(s).last; s.log = [];
+        seasonOfWork(s);
+        if (s.pending?.id === 'cw_q_old_boundary' && s.log.some(l => l.text.endsWith('has spoken for you.'))) { seen++; expect(st(s).met.q_old_boundary).toBeUndefined(); }
+        s.pending = undefined;
+      }
+    }
+    expect(seen).toBe(1);
   });
   it('open work one step early and never from nothing', () => {
     const s = life(8); s.location = 'duskhallow'; served(s);
@@ -214,5 +243,32 @@ describe('who it touches', () => {
     const b = deserialize(serialize(a, 1));
     quiet(a, 20); quiet(b, 20);
     expect(a.sys.career).toEqual(b.sys.career);
+  });
+});
+
+describe('standing is not made by setting oneself exercises (D48)', () => {
+  it('counts a treatise once at each difficulty and all treatises only so far', () => {
+    const s = life(3);
+    for (let i = 0; i < 3; i++) mark(s, 'research', 'treatise', 4);
+    expect(st(s).marks.research['treatise:4']).toBe(1);
+    for (const d of [2, 3, 5, 6]) for (let i = 0; i < 3; i++) mark(s, 'research', 'treatise', d);
+    expect(standing(s, 'research')).toBeLessThan(3);
+  });
+  it('takes nothing from what was already earned', () => {
+    const s = life(4); st(s).marks.research = { 'treatise:4': 3, 'treatise:5': 3, 'treatise:6': 3 };
+    const before = standing(s, 'research');
+    mark(s, 'research', 'treatise', 6);
+    expect(standing(s, 'research')).toBe(before);
+    expect(st(s).marks.research['treatise:6']).toBe(3);
+  });
+});
+
+describe('a patron whose ask was turned down', () => {
+  it('sends nothing until their work is taken again, and says why', () => {
+    const s = life(5); served(s); st(s).patron = { npc: 'client', craft: 'smithing', since: s.clock.turn, sum: 12, declines: 0 };
+    st(s).patron!.asking = 'c_hunting_blade';
+    s.gold = 0; payPatron(s); payPatron(s);
+    expect(s.gold).toBe(0);
+    expect(peopleView(s).patron!.paused).toBe('you turned down the last thing they asked');
   });
 });

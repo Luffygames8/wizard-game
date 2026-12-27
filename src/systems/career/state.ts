@@ -10,7 +10,7 @@ import { CRAFTS, type Craft, type OpportunityDef } from '../../data/schemas';
 export interface Job { opp: string; npc: string; turn: number; pay: number; labour?: number; stock?: { id: string; qty: number }; advance?: number; last?: number; trust?: number; visits?: number; found?: string[] }
 /** Somebody work was done, or not done, for. `soured`: the latest thing between them went badly. */
 export interface Known { jobs: number; last: number; good: number; craft?: Craft; soured?: boolean; superb?: number; patronDone?: boolean }
-export interface Patron { npc: string; craft: Craft; since: number; sum: number; asking?: string; asked?: number; declines: number }
+export interface Patron { npc: string; craft: Craft; since: number; sum: number; asking?: string; asked?: number; declines: number; idle?: boolean }
 /** A person in the same trade. `base` and `cap` are theirs: nothing the hero does moves their skill. `regard` is private and runs from -3 to 3. */
 export interface Rival { npc: string; base: number; cap: number; since: number; regard: number; closed?: boolean }
 export interface CareerState {
@@ -44,7 +44,7 @@ export const kindOf = (d: OpportunityDef) => (d.commission ? 'commission' : d.ca
 export const jobOfKind = (s: RunState, kind: string) => peek(s)?.jobs.find(j => { const d = oppDef(j.opp); return d && kindOf(d) === kind; });
 
 export const STANDING = ['Unknown', 'Noticed', 'Trusted', 'Renowned', 'Master of note'] as const;
-const WORTH = [1, 1, 2, 3, 5, 7, 9], REPEAT = [1, 1.4, 1.6], EASY_CAP = 4, STEPS = [4, 12, 26, 45];
+const WORTH = [1, 1, 2, 3, 5, 7, 9], REPEAT = [1, 1.4, 1.6], EASY_CAP = 4, SELF_CAP = 12, STEPS = [4, 12, 26, 45];
 /** How a craft's people regard somebody, from what they have shown and nothing else: not rank, degree, gold, class or fame. */
 export function standing(s: RunState, craft: Craft): number {
   const C = peek(s); if (!C) return 0;
@@ -82,6 +82,12 @@ export function milestone(s: RunState, id: keyof typeof MILESTONES, text: string
 /** Note a piece of work shown. The same kind at the same difficulty counts a little more twice, then no more. */
 export function mark(s: RunState, craft: string, kind: string, diff: number) {
   const C = st(s), m = (C.marks[craft] ??= {}), key = `${kind}:${diff}`;
+  // D48: nobody becomes exceptional by setting themselves the same exercise. A treatise counts once at each difficulty, and all of them together
+  // only so far. (Applied as marks are made: nothing already earned is taken away.)
+  if (kind === 'treatise') {
+    const set = Object.keys(m).filter(k => k.startsWith('treatise:')).reduce((a, k) => a + WORTH[Number(k.split(':')[1])] * REPEAT[m[k] - 1], 0);
+    if (m[key] || set >= SELF_CAP) return;
+  }
   if ((m[key] ?? 0) >= 3) return;
   const before = standing(s, craft as Craft);
   m[key] = (m[key] ?? 0) + 1;

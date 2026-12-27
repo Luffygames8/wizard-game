@@ -76,6 +76,7 @@ function pausedBecause(s: RunState): string | undefined {
   const held = C.jobs.find(j => j.npc === p.npc);
   if (held && s.clock.turn - held.turn > PATRON_PATIENCE) return 'their work has waited too long';
   if (C.people[p.npc]?.soured) return 'the last thing you did for them went wrong';
+  if (p.idle) return 'you turned down the last thing they asked';
   if (s.clock.turn - (p.asked ?? p.since) > PATRON_EVERY + 2 * PATRON_PATIENCE) return 'they have had nothing to ask of you in a long while';
   return undefined;
 }
@@ -86,7 +87,7 @@ function pausedBecause(s: RunState): string | undefined {
  */
 export function payPatron(s: RunState) {
   const p = peek(s)?.patron; if (!p) return;
-  if (p.asking) { p.asking = undefined; p.declines++; }
+  if (p.asking) { p.asking = undefined; p.declines++; p.idle = true; }
   if (p.declines >= 2) { log(s, `${nameOf(s, p.npc)} takes their support elsewhere. There is no quarrel in it.`, 'info'); endPatronage(s); return; }
   if (pausedBecause(s)) return;
   s.gold += p.sum;

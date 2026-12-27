@@ -48,11 +48,14 @@ function ready(s: RunState, d: OpportunityDef) {
 export function eligible(s: RunState): OpportunityDef[] {
   return (all('opportunity') as OpportunityDef[]).filter(d => !d.with && ready(s, d));
 }
+/** A word opens no door the hands cannot go through: the rank the piece needs must already be theirs. */
+const RANK_FOR: Record<string, number> = { common: 1, fine: 2, masterwork: 3 };
+const canMake = (s: RunState, d: OpportunityDef) => !d.commission || (track(s, 'smithing')?.rank ?? 0) >= (RANK_FOR[d.commission.grade] ?? 3);
 /** Work a connection could bring a step before the hero's own name would. */
 function byWord(s: RunState, open: OpportunityDef[]): OpportunityDef[] {
   vouched = 1;
   // nobody's word gets anybody the very hardest work: that comes to a name alone
-  try { return eligible(s).filter(d => !d.returning && d.diff < 5 && !open.includes(d)); } finally { vouched = 0; }
+  try { return eligible(s).filter(d => !d.returning && d.diff < 5 && !open.includes(d) && canMake(s, d)); } finally { vouched = 0; }
 }
 
 /** People of everyday station, any of whom might plausibly be the one asking. Titled and holy people ask only for what is named for them. */
@@ -98,7 +101,9 @@ export function seasonOfWork(s: RunState) {
   });
   if (!drawn?.npc) return;
   const C = st(s);
-  C.met[drawn.d.id] = s.clock.turn; C.last = s.clock.turn;
+  // a connection's offer turned down uses up nothing: work that comes only once is spent when it is taken
+  if (!drawn.by || drawn.d.cooldown) C.met[drawn.d.id] = s.clock.turn;
+  C.last = s.clock.turn;
   if (drawn.by) { drawOn(s, drawn.by); log(s, `${nameOf(s, drawn.by)} has spoken for you.`, 'info'); }
   startEvent(s, drawn.d.event, drawn.npc);
 }
@@ -123,7 +128,8 @@ function remember(s: RunState, id: string, good: boolean, craft: Craft, superb =
   if (good) delete p.soured; else p.soured = true;
   if (!good && C.patron?.npc === id) C.patron.declines++;
   const open = new Set([...C.jobs.map(j => j.npc), ...(C.patron ? [C.patron.npc] : [])]);
-  const extra = Object.entries(C.people).filter(([k]) => !open.has(k)).sort((a, b) => a[1].last - b[1].last);
+  // somebody who has already been a patron is not forgotten, or they would ask again as a stranger
+  const extra = Object.entries(C.people).filter(([k, x]) => !open.has(k) && !x.patronDone).sort((a, b) => a[1].last - b[1].last);
   while (Object.keys(C.people).length > PEOPLE_CAP && extra.length) delete C.people[extra.shift()![0]];
 }
 const drop = (s: RunState, j: Job) => { const C = st(s); C.jobs = C.jobs.filter(x => x !== j); };
@@ -261,7 +267,9 @@ function conclude(s: RunState, id: string) {
   }
   if (!proven) {
     const half = Math.round(j.pay / 2);
-    s.gold += half; remember(s, j.npc, true, d.craft); drop(s, j);
+    const C = st(s), held = Math.min(C.owed ?? 0, half);
+    if (held) C.owed = (C.owed ?? 0) - held || undefined;
+    s.gold += half - held; remember(s, j.npc, true, d.craft); drop(s, j);
     return `${a.text} You were right and could not show it. ${nameOf(s, j.npc)} pays half.`;
   }
   const pay = j.pay;
@@ -285,6 +293,8 @@ export function install() {
     const C = st(s);
     applyEffects(s, [{ op: 'meetNpc', npc }], newCtx({ source: O, npc }));
     const job: Job = { opp: d.id, npc, turn: s.clock.turn, pay: d.pay };
+    C.met[d.id] = s.clock.turn;
+    if (C.patron?.npc === npc) delete C.patron.idle;
     if (d.commission) {
       const f = commissionFee(s, d);
       const k = C.people[npc], back = k && k.good > 0 && !k.soured ? Math.round(f.labour * 0.1) : 0;
