@@ -55,6 +55,7 @@ Late blooming was drawn in 8-9% of lives.
 Two independent audit passes: one major fault (style practice with no season limit) and minor ones fixed; the recheck found the fix's test could not fail, now corrected.
 
 ## Not measured or not demonstrated
+- The combined aptitude advantage for all seven tiers against the ~2% to ~35% targets. Only the ends were calculated: 78% against 60% at difficulty 14 (about 30% more successes).
 - Multidisciplinary specialists; materials consumed (only pieces forged); waiting time in seasons (only age at rank and trial counts).
 - Combat strength beyond character level; techniques outside the academy.
 - Untrained prodigy and equal-hours comparisons are calculated, not simulated careers.
