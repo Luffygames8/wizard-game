@@ -2,9 +2,9 @@
 
 ## Current state (read first; update before ending any session)
 
-*Last updated: 2026-12-26, S14.1 and S15 delivered.*
+*Last updated: 2026-12-27, S15.1 and S16 built; simulations running.*
 
-**Now:** S14.1 and S15 are delivered (`docs/S14_1_REPORT.md`, `docs/S15_REPORT.md`) and await the owner. Verification as in those reports. **Open for the owner:** self-taught smiths do not match graduates on standing (spec criterion 3); relationships and talent make little measurable difference to careers. **Next action:** none authorised; wait for the owner.
+**Now (D47):** S15.1 (`docs/S15_1_REPORT.md`) and S16 (`docs/S16_SPEC.md`) are built, audited, fixed and rechecked; the S17 proposal (`docs/S17_PROPOSAL.md`, read-only, not authorised to build) awaits its seven-tier table. **Checks so far:** typecheck, 1,592 tests at `4ecdfb6`, career tests and `scripts/s16-verify.mjs` 17/17 (Chromium emulation). **Remaining:** S16 and talent-tier simulations (`scripts/career-sim.ts`; it skips seeds already in its output file), `docs/S16_REPORT.md`, full verification suite, delivery note in CLAUDE.md with `npm run skills:sync`, private artifact update, issue #2 completion comment. **Next action:** finish those in order.
 
 **S13 (D44, 2026-12-26):** spec `docs/S13_SPEC.md` (section 11 = as built), report `docs/S13_REPORT.md` (verification, balance, audit and limitations). The other seven academies are unchanged; no new art, combat, succession, romance, marriage or children. Unverified: a hand playthrough of four years and a physical phone. Open for the owner: whether the academy should be harsher (a diligent student almost always graduates); which academy, or what system, comes next. **S12.1** accepted at `f86f3e3`; its audit fixes and threshold change were re-audited before S13 delivery.
 
