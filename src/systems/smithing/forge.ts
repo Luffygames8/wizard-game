@@ -11,8 +11,8 @@ import { isOpeningLife } from '../../core/opening';
 import { deed } from '../../core/deeds';
 import { rollCheck } from '../../core/checks';
 import {
-  st, TRACK, gradeIdx, smithRank, ensureTrack, forgeLevel, setForgeLevel, syncForge, atForge, isBlacksmith, hasHeat, spendHeat,
-  matQty, addMat, gearById, addGear, makeGear, rollAbilities, catalystTags, forgeCheck, uniqueFromTier, removeGear, RANK_NAMES, knowsBlueprint, learnBlueprint,
+  st, SYS as SYS_KEY, TRACK, gradeIdx, smithRank, ensureTrack, forgeLevel, setForgeLevel, syncForge, atForge, isBlacksmith, hasHeat, spendHeat,
+  matQty, addMat, gearById, addGear, makeGear, rollAbilities, catalystTags, forgeCheck, uniqueFromTier, removeGear, RANK_NAMES, knowsBlueprint, learnBlueprint, benchHere,
   type GearInst, type GearKind,
 } from './state';
 
@@ -45,13 +45,22 @@ export function forgeReady(s: RunState): true | string {
   if (st(s).forge.cold) return 'Your forge is cold: upkeep unpaid';
   return true;
 }
+/**
+ * Where common and fine work and orders can be done: the hero's own lit forge here, or (S15.1) a hired bench, which works like a plain forge.
+ * Unique, masterful reworking and upgrades still need a forge of one's own.
+ */
+export function workplace(s: RunState): { level: number; hired: boolean } | string {
+  const own = forgeReady(s);
+  if (own === true) return { level: forgeLevel(s), hired: false };
+  return benchHere(s) ? { level: 1, hired: true } : own;
+}
 /** Shared material gate (rank and forge level). */
-function materialOk(s: RunState, id: string | undefined, qty: number): true | string {
+function materialOk(s: RunState, id: string | undefined, qty: number, level = forgeLevel(s)): true | string {
   const mat = find('material', id);
   if (!mat) return 'Choose a material';
   if (matQty(s, mat.id) < qty) return `Needs ${qty} ${mat.name}`;
   if (mat.minRank > smithRank(s)) return `${mat.name} needs ${RANK_NAMES[mat.minRank] ?? `rank ${mat.minRank}`} rank`;
-  if (mat.forgeLevel > forgeLevel(s)) return `${mat.name} needs a better forge (${FORGE_LEVELS[mat.forgeLevel]?.name ?? mat.forgeLevel})`;
+  if (mat.forgeLevel > level) return `${mat.name} needs a better forge (${FORGE_LEVELS[mat.forgeLevel]?.name ?? mat.forgeLevel})`;
   return true;
 }
 function baseTemplate(id: string | undefined, kind: string) {
@@ -108,6 +117,39 @@ export function installForge() {
     run: s => { applyEffects(s, [{ op: 'gold', amount: -100 * forgeLevel(s) }]); st(s).forge.location = s.location; return { ok: true, msg: 'The forge is relit in a new town.' }; },
   });
 
+  // ------------------------------------------------------------------ S15.1: ways in without a forge of one's own (opening-test lives)
+  const grown = (s: RunState) => isOpeningLife(s) && !!s.flags['grown:marked'];
+  const smithly = (s: RunState) => !!track(s, TRACK) || find('class', s.hero.class)?.powerSystem === 'smithing';
+  /** A public forge here, or why not. People who have never touched a hammer are only told where one is when they stand beside it. */
+  const publicForge = (s: RunState): true | string => (service(s, 'forge') ? true : smithly(s) ? `No public forge here; the nearest is ${nearestForge(s)}` : 'hidden');
+  registerAction({
+    id: 'smith_hire_bench', name: 'Hire a bench at the public forge', category: 'smithing', slots: 0,
+    desc: s => `A plain forge for the rest of this season (${benchFee(s)} gold): common and fine work and the order book, at slightly lower order pay. No upkeep.`,
+    available: s => {
+      if (!grown(s) || !smithly(s) || forgeReady(s) === true) return 'hidden';
+      const here = publicForge(s); if (here !== true) return here;
+      if (benchHere(s)) return 'The bench is yours until the season ends';
+      return s.gold >= benchFee(s) ? true : `Costs ${benchFee(s)} gold`;
+    },
+    run: s => { s.gold -= benchFee(s); ensureTrack(s); st(s).bench = { location: s.location, turn: s.clock.turn }; return { ok: true, msg: 'A bench, an anvil and a share of the fire are yours this season.' }; },
+  });
+  registerAction({
+    id: 'smith_workshop_shift', name: 'Work a shift at a workshop', category: 'smithing', slots: 2,
+    desc: s => `Another smith's work for a wage (${shiftWage(s)} gold), once a season. No stock to buy, and the bench is free to you afterwards. It is their name on it, not yours.`,
+    available: s => {
+      if (!grown(s)) return 'hidden';
+      const here = publicForge(s); if (here !== true) return here;
+      return (s.sys[SYS_KEY] as { shift?: number } | undefined)?.shift === s.clock.turn ? 'They have no more for you this season' : true;
+    },
+    run: (s, _p, ctx) => {
+      const wage = Math.round(shiftWage(s) * ctx.scale);
+      s.gold += wage;
+      xp(s, 12, 'order', ctx.scale);
+      st(s).shift = s.clock.turn; st(s).bench = { location: s.location, turn: s.clock.turn };
+      return { ok: true, msg: `A shift at the workshop. +${wage} gold, and the bench is yours when the others go home.` };
+    },
+  });
+
   // ------------------------------------------------------------------ materials market
   registerAction<{ id: string; qty?: number }>({
     id: 'smith_buy_material', name: 'Buy materials', category: 'smithing', slots: 0,
@@ -139,7 +181,7 @@ export function installForge() {
     desc: 'Forge a weapon, armor piece, barding or tool from a pattern and materials.',
     available: (s, p) => {
       if (smithRank(s) < 1) return 'hidden';
-      const r = forgeReady(s); if (r !== true) return r;
+      const w = workplace(s); if (typeof w === 'string') return w;
       if (!p?.template) return 'Choose a pattern';
       if (p.kind === 'tool') {
         const it = find('item', p.template);
@@ -151,7 +193,7 @@ export function installForge() {
         if (smithRank(s) < need) return `${t.grade} work needs ${RANK_NAMES[need]} rank`;
         if (!knowsBlueprint(s, t.id)) return 'You do not know this pattern: find or study a blueprint';
       }
-      const m = materialOk(s, p.material, MAT_QTY[p.kind] ?? 2); if (m !== true) return m;
+      const m = materialOk(s, p.material, MAT_QTY[p.kind] ?? 2, w.level); if (m !== true) return m;
       return hasHeat(s, 10) ? true : 'Not enough heat';
     },
     run: (s, p, ctx) => {
@@ -257,7 +299,7 @@ export function installForge() {
     desc: 'A season of commissioned work for locals, guilds and nobles. Pays by rank; repeated seasons pay less.',
     available: s => {
       if (smithRank(s) < 1) return 'hidden';
-      const r = forgeReady(s); if (r !== true) return r;
+      const w = workplace(s); if (typeof w === 'string') return w;
       if (!hasHeat(s, 15)) return 'Not enough heat';
       return s.gold >= orderTerms(s).cost ? true : `Needs ${orderTerms(s).cost} gold for stock`;
     },
@@ -355,8 +397,25 @@ export function installForge() {
 
 export function orderTerms(s: RunState) {
   const tier = find('location', s.location)?.tier ?? 1;
-  const pay = Math.round(25 * (smithRank(s) + 1) * (1 + 0.1 * tier));
-  return { pay, cost: Math.round(pay * 0.35) };
+  const full = Math.round(25 * (smithRank(s) + 1) * (1 + 0.1 * tier));
+  // the public forge takes its share when the work is not done at one's own
+  return { pay: benchHere(s) && forgeReady(s) !== true ? Math.round(full * 0.85) : full, cost: Math.round(full * 0.35) };
+}
+export const benchFee = (s: RunState) => 6 + 2 * (find('location', s.location)?.tier ?? 1);
+export const shiftWage = (s: RunState) => 8 + 6 * Math.min(3, smithRank(s));
+/** The closest place with a public forge, by roads. */
+export function nearestForge(s: RunState): string {
+  const seen = new Set([s.location]), q = [s.location];
+  while (q.length) {
+    const at = find('location', q.shift()!);
+    for (const next of Object.keys(at?.connections ?? {}).sort()) {
+      if (seen.has(next)) continue;
+      seen.add(next); q.push(next);
+      const d = find('location', next);
+      if (d?.services.includes('forge')) return d.name;
+    }
+  }
+  return 'far away';
 }
 export function sellPrice(s: RunState, uid: string, scale = 1) {
   const g = gearById(s, uid);

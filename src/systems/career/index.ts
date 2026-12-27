@@ -18,6 +18,14 @@ const O = 'career';
 const GAP = 3, PEOPLE_CAP = 8, SUPERB_BONUS = 0.2, WEAR_LIMIT = 80;
 const grade = (g: string) => WEAPON_GRADES.indexOf(g as never);
 const materialValue = (id?: string) => find('material', id ?? 'iron')?.value ?? 10;
+/** S15.1: what a commission pays is built from its parts. A piece takes this much stock; `pay` in the content is the labour. */
+const STOCK_FOR = { weapon: 2, armor: 3 } as const, MEANS: Record<string, number> = { farmer: 0.9, merchant: 1.15 }, KNOWN_PREMIUM = 0.05, OWN_STOCK = 1.25;
+export function commissionFee(s: RunState, d: OpportunityDef) {
+  const c = d.commission!, stock = { id: c.material ?? 'iron', qty: STOCK_FOR[c.item] };
+  const labour = Math.round((d.pay ?? 0) * (MEANS[d.role] ?? 1) * (1 + KNOWN_PREMIUM * standing(s, d.craft)));
+  const supplied = !!c.supplies && !(peek(s)?.owed);
+  return { labour, supplied, stock, pay: supplied ? labour : labour + Math.round(OWN_STOCK * stock.qty * materialValue(stock.id)) };
+}
 
 /** Grown, out of school, nothing else waiting. */
 export function atLiberty(s: RunState) {
@@ -102,6 +110,8 @@ function learn(s: RunState, key: string, system: string, amount: number, source:
 
 function complete(s: RunState, j: Job, d: OpportunityDef, pay: number, kind: 'commission' | 'case' | 'inquiry') {
   const C = st(s);
+  const held = Math.min(C.owed ?? 0, Math.max(0, pay));
+  if (held) { C.owed = (C.owed ?? 0) - held || undefined; pay -= held; log(s, `${held} gold is held back against material that was never returned.`, 'info'); }
   if (pay > 0) s.gold += pay;
   C.done[d.craft] = (C.done[d.craft] ?? 0) + 1;
   mark(s, d.craft, kind, d.diff);
@@ -114,6 +124,18 @@ function complete(s: RunState, j: Job, d: OpportunityDef, pay: number, kind: 'co
 }
 
 // ------------------------------------------------------------------ commissions
+/** The client's stock goes back; what is no longer there is paid for, and what cannot be paid for is owed against the next fee. */
+function returnStock(s: RunState, j: Job): string {
+  if (!j.stock) return '';
+  const v = allItems(s).find(x => x.category === 'material' && x.id === j.stock!.id);
+  const back = Math.min(j.stock.qty, v?.qty ?? 0);
+  if (back && v) takeItem(s, v.ref, back, { state: 'transferred', to: j.npc });
+  const owe = Math.round((j.stock.qty - back) * materialValue(j.stock.id));
+  const paid = Math.min(owe, Math.max(0, s.gold));
+  s.gold -= paid;
+  if (owe > paid) { const C = st(s); C.owed = (C.owed ?? 0) + owe - paid; }
+  return `${back ? 'You hand back their material. ' : ''}${paid ? `You pay ${paid} gold for what was used. ` : ''}${owe > paid ? `${owe - paid} gold is still owed. ` : ''}`;
+}
 /** Why this piece will not do, or nothing. Only the hero's own unaltered, unworn, unused work answers a commission. */
 export function refusal(d: OpportunityDef, v: ItemView): string | undefined {
   const c = d.commission!;
@@ -138,7 +160,7 @@ function deliver(s: RunState, ref: string) {
   const v = itemByRef(s, ref)!;
   const superb = v.quality === 'superb';
   takeItem(s, ref, 1, { state: 'transferred', to: j.npc });
-  const pay = Math.round(j.pay * (superb && !d.commission!.superb ? 1 + SUPERB_BONUS : 1));
+  const pay = j.pay + (superb && !d.commission!.superb ? Math.round((j.labour ?? j.pay) * SUPERB_BONUS) : 0);
   learn(s, 'smithing', 'smithing', 25, 'commission');
   if (superb && d.diff >= 3) milestone(s, 'exceptional_work', `${v.name} is the kind of thing people bring others to see.`);
   complete(s, j, d, pay, 'commission');
@@ -227,10 +249,15 @@ export function install() {
     const C = st(s);
     applyEffects(s, [{ op: 'meetNpc', npc }], newCtx({ source: O, npc }));
     const job: Job = { opp: d.id, npc, turn: s.clock.turn, pay: d.pay };
-    if (d.commission?.advance && !C.advanced) {
-      const adv = Math.min(3 * materialValue(d.commission.material), d.pay);
-      C.advanced = true; job.pay -= adv; job.advance = adv; s.gold += adv;
-      ctx.notes.push(`${nameOf(s, npc)} advances ${adv} gold for materials`);
+    if (d.commission) {
+      const f = commissionFee(s, d);
+      job.pay = f.pay; job.labour = f.labour;
+      if (f.supplied) {
+        job.stock = f.stock;
+        applyEffects(s, [{ op: 'material', id: f.stock.id, qty: f.stock.qty }], newCtx({ source: O }));
+        ctx.notes.push(`${nameOf(s, npc)} leaves ${f.stock.qty} ${find('material', f.stock.id)?.name ?? f.stock.id} for the work`);
+      }
+      ctx.notes.push(`Agreed: ${f.pay} gold`);
     }
     C.jobs = [...C.jobs.filter(j => { const x = oppDef(j.opp); return !!x && kindOf(x) !== kindOf(d); }), job];
     ctx.notes.push(`You take on work for ${nameOf(s, npc)}`);
@@ -297,10 +324,12 @@ export function install() {
     run: (s, p) => {
       const j = jobOfKind(s, p.kind)!;
       if (s.npcs[j.npc]?.alive) applyEffects(s, [{ op: 'rel', npc: j.npc, amount: -6 }], newCtx({ source: O }));
+      // an advance from before clients brought their own stock
       const back = Math.min(j.advance ?? 0, Math.max(0, s.gold));
       s.gold -= back;
+      const said = returnStock(s, j);
       remember(s, j.npc, false); drop(s, j);
-      return { ok: true, msg: `${back ? `You hand back ${back} gold. ` : ''}You tell ${nameOf(s, j.npc)} that you will not finish it.` };
+      return { ok: true, msg: `${back ? `You hand back ${back} gold. ` : ''}${said}You tell ${nameOf(s, j.npc)} that you will not finish it.` };
     },
   });
   registerActionOptions<{ kind: string }>('career_drop', s => (peek(s)?.jobs ?? []).flatMap(j => { const d = oppDef(j.opp); return d ? [{ label: `For ${nameOf(s, j.npc)}`, params: { kind: kindOf(d) } }] : []; }));

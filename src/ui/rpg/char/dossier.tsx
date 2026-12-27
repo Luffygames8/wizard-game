@@ -96,7 +96,7 @@ const CRAFT_NAMES: Record<string, string> = { smithing: 'Smithing', beasts: 'Han
 function Work({ s }: { s: RunState }) {
   if (!s.flags['opening:life'] || !s.flags['grown:marked']) return null;
   const C = career(s), names = bestStanding(s);
-  const waiting = Object.entries((s.sys.progress as { tracks?: Record<string, { ready?: boolean; gate?: string }> } | undefined)?.tracks ?? {}).filter(([, t]) => t.ready && t.gate === 'proof');
+  const waiting = Object.entries((s.sys.progress ?? {}) as Record<string, { ready?: boolean; gate?: string }>).filter(([, t]) => t.ready && t.gate === 'proof');
   return <>
     <SectionHead>Your name at work</SectionHead>
     {names.length ? names.map(n => <Row key={n.craft} k={CRAFT_NAMES[n.craft]} v={STANDING[n.level]} />) : <Empty text="Nobody speaks of your work yet." />}

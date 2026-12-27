@@ -78,21 +78,44 @@ describe('commissions', () => {
     expect(options(s, 'career_deliver')).toEqual([{ ref: `smithing:gear:${good.uid}` }]);
     const gold = s.gold;
     expect(act(s, 'career_deliver', { ref: `smithing:gear:${good.uid}` }).ok).toBe(true);
-    expect(s.gold - gold).toBe(45 - 30);
+    expect(s.gold - gold).toBe(45);
     expect(allItems(s).some(v => v.id === good.uid)).toBe(false);
     expect(peek(s)!.jobs).toEqual([]);
     expect(peek(s)!.done.smithing).toBe(1);
     expect(actionView(s, 'career_deliver').ok).toBe(false);
   });
-  it('advances materials once in a life and never more than the fee', () => {
-    const s = smith(), adv = 45 - peek(s)!.jobs[0].pay;
-    expect(adv).toBe(30);
-    const before = s.gold;
+  const iron = (s: RunState) => allItems(s).find(v => v.category === 'material' && v.id === 'iron')?.qty ?? 0;
+  it('the client brings their own stock, and it goes back with the work', () => {
+    const s = life(3); s.location = 'duskhallow';
+    const had = iron(s); take(s, 'c_hunting_blade');
+    expect(iron(s)).toBe(had + 2);
+    expect(peek(s)!.jobs[0].pay).toBe(45);
+    const g = s.gold;
     act(s, 'career_drop', { kind: 'commission' });
-    expect(before - s.gold).toBe(30);
-    const g = s.gold; take(s, 'c_hunting_blade');
+    expect(iron(s)).toBe(had);
     expect(s.gold).toBe(g);
-    expect(peek(s)!.jobs).toHaveLength(1);
+  });
+  it('taking, selling and giving up gains a broke smith nothing: what was used is owed, and no more stock comes until it is made good', () => {
+    const s = life(3); s.location = 'duskhallow'; s.gold = 0; take(s, 'c_hunting_blade');
+    act(s, 'sell_item', { ref: 'smithing:material:iron', qty: 2 });
+    const sold = s.gold; expect(sold).toBeGreaterThan(0);
+    act(s, 'career_drop', { kind: 'commission' });
+    expect(s.gold).toBe(0);
+    expect(peek(s)!.owed).toBe(20 - sold);
+    const had = iron(s); take(s, 'c_hunting_blade');
+    expect(iron(s)).toBe(had);
+    expect(peek(s)!.jobs[0].pay).toBe(45 + 25);
+    const blade = forge(s, 'iron_sword', { grade: 'fine' });
+    act(s, 'career_deliver', { ref: `smithing:gear:${blade.uid}` });
+    expect(s.gold).toBe(70 - (20 - sold));
+    expect(peek(s)!.owed).toBeUndefined();
+  });
+  it('still honours an advance saved before clients brought their own', () => {
+    const s = life(3); s.location = 'duskhallow'; take(s, 'c_hunting_blade');
+    const j = peek(s)!.jobs[0]; delete j.stock; j.pay = 15; j.advance = 30; s.gold = 100;
+    const r = deserialize(serialize(s, 1));
+    act(r, 'career_drop', { kind: 'commission' });
+    expect(r.gold).toBe(70);
   });
   it('closes without blame when the asker dies', () => {
     const s = smith(); const npc = peek(s)!.jobs[0].npc;

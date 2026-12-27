@@ -581,7 +581,7 @@ export const Aftermath = z.object({
 // ---------------------------------------------------------------- professional work (S15)
 export const CRAFTS = ['smithing', 'beasts', 'research', 'magic', 'martial', 'alchemy', 'faith', 'exploration'] as const;
 export type Craft = (typeof CRAFTS)[number];
-const Commission = z.object({ item: z.enum(['weapon', 'armor']), grade: z.enum(WEAPON_GRADES), superb: z.boolean().optional(), material: Id.optional(), advance: z.boolean().optional(),
+const Commission = z.object({ item: z.enum(['weapon', 'armor']), grade: z.enum(WEAPON_GRADES), superb: z.boolean().optional(), material: Id.optional(), supplies: z.boolean().optional(),
   /** so that a trinket does not answer a request for a coat */
   minValue: z.number().int().positive().optional(),
   /** weapon types or armour slots that answer the ask */

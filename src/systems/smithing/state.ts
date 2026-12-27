@@ -9,6 +9,7 @@ import { openTrack, rankOf, track } from '../../core/progress';
 import { rand, weighted, d20 } from '../../core/rng';
 import { tierFor } from '../../core/checks';
 import { hasCapability } from '../../core/capabilities';
+import { isOpeningLife } from '../../core/opening';
 import type { CheckTier } from '../../core/state';
 
 export const SYS = 'smithing';
@@ -61,6 +62,9 @@ export interface SmithState {
   /** item ids of tools the hero forged (count as better tools) */
   tools: string[];
   forged: number;
+  /** S15.1, opening-test lives: a public forge hired (or earned by a shift) for one season in one place; the last season a shift was worked */
+  bench?: { location: string; turn: number };
+  shift?: number;
   /** blueprints learned (roadmap §6.16): fine and better patterns need one; common patterns are known to every smith */
   blueprints?: string[];
 }
@@ -95,6 +99,8 @@ export function isMartial(s: RunState, withMods = true) {
 }
 /** Heat is the smithing resource; heroes without it pay stamina instead. */
 export const heatRes = (s: RunState) => (s.res.heat ? 'heat' : 'stamina');
+/** A hired bench counts only where and when it was taken. */
+export const benchHere = (s: RunState) => { const b = (s.sys[SYS] as SmithState | undefined)?.bench; return !!b && b.location === s.location && b.turn === s.clock.turn && isOpeningLife(s); };
 export const hasHeat = (s: RunState, n: number) => (s.res[heatRes(s)]?.cur ?? 0) >= n;
 export function spendHeat(s: RunState, n: number) { const r = s.res[heatRes(s)]; if (r) r.cur = Math.max(0, r.cur - n); }
 
@@ -207,7 +213,12 @@ function hasPotion(s: RunState, id: string) {
 
 // ------------------------------------------------------------------ rolls
 /** Phase 13 balance: +1.5 a rank past Novice (was +2), close to the magic curve, plus a smaller share of the forge. */
-export function smithBonus(s: RunState) { const r = smithRank(s); return (r <= 0 ? 0 : 2 + Math.round((r - 1) * 1.5)) + Math.floor(forgeLevel(s) / 3); }
+export function smithBonus(s: RunState) {
+  const r = smithRank(s);
+  // at a hired bench, the fine furnace somewhere else is no help
+  const level = benchHere(s) && !atForge(s) ? 1 : forgeLevel(s);
+  return (r <= 0 ? 0 : 2 + Math.round((r - 1) * 1.5)) + Math.floor(level / 3);
+}
 export function forgeCheck(dc: number, label = 'forge'): CheckDef { return { dc, using: [{ smithing: true }], label }; }
 /** A roll with a fixed bonus (NPC smiths), same tier rules as core checks. */
 export function rollWith(s: RunState, bonus: number, dc: number): CheckTier { const die = d20(s); return tierFor(die, die + bonus, dc); }
