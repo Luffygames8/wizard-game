@@ -18,6 +18,11 @@ const PATRON_ROLES = ['merchant', 'trader', 'healer', 'guard', 'noble', 'lord', 
 const RIVAL_ROLE: Record<string, string> = { smithing: 'smith', beasts: 'hunter', research: 'scholar' };
 const TRACKS: Record<string, string> = { smithing: 'smithing', beasts: 'tamer', research: 'research' };
 
+/** Being at somebody's side proves nothing by itself: a mark needs the skill to have done that part of it, and is never harder than that skill reaches. */
+function shown(s: RunState, craft: Craft, kind: string, diff: number) {
+  const rank = rankOf(s, TRACKS[craft]);
+  if (rank >= 2) mark(s, craft, kind, Math.min(diff, rank + 1));
+}
 const note = (s: RunState, id: string, amount: number) => applyEffects(s, [{ op: 'rel', npc: id, amount }], newCtx({ source: O }));
 export const nameOf = (s: RunState, id: string) => s.npcs[id]?.name ?? 'your client';
 export const gone = (s: RunState, id: string) => { const n = s.npcs[id]; return !n || !n.alive || n.role === 'retired'; };
@@ -153,7 +158,7 @@ function dealWith(s: RunState, craft: Craft, act: typeof ACTS[number], notes: st
       dc: 9 + 3 * skill - 2 * rankOf(s, TRACKS[craft]), using: craft === 'smithing' ? [{ smithing: true }] : craft === 'beasts' ? [{ attr: 'charisma' }] : [{ attr: 'intellect' }], label: 'contest',
     }).tier);
     if (tier === 'success' || tier === 'crit') {
-      mark(s, craft, 'contest', Math.min(5, skill + 1));
+      shown(s, craft, 'contest', Math.min(5, skill + 1));
       live.regard = clamp(r.regard - 1);
       applyEffects(s, [{ op: 'gold', amount: 20 * skill }], newCtx({ source: O }));
       notes.push(`Yours is judged the better. +${20 * skill} gold`);
@@ -161,7 +166,7 @@ function dealWith(s: RunState, craft: Craft, act: typeof ACTS[number], notes: st
     else notes.push(`${name} has the better of it this time`);
     return;
   }
-  if (act === 'together') { mark(s, craft, 'joint', Math.min(5, skill + 1)); live.regard = clamp(r.regard + 1); note(s, r.npc, 6); }
+  if (act === 'together') { shown(s, craft, 'joint', Math.min(5, skill + 1)); live.regard = clamp(r.regard + 1); note(s, r.npc, 6); }
   if (act === 'share') { live.regard = clamp(r.regard + 2); note(s, r.npc, 4); }
   if (act === 'concede') { live.regard = clamp(r.regard + 1); }
   if (act === 'insist') { live.regard = clamp(r.regard - 2); }
@@ -181,7 +186,7 @@ export function installPeople() {
     ctx.notes.push(`${nameOf(s, npc)} will send ${sum} gold a season`);
   }, { owner: O, schema: z.object({ op: z.literal('careerPatron') }).strict() });
   /** A piece of work that someone else's word or a shared project proves. */
-  registerEffect('careerMark', (s, e) => mark(s, e.craft, e.kind, e.diff),
+  registerEffect('careerMark', (s, e) => shown(s, e.craft, e.kind, e.diff),
     { owner: O, schema: z.object({ op: z.literal('careerMark'), craft: z.enum(PEOPLED), kind: z.string(), diff: z.number().int().min(0).max(6) }).strict() });
   registerAction({
     id: 'career_end_patron', name: 'Part with your patron', category: 'work', slots: 0, minutes: () => 0,

@@ -80,6 +80,18 @@ describe('rivals', () => {
   });
 });
 
+describe('scenes and standing', () => {
+  it('make no name for somebody without the skill to have done their part', () => {
+    const s = life(13); alive(s, 'friend');
+    const before = () => peek(s)?.marks.smithing;
+    startEvent(s, 'cw_p_workshop', 'friend'); choose(s, 0);
+    expect(before()).toBeUndefined();
+    s.pending = undefined; openTrack(s, 'smithing', 'smithing').rank = 2;
+    startEvent(s, 'cw_p_workshop', 'friend'); choose(s, 0);
+    expect(before()).toEqual({ 'joint:2': 1 });
+  });
+});
+
 describe('patronage', () => {
   const backed = () => { const s = life(7); s.location = 'duskhallow'; trusted(s); const id = served(s); startEvent(s, 'cw_patron', id); choose(s, 0); s.pending = undefined; return { s, id }; };
   it('pays while nothing of theirs has waited long, and stops without penalty while something has', () => {
