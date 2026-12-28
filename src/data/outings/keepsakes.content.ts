@@ -12,7 +12,7 @@ export default content('armor', [
     desc: 'Undyed wool with the town’s mark stitched inside the collar, where only the wearer knows it is there.' },
   { id: 'keepsake_reading_lens', name: 'Stone-Reader’s Lens', slot: 'head', grade: 'fine', defense: 0, value: 6, mods: [{ target: 'xp:magic', mul: 1.05 }],
     desc: 'A chip of clear stone in a wire frame. Through it, old writing holds still.' },
-  { id: 'keepsake_silt_gloves', name: 'Blue-Silt Gloves', slot: 'hands', grade: 'fine', defense: 0, value: 6, mods: [{ target: 'xp:alchemy', mul: 1.05 }],
+  { id: 'keepsake_silt_gloves', name: 'Blue-Silt Gloves', slot: 'hands', grade: 'fine', defense: 0, value: 6, mods: [{ target: 'toxicity:tolerance', add: 8 }],
     desc: 'Stained to the wrist with river blue that will not wash out, and reacts to anything sour.' },
   { id: 'keepsake_fox_cord', name: 'Vixen’s Cord', slot: 'accessory', grade: 'fine', defense: 0, value: 6, mods: [{ target: 'xp:bond', mul: 1.05 }],
     desc: 'Plaited from the red hair left at the den. Animals smell it and hesitate, kindly.' },

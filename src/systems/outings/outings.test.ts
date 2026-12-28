@@ -300,8 +300,12 @@ describe('Millbrook at sixteen and older', () => {
     }
     expect(new Set(seen).size).toBe(WORK.length);
   });
+  it('with no Reeve to give work, the find still opens', () => {
+    const s = hero(16); s.npcs[HOLLIS].alive = false;
+    expect(lookScene(s, FINDS.find(f => f.key === 'wizard')!.first)).toBe('ou_find_wizard_1');
+  });
   it('a child is offered none of it', () => {
-    const s = hero(10); s.sys.outings = { v: 1, story: { odo: 3, wren: 3, bramble: 3, hollis: 3 } };
+    const s = hero(10); s.sys.outings = { v: 1, story: { odo: 3, wren: 3, bramble: 3, hollis: 3 }, grown: { work: { n: 1 } } };
     for (const c of CHAPTERS) expect(asks(s, npcOf(c.key)).some(a => /^chapter_|^work/.test(a.id))).toBe(false);
     for (const f of FINDS) expect(lookScene(s, f.first) ?? '').not.toMatch(/^ou_(find|work|ch)_/);
     expect(opportunities(s).some(o => o.id === 'work' || o.id === 'find')).toBe(false);
