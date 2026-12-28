@@ -3,6 +3,7 @@
  * Rooms use their own pending mechanism in s.sys.dungeons.delve.pending (DungeonRoom choices have the same shape as
  * event choices and are resolved the same way). "event" rooms hand off to the core event engine (s.pending).
  */
+import { fightOpen } from '../../core/commands';
 import type { Capability, Choice, Cond, Effect, Outcome } from '../../data/schemas';
 import {
   REG, all, afterChange, applyEffect, applyEffects, bump, canAfford, drawEvent, evalCond, find, log, newCtx, noteActivity,
@@ -136,7 +137,7 @@ export function panicFlight(s: RunState, ctx: Ctx, min = 30, max = 60) {
 }
 /** If the hero died, close the delve (all carried loot is lost). */
 export function cleanupIfDead(s: RunState) { if (s.status === 'ended' && delveOf(s)) endDelve(s, 'died'); }
-export function dismissReport(s: RunState) { ds(s).report = undefined; }
+export function dismissReport(s: RunState) { if (!fightOpen(s)) ds(s).report = undefined; }
 
 // ---------------------------------------------------------------- position helpers
 export const atFloorEnd = (d: Delve) => !d.pending && d.room >= d.floors[d.floor].length;
@@ -334,6 +335,7 @@ function fallbackFight(s: RunState, d: Delve, ctx: Ctx): 'win' | 'lose' {
 /** Choose a room option (see RoomChoiceView.key). Returns the result shown to the player. */
 /** One room choice is one decision: the Activity Log reads what it changed (rewards, injuries, ranks), with the fight's own line attached. */
 export function chooseRoom(s: RunState, key: number | string): RoomResult {
+  if (fightOpen(s)) throw new Error('a fight is under way');
   return withActivity(s, { kind: 'room', id: 'delve' }, () => chooseRoomInner(s, key));
 }
 function chooseRoomInner(s: RunState, key: number | string): RoomResult {
@@ -392,6 +394,7 @@ function chooseRoomInner(s: RunState, key: number | string): RoomResult {
 
 /** Dismiss the room result. Clears the dungeon if that was the boss room. */
 export function closeRoom(s: RunState) {
+  if (fightOpen(s)) return;
   const d = delveOf(s);
   if (!d?.pending?.result) return;
   d.pending = undefined;

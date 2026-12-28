@@ -21,7 +21,7 @@ import {
   sourceXp, spellPower, spellsWithTag, spellUsable, syncAll, tierOf, usableSpells, RESOURCE, SYSTEM,
 } from './lib';
 import { breakthroughStep } from './trial';
-import { canRewind, rewind, rewindSnapshot } from './rewind';
+import { canRewind, carryRewind, rewind, rewindSnapshot } from './rewind';
 import { installOptions } from './options';
 
 export * from './lib';
@@ -170,6 +170,7 @@ export function install() {
     syncAll(s);
   });
   registerPostAction('magic:rewind', rewindSnapshot);
+  carryRewind();
 
   // ------------------------------------------------------------ actions
   registerAction<{ school: string }>({

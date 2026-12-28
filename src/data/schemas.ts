@@ -926,6 +926,57 @@ export const Presence = z.object({
   barks: z.array(text).default([]),
 }).strict();
 
+// ---------------------------------------------------------------- command combat (S19)
+export const STATUSES = ['burning', 'bleeding', 'poisoned', 'chilled', 'soaked', 'blinded', 'weakened', 'exposed', 'bound', 'silenced', 'braced', 'warded', 'quickened'] as const;
+const Status = z.enum(STATUSES);
+/** What an ability does beyond its damage. `chance` defaults to certain. */
+const Fx = z.discriminatedUnion('t', [
+  z.object({ t: z.literal('status'), id: Status, turns: z.number().int().min(1).max(3), on: z.enum(['target', 'self']).default('target'), chance: z.number().min(0).max(1).default(1) }).strict(),
+  z.object({ t: z.literal('heal'), factor: z.number() }).strict(),
+  z.object({ t: z.literal('shield'), factor: z.number() }).strict(),
+  z.object({ t: z.literal('restore'), pool: z.enum(['mana', 'vigor']), amount: z.number().int() }).strict(),
+  z.object({ t: z.literal('counter'), reduce: z.number().min(0).max(1), factor: z.number() }).strict(),
+  z.object({ t: z.literal('drain'), factor: z.number().min(0).max(1) }).strict(),
+  z.object({ t: z.literal('bonus'), status: Status, mult: z.number(), consume: z.boolean().default(false) }).strict(),
+  z.object({ t: z.literal('field'), id: z.enum(['lit', 'rain']), turns: z.number().int().min(1).max(4) }).strict(),
+  z.object({ t: z.literal('cleanse') }).strict(),
+  z.object({ t: z.literal('reveal') }).strict(),
+  z.object({ t: z.literal('flee'), bonus: z.number() }).strict(),
+]);
+export const Ability = z.object({
+  id: Id, name: text, desc: text,
+  discipline: z.enum(['general', 'martial', 'magic', 'beast', 'enemy', 'item']),
+  school: z.string().optional(), element: z.string().optional(),
+  delivery: z.enum(['contact', 'projectile', 'area', 'self']),
+  scaling: z.enum(['physical', 'magical', 'none']),
+  power: z.number().min(0), accuracy: z.number().int().min(10).max(100).default(95), priority: z.number().int().min(-3).max(3).default(0),
+  cost: z.object({ mana: z.number().int().optional(), vigor: z.number().int().optional(), health: z.number().int().optional() }).strict().default({}),
+  /** full protection: blocks eligible attacks on success, priority +5, shares the guard streak */
+  protect: z.boolean().default(false), unblockable: z.boolean().default(false), glance: z.boolean().default(false),
+  poise: z.number().int().min(0).max(5).default(1),
+  /** a round of preparation before it lands; broken poise always stops it, 'contact' also any blow that lands */
+  charge: z.object({ interrupt: z.enum(['poise', 'contact']), cue: text }).strict().optional(),
+  effects: z.array(Fx).default([]),
+  /** who may prepare it: the least rank in any one of these tracks (absent: anyone) */
+  requires: z.object({ martial: z.number().int().optional(), school: z.string().optional(), rank: z.number().int().optional(), tamer: z.number().int().optional(), style: z.string().optional() }).strict().optional(),
+  /** the beast ability this gives a body to */
+  beast: z.string().optional(),
+  /** what it is good for outside a fight */
+  world: z.string().optional(), tags: z.array(z.string()).default([]),
+}).strict();
+export const EnemyScript = z.object({
+  id: Id, name: text, desc: text, enemy: Id,
+  temperament: z.enum(['aggressive', 'careful', 'cunning', 'wild', 'disciplined']),
+  moves: z.array(z.object({ move: Id, weight: z.number().positive() }).strict()).min(1),
+  immune: z.array(z.string()).default([]), absorb: z.array(z.string()).default([]),
+  phases: z.array(z.object({ below: z.number().min(0).max(1), say: text, moves: z.array(z.object({ move: Id, weight: z.number().positive() }).strict()).min(1) }).strict()).optional(),
+}).strict();
+export const Passive = z.object({
+  id: Id, name: text, desc: text, slot: z.enum(['learned', 'advanced']),
+  requires: z.object({ martial: z.number().int().optional(), school: z.number().int().optional(), tamer: z.number().int().optional() }).strict(),
+  effect: z.enum(['steady_guard', 'deep_breath', 'keen_eye', 'thick_skin', 'quick_feet', 'still_mind', 'pack_bond', 'second_wind']),
+}).strict();
+
 // ---------------------------------------------------------------- registry of content types
 export const SCHEMAS = {
   class: Class, race: Race, background: Background, family: FamilyStatus, gift: Gift, flaw: Flaw, powerSystem: PowerSystem,
@@ -940,6 +991,7 @@ export const SCHEMAS = {
   merchant: Merchant, businessType: BusinessType, innateTrait: InnateTrait, path: Path, advancedClass: AdvancedClass,
   historicalFigure: HistoricalFigure, ancientSystem: AncientSystem, folktale: Folktale, ancientCombination: AncientCombination,
   tileset: Tileset, map: GameMap, mapTemplate: MapTemplate, facility: Facility, presence: Presence, campus: Campus, aftermath: Aftermath, opportunity: Opportunity,
+  ability: Ability, enemyScript: EnemyScript, passive: Passive,
 } as const;
 export type ContentType = keyof typeof SCHEMAS;
 export type ContentOf<T extends ContentType> = z.infer<(typeof SCHEMAS)[T]>;

@@ -38,8 +38,8 @@ export function actionView(s: RunState, id: string, params?: unknown): ActionVie
   if (!a) throw new Error(`unknown action "${id}"`);
   const minutes = actionMinutes(s, a, params);
   const slots = minutes / SLOT_MINUTES;
-  const mode = s.status === 'active' && !s.pending ? modeAllows(s, a) : true;
-  const av = s.status !== 'active' ? 'The run is over.' : s.pending ? 'Finish the current event first.' : mode !== true ? mode : a.available ? a.available(s, params) : true;
+  const mode = s.status === 'active' && !s.pending && !s.sys.fight ? modeAllows(s, a) : true;
+  const av = s.status !== 'active' ? 'The run is over.' : s.sys.fight ? 'A fight is under way.' : s.pending ? 'Finish the current event first.' : mode !== true ? mode : a.available ? a.available(s, params) : true;
   const fk = typeof a.fatigueKey === 'function' ? a.fatigueKey(s, params) : a.fatigueKey;
   const next = fk && s.fatigue.last === fk ? s.fatigue.repeats + 1 : 0;
   return { id, name: a.name, category: a.category, desc: typeof a.desc === 'function' ? a.desc(s) : a.desc, slots, minutes, ok: av === true, why: av === true ? undefined : av, repeatMult: repeatMult(next), hasOptions: !!optionsOf(id) };

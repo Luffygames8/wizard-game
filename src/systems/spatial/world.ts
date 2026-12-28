@@ -9,7 +9,7 @@ import { ensureSpatial, spatial } from './state';
 import type { CompiledMap, Facing, Interaction, Placement, StepResult, TapPlan, ViewNpc, WorldView } from './types';
 import { DIRS } from './types';
 
-const isLocked = (s: RunState) => !!s.pending || !!s.victoryChoice || s.status !== 'active';
+const isLocked = (s: RunState) => !!s.pending || !!s.victoryChoice || s.status !== 'active' || !!s.sys.fight;
 
 /** What to draw now, or null when this place has no map (the menu is the fallback). Creates the spatial state if needed. */
 export function worldView(s: RunState): WorldView | null {

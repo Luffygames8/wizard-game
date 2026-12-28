@@ -102,6 +102,7 @@ function soleOutcome(s: RunState, id: string, c: Choice, ctx: Ctx): Outcome | un
 
 /** Resolve a choice. Leaves s.pending.result for the UI; call closeEvent to continue. */
 export function choose(s: RunState, index: number) {
+  if (s.sys.fight) throw new Error('a fight is under way');
   if (!s.pending || s.pending.result) throw new Error('no event awaiting a choice');
   const ev = get('event', s.pending.id);
   const c = ev.choices[index];
@@ -150,6 +151,7 @@ export function canDecline(s: RunState): boolean {
  * (so it does not come straight back); the queue moves on. Refused while any choice is available: declining is not a free skip.
  */
 export function declineEvent(s: RunState) {
+  if (s.sys.fight) return;
   if (!canDecline(s)) throw new Error('an event with an available choice cannot be declined');
   s.seen[s.pending!.id] = s.clock.turn;
   closeEvent(s);
@@ -157,6 +159,7 @@ export function declineEvent(s: RunState) {
 
 /** Dismiss the result screen and start the next queued event, if any. */
 export function closeEvent(s: RunState) {
+  if (s.sys.fight) return;
   const speaker = s.pending?.npc;
   s.pending = undefined;
   while (s.queue.length && s.status === 'active') {

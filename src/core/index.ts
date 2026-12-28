@@ -14,6 +14,7 @@ export * from './checks';
 export * from './actions';
 export * from './opening';
 export * from './events';
+export * from './commands';
 export * from './run';
 export * from './meta';
 export * from './save';

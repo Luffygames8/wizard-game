@@ -1,6 +1,8 @@
 /**
  * Agent J — Dungeons (§18). See NOTES.md for the public API.
  */
+import { registerTrigger } from '../../core/commands';
+import { chooseRoom } from './delve';
 import { z } from 'zod';
 import {
   registerAction, registerCombatProvider, registerCondition, registerDeckProvider, registerEffect, registerModProvider,
@@ -28,6 +30,8 @@ const MAX_COMPANIONS = 3;
 interface EnterParams { dungeon: string; supplies?: Partial<Record<Supply, number>>; companions?: string[]; beasts?: string[] }
 
 export function install() {
+  // a room is its own decision: a fight in it is replayed from here (S19)
+  registerTrigger('room', (s, [key]) => { chooseRoom(s, key as number | string); return { ok: true }; });
   installOptions();
   // ------------------------------------------------------------ effects
   registerEffect('loot', (s, e, ctx) => lootOp(s, e, ctx), {

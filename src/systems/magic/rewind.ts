@@ -6,10 +6,14 @@
  */
 import type { RunState } from '../../core/state';
 import { year } from '../../core/clock';
+import { registerCarrier } from '../../core/commands';
 import { ms, spellsWithTag } from './lib';
 
 interface Snap { prev?: string; cur?: string }
 const SNAPS = new WeakMap<RunState, Snap>();
+/** A fight played from a command tape runs on a copy of the life: its undo point goes there and back. */
+const carrySnap = (from: RunState, to: RunState) => { const m = SNAPS.get(from); if (m) SNAPS.set(to, { ...m }); };
+export const carryRewind = () => registerCarrier(carrySnap);
 const snap = (s: RunState) => { let m = SNAPS.get(s); if (!m) SNAPS.set(s, (m = {})); return m; };
 
 export function rewindSnapshot(s: RunState) {
