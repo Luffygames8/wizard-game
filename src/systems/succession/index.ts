@@ -75,6 +75,9 @@ export function succeed(prev: RunState, npcId: string, meta?: MetaState): RunSta
   s.chains = old.chains; s.seen = old.seen; s.scheduled = old.scheduled;
   s.ascension = old.ascension; s.nextId = old.nextId;
   for (const k of WORLD_SYS) if (old.sys[k] !== undefined) s.sys[k] = old.sys[k];
+  // local finds (systems/outings): only what was done with the millers' box is part of the world; errands and sightings are the mentor's own
+  const found = old.sys.outings as { box?: string; owned?: boolean } | undefined;
+  if (found?.box) s.sys.outings = { v: 1, box: found.box, ...(found.owned ? { owned: true } : {}) };
   const dun = s.sys.dungeons as { delve?: unknown } | undefined;
   if (dun) delete dun.delve;
 
