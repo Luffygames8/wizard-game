@@ -37,7 +37,7 @@ export function ItemDetail({ s, item, onAction, actionMode, onActionDone }: { s:
       {info.desc && <p className="rpg-detail-desc">{info.desc}</p>}
       {acts.map(a => a.preview?.ok ? (
         <div key={a.key} className="rpg-compare">
-          <b>If you {a.label.toLowerCase()}{a.preview.displaced.length ? ` (${a.preview.displaced.join(', ')} comes off)` : ''}:</b>
+          <b>{a.label === 'Equip' ? 'If equipped' : 'If taken off'}{a.preview.displaced.length ? ` (${a.preview.displaced.join(', ')} comes off)` : ''}:</b>
           <Chips chips={netChanges(a.preview)} none="No change to your figures" />
         </div>
       ) : null)}

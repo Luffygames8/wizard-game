@@ -434,4 +434,7 @@
 .rpg-chip { font-size: 12px; font-weight: 700; line-height: 1.2; padding: 1px 5px; border: 1px solid #b9975b; border-radius: 3px; background: #fbf3da; color: var(--muted); white-space: nowrap; }
 .rpg-chip.up { color: #1d6a2c; border-color: #1d6a2c; }
 .rpg-chip.down { color: #962020; border-color: #962020; }
-.rpg-compare { font-size: 13px; }
+.rpg-compare { font-size: 13px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.rpg-compare .rpg-chips { margin: 0; }
+/* the item's buttons stay in reach however long its description is */
+.rpg-bag-detail .rpg-detail-foot { position: sticky; bottom: -8px; background: var(--tex-parch); padding: 4px 0; }
