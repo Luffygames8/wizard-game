@@ -1,6 +1,6 @@
 /** S19 replay proof: identical state from identical commands, across reloads, exactly once. */
 import { describe, expect, it } from 'vitest';
-import { applyEffects, deserialize, doAction, choose, newCtx, serialize, type RunState } from '../../../core';
+import { applyEffects, deserialize, doAction, choose, newCtx, serialize, SEASON_MINUTES, type RunState } from '../../../core';
 import { resume, runTrigger, submit, tapeOf, type Command, type TriggerResult } from '../../../core/commands';
 import { life } from './testkit';
 import type { FightView, PrepareView } from './fight';
@@ -116,5 +116,19 @@ describe('command replay', () => {
     const out = play(s, ['barrow_king'], { deadly: true, pick: (v) => (v.kind === 'prepare' ? { t: 'prepare', ids: [] } : { t: 'strike' }) });
     expect(out.s.status).toBe('active'); expect(out.s.res.health.cur).toBeGreaterThan(0);
     expect(out.s.stats.kills ?? 0).toBe(0);
+  });
+});
+
+describe('a fight that comes with the passing of time', () => {
+  it('stops for the player when a repayment carries the season over', () => {
+    let paused = 0;
+    for (let seed = 0; seed < 40 && !paused; seed++) {
+      const s = life(seed); s.gold = 50; s.debt.amount = 120; s.flags.assassin_contract = 'bandit'; s.clock.slot = 3; s.clock.minute = SEASON_MINUTES - 5;
+      const r = runTrigger(s, { kind: 'action', args: ['repay_debt'] });
+      if (r.state !== 'paused') continue;
+      paused++;
+      expect(s.gold).toBe(50); expect(s.debt.amount).toBe(120); expect(s.status).toBe('active');
+    }
+    expect(paused).toBe(1);
   });
 });

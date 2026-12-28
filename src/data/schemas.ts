@@ -625,6 +625,8 @@ export const Enemy = z.object({
   habitats: z.array(z.string()).default([]), behaviour: z.enum(['solitary', 'pack', 'territorial', 'ambush', 'swarm']).default('solitary'),
   /** a rare variant of another enemy: picked with weight `rarity` (base enemies weigh 1) */
   variantOf: z.string().optional(), rarity: z.number().min(0).default(1),
+  /** false: only ever met where something asks for it by name (a sparring partner), never drawn by chance */
+  roaming: z.boolean().default(true),
 }).strict();
 /**
  * Loot tables (roadmap §6.15): explicit weights (probability = weight / total), optional quantity ranges and

@@ -19,7 +19,7 @@ const direct = (s: RunState, t: Trigger): Driven => {
 };
 export function take(s: RunState, r: TriggerResult): { done?: Driven; fight: FightState | null } {
   const settled = r.state === 'failed' ? [] : (r.settled as LastFight[]);
-  if (r.state === 'paused') return { fight: { view: r.view as View, index: tapeOf(s)!.cmds.length } };
+  if (r.state === 'paused') return { fight: { view: r.view as View, index: tapeOf(s)!.cmds.length, report: settled.length ? settled : undefined } };
   if (r.state === 'failed') return { done: { ok: false, msg: r.msg }, fight: null };
   return { done: r.result as Driven, fight: settled.length ? { index: 0, report: settled } : null };
 }

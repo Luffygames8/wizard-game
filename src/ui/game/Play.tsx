@@ -80,10 +80,14 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
       if (fresh.length) toast(`${fresh[fresh.length - 1].x}${fresh.length > 1 ? ` (and ${fresh.length - 1} more in Records)` : ''}`, fresh[fresh.length - 1].tone === 'bad' ? 'bad' : 'good');
     }
     force();
-    if (s.status === 'ended') setTimeout(() => onEnd(s), 50);
+    if (s.status === 'ended' && !reportDue.current) setTimeout(() => onEnd(s), 50);
   };
   // a fight that is waiting for the player (or has just ended) takes over the screen
-  const [fight, setFight] = useState<FightState | null>(null);
+  const [fight, setFightState] = useState<FightState | null>(null);
+  const read = useRef(0);            // how many of this decision's results have been read
+  const reportDue = useRef(false);   // a result is waiting to be read: the end screen waits for it
+  const setFight = (f: FightState | null) => { if (!f) read.current = 0; reportDue.current = !!f?.report && f.report.length > read.current; setFightState(f); };
+  const unread = fight?.report?.slice(read.current) ?? [];
   useEffect(() => { const r = reopen(s); if (r) { setFight(r.fight); if (r.done && !r.done.ok) toast(r.done.msg ?? 'That fight could not be restored.', 'bad'); try { autosave(s); } catch { /* ignore */ } force(); } }, [s, toast]);
   /** Every decision that may lead to a fight goes through here. Undefined means a fight has begun and will finish it. */
   const drive = (t: Trigger): (Driven & { stored: boolean }) | undefined => {
@@ -97,6 +101,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
     setFight(r.fight);
     if (r.done && !r.done.ok) toast(r.done.msg ?? 'That cannot be done now.', 'bad');
   });
+  const told = (r: Driven | undefined) => { if (r && !r.ok) toast(r.msg ?? 'That cannot be done now.', 'bad'); };
   const perform = (id: string, params?: unknown) => act(() => {
     const r = drive({ kind: 'action', args: [id, params] });
     if (!r) { setPicker(null); return; }
@@ -185,11 +190,21 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
         </aside>
       )}
 
-      {fight?.view?.kind === 'prepare' && <PrepareScreen key={fight.index} view={fight.view} send={send} />}
-      {fight?.view?.kind === 'fight' && <RoundScreen view={fight.view} send={send} />}
-      {fight?.report && <FightReport fights={fight.report} onClose={() => { setFight(null); act(() => resumeTerm()); }} />}
+      {!unread.length && fight?.view?.kind === 'prepare' && <PrepareScreen key={fight.index} view={fight.view} send={send} />}
+      {!unread.length && fight?.view?.kind === 'fight' && <RoundScreen view={fight.view} send={send} />}
+      {unread.length > 0 && <FightReport fights={unread} onClose={() => {
+        if (fight!.view) { read.current = fight!.report!.length; reportDue.current = false; force(); return; }
+        setFight(null);
+        if (s.status === 'ended') onEnd(s); else act(() => resumeTerm());
+      }} />}
       {carry && <button className="carry-chip" onClick={() => live('child_routine', carry)}>Carry on as before</button>}
-      {owing && <DebtNotice s={s} kind={owing} canRepay={can('repay_debt')} onRepay={() => act(() => { const r = doAction(s, 'repay_debt'); if (!r.ok) { toast(r.msg ?? 'You cannot do that now.', 'bad'); return; } ackDebtNotice(s); })} onSeen={() => act(() => ackDebtNotice(s))} />}
+      {owing && <DebtNotice s={s} kind={owing} canRepay={can('repay_debt')} onRepay={() => act(() => {
+        // paying takes time, which can bring a season's end and what comes with it: so it goes the same way as any other decision
+        const r = drive({ kind: 'action', args: ['repay_debt'] });
+        if (!r) return;
+        if (!r.ok) { toast(r.msg ?? 'You cannot do that now.', 'bad'); return; }
+        ackDebtNotice(s);
+      })} onSeen={() => act(() => ackDebtNotice(s))} />}
 
       {!covered && menuOpen && !page && <StartMenu onClose={closeAll} extra={startEntries} onPage={p => { setMenuOpen(false); if (p === 'wait_awakening') { perform('opening_wait_awakening'); return; } if (p === 'go_home') { perform('opening_go_home'); return; } if (p in FROM_MENU) { const a = menuList.find(x => x.id === FROM_MENU[p as keyof typeof FROM_MENU]); if (a) onAction(a); return; } setPage(p); }} />}
       {!covered && page === 'campus' && <CampusPage s={s} onBack={backToMenu} onAct={(id, p) => { closeAll(); perform(id, p); }} />}
@@ -209,10 +224,10 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
       {!covered && picker && <Picker entry={picker} onPick={o => perform(picker.id, o.params)} onBare={() => perform(picker.id)} onClose={() => setPicker(null)} />}
       {!covered && s.victoryChoice && !s.pending && s.victory && <VictoryCard text={s.victory.text} onEnd={() => perform('victory_end')} onContinue={() => perform('victory_continue')} />}
       {!covered && <EventModal s={s}
-        onChoose={i => act(() => { drive({ kind: 'choice', args: [i] }); })}
+        onChoose={i => act(() => { told(drive({ kind: 'choice', args: [i] })); })}
         onClose={() => act(() => { closeEvent(s); resumeTerm(); })}
         onDecline={() => act(() => declineEvent(s))}
-        onRoom={k => act(() => { drive({ kind: 'room', args: [k] }); })}
+        onRoom={k => act(() => { told(drive({ kind: 'room', args: [k] })); })}
         onRoomClose={() => act(() => closeRoom(s))}
         onReport={() => act(() => dismissReport(s))} />}
     </div>

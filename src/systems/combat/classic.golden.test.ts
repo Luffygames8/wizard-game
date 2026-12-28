@@ -14,7 +14,7 @@ function life(i: number): RunState {
 }
 describe('classic combat, unchanged', () => {
   it('gives the same results for the same lives and enemies', () => {
-    const enemies = all('enemy').map(e => e.id).sort().filter((_, i) => i % 4 === 0);
+    const enemies = all('enemy').filter(e => e.roaming !== false).map(e => e.id).sort().filter((_, i) => i % 4 === 0);
     const out = Array.from({ length: 24 }, (_, i) => {
       const s = life(i); const rows: string[] = [];
       for (let k = 0; k < 4 && s.status === 'active'; k++) {

@@ -4,6 +4,7 @@ import { applyEffects, doAction, newCtx, serialize } from '../../../core';
 import { resume, runTrigger, submit, tapeOf } from '../../../core/commands';
 import { find } from '../../../core/db';
 import { fighter, simulate, type SimInput } from '../engine';
+import { practiceOnly } from '../resolve';
 import { beastMoves } from './compile';
 import { combatant, step, type Action, type Fight } from './rules';
 import { life } from './testkit';
@@ -86,5 +87,21 @@ describe('a child’s bout', () => {
   it('is not offered to a life under the older rules', () => {
     const s = child(); delete s.flags['combat:command']; const before = serialize(s, 1);
     expect(doAction(s, 'child_spar').ok).toBe(false); expect(serialize(s, 1)).toBe(before);
+  });
+});
+
+describe('practice pays nothing that could be farmed', () => {
+  it('drops rewards however they are wrapped', () => {
+    const out = practiceOnly([
+      { op: 'gold', amount: 50 }, { op: 'item', id: 'healing_potion', qty: 2 }, { op: 'martialXp', amount: 9 }, { op: 'flag', id: 'won_bout' },
+      { op: 'if', cond: { flag: 'x' }, then: [{ op: 'gold', amount: 5 }, { op: 'log', text: 'Well fought.' }] },
+      { op: 'random', options: [{ weight: 1, effects: [{ op: 'loot', table: 't' }] }] },
+    ] as never);
+    expect(JSON.stringify(out)).not.toMatch(/gold|healing|martialXp|loot/);
+    expect(JSON.stringify(out)).toContain('won_bout');
+    expect(JSON.stringify(out)).toContain('Well fought.');
+  });
+  it('the sparring partner is never drawn by chance', () => {
+    expect(find('enemy', 'spar_partner')!.roaming).toBe(false);
   });
 });

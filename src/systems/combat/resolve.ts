@@ -20,8 +20,16 @@ import * as B from './balance';
 import { reportSettled } from '../../core/commands';
 import { runFight, type FightOutcome } from './command/fight';
 
-/** what a practice bout can never pay out */
-const REWARDS = ['gold', 'item', 'loot', 'meter', 'xp', 'charXp', 'skill'];
+/** What a practice bout may still do to the story: marks and words. Anything that could be farmed is left out, inside branches too. */
+const PRACTICE = ['flag', 'unflag', 'chain', 'log', 'rel'];
+export function practiceOnly(effects: Effect[] | undefined): Effect[] | undefined {
+  return effects?.flatMap((x): Effect[] => {
+    const e = x as unknown as { op: string; then?: Effect[]; else?: Effect[]; options?: { effects: Effect[] }[] };
+    if (e.op === 'if') return [{ ...e, then: practiceOnly(e.then) ?? [], else: practiceOnly(e.else) } as unknown as Effect];
+    if (e.op === 'random') return [{ ...e, options: e.options!.map(o => ({ ...o, effects: practiceOnly(o.effects)! })) } as unknown as Effect];
+    return PRACTICE.includes(e.op) && !(e.op === 'rel' && (x as { amount?: number }).amount! > 0) ? [x] : [];
+  });
+}
 const BRACKET_LEVEL: Record<string, number> = { bronze: 2, silver: 4, gold: 6, champion: 8 };
 const RARITY_LEVEL: Record<string, number> = { common: 1, uncommon: 2, rare: 4, epic: 6, mythic: 8, legendary: 9, primordial: 10 };
 /**
@@ -32,9 +40,9 @@ export function enemyDef(id: string): EnemyDef {
   const e = find('enemy', id);
   if (e) return e;
   const f = find('arenaFighter', id);
-  if (f) return { id: f.id, name: f.name, desc: f.desc, level: BRACKET_LEVEL[f.bracket] ?? 3, element: 'none', stats: f.stats, weak: [], resist: [], named: true, evil: f.honor < -30, habitats: [], behaviour: 'solitary', rarity: 1 } as EnemyDef;
+  if (f) return { id: f.id, name: f.name, desc: f.desc, level: BRACKET_LEVEL[f.bracket] ?? 3, element: 'none', stats: f.stats, weak: [], resist: [], named: true, evil: f.honor < -30, habitats: [], behaviour: 'solitary', rarity: 1, roaming: false } as EnemyDef;
   const b = find('beast', id);
-  if (b) return { id: b.id, name: b.name, desc: b.desc, level: RARITY_LEVEL[b.rarity] ?? 3, element: b.element, stats: b.stats, weak: [], resist: [], named: false, evil: false, habitats: [], behaviour: 'solitary', rarity: 1 } as EnemyDef;
+  if (b) return { id: b.id, name: b.name, desc: b.desc, level: RARITY_LEVEL[b.rarity] ?? 3, element: b.element, stats: b.stats, weak: [], resist: [], named: false, evil: false, habitats: [], behaviour: 'solitary', rarity: 1, roaming: false } as EnemyDef;
   return get('enemy', id); // throws a clear "missing enemy" error
 }
 
@@ -399,7 +407,7 @@ export function runCombat(s: RunState, eff: CombatEffect, ctx: Ctx): LastFight {
   if (outcome === 'won') {
     if (!training && e.loot && REG.effects.has('loot')) applyEffects(s, [{ op: 'loot', table: e.loot }], ctx);
     if (!training && e.named && find('meter', 'fame')) applyEffects(s, [{ op: 'meter', id: 'fame', amount: B.FAME_NAMED_BASE + B.FAME_NAMED_PER_LEVEL * e.level }], ctx);
-    applyEffects(s, training ? eff.onWin?.filter(x => !REWARDS.includes(x.op)) : eff.onWin, ctx);
+    applyEffects(s, training ? practiceOnly(eff.onWin) : eff.onWin, ctx);
     ctx.notes.push(`Defeated ${e.name}`);
     notable(s, 'battle', `Defeated ${e.name}.`, { tone: 'good', imp: 1, attach: true });
   } else if (outcome === 'lost') {

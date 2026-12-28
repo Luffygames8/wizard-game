@@ -179,7 +179,7 @@ export function pickEnemy(s: RunState, def: DungeonDef, kind: string, floor: num
   if (kind === 'boss') return def.boss;
   const frac = def.floors > 1 ? floor / (def.floors - 1) : 0;
   const target = def.tier * 3 - 2 + Math.round(frac * 2) + (kind === 'elite' ? 2 : 0);
-  const pool = all('enemy').filter(e => e.id !== def.boss && (kind === 'elite' || !e.named));
+  const pool = all('enemy').filter(e => e.roaming !== false && e.id !== def.boss && (kind === 'elite' || !e.named));
   if (!pool.length) return undefined;
   const dist = (l: number) => Math.abs(l - target);
   const near = pool.filter(e => dist(e.level) <= 2);
