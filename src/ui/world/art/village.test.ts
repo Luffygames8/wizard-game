@@ -32,6 +32,13 @@ describe.each(['millbrook', 'millbrook_orchard'])('village art: %s', id => {
       expect(isSolid(map, p.tx, p.ty), `${p.frame} at ${p.tx},${p.ty}`).toBe(true);
     }
   });
+  it('keeps its flat dressing to walkable ground, and lays a deck under every bridge tile', () => {
+    for (const o of art.groundOver) expect(isSolid(map, o.tx, o.ty), `${o.tx},${o.ty}`).toBe(false);
+    for (const r of art.reserve) expect(r.x0 >= 0 && r.y0 >= 0 && r.x1 < map.width && r.y1 < map.height).toBe(true);
+    const deck = art.surfaces.flatMap(q => q.tiles.map(([x, y]) => `${x},${y}`));
+    const bridge = map.rows.flatMap((row, y) => [...row].flatMap((c, x) => (c === 'b' ? [`${x},${y}`] : [])));
+    expect(deck.sort()).toEqual(bridge.sort());
+  });
   it('gives every mark a tap target only where it exists, and understands every tile', () => {
     for (const t of art.targets) expect(map.byId.has(t.mark!), t.id).toBe(true);
     expect(groundGrid(map.rows, art.ground)).toHaveLength(map.width * map.height);
