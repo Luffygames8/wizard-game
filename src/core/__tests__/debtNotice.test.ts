@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ackDebtNotice, debtNotice, doAction, serialize, deserialize } from '..';
+import { ackDebtNotice, applyEffects, debtNotice, doAction, newCtx, serialize, deserialize } from '..';
 import { newOpeningRun } from '../../systems/awakening/opening';
 import { ensureBoot, metaFor } from '../../sim/sim';
 
@@ -23,5 +23,17 @@ describe('a held debt is put in front of the player (S19 closeout)', () => {
   });
   it('says nothing to a life under the old rules', () => {
     const s = life(); delete s.flags['opening:life']; expect(debtNotice(s)).toBeUndefined();
+  });
+});
+
+describe('further warnings (audit)', () => {
+  it('warns again each season from the fourth', () => {
+    const s = life(); s.debt.overdue = 4; ackDebtNotice(s); expect(debtNotice(s)).toBeUndefined();
+    s.debt.overdue = 5; expect(debtNotice(s)).toBe('last');
+  });
+  it('tells of new borrowing after an earlier debt was acknowledged', () => {
+    const s = life(); ackDebtNotice(s);
+    applyEffects(s, [{ op: 'debt', amount: 300 }], newCtx({ source: 'test' }));
+    expect(debtNotice(s)).toBe('new');
   });
 });

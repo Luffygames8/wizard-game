@@ -117,19 +117,19 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   const campus = safe(() => campusView(s));
   const startEntries = [...(campus ? [{ id: 'campus' as const, label: 'Academy', icon: 'journal' }] : []), ...openingEntries];
   // after a scene is closed a running term goes on by itself; it never answers anything
-  const resumeTerm = () => { if (campusOf(s)?.term && !s.pending && !s.queue.length && s.status === 'active') { const r = doAction(s, 'campus_term', {}); if (r.ok && r.msg && !s.pending) toast(r.msg, 'info'); } };
+  const resumeTerm = () => { if (campusOf(s)?.term && !debtNotice(s) && !s.pending && !s.queue.length && s.status === 'active') { const r = doAction(s, 'campus_term', {}); if (r.ok && r.msg && !s.pending) toast(r.msg, 'info'); } };
   const owing = debtNotice(s);
   const pausedWorld = menuOpen || !!page || !!picker || !!owing;
   const hint = settings.hints && !owing && !s.pending && !s.queue.length && !menuOpen && !page && !picker ? safe(() => nextHint(s, settings.seenHints)) : undefined;
   // one tap to go on with the routine last chosen; it stops for the same things and answers nothing
-  const carry = !owing && !s.pending && !s.queue.length && !menuOpen && !page && !picker && safe(() => routineOpen(s)) ? safe(() => lastRoutine(s)) : undefined;
+  const carry = !owing && !s.pending && !s.queue.length && !menuOpen && !page && !picker && !s.flags['plan:held'] && safe(() => routineOpen(s)) ? safe(() => lastRoutine(s)) : undefined;
   const live = (id: 'child_week' | 'child_routine', p: WeekPlan | RoutinePlan) => act(() => { const r = doAction(s, id, p); toast(r.msg ?? 'You cannot do that now.', r.ok ? 'good' : 'bad'); });
   const closeAll = () => { setMenuOpen(false); setPage(null); };
   const backToMenu = () => { setPage(null); setMenuOpen(true); };
 
   return (
     <div className={`app play${inWorld ? ' is-world' : ''}`} data-text={settings.textSize}>
-      {inWorld
+      {owing && !inWorld ? null : inWorld
         ? <WorldScreen s={s} perform={perform} onAction={onAction} act={act} paused={pausedWorld} settings={settings} onStart={() => setMenuOpen(true)} onShowActions={() => setMenuOpen(true)} />
         : (
           <div className="fullpage transitional">
@@ -166,32 +166,32 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
       )}
 
       {carry && <button className="carry-chip" onClick={() => live('child_routine', carry)}>Carry on as before</button>}
-      {owing && <DebtNotice s={s} kind={owing} onRepay={() => { ackDebtNotice(s); perform('repay_debt'); }} onSeen={() => act(() => ackDebtNotice(s))} />}
+      {owing && <DebtNotice s={s} kind={owing} canRepay={can('repay_debt')} onRepay={() => act(() => { const r = doAction(s, 'repay_debt'); if (!r.ok) { toast(r.msg ?? 'You cannot do that now.', 'bad'); return; } ackDebtNotice(s); })} onSeen={() => act(() => ackDebtNotice(s))} />}
 
-      {menuOpen && !page && <StartMenu onClose={closeAll} extra={startEntries} onPage={p => { setMenuOpen(false); if (p === 'wait_awakening') { perform('opening_wait_awakening'); return; } if (p === 'go_home') { perform('opening_go_home'); return; } if (p in FROM_MENU) { const a = menuList.find(x => x.id === FROM_MENU[p as keyof typeof FROM_MENU]); if (a) onAction(a); return; } setPage(p); }} />}
-      {page === 'campus' && <CampusPage s={s} onBack={backToMenu} onAct={(id, p) => { closeAll(); perform(id, p); }} />}
-      {page === 'week' && <WeekPage s={s} onBack={backToMenu} onLive={(id, p) => { closeAll(); live(id, p); }} />}
-      {page === 'awakening' && <AwakeningPage s={s} onBack={backToMenu} />}
-      {page === 'character' && <CharacterPage s={s} onBack={backToMenu} perform={perform} />}
-      {page === 'bag' && <BagPage s={s} onBack={backToMenu} perform={perform} view={settings.bagView} onView={v => { const next = { ...settings, bagView: v }; setSettings(next); saveSettings(next); }} />}
-      {page === 'map' && <MapPage s={s} menu={menuList} mapped={inWorld} onTravel={(id, p) => perform(id, p)} onBack={backToMenu} />}
-      {page === 'journal' && <JournalPage s={s} onBack={backToMenu} />}
-      {page === 'records' && <RecordsPage s={s} onBack={backToMenu} />}
-      {page === 'save' && <SavePage s={s} onBack={backToMenu}
+      {!owing && menuOpen && !page && <StartMenu onClose={closeAll} extra={startEntries} onPage={p => { setMenuOpen(false); if (p === 'wait_awakening') { perform('opening_wait_awakening'); return; } if (p === 'go_home') { perform('opening_go_home'); return; } if (p in FROM_MENU) { const a = menuList.find(x => x.id === FROM_MENU[p as keyof typeof FROM_MENU]); if (a) onAction(a); return; } setPage(p); }} />}
+      {!owing && page === 'campus' && <CampusPage s={s} onBack={backToMenu} onAct={(id, p) => { closeAll(); perform(id, p); }} />}
+      {!owing && page === 'week' && <WeekPage s={s} onBack={backToMenu} onLive={(id, p) => { closeAll(); live(id, p); }} />}
+      {!owing && page === 'awakening' && <AwakeningPage s={s} onBack={backToMenu} />}
+      {!owing && page === 'character' && <CharacterPage s={s} onBack={backToMenu} perform={perform} />}
+      {!owing && page === 'bag' && <BagPage s={s} onBack={backToMenu} perform={perform} view={settings.bagView} onView={v => { const next = { ...settings, bagView: v }; setSettings(next); saveSettings(next); }} />}
+      {!owing && page === 'map' && <MapPage s={s} menu={menuList} mapped={inWorld} onTravel={(id, p) => perform(id, p)} onBack={backToMenu} />}
+      {!owing && page === 'journal' && <JournalPage s={s} onBack={backToMenu} />}
+      {!owing && page === 'records' && <RecordsPage s={s} onBack={backToMenu} />}
+      {!owing && page === 'save' && <SavePage s={s} onBack={backToMenu}
         onLoad={run => onLoadRun(run)}
         onTitle={() => { autosave(s); onQuit(); }}
         onGiveUp={() => { closeAll(); act(() => { s.res.health && (s.res.health.cur = 0); afterChange(s); }); }} />}
-      {page === 'settings' && <SettingsPage settings={settings} onChange={changeSettings} onBack={backToMenu} />}
+      {!owing && page === 'settings' && <SettingsPage settings={settings} onChange={changeSettings} onBack={backToMenu} />}
 
-      {picker && <Picker entry={picker} onPick={o => perform(picker.id, o.params)} onBare={() => perform(picker.id)} onClose={() => setPicker(null)} />}
-      {s.victoryChoice && !s.pending && s.victory && <VictoryCard text={s.victory.text} onEnd={() => perform('victory_end')} onContinue={() => perform('victory_continue')} />}
-      <EventModal s={s}
+      {!owing && picker && <Picker entry={picker} onPick={o => perform(picker.id, o.params)} onBare={() => perform(picker.id)} onClose={() => setPicker(null)} />}
+      {!owing && s.victoryChoice && !s.pending && s.victory && <VictoryCard text={s.victory.text} onEnd={() => perform('victory_end')} onContinue={() => perform('victory_continue')} />}
+      {!owing && <EventModal s={s}
         onChoose={i => act(() => choose(s, i))}
         onClose={() => act(() => { closeEvent(s); resumeTerm(); })}
         onDecline={() => act(() => declineEvent(s))}
         onRoom={k => act(() => { chooseRoom(s, k); })}
         onRoomClose={() => act(() => closeRoom(s))}
-        onReport={() => act(() => dismissReport(s))} />
+        onReport={() => act(() => dismissReport(s))} />}
     </div>
   );
 }

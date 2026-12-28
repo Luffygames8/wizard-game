@@ -24,7 +24,7 @@ export const STANDING_SHARE = 0.5;
 /** System state that belongs to the world (or to the institution) and passes to a successor; the rest is personal. */
 export const WORLD_SYS = ['social', 'business', 'merchants', 'uniques', 'dungeons', 'loot'];
 /** Flags that describe the dead mentor's own person, not the world. */
-export const PERSONAL_FLAGS = ['custodian', 'villain', 'heir_of', 'heir_school', 'random_mode', 'legend_completed', 'calamity_averted', 'legend_done:chain_lich', 'legend_done:chain_void', 'legend_done:chain_dragon', 'legend_done:chain_plague'];
+export const PERSONAL_FLAGS = ['debt:seen', 'debt:warned', 'plan:held', 'custodian', 'villain', 'heir_of', 'heir_school', 'random_mode', 'legend_completed', 'calamity_averted', 'legend_done:chain_lich', 'legend_done:chain_void', 'legend_done:chain_dragon', 'legend_done:chain_plague'];
 
 /**
  * Schooling is the dead mentor's own. A successor keeps the knowledge of it (`family:…`), never the qualification itself: no degree, capstone, dismissal or

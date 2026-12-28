@@ -76,13 +76,17 @@ try {
       const n = p.getByRole('alertdialog', { name: 'Debt notice' });
       check(`${t} the debt is announced on screen at sixteen`, (await n.count()) === 1);
       const text = (await n.count()) ? await n.innerText() : '';
-      check(`${t} it names the amount, the consequence and how to repay`, /120 gold/.test(text) && /debtors/.test(text) && /Repay/.test(text) && /six/.test(text), text);
+      check(`${t} it names the amount, the consequence and how to repay`, /120 gold/.test(text) && /debtors/.test(text) && /Repay/.test(text) && /6 more seasons/.test(text), text);
       check(`${t} the notice fits the screen`, await inside(p, '.debt-notice'));
       await p.screenshot({ path: `${OUT}/${orient}_6_debt.png` });
       const covered = await p.evaluate(() => !!document.elementFromPoint(innerWidth - 30, 30)?.closest('.rpg-confirm-back'));
       check(`${t} nothing behind it can be tapped`, covered);
       await p.reload(); await sleep(600); await p.getByRole('button', { name: /Continue/ }).click(); await ready(p);
       check(`${t} it is still there after a reload`, (await n.count()) === 1);
+      // with the birthday scene behind it, repaying is not offered (it would be refused) and no key reaches the scene
+      check(`${t} no repay button while a scene waits`, (await n.getByRole('button', { name: /Repay/ }).count()) === 0 && (await p.locator('.rpg-dlg').count()) === 0);
+      const before2 = JSON.stringify((await snap(p)).pending); await p.keyboard.press('ArrowDown'); await p.keyboard.press('m'); await sleep(200);
+      check(`${t} keys do not reach behind it`, JSON.stringify((await snap(p)).pending) === before2 && (await p.getByRole('menuitem').count()) === 0);
       await p.getByRole('button', { name: 'I understand' }).click(); await sleep(300);
       check(`${t} acknowledged, it goes`, (await n.count()) === 0);
       await p.screenshot({ path: `${OUT}/${orient}_7_after_debt.png` });

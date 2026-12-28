@@ -39,13 +39,14 @@ export function releaseKit(s: RunState) {
  */
 export function debtNotice(s: RunState): 'new' | 'last' | undefined {
   if (!isOpeningLife(s) || s.status !== 'active' || s.debt.amount <= 0) return undefined;
-  if (s.debt.overdue >= 4 && !s.flags['debt:warned']) return 'last';
+  // from the fourth unpaid season every further one is warned of: the sixth ends the life
+  if (s.debt.overdue >= 4 && s.debt.overdue > Number(s.flags['debt:warned'] ?? 0)) return 'last';
   return s.flags['debt:seen'] ? undefined : 'new';
 }
 export function ackDebtNotice(s: RunState) {
   if (s.debt.amount <= 0) return;
   s.flags['debt:seen'] = true;
-  if (s.debt.overdue >= 4) s.flags['debt:warned'] = true;
+  if (s.debt.overdue >= 4) s.flags['debt:warned'] = s.debt.overdue;
 }
 /** Once nothing is owed, or the danger is past, the next one is told afresh. */
 export function settleDebtNotice(s: RunState) {

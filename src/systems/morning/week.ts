@@ -108,6 +108,7 @@ const needsYou = (s: RunState) => { const o = weekOptions(s); return typeof o ==
 
 /** Week after week of the same plan, by the very same steps as living each, and handed back the moment anything happens. Nothing is ever answered for the child. */
 export function liveRoutine(s: RunState, plan: RoutinePlan): string {
+  delete s.flags['plan:held'];
   s.flags['plan:last'] = `${plan.lesson ? 1 : 0}|${plan.interest ?? ''}|${plan.until}`;
   const season = s.clock.turn; let weeks = 0; let why: string | undefined;
   while (weeks < ROUTINE_WEEKS && !why && isChildTime(s)) {
@@ -119,12 +120,12 @@ export function liveRoutine(s: RunState, plan: RoutinePlan): string {
     else if (r.why && r.why !== NEW_SEASON) why = r.why;
     else if (s.pending || s.queue.length) why = 'Something is waiting for you.';
     // once for each: a trial not sent, a letter or invitation in its last season; asked first so the academy is named
-    else if (due && s.flags['plan:due_seen'] !== due) { s.flags['plan:due_seen'] = due; why = String(s.flags['recruit:due_text'] ?? '') || 'An academy is about to stop waiting for you.'; }
+    else if (due && s.flags['plan:due_seen'] !== due) { s.flags['plan:due_seen'] = due; s.flags['plan:held'] = true; why = String(s.flags['recruit:due_text'] ?? '') || 'An academy is about to stop waiting for you.'; }
     else if (s.log.slice(0, at < 0 ? s.log.length : at).some(e => e.tone === 'gold')) why = 'Something worth your notice has happened.';
     else if (needsYou(s)) why = needsYou(s);
     else if (plan.until === 'season' && s.clock.turn !== season) why = NEW_SEASON;
     // once: the last season of childhood is not to be slept through
-    else if (s.hero.ageSeasons === COMING_OF_AGE * 4 - 1 && !s.flags['plan:last_season']) { s.flags['plan:last_season'] = true; why = 'This is the last season of your childhood.'; }
+    else if (s.hero.ageSeasons === COMING_OF_AGE * 4 - 1 && !s.flags['plan:last_season']) { s.flags['plan:last_season'] = true; s.flags['plan:held'] = true; why = 'This is the last season of your childhood.'; }
   }
   const msg = `${weeks === 1 ? 'A week' : `${weeks} weeks`} pass${weeks === 1 ? 'es' : ''}.${why ? ` ${why}` : ''}`;
   log(s, msg, 'info');

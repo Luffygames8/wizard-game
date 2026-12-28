@@ -105,10 +105,10 @@ export function installCore() {
     const paid = Math.min(s.gold, e.amount);
     s.gold -= paid;
     const rest = e.amount - paid;
-    if (rest > 0 && e.allowDebt) { s.debt.amount += rest; c.notes.push(`${rest} gold added to your debt`); }
+    if (rest > 0 && e.allowDebt) { s.debt.amount += rest; delete s.flags['debt:seen']; c.notes.push(`${rest} gold added to your debt`); }
     c.notes.push(`−${paid} gold`);
   }, { owner: O, affordable: (s, e) => e.allowDebt || s.gold >= e.amount });
-  registerEffect('debt', (s, e, c) => { s.debt.amount = Math.max(0, s.debt.amount + e.amount); c.notes.push(`Debt ${e.amount > 0 ? '+' : ''}${e.amount}`); }, { owner: O });
+  registerEffect('debt', (s, e, c) => { if (e.amount > 0) delete s.flags['debt:seen']; s.debt.amount = Math.max(0, s.debt.amount + e.amount); c.notes.push(`Debt ${e.amount > 0 ? '+' : ''}${e.amount}`); }, { owner: O });
   registerEffect('res', (s, e, c) => {
     let r = s.res[e.id];
     if (!r) r = s.res[e.id] = { cur: 0, max: 100 };
