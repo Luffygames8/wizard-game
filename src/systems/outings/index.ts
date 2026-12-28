@@ -22,7 +22,7 @@ export function install() {
   registerEffect('outing', (s, e, c) => apply(s, (e as { step: string }).step, c), { owner: 'outings', schema: z.object({ op: z.literal('outing'), step: z.string() }).strict() });
   registerLookProvider('outings', (s, spot) => (s.location === 'millbrook' ? lookScene(s, spot) : undefined));
   registerAction<{ npc: string; what: string }>({
-    id: 'outing_ask', name: 'Ask about', category: 'social', slots: 0, minutes: 0, modes: ['childhood'],
+    id: 'outing_ask', name: 'Lend a hand', category: 'social', slots: 0, minutes: 0, modes: ['childhood'],
     desc: 'Something this person could use a hand with, or would like to hear.',
     available: (s, p) => {
       if (!p?.npc || !beside(s, p.npc) || !asks(s, p.npc).some(a => a.id === p.what)) return 'hidden';
