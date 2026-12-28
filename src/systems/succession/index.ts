@@ -67,6 +67,8 @@ export function succeed(prev: RunState, npcId: string, meta?: MetaState): RunSta
   for (const k of PERSONAL_FLAGS) delete s.flags[k];
   for (const k of Object.keys(s.flags)) if (PERSONAL_SCHOOLING.test(k)) { s.flags[`family:${k}`] = s.flags[k]; delete s.flags[k]; }
   for (const k of Object.keys(s.flags)) if (PERSONAL_DEEDS.test(k)) delete s.flags[k];
+  // local help and stories (systems/outings) were given to the mentor; townspeople must not thank or tease the successor for them
+  for (const k of Object.keys(s.flags)) if (/^outing:(story|chapter|helped):/.test(k)) delete s.flags[k];
   s.flags.life_from = old.clock.turn;
   s.flags.successor_of = prev.hero.name;
   s.flags.succession = Number(old.flags.succession ?? 0) + 1;

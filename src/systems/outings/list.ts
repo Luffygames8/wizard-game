@@ -2,6 +2,7 @@
 import { find, type RunState } from '../../core';
 import { BRAMBLE, ODO, paidThisSeason, ROUND_PAY, roundFor, carrying, SIGHTINGS, STONES, WREN, isChild } from './rules';
 import { read } from './state';
+import { CHAPTERS, chapterStage, findOf, findOpen, isGrown, npcOf, WORK_PAY, workNow } from './grown';
 import { stage, STORIES } from './stories';
 import type { Opportunity } from './types';
 
@@ -57,6 +58,27 @@ export function opportunities(s: RunState): Opportunity[] {
     add({ id: `story_${t.key}`, kind: 'errand', title: t.title, reward: 'Something of theirs to keep',
       where: at === 1 ? t.place : at === 2 ? person(t.npc).name : 'Done', state: at === 3 ? 'done' : 'active',
       hint: at === 1 ? t.there : at === 2 ? `Tell ${person(t.npc).name} what you found` : 'You have their keepsake' }, t.npc);
+  }
+  for (const c of CHAPTERS) {
+    const at = chapterStage(o, c.key); if (!at) continue;
+    const npc = npcOf(c.key);
+    add({ id: `chapter_${c.key}`, kind: 'errand', title: c.title, reward: 'Friendship, and something for your trouble',
+      where: at === 1 ? c.place : at === 2 ? person(npc).name : 'Done', state: at === 3 ? 'done' : 'active',
+      hint: at === 1 ? c.there : at === 2 ? `Tell ${person(npc).name} what you found` : 'Settled between you' }, npc);
+  }
+  if (isGrown(s) && (o.grown.work.stage || o.grown.work.n || o.grown.find)) {
+    const w = o.grown.work, job = workNow(o), hollis = 'hl_reeve_hollis';
+    add({ id: 'work', kind: 'job', title: 'Town work', reward: `${WORK_PAY} gold or more, once a season`,
+      where: w.stage === 1 ? job.place : 'The Reeve, on the square',
+      state: w.stage ? 'active' : w.paid === s.clock.turn ? 'waiting' : 'open',
+      hint: w.stage === 1 ? job.there : w.stage === 2 ? 'Report to the Reeve' : w.paid === s.clock.turn ? 'Nothing more this season' : 'Ask the Reeve for work' }, hollis);
+    const f = findOf(s, o);
+    if (f && findOpen(s, o)) {
+      const found = o.grown.find;
+      add({ id: 'find', kind: 'mystery', title: found ? f.title : 'Something your eye would catch', reward: 'Something to wear',
+        where: found?.done ? 'Done' : found ? f.places[1] : f.places[0], state: found?.done ? 'done' : found ? 'active' : 'open',
+        hint: found?.done ? 'You have what was left there' : found ? 'Follow it up' : 'Take a closer look' });
+    }
   }
   return out;
 }

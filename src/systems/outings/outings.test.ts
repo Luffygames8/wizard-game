@@ -11,6 +11,7 @@ import { newOpeningRun } from '../awakening/opening';
 import { awakeningState } from '../awakening';
 import { sceneFor } from '../morning';
 import { ENDINGS, STORIES } from './stories';
+import { CHAPTERS, FINDS, npcOf, WORK, WORK_PAY } from './grown';
 import { DIRS, ensureSpatial, interact, mapById, npcsOnMap, planTap, spatial, step, type Facing } from '../spatial';
 import { opportunities } from './index';
 import { asks, ODO, WREN, BRAMBLE, HOLLIS, ROUND_PAY, KEPT_SILVER, lookScene } from './rules';
@@ -256,5 +257,57 @@ describe('talk that used to be silent or stale', () => {
   it('on the first evening the guardian and every classmate have something to say', () => {
     const s = newOpeningRun({ seed: 7 }, metaFor('all'));
     const who = awakeningState(s)!; for (const id of [...who.household, ...who.peers.slice(0, 4)]) expect(sceneFor(s, id), id).toMatch(/^eve_/);
+  });
+});
+
+describe('Millbrook at sixteen and older', () => {
+  const night = (s: S, h: number) => { until(s, h); finish(s); };
+  const go = (s: S, spot: string, hours?: readonly [number, number]) => { night(s, hours ? hours[0] : 10); expect(look(s, spot), spot).toBe('look'); choose(s, 0); closeEvent(s); night(s, 10); };
+  const owned = (x: S, id: string) => JSON.stringify(x).split(`"tpl":"${id}"`).length - 1;
+  it.each(CHAPTERS.map(c => [c.key, c] as const))('%s: the childhood story carries on, once, shaped by its ending', (key, c) => {
+    const s = hero(16); const ending = ENDINGS[key][1];
+    expect(asks(s, npcOf(key)).some(a => a.id === `chapter_${key}`)).toBe(false);
+    s.sys.outings = { v: 1, story: { [key]: 3 } }; s.flags[`outing:story:${key}`] = ending;
+    ask(s, npcOf(key), `chapter_${key}`); expect(s.pending!.id).toBe(`ou_ch_${key}_${ending}`); choose(s, 0); closeEvent(s);
+    go(s, c.spot, c.hours);
+    const before = rel(s, npcOf(key)); ask(s, npcOf(key), `chapter_${key}`); choose(s, 1); closeEvent(s);
+    expect(rel(s, npcOf(key))).toBeGreaterThan(before); expect(s.flags[`outing:chapter:${key}`]).toBe('second');
+    expect(asks(s, npcOf(key)).some(a => a.id === `chapter_${key}`)).toBe(false);
+    expect(read(deserialize(serialize(s))).grown.ch[key]).toBe(3);
+  });
+  it.each(FINDS.map(f => [f.key, f] as const))('%s: the find for that calling, in two places, once', (_k, f) => {
+    const s = hero(16); s.hero.class = f.calling;
+    expect(lookScene(s, f.first) ?? '').not.toMatch(/^ou_find/);   // not before the town has been walked
+    s.sys.outings = { v: 1, grown: { work: { n: 1 } } };
+    go(s, f.first); night(s, f.hours ? f.hours[0] : 10); expect(look(s, f.second)).toBe('look'); choose(s, 0); closeEvent(s);
+    expect(owned(s, f.keepsake)).toBe(1); expect(opportunities(s).find(o => o.id === 'find')!.state).toBe('done');
+    night(s, f.hours ? f.hours[0] : 10); expect(lookScene(s, f.second) ?? '').not.toMatch(/^ou_find/);
+    expect(owned(deserialize(serialize(s)), f.keepsake)).toBe(1);
+  });
+  it('a find begun under one calling stays that one', () => {
+    const s = hero(16); s.hero.class = ''; s.sys.outings = { v: 1, stones: ['north', 'east', 'west', 'beech'], box: 'odo', grown: { work: { n: 1 } } }; go(s, 'carved_tree'); s.hero.class = 'blacksmith';
+    expect(lookScene(s, 'mill_wall') ?? '').not.toMatch(/^ou_find/); night(s, 10); expect(lookScene(s, 'stone_north')).toBe('ou_find_none_2');
+  });
+  it('town work: a different errand each season, paid once a season, never lost', () => {
+    const s = hero(16); const seen: string[] = [];
+    for (const w of WORK) {
+      ask(s, HOLLIS, 'work'); seen.push(s.pending!.id); choose(s, 0); closeEvent(s);
+      if (seen.length === 1) { nextSeason(s); nextSeason(s); }   // left a while: still there
+      go(s, w.spot, w.hours);
+      const gold = s.gold; ask(s, HOLLIS, 'work_report'); choose(s, 0); closeEvent(s); expect(s.gold - gold).toBe(WORK_PAY);
+      expect(asks(s, HOLLIS).some(a => a.id === 'work')).toBe(false);
+      nextSeason(s);
+    }
+    expect(new Set(seen).size).toBe(WORK.length);
+  });
+  it('with no Reeve to give work, the find still opens', () => {
+    const s = hero(16); s.npcs[HOLLIS].alive = false;
+    expect(lookScene(s, FINDS.find(f => f.key === 'wizard')!.first)).toBe('ou_find_wizard_1');
+  });
+  it('a child is offered none of it', () => {
+    const s = hero(10); s.sys.outings = { v: 1, story: { odo: 3, wren: 3, bramble: 3, hollis: 3 }, grown: { work: { n: 1 } } };
+    for (const c of CHAPTERS) expect(asks(s, npcOf(c.key)).some(a => /^chapter_|^work/.test(a.id))).toBe(false);
+    for (const f of FINDS) expect(lookScene(s, f.first) ?? '').not.toMatch(/^ou_(find|work|ch)_/);
+    expect(opportunities(s).some(o => o.id === 'work' || o.id === 'find')).toBe(false);
   });
 });

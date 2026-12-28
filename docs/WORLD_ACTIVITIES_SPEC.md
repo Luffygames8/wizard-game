@@ -26,6 +26,11 @@ Helping someone also opens a grown-up line from them at sixteen and older.
 
 Experience comes only from one-off moments. Repeatable goodwill stops at 60, like other routine friendship.
 
+## At sixteen and older
+- **Later chapters:** each childhood story, once finished (at any age), leads to a second one that opens according to how the first ended. Once a life.
+- **Town work:** the Reeve has six errands, one a season in turn, 8 gold each. An errand taken on never expires.
+- **A find for the calling:** after one piece of town work, each calling (and none) has one two-place discovery with something to wear. Once a life.
+
 ## Interface
 `opportunities(s)` in `src/systems/outings` lists only what the hero has come across (`types.ts`).
 
