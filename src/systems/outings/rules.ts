@@ -5,7 +5,8 @@
 import { advanceMinutes, ageYears, applyEffects, calendar, COMING_OF_AGE, gainCharXp, HOUR, type Ctx, type RunState } from '../../core';
 import type { Effect } from '../../data/schemas';
 import { read, update, type OutingState, type StoryKey } from './state';
-import { CHAPTERS, chapterStage, FINDS, findOf, errandLook, findLook, grownAsks, npcOf, WORK_BONUS, WORK_PAY } from './grown';
+import { CHAPTERS, chapterStage, FINDS, findOf, errandLook, findLook, grownAsks, npcOf, WORK, WORK_BONUS, WORK_PAY } from './grown';
+import { PRACTICE, practise } from './practice';
 import { ENDINGS, stage, STORIES, storyAsk, storyLook, within } from './stories';
 
 export const ODO = 'hl_miller_odo', HOLLIS = 'hl_reeve_hollis', WREN = 'hl_herbalist_wren', BRAMBLE = 'hl_tamer_bramble';
@@ -96,6 +97,13 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
   const helped = (npc: string) => { s.flags[`outing:helped:${SHORT[npc] ?? 'odo'}`] = true; };   // they talk to a grown helper differently
   const xp = (n: number) => gainCharXp(s, n, 'exploration');
   const wait = (min: number) => advanceMinutes(s, min);
+  /** grown heroes only: what the doing taught them (practice.ts) */
+  const learn = ([system, n]: readonly [string, number], how: 'field' | 'once' | 'discovery' = 'field') => {
+    if (child) return;
+    // first anything still owed from an earlier occasion, then this; what cannot be taken in now is kept, not lost
+    for (const [sys, owed] of Object.entries(read(s).owed ?? {})) if (practise(s, ctx, sys, owed, 'once')) update(s, u => { delete u.owed![sys]; });
+    if (!practise(s, ctx, system, n, how)) update(s, u => { u.owed = { ...u.owed, [system]: (u.owed?.[system] ?? 0) + n }; });
+  };
   /** accept, then see, then tell: the last gives the keepsake once and remembers how it was told */
   const storyStep = (key: StoryKey, ending?: string) => {
     const t = STORIES.find(x => x.key === key); if (!t) return;
@@ -105,7 +113,7 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
       return;
     }
     if (at !== 2 || !ENDINGS[key].includes(ending)) return;
-    bond(t.npc, 8); xp(30); fx({ op: 'weapon', id: t.keepsake });
+    bond(t.npc, 8); xp(30); fx({ op: 'weapon', id: t.keepsake }); learn(PRACTICE.story[key], 'once');
     if (child) s.flags['child_exception:smith_equip'] = s.flags['child_exception:smith_unequip'] = true;   // a gift can be worn at once
     s.flags[`outing:story:${key}`] = ending;
     update(s, u => { u.story[key] = 3; });
@@ -118,7 +126,7 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
       const at = chapterStage(o, c.key);
       if (ending === undefined) { if (at < 2) update(s, u => { u.grown.ch[c.key] = (at + 1) as 1 | 2; }); return; }
       if (at !== 2 || !['first', 'second'].includes(ending)) return;
-      bond(npcOf(c.key), 8); xp(40);
+      bond(npcOf(c.key), 8); xp(40); learn([PRACTICE.story[c.key][0], PRACTICE.chapter], 'discovery');
       if (c.key === 'odo' || c.key === 'hollis') fx({ op: 'gold', amount: 30 });
       else fx({ op: 'potion', id: 'healing_draught', qty: 2 });
       s.flags[`outing:chapter:${c.key}`] = ending;
@@ -126,13 +134,14 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
     } else if (kind === 'find') {
       const f = FINDS.find(x => x.key === what), mine = findOf(s, o); if (!f || mine !== f || o.grown.find?.done) return;
       if (ending === '1' && !o.grown.find) { xp(10); update(s, u => { u.grown.find = { key: f.key }; }); }
-      if (ending === '2' && o.grown.find) { xp(40); fx({ op: 'weapon', id: f.keepsake }); update(s, u => { u.grown.find = { key: f.key, done: true }; }); }
+      if (ending === '2' && o.grown.find) { xp(40); fx({ op: 'weapon', id: f.keepsake }); learn([PRACTICE.calling[f.key as keyof typeof PRACTICE.calling], PRACTICE.find], 'discovery'); update(s, u => { u.grown.find = { key: f.key, done: true }; }); }
     } else if (kind === 'work') {
       const w = o.grown.work;
       if (what === 'take' && !w.stage && w.paid !== s.clock.turn) update(s, u => { u.grown.work.stage = 1; });
       if (what === 'do' && w.stage === 1) { wait(30); update(s, u => { u.grown.work.stage = 2; }); }
       if (what === 'report' && w.stage === 2) {
         fx({ op: 'gold', amount: WORK_PAY + (o.grown.ch.hollis === 3 ? WORK_BONUS : 0) }); warm(HOLLIS);
+        learn(PRACTICE.work[WORK[w.n % WORK.length].id as keyof typeof PRACTICE.work]);
         update(s, u => { u.grown.work = { n: w.n + 1, paid: s.clock.turn }; });
       }
     }
@@ -149,6 +158,7 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
       fx({ op: 'gold', amount: (child ? ROUND_PAY.child : ROUND_PAY.grown) + (o.grown.ch.odo === 3 ? 1 : 0) });   // the second wheel pays
       helped(ODO);
       if (o.round.n === 0) { bond(ODO, 3); xp(15); } else warm(ODO);
+      learn(PRACTICE.round);
       update(s, u => { u.round = { n: o.round.n + 1, paid: s.clock.turn }; });
       return;
     }
@@ -164,6 +174,7 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
       if (o.basket.n === 0) { bond(WREN, 4); xp(15); fx({ op: 'potion', id: 'healing_draught', qty: 1 }); }
       else warm(WREN);
       helped(WREN);
+      learn(PRACTICE.basket);
       update(s, u => { u.basket = { n: o.basket.n + 1, paid: s.clock.turn }; });
       return;
     }
@@ -181,7 +192,7 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
       update(s, u => { u.wander.stage = 3; });
       return;
     case 'wander.visit':
-      if (o.wander.stage === 3 && !paidThisSeason(s, o.wander.visited)) { warm(BRAMBLE); update(s, u => { u.wander.visited = s.clock.turn; }); }
+      if (o.wander.stage === 3 && !paidThisSeason(s, o.wander.visited)) { warm(BRAMBLE); learn(PRACTICE.visit); update(s, u => { u.wander.visited = s.clock.turn; }); }
       return;
     case 'box.odo': case 'box.hollis': case 'box.kept': {
       if (o.box || o.stones.length !== STONES.length) return;
@@ -190,7 +201,7 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
       if (who === 'odo') { bond(ODO, 10); fx({ op: 'gold', amount: child ? 2 : FINDER_SHARE }); }
       if (who === 'hollis') { bond(HOLLIS, 10); if (!child) fx({ op: 'gold', amount: FINDER_SHARE }); }
       if (who === 'kept') fx({ op: 'gold', amount: KEPT_SILVER });
-      xp(30);
+      xp(30); learn(PRACTICE.box, 'once');
       update(s, u => { u.box = who; });
       return;
     }
@@ -201,7 +212,7 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
       return;
     case 'see.tell':
       if (o.told || o.seen.length !== SIGHTINGS.length) return;
-      bond(BRAMBLE, 5); xp(30); update(s, u => { u.told = true; });
+      bond(BRAMBLE, 5); xp(30); learn(PRACTICE.sightings, 'once'); update(s, u => { u.told = true; });
       return;
     default: {
       const [verb, what, ending] = step.split('.');

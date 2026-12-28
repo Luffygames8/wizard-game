@@ -16,6 +16,10 @@ import { DIRS, ensureSpatial, interact, mapById, npcsOnMap, planTap, spatial, st
 import { opportunities } from './index';
 import { asks, ODO, WREN, BRAMBLE, HOLLIS, ROUND_PAY, KEPT_SILVER, lookScene } from './rules';
 import { read } from './state';
+import { apply } from './rules';
+import { FIELD_SEASON_CAP, PRACTICE } from './practice';
+import { tracks } from '../../core/progress';
+import { newCtx } from '../../core/effects';
 
 beforeAll(() => { expect(boot()).toEqual([]); });
 type S = RunState;
@@ -318,5 +322,42 @@ describe('Millbrook at sixteen and older', () => {
     for (const c of CHAPTERS) expect(asks(s, npcOf(c.key)).some(a => /^chapter_|^work/.test(a.id))).toBe(false);
     for (const f of FINDS) expect(lookScene(s, f.first) ?? '').not.toMatch(/^ou_(find|work|ch)_/);
     expect(opportunities(s).some(o => o.id === 'work' || o.id === 'find')).toBe(false);
+  });
+});
+
+describe('doing things in town teaches a grown hero', () => {
+  const xpOf = (s: S, key: string) => { const t = tracks(s)[key]; return t ? t.xp + t.rank * 10000 + (t.ready ? 1 : 0) : 0; };
+  const step = (s: S, what: string) => apply(s, what, newCtx({ source: 'test' }));
+  const grownHero = () => { const s = hero(16); s.flags['opening:life'] = true; return s; };
+  const work = (s: S, n: number) => { s.sys.outings = { v: 1, grown: { work: { n, stage: 2 } } }; step(s, 'work.report'); };
+  it.each(WORK.map((w, i) => [w.id, i] as const))('town work %s trains its own discipline', (id, i) => {
+    const s = grownHero(); const [system] = PRACTICE.work[id as keyof typeof PRACTICE.work]; const key = system === 'bond' ? 'tamer' : system;
+    const before = xpOf(s, key); work(s, i); expect(xpOf(s, key)).toBeGreaterThan(before);
+  });
+  it('the season limit holds however often a job is repeated, and study keeps its own', () => {
+    const s = grownHero(); for (let i = 0; i < 20; i++) work(s, 4);   // twenty sage errands in one season
+    expect(xpOf(s, 'alchemy')).toBeLessThanOrEqual(FIELD_SEASON_CAP * 2);
+    const studied = xpOf(s, 'alchemy'); expect(doAction(s, 'study', { key: 'alchemy', span: 'week' }).ok).toBe(true); expect(xpOf(s, 'alchemy')).toBeGreaterThan(studied);
+  });
+  it('a calling find trains that calling; a child is taught by the childhood system, not here', () => {
+    const s = grownHero(); s.hero.class = 'blacksmith'; s.sys.outings = { v: 1, grown: { work: { n: 1 }, find: { key: 'blacksmith' } } };
+    const before = xpOf(s, 'smithing'); step(s, 'find.blacksmith.2'); expect(xpOf(s, 'smithing')).toBeGreaterThan(before);
+    const c = hero(10); c.sys.outings = { v: 1, basket: { n: 0, want: 'sage', got: true } }; step(c, 'basket.give'); expect(tracks(c)).toEqual({});
+  });
+  it('practice survives a reload and is the same on a replay', () => {
+    const run = () => { const s = grownHero(); work(s, 2); return deserialize(serialize(s)); };
+    expect(tracks(run())).toEqual(tracks(run()));
+  });
+  it('an ordinary older life gains no practice from town', () => {
+    const s = hero(16); const before = JSON.stringify(tracks(s)); work(s, 4); expect(JSON.stringify(tracks(s))).toBe(before);
+  });
+  it('a once-a-life lesson is not cut by the season’s routine work, and is kept when a rank is waiting on proof', () => {
+    const s = grownHero(); work(s, 4); work(s, 4); work(s, 4); const before = xpOf(s, 'alchemy');
+    s.sys.outings = { v: 1, story: { wren: 2 } }; step(s, 'story.wren.walk'); expect(xpOf(s, 'alchemy') - before).toBeGreaterThanOrEqual(30);
+    const t = tracks(s).alchemy; t.ready = true; t.gate = 'trial';
+    s.sys.outings = { v: 1, box: undefined, stones: [], seen: [], grown: { work: { n: 4, stage: 2 } }, owed: { alchemy: 30 } };
+    step(s, 'work.report'); expect(read(s).owed).toEqual({ alchemy: 30 });
+    t.ready = false; const held = xpOf(s, 'alchemy'); s.sys.outings = { v: 1, grown: { work: { n: 0, stage: 2 } }, owed: { alchemy: 30 } };
+    step(s, 'work.report'); expect(xpOf(s, 'alchemy')).toBeGreaterThan(held); expect(read(s).owed?.alchemy).toBeUndefined();
   });
 });

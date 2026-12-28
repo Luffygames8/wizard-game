@@ -31,6 +31,12 @@ Experience comes only from one-off moments. Repeatable goodwill stops at 60, lik
 - **Town work:** the Reeve has six errands, one a season in turn, 8 gold each. An errand taken on never expires.
 - **A find for the calling:** after one piece of town work, each calling (and none) has one two-place discovery with something to wear. Once a life.
 
+## Skills from town
+Grown New Life characters only. Numbers are in `src/systems/outings/practice.ts`.
+Rounds train exploration, Wren's basket alchemy, Burdock visits bond, and each town errand its own craft (martial, bond, smithing, alchemy, exploration),
+with their own limit of 30 a discipline a season on top of study. Stories, the box, the sightings, later chapters and the calling's find teach once;
+chapters and finds count as a deed only for an early rank. A lesson that cannot be taken in because a rank is waiting on proof is kept and paid later.
+
 ## Interface
 `opportunities(s)` in `src/systems/outings` lists only what the hero has come across (`types.ts`).
 
