@@ -8,6 +8,9 @@ import { deserialize, serialize } from '../../core/save';
 import type { RunState } from '../../core/state';
 import { metaFor } from '../../sim/sim';
 import { newOpeningRun } from '../awakening/opening';
+import { awakeningState } from '../awakening';
+import { sceneFor } from '../morning';
+import { ENDINGS, STORIES } from './stories';
 import { DIRS, ensureSpatial, interact, mapById, npcsOnMap, planTap, spatial, step, type Facing } from '../spatial';
 import { opportunities } from './index';
 import { asks, ODO, WREN, BRAMBLE, HOLLIS, ROUND_PAY, KEPT_SILVER } from './rules';
@@ -41,6 +44,8 @@ function look(s: S, spot: string) {
   return i.kind;
 }
 const rel = (s: S, id: string) => s.relations[id]?.value ?? 0;
+/** the job asks, without the person's own story (tested below) */
+const jobs = (s: S, npc: string) => asks(s, npc).filter(a => !a.id.startsWith('story_'));
 /** move to the next season, still in Millbrook at ten in the morning */
 function nextSeason(s: S) { const turn = s.clock.turn; while (s.clock.turn === turn) advanceMinutes(s, 24 * HOUR); finish(s); until(s, 10); finish(s); }
 
@@ -48,11 +53,11 @@ describe.each([10, 16] as const)('at age %i', age => {
   it('Odo’s rounds: carry, report, be paid once a season, to a different person next time', () => {
     const s = hero(age); const gold = s.gold, odo = rel(s, ODO);
     ask(s, ODO, 'round'); pick(s, 'Take');
-    expect(asks(s, ODO)).toEqual([]);
+    expect(jobs(s, ODO)).toEqual([]);
     ask(s, WREN, 'round_give'); pick(s, 'Hand it over');
     ask(s, ODO, 'round_report'); pick(s, 'Take the coins');
     expect(s.gold - gold).toBe(age === 10 ? ROUND_PAY.child : ROUND_PAY.grown); expect(rel(s, ODO)).toBeGreaterThan(odo);
-    expect(asks(s, ODO)).toEqual([]); expect(opportunities(s).find(o => o.id === 'round')!.state).toBe('waiting');
+    expect(jobs(s, ODO)).toEqual([]); expect(opportunities(s).find(o => o.id === 'round')!.state).toBe('waiting');
     nextSeason(s);
     ask(s, ODO, 'round'); expect(s.pending!.id).toBe('ou_round_hollis');
   });
@@ -69,7 +74,7 @@ describe.each([10, 16] as const)('at age %i', age => {
       expect(look(s, spot)).toBe('look'); pick(s, s.pending!.id === 'ou_pick_sage' ? 'Cut' : s.pending!.id === 'ou_pick_yarrow' ? 'Cut' : 'Peel');
       until(s, 10); finish(s);
       ask(s, WREN, 'basket_give'); pick(s, 'Give her');
-      expect(asks(s, WREN)).toEqual([]);
+      expect(jobs(s, WREN)).toEqual([]);
       nextSeason(s);
     }
     expect(read(s).basket.n).toBe(3);
@@ -199,5 +204,46 @@ describe('the new Millbrook: old saved positions never end inside a wall or shut
       Object.assign(spatial(s)!, { map: 'millbrook', x, y, facing: 's' as Facing }); const st = ensureSpatial(s);
       expect(seen.has(st.y * m.width + st.x), `old ${x},${y} -> ${st.x},${st.y}`).toBe(true);
     }
+  });
+});
+
+describe.each([10, 16] as const)('the townspeople’s own stories at age %i', age => {
+  const night = (s: S, hour: number) => { until(s, hour); finish(s); };
+  const day = (s: S) => { until(s, 10); finish(s); };
+  const unlock: Record<string, (s: S) => void> = {
+    odo: s => { s.sys.outings = { v: 1, round: { n: 1 }, stones: ['north', 'east', 'west', 'beech'], box: 'odo' }; },
+    wren: s => { s.sys.outings = { v: 1, basket: { n: 1 } }; },
+    bramble: s => { s.sys.outings = { v: 1, wander: { stage: 3, how: 'waited' }, seen: ['heron'] }; },
+    hollis: s => { s.sys.outings = { v: 1, round: { n: 1 }, basket: { n: 1 }, seen: ['fireflies'] }; },
+  };
+  it.each(STORIES.map(t => [t.key, t] as const))('%s: ask, go and see, tell; one keepsake, once', (key, t) => {
+    const s = hero(age);
+    expect(asks(s, t.npc).some(a => a.id === `story_${key}`)).toBe(false);   // not before they have reason to ask
+    unlock[key](s);
+    ask(s, t.npc, `story_${key}`); choose(s, 0); closeEvent(s);
+    if (t.hours) { day(s); expect(look(s, t.spot)).toBe('sign'); night(s, t.hours[0]); }
+    expect(look(s, t.spot)).toBe('look'); choose(s, 0); closeEvent(s);
+    day(s); const before = rel(s, t.npc);
+    ask(s, t.npc, `story_${key}`); choose(s, 1); closeEvent(s);
+    const owned = (x: S) => JSON.stringify(x).split(`"tpl":"${t.keepsake}"`).length - 1;
+    expect(owned(s)).toBe(1);
+    expect(rel(s, t.npc)).toBeGreaterThan(before);
+    expect(s.flags[`outing:story:${key}`]).toBe(ENDINGS[key][1]);
+    expect(asks(s, t.npc).some(a => a.id === `story_${key}`)).toBe(false);
+    expect(opportunities(s).find(o => o.id === `story_${key}`)!.state).toBe('done');
+    // the keepsake and the ending survive a reload, and nothing offers it again
+    const back = deserialize(serialize(s));
+    expect(read(back).story[key]).toBe(3); expect(owned(back)).toBe(1);
+  });
+  it('no amount of passing time starts a story', () => {
+    const s = hero(age); for (let i = 0; i < 6; i++) nextSeason(s);
+    expect(read(s).story).toEqual({}); for (const t of STORIES) expect(asks(s, t.npc).some(a => a.id.startsWith('story_'))).toBe(false);
+  });
+});
+
+describe('talk that used to be silent or stale', () => {
+  it('on the first evening the guardian and every classmate have something to say', () => {
+    const s = newOpeningRun({ seed: 7 }, metaFor('all'));
+    const who = awakeningState(s)!; for (const id of [...who.household, ...who.peers.slice(0, 4)]) expect(sceneFor(s, id), id).toMatch(/^eve_/);
   });
 });

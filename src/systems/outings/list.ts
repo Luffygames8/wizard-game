@@ -2,6 +2,7 @@
 import { find, type RunState } from '../../core';
 import { BRAMBLE, ODO, paidThisSeason, ROUND_PAY, roundFor, carrying, SIGHTINGS, STONES, WREN, isChild } from './rules';
 import { read } from './state';
+import { stage, STORIES } from './stories';
 import type { Opportunity } from './types';
 
 const HERB_PLACE: Record<string, string> = { sage: 'Sage: the clearing behind the inn', yarrow: 'Yarrow: the south meadow', willow: 'Willow bark: the far bank, over the bridge' };
@@ -50,6 +51,12 @@ export function opportunities(s: RunState): Opportunity[] {
       where: next ? `Try ${HOURS[next[0]]}` : o.seen.length === SIGHTINGS.length ? 'Bramble, in the south meadow' : 'Quiet places, at different hours',
       state: o.told ? 'done' : 'active',
       hint: o.told ? 'You know this town’s other residents' : `${o.seen.length} of ${SIGHTINGS.length} seen` }, o.seen.length === SIGHTINGS.length ? BRAMBLE : undefined);
+  }
+  for (const t of STORIES) {
+    const at = stage(o, t.key); if (!at) continue;
+    add({ id: `story_${t.key}`, kind: 'errand', title: t.title, reward: 'Something of theirs to keep',
+      where: at === 1 ? t.there : at === 2 ? `${person(t.npc).name}` : 'Done', state: at === 3 ? 'done' : 'active',
+      hint: at === 1 ? t.there : at === 2 ? `Tell ${person(t.npc).name} what you found` : 'You have their keepsake' }, t.npc);
   }
   return out;
 }
