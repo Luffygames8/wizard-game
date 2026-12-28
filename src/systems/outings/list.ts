@@ -1,5 +1,5 @@
 /** The list the interface shows: only what the hero has come across, with the next thing to do. Pure. */
-import { find, type RunState } from '../../core';
+import { find, isOpeningLife, type RunState } from '../../core';
 import { BRAMBLE, ODO, paidThisSeason, ROUND_PAY, roundFor, carrying, SIGHTINGS, STONES, WREN, isChild } from './rules';
 import { read } from './state';
 import { CHAPTERS, chapterStage, findOf, findOpen, isGrown, npcOf, WORK_PAY, workNow } from './grown';
@@ -70,8 +70,8 @@ export function opportunities(s: RunState): Opportunity[] {
       where: at === 1 ? c.place : at === 2 ? person(npc).name : 'Done', state: at === 3 ? 'done' : 'active',
       hint: at === 1 ? c.there : at === 2 ? `Tell ${person(npc).name} what you found` : 'Settled between you' }, npc);
   }
-  // the Reeve's work is posted openly to anyone grown who has walked the town
-  if (isGrown(s) && (s.sys.spatial || s.sys.outings)) {
+  // the Reeve's work is posted openly to grown New Life characters and to anyone who has done something for the town
+  if (isGrown(s) && (isOpeningLife(s) || s.sys.outings)) {
     const w = o.grown.work, job = workNow(o), hollis = 'hl_reeve_hollis';
     add({ id: 'work', kind: 'job', title: 'Town work', reward: `${WORK_PAY} gold or more, once a season`,
       where: w.stage === 1 ? job.place : 'The Reeve, on the square',
