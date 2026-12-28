@@ -5,6 +5,7 @@
  */
 import { actionView, find, formatDuration, type ActionView, type ItemView, type RunState } from '../../../core';
 import { itemDetail } from '../../../systems/trade';
+import { previewEquip, type EquipChange, type Preview } from '../../../systems/smithing';
 import { effectText } from '../../game/engine';
 
 export type PocketId = 'all' | 'equipment' | 'consumables' | 'materials' | 'tomes' | 'key' | 'misc';
@@ -89,7 +90,7 @@ export function describeItem(s: RunState, v: ItemView): ItemInfo {
   return { desc, effects, facts };
 }
 
-export interface ItemAction { key: string; label: string; action: string; params: unknown; view: ActionView; /** set when it takes an hour or more: ask first */ confirm?: string }
+export interface ItemAction { key: string; label: string; action: string; params: unknown; view: ActionView; /** set when it takes an hour or more, or does more than change what you wear: ask first */ confirm?: string; /** equipment: what would change */ preview?: Preview }
 /** The engine's own actions that apply to this item. Eligibility, time and reasons are the engine's (`actionView`); nothing is decided here. */
 export function itemActions(s: RunState, v: ItemView): ItemAction[] {
   const wanted: { label: string; action: string; params: unknown }[] = [];
@@ -97,10 +98,30 @@ export function itemActions(s: RunState, v: ItemView): ItemAction[] {
   if (v.holder === 'core' && v.uses.includes('study') && find('item', v.id)?.study) wanted.push({ label: 'Read', action: 'study_tome', params: { item: v.id } });
   if (v.holder === 'alchemy' && v.category === 'potion' && v.uses.includes('consume')) wanted.push({ label: 'Drink', action: 'alchemy_drink', params: { potion: v.id } });
   const out: ItemAction[] = [];
+  const gear = gearAction(s, v); if (gear) out.push(gear);
   for (const w of wanted) {
     let view: ActionView; try { view = actionView(s, w.action, w.params); } catch { continue; }
     if (!view.ok && view.why === 'hidden') continue;
     out.push({ key: `${w.action}:${v.ref}`, ...w, view, confirm: view.minutes >= 60 ? `This takes ${formatDuration(view.minutes)}.` : undefined });
   }
   return out;
+}
+
+/** Equip or take off a piece of gear straight from the Bag (the main hand for weapons; the off-hand stays on the Character screen). */
+function gearAction(s: RunState, v: ItemView): ItemAction | undefined {
+  if (v.holder !== 'smithing' || !v.uses.includes('equip')) return undefined;
+  const worn = (s.sys.smithing as { equipped?: Record<string, string> } | undefined)?.equipped ?? {};
+  const slot = Object.keys(worn).find(k => worn[k] === v.id);
+  if (slot === 'barding') return undefined;
+  const change: EquipChange = slot ? { kind: 'unequip', slot: slot as never } : { kind: 'equip', uid: v.id };
+  const action = slot ? 'smith_unequip' : 'smith_equip';
+  const params = slot ? { slot } : { uid: v.id };
+  let view: ActionView; try { view = actionView(s, action, params); } catch { return undefined; }
+  if (!view.ok && view.why === 'hidden') return undefined;
+  const preview = view.ok ? previewEquip(s, change) : undefined;
+  // the engine can still refuse on running it (a weapon that will not let go): show that before, not after
+  if (preview && !preview.ok) view = { ...view, ok: false, why: preview.why };
+  const c = preview?.ok ? preview.consequences : undefined;
+  const confirm = c && (c.victory || c.pending) ? (c.victory ? 'This would secure a victory.' : 'Something would happen as you do.') : undefined;
+  return { key: `${action}:${v.ref}`, label: slot ? 'Take off' : 'Equip', action, params, view, preview, confirm };
 }

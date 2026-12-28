@@ -9,6 +9,8 @@ import { allItems, formatDuration, type ItemView, type RunState } from '../../co
 import { ConfirmBox, ChoiceRows, Gold, MenuList, PageFrame, PixIcon, RpgButton, SectionHead, type MenuEntry } from './components';
 import { pushInputHandler } from './input';
 import ItemSlot from './items/ItemSlot';
+import Chips from './char/Chips';
+import { netChanges } from './char/compare';
 import { POCKETS, bagItems, describeItem, iconForItem, itemActions, pocketCounts, rarityOf, type ItemAction, type PocketId } from './items/catalog';
 
 export type BagView = 'grid' | 'list';
@@ -33,6 +35,12 @@ export function ItemDetail({ s, item, onAction, actionMode, onActionDone }: { s:
       </div>
       {item.equipped && <span className="rpg-eqtag">Equipped</span>}
       {info.desc && <p className="rpg-detail-desc">{info.desc}</p>}
+      {acts.map(a => a.preview?.ok ? (
+        <div key={a.key} className="rpg-compare">
+          <b>If you {a.label.toLowerCase()}{a.preview.displaced.length ? ` (${a.preview.displaced.join(', ')} comes off)` : ''}:</b>
+          <Chips chips={netChanges(a.preview)} none="No change to your figures" />
+        </div>
+      ) : null)}
       {info.effects.length > 0 && <ul className="rpg-effects">{info.effects.map((e, i) => <li key={i}>{e}</li>)}</ul>}
       {shown.length > 0 && <dl className="rpg-facts">{shown.map((f, i) => <div key={i}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl>}
       {info.facts.length > 3 && <button className="rpg-more" onClick={() => setMore(m => !m)}>{more ? 'Fewer details ▴' : `More details (${info.facts.length - 3}) ▾`}</button>}
