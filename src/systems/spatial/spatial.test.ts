@@ -37,31 +37,31 @@ describe('content', () => {
 describe('placement and movement', () => {
   it('a hero in Millbrook starts at the entry spawn', () => {
     const s = hero();
-    expect(pos(s)).toEqual({ map: 'millbrook', x: 15, y: 10, facing: 's' });
+    expect(pos(s)).toEqual({ map: 'millbrook', x: 20, y: 22, facing: 's' });
     const v = worldView(s)!;
-    expect(v.map.id).toBe('millbrook'); expect(v.placeName).toBe('Millbrook'); expect(v.player.x).toBe(15);
+    expect(v.map.id).toBe('millbrook'); expect(v.placeName).toBe('Millbrook'); expect(v.player.x).toBe(20);
   });
   it('walks on open ground and faces the way it moves', () => {
     const s = hero();
-    expect(step(s, 'e').kind).toBe('moved'); expect(pos(s)).toMatchObject({ x: 16, y: 10, facing: 'e' });
-    expect(step(s, 'w').kind).toBe('moved'); expect(pos(s)).toMatchObject({ x: 15, y: 10, facing: 'w' });
+    expect(step(s, 'e').kind).toBe('moved'); expect(pos(s)).toMatchObject({ x: 21, y: 22, facing: 'e' });
+    expect(step(s, 'w').kind).toBe('moved'); expect(pos(s)).toMatchObject({ x: 20, y: 22, facing: 'w' });
   });
   it('is blocked by terrain and still turns to face it', () => {
-    const s = hero(); at(s, 1, 2, 'n');
-    expect(step(s, 'e')).toEqual({ kind: 'blocked', by: 'wall' });       // the tree at (2,2)
-    expect(pos(s)).toMatchObject({ x: 1, y: 2, facing: 'e' });
-    at(s, 5, 6, 'n');
-    expect(step(s, 'n')).toEqual({ kind: 'blocked', by: 'wall' });       // the inn wall at (5,5)
+    const s = hero(); at(s, 2, 7, 'n');
+    expect(step(s, 'w')).toEqual({ kind: 'blocked', by: 'wall' });       // the tree at (1,7)
+    expect(pos(s)).toMatchObject({ x: 2, y: 7, facing: 'w' });
+    at(s, 3, 9, 'n');
+    expect(step(s, 'e')).toEqual({ kind: 'blocked', by: 'wall' });       // the inn wall at (4,9)
   });
   it('is blocked by objects (the market stall) and signs', () => {
-    const s = hero(); at(s, 15, 9, 'n');
-    expect(step(s, 'n')).toEqual({ kind: 'blocked', by: 'object' });     // stall at (15,8)
+    const s = hero(); at(s, 3, 16, 'n');
+    expect(step(s, 'n')).toEqual({ kind: 'blocked', by: 'object' });     // stall at (3,15)
   });
   it('is blocked by an NPC standing on a tile', () => {
-    const s = hero(12); expect(npcPlace(s, 'hl_miller_odo')).toMatchObject({ map: 'millbrook', x: 15, y: 9 });
-    at(s, 15, 10, 's');
+    const s = hero(12); expect(npcPlace(s, 'hl_miller_odo')).toMatchObject({ map: 'millbrook', x: 5, y: 17 });
+    at(s, 5, 18, 's');
     expect(step(s, 'n')).toEqual({ kind: 'blocked', by: 'npc' });
-    expect(pos(s)).toMatchObject({ x: 15, y: 10 });
+    expect(pos(s)).toMatchObject({ x: 5, y: 18 });
   });
   it('walking costs no game time and consumes no random numbers', () => {
     const s = hero(); const t0 = totalMinutes(s); const r0 = s.rng;
@@ -72,17 +72,17 @@ describe('placement and movement', () => {
 
 describe('doors and gates', () => {
   it('a door warps inside and the exit warps back, both arriving on the right tile', () => {
-    const s = hero(); at(s, 6, 6, 'n');
-    const r = step(s, 'n');                                               // onto the inn door (6,5)
+    const s = hero(); at(s, 7, 11, 'n');
+    const r = step(s, 'n');                                               // onto the inn door (7,10)
     expect(r).toEqual({ kind: 'warped', map: 'millbrook_inn' });
     expect(pos(s)).toEqual({ map: 'millbrook_inn', x: 6, y: 6, facing: 'n' });
     const back = step(s, 's');                                            // onto the exit door (6,7)
     expect(back).toEqual({ kind: 'warped', map: 'millbrook' });
-    expect(pos(s)).toEqual({ map: 'millbrook', x: 6, y: 6, facing: 's' });
+    expect(pos(s)).toEqual({ map: 'millbrook', x: 7, y: 11, facing: 's' });
     expect(s.location).toBe('millbrook');                                 // interiors are the same place: no travel, no time
   });
   it('a route gate offers the existing travel action, and does not travel by itself', () => {
-    const s = hero(); at(s, 30, 10, 'e');
+    const s = hero(); at(s, 30, 21, 'e');
     const r = step(s, 'e');
     expect(r).toEqual({ kind: 'gate', to: 'aldermere' });
     expect(s.location).toBe('millbrook');
@@ -90,19 +90,19 @@ describe('doors and gates', () => {
     expect(i.kind).toBe('gate'); if (i.kind === 'gate') expect(i.view.id).toBe('travel');
   });
   it('travelling through the engine hands the hero to the destination, and back again to the gate they left by', () => {
-    const s = hero(); at(s, 31, 10, 'e');
+    const s = hero(); at(s, 31, 21, 'e');
     expect(doAction(s, 'travel', { to: 'aldermere' }).ok).toBe(true);
     expect(s.location).toBe('aldermere');
     expect(worldView(s)).toBeNull();                                      // Aldermere has no map yet: the menu is the fallback
     expect(doAction(s, 'travel', { to: 'millbrook' }).ok).toBe(true);
-    expect(pos(s)).toEqual({ map: 'millbrook', x: 30, y: 10, facing: 'w' }); // the east gate's arrival tile
+    expect(pos(s)).toEqual({ map: 'millbrook', x: 30, y: 21, facing: 'w' }); // the east gate's arrival tile
     expect(worldView(s)!.map.id).toBe('millbrook');
   });
 });
 
 describe('interaction calls the existing engine', () => {
   it('the inn bed offers sleep (replacing the 22.5-day rest), and sleeping takes hours', () => {
-    const s = hero(20); at(s, 6, 6, 'n'); step(s, 'n');                   // into the inn, in the evening
+    const s = hero(20); at(s, 7, 11, 'n'); step(s, 'n');                   // into the inn, in the evening
     at(s, 10, 2, 'n', 'millbrook_inn');
     const i = interact(s);
     expect(i.kind).toBe('facility'); if (i.kind !== 'facility') return;
@@ -115,7 +115,7 @@ describe('interaction calls the existing engine', () => {
     expect(totalMinutes(s) - t0).toBe(10 * 60);                           // 20:00 -> 06:00, never 22.5 days
   });
   it('the market stall offers the existing merchant actions, with their option pickers', () => {
-    const s = hero(12); at(s, 14, 8, 'e');
+    const s = hero(12); at(s, 2, 15, 'e');
     const i = interact(s);
     expect(i.kind).toBe('facility'); if (i.kind !== 'facility') return;
     expect(i.facility.id).toBe('market');
@@ -125,20 +125,20 @@ describe('interaction calls the existing engine', () => {
     expect((buy.options ?? []).length).toBeGreaterThan(0);
   });
   it('a facility only narrows the menu: every entry it shows is one the engine already offers', () => {
-    const s = hero(12); at(s, 14, 8, 'e');
+    const s = hero(12); at(s, 2, 15, 'e');
     const i = interact(s); if (i.kind !== 'facility') throw new Error('no facility');
     const menu = new Set(actionMenu(s).map(e => e.id));
     for (const e of i.entries) expect(menu.has(e.id)).toBe(true);
   });
   it('the notice board is only words to a child, and work as well to somebody grown', () => {
-    const s = hero(); at(s, 11, 7, 'n');
+    const s = hero(); at(s, 13, 14, 'n');
     const i = interact(s); if (i.kind !== 'facility') throw new Error(i.kind);
     expect(i.facility.note).toMatch(/MILLBROOK/); expect(i.entries.map(e => e.id)).toContain('contract_board');
     s.hero.ageSeasons = 10 * 4;
     const c = interact(s); expect(c.kind).toBe('sign'); if (c.kind === 'sign') expect(c.text).toMatch(/MILLBROOK/);
   });
   it('talking starts an event through the existing event engine, and repeating it yields nothing new', () => {
-    const s = hero(12); at(s, 15, 10, 'n');
+    const s = hero(12); at(s, 5, 18, 'n');
     const i = interact(s); expect(i.kind).toBe('talk'); if (i.kind === 'talk') expect(i.npc.id).toBe('hl_miller_odo');
     const rel0 = s.relations['hl_miller_odo']?.value ?? 0;
     expect(doAction(s, 'spatial_talk', { npc: 'hl_miller_odo' }).ok).toBe(true);
@@ -166,10 +166,10 @@ describe('interaction calls the existing engine', () => {
 describe('NPC schedules are a pure function of the clock', () => {
   it('follow a daily routine: market by day, the inn in the evening, indoors at night', () => {
     const day = hero(12), eve = hero(19), night = hero(2);
-    expect(npcPlace(day, 'hl_miller_odo')).toMatchObject({ map: 'millbrook', x: 15, y: 9 });
+    expect(npcPlace(day, 'hl_miller_odo')).toMatchObject({ map: 'millbrook', x: 5, y: 17 });
     expect(npcPlace(eve, 'hl_miller_odo')).toMatchObject({ map: 'millbrook_inn' });
     expect(npcPlace(night, 'hl_miller_odo')).toBeNull();
-    expect(npcPlace(day, 'hl_herbalist_wren')).toMatchObject({ map: 'millbrook', x: 21, y: 17 });
+    expect(npcPlace(day, 'hl_herbalist_wren')).toMatchObject({ map: 'millbrook', x: 20, y: 38 });
     expect(npcPlace(eve, 'hl_herbalist_wren')).toBeNull();
   });
   it('are identical on every call, across save and load, and independent of the run seed', () => {
@@ -180,7 +180,7 @@ describe('NPC schedules are a pure function of the clock', () => {
     expect(snap(deserialize(serialize(a)))).toEqual(snap(a));
   });
   it('a view lists exactly the NPCs on the map the hero is in', () => {
-    const s = hero(19); at(s, 6, 6, 'n'); step(s, 'n');
+    const s = hero(19); at(s, 7, 11, 'n'); step(s, 'n');
     const v = worldView(s)!; expect(v.map.id).toBe('millbrook_inn');
     expect(v.npcs.map(n => n.id).sort()).toEqual(['hl_miller_odo', 'hl_reeve_hollis', 'hl_tamer_bramble']);   // 19:00: three regulars at the inn
     expect(worldView(hero(19))!.npcs).toEqual([]);                                                              // and nobody in the street
@@ -191,27 +191,27 @@ describe('NPC schedules are a pure function of the clock', () => {
 describe('tap-to-move planning', () => {
   const walk = (s: RunState, p: { path: Facing[] }) => { for (const d of p.path) expect(step(s, d).kind).toBe('moved'); };
   it('plans a path to open ground that really leads there', () => {
-    const s = hero(); const p = planTap(s, 20, 12)!; expect(p).not.toBeNull();
-    walk(s, p); expect(pos(s)).toMatchObject({ x: 20, y: 12 });
+    const s = hero(); const p = planTap(s, 20, 25)!; expect(p).not.toBeNull();
+    walk(s, p); expect(pos(s)).toMatchObject({ x: 20, y: 25 });
   });
   it('plans to the tile beside an NPC or object and turns to face it', () => {
-    const s = hero(12); const p = planTap(s, 15, 8)!;                    // the market stall
+    const s = hero(12); const p = planTap(s, 3, 15)!;                    // the market stall
     expect(p.then).toBeTruthy(); walk(s, p); step(s, p.then!);
     const i = interact(s); expect(i.kind).toBe('facility');
-    const s2 = hero(12); const q = planTap(s2, 15, 9)!;                  // Odo
+    const s2 = hero(12); const q = planTap(s2, 5, 17)!;                  // Odo
     walk(s2, q); step(s2, q.then!); expect(interact(s2).kind).toBe('talk');
   });
   it('explainTap says why a tap cannot be planned, and agrees with planTap everywhere (same plan when there is one, none when there is a reason)', () => {
-    const s = hero(); const roof = explainTap(s, 4, 3); expect(roof).toEqual({ fail: 'inert' });          // a roof: a solid tile that is not a person or a thing
+    const s = hero(); const roof = explainTap(s, 5, 6); expect(roof).toEqual({ fail: 'inert' });          // a roof: a solid tile that is not a person or a thing
     expect(explainTap(s, -1, 4)).toEqual({ fail: 'invalid' }); expect(explainTap(s, 999, 4)).toEqual({ fail: 'invalid' });
-    const ok = explainTap(s, 20, 12); expect('plan' in ok && ok.plan.path.length > 0).toBe(true);
+    const ok = explainTap(s, 20, 25); expect('plan' in ok && ok.plan.path.length > 0).toBe(true);
     const m = mapById('millbrook')!; let checked = 0;
     for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) { const e = explainTap(s, x, y), p = planTap(s, x, y); expect('plan' in e ? e.plan : null, `${x},${y}`).toEqual(p); checked++; }
     expect(checked).toBe(m.width * m.height);
   });
   it('refuses walls, and reaches a door without crossing others on the way', () => {
-    const s = hero(); expect(planTap(s, 4, 3)).toBeNull();               // a roof
-    const p = planTap(s, 6, 5)!;                                         // the inn door
+    const s = hero(); expect(planTap(s, 5, 6)).toBeNull();               // a roof
+    const p = planTap(s, 7, 10)!;                                         // the inn door
     expect(p).not.toBeNull(); for (let i = 0; i < p.path.length - 1; i++) expect(step(s, p.path[i]).kind).toBe('moved');
     expect(step(s, p.path[p.path.length - 1]).kind).toBe('warped');
   });
@@ -220,7 +220,7 @@ describe('tap-to-move planning', () => {
 describe('save and load', () => {
   it('restores the spatial position exactly, with no save version bump', () => {
     expect(SAVE_VERSION).toBe(13);
-    const s = hero(); at(s, 6, 6, 'n'); step(s, 'n'); step(s, 'e');
+    const s = hero(); at(s, 7, 11, 'n'); step(s, 'n'); step(s, 'e');
     const before = pos(s);
     const t = deserialize(serialize(s));
     expect(spatial(t)).toEqual(spatial(s)); expect(pos(t)).toEqual(before);
@@ -232,7 +232,7 @@ describe('save and load', () => {
     expect(s.sys.spatial).toBeUndefined();                               // nothing was added to an old save
     s.location = 'millbrook';
     const st = ensureSpatial(s);
-    expect(st).toEqual({ v: 1, map: 'millbrook', x: 15, y: 10, facing: 's', loc: 'millbrook' });
+    expect(st).toEqual({ v: 1, map: 'millbrook', x: 20, y: 22, facing: 's', loc: 'millbrook' });
     const again = deserialize(serialize(s));
     expect(spatial(again)).toEqual(st);
     // and a place that has no map yet is fine: no view, no crash, state stays consistent
@@ -286,7 +286,7 @@ describe('renderer separation', () => {
 describe('damaged or stale spatial blocks are repaired, never trusted (audit)', () => {
   const walkable = (s: RunState) => { const st = spatial(s)!; const m = mapById(st.map)!; return st.x >= 0 && st.y >= 0 && st.x < m.width && st.y < m.height && m.solid[st.y * m.width + st.x] === 0; };
   it('a position off the map or inside a wall is moved to a walkable tile, and the hero can move again', () => {
-    for (const [x, y] of [[99, 99], [-3, 4], [4, 3], [2, 2]]) {      // off the map, off the map, a roof, a tree
+    for (const [x, y] of [[99, 99], [-3, 4], [5, 6], [1, 7]]) {      // off the map, off the map, a roof, a tree
       const s = hero(); at(s, x, y);
       reconcile(s);
       expect(walkable(s), `${x},${y}`).toBe(true);
@@ -322,13 +322,13 @@ describe('regression: iPhone report - two NPC conversations, then darkness and n
   };
   it('a conversation costs no game time, however many in a row', () => {
     const s = hero(10); const t0 = totalMinutes(s);
-    for (const npc of ['hl_miller_odo', 'hl_reeve_hollis', 'hl_miller_odo', 'hl_herbalist_wren', 'hl_tamer_bramble']) { at(s, 15, 10); s.npcs[npc].location = 'millbrook'; talkOnce(s, npc); }
+    for (const npc of ['hl_miller_odo', 'hl_reeve_hollis', 'hl_miller_odo', 'hl_herbalist_wren', 'hl_tamer_bramble']) { at(s, 5, 18); s.npcs[npc].location = 'millbrook'; talkOnce(s, npc); }
     expect(totalMinutes(s)).toBe(t0);
     expect(worldView(s)!.locked).toBe(false);
     expect(step(s, 'e').kind).toBe('moved');
   });
   it('the talk panel never offers a long engagement inline (a season of visiting is one stray tap)', () => {
-    const s = hero(12); at(s, 15, 10, 'n');
+    const s = hero(12); at(s, 5, 18, 'n');
     const i = interact(s); expect(i.kind).toBe('talk');
     if (i.kind !== 'talk') return;
     const ids = i.entries.map(e => e.id);
@@ -339,7 +339,7 @@ describe('regression: iPhone report - two NPC conversations, then darkness and n
     expect(totalMinutes(s) - t0).toBeLessThanOrEqual(15);
   });
   it('the day turns to night with nobody about: the view stays usable, the hero can still walk, wait and reach doors', () => {
-    const s = hero(10); at(s, 15, 10, 'n');
+    const s = hero(10); at(s, 5, 18, 'n');
     expect(interact(s).kind).toBe('talk');
     doAction(s, 'spatial_wait', { until: 23 });
     const v = worldView(s)!;
@@ -359,7 +359,7 @@ describe('regression: iPhone report - two NPC conversations, then darkness and n
     expect(step(s, 'e').kind === 'moved' || step(s, 'w').kind === 'moved' || step(s, 's').kind === 'moved').toBe(true);
   });
   it('the lock-up itself: an interact panel whose NPC has gone does not block input, a live one does', () => {
-    const s = hero(10); at(s, 15, 10, 'n');
+    const s = hero(10); at(s, 5, 18, 'n');
     expect(livePanel({ kind: 'interact' }, s)).toEqual({ kind: 'interact' });
     doAction(s, 'spatial_wait', { until: 23 });                            // the NPC walks indoors; the panel's subject is gone
     expect(livePanel({ kind: 'interact' }, s)).toBeNull();

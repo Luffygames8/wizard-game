@@ -16,7 +16,7 @@ import type { RunState } from '../../core/state';
 boot();
 const ID = 'ossuary_athenaeum';
 const setOut = (door?: string, seed = 3) => {
-  const s = newOpeningRun({ seed }, metaFor('all')); ensureSpatial(s); Object.assign(spatial(s)!, { map: 'millbrook', x: 19, y: 8 });
+  const s = newOpeningRun({ seed }, metaFor('all')); ensureSpatial(s); Object.assign(spatial(s)!, { map: 'millbrook', x: 7, y: 18 });
   doAction(s, 'opening_wait_awakening'); doAction(s, 'opening_go_home'); advanceMinutes(s, ((10 - calendar(s).hour + 24) % 24) * HOUR);
   s.pending = undefined; s.queue = [];
   deliver(s, ID, door); s.pending = undefined; s.queue = [];

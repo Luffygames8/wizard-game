@@ -17,7 +17,7 @@ const META = metaFor('all');
 const norm = (s: ReturnType<typeof newRun>) => { const o = JSON.parse(serialize(s, 0)); delete o.run.runId; return JSON.stringify(o); };
 const open = (seed: number, birthSeason?: 0 | 1 | 2 | 3) => newOpeningRun({ seed, birthSeason }, META);
 const at = (s: ReturnType<typeof newRun>, map: string, x: number, y: number) => { ensureSpatial(s); const st = spatial(s)!; st.map = map; st.x = x; st.y = y; };
-const PLAZA = ['millbrook', 13, 7] as const;      // paving tile of the square
+const PLAZA = ['millbrook', 7, 19] as const;      // paving tile of the square
 const ELSEWHERE = ['millbrook', 2, 15] as const;  // grass, far from any paving
 const inn = (s: ReturnType<typeof newRun>) => { const m = mapById('millbrook_inn')!; for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) if (!isSolidTile(m, x, y)) { at(s, 'millbrook_inn', x, y); return; } throw new Error('no floor'); };
 const toMidnight = (s: ReturnType<typeof newRun>) => advanceMinutes(s, 6 * HOUR);   // from 18:00 to the boundary
@@ -210,8 +210,8 @@ describe('P1B: replay, waiting for the awakening, and the people on the square',
 describe('P1B audit fixes', () => {
   it('the ceremony people do not move when the hero walks about the square; one standing on the hero\'s tile steps aside, nobody overlaps', () => {
     const s = open(65); const st = awakeningState(s)!; const ids = [...st.household, ...st.peers];
-    at(s, 'millbrook', 19, 10); const base = new Map(npcsOnMap(s, 'millbrook').filter(n => ids.includes(n.id)).map(n => [n.id, `${n.x},${n.y}`]));
-    let moved = 0; for (let y = 7; y <= 9; y++) for (let x = 11; x <= 20; x++) {
+    at(s, 'millbrook', 7, 19); const base = new Map(npcsOnMap(s, 'millbrook').filter(n => ids.includes(n.id)).map(n => [n.id, `${n.x},${n.y}`]));
+    let moved = 0; for (let y = 15; y <= 19; y++) for (let x = 6; x <= 15; x++) {
       at(s, 'millbrook', x, y); const now = npcsOnMap(s, 'millbrook').filter(n => ids.includes(n.id));
       expect(new Set(now.map(n => `${n.x},${n.y}`)).size).toBe(now.length); expect(now.some(n => n.x === x && n.y === y)).toBe(false);
       const shifted = now.filter(n => base.get(n.id) !== `${n.x},${n.y}`).length; expect(shifted, `hero at ${x},${y}`).toBeLessThanOrEqual(1); moved += shifted;   // only the person on the hero's own tile steps aside

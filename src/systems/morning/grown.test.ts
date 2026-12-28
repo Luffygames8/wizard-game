@@ -13,7 +13,7 @@ const META = metaFor('all');
 type S = RunState;
 const until = (s: S, hour: number) => advanceMinutes(s, ((hour - calendar(s).hour + 24) % 24) * HOUR);
 export function morning(seed: number) {
-  const s = newOpeningRun({ seed }, META); ensureSpatial(s); Object.assign(spatial(s)!, { map: 'millbrook', x: 19, y: 8 });
+  const s = newOpeningRun({ seed }, META); ensureSpatial(s); Object.assign(spatial(s)!, { map: 'millbrook', x: 7, y: 18 });
   expect(doAction(s, 'opening_wait_awakening').ok).toBe(true); expect(doAction(s, 'opening_go_home').ok).toBe(true); until(s, 10); return s;
 }
 const clear = (s: S) => { s.pending = undefined; s.queue = []; };

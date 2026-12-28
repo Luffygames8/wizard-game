@@ -20,7 +20,7 @@ const at = (s: S, x: number, y: number) => { ensureSpatial(s); const t = spatial
 const until = (s: S, hour: number) => advanceMinutes(s, ((hour - calendar(s).hour + 24) % 24) * HOUR);
 const talk = (s: S, id: string) => { const r = doAction(s, 'spatial_talk', { npc: id }); expect(r.ok, r.msg).toBe(true); return s.pending!.id; };
 function morning(seed = 4242) {
-  const s = newOpeningRun({ seed }, META); at(s, 19, 8);
+  const s = newOpeningRun({ seed }, META); at(s, 7, 18);
   expect(doAction(s, 'opening_wait_awakening').ok).toBe(true); expect(doAction(s, 'opening_go_home').ok).toBe(true); until(s, 10);
   for (const m of MOMENTS) s.flags[`small:seen:${m.id}`] = true;
   talk(s, teacherId(s)!); pick(s, 'Just say hello'); talk(s, guardianId(s)!); pick(s, s.pending!.id === 'm_guard_saw' ? 'Strange' : 'Quiet'); return s;
@@ -79,7 +79,7 @@ describe('the notice', () => {
     for (const f of readdirSync(dir)) {
       const s = deserialize(readFileSync(dir + f, 'utf8')) as S; if (!awakeningState(s)?.people.hero) continue;
       s.pending = undefined; s.queue = []; for (const m of MOMENTS) s.flags[`small:seen:${m.id}`] = true;
-      advanceMinutes(s, 200 * DAY); at(s, 19, 8); until(s, 22);
+      advanceMinutes(s, 200 * DAY); at(s, 7, 18); until(s, 22);
       // through the real waking path wherever the old save allows it, else on a morning
       if (!doAction(s, 'opening_go_home').ok) { until(s, 8); newsDay(s); }
       expect((s as S).pending?.id, f).toMatch(/^wa_news/); checked++;
