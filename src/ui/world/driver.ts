@@ -33,13 +33,15 @@ export const MAX_REPLANS = 2;
 export class MoveDriver {
   private follow: Follow | null = null; private intent: TapIntent | null = null; private replans = 0;
   private held: Facing | null = null;
+  /** a press that has not stepped yet (`fresh`), and one that was released while still waiting its turn (`queued`): a quick tap is never lost */
+  private fresh = false; private queued: Facing | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private lastAt = -1e9;
   private waiters: (() => void)[] = [];
   constructor(private deps: DriverDeps) {}
 
   private now() { return this.deps.now ? this.deps.now() : Date.now(); }
-  get busy() { return !!this.follow || this.held !== null; }
+  get busy() { return !!this.follow || this.held !== null || this.queued !== null; }
 
   /** Tap a tile: replaces any walk in progress. Returns false when there is no way there. */
   tap(x: number, y: number, intent?: TapIntent): boolean {
@@ -56,13 +58,15 @@ export class MoveDriver {
   /** Hold a direction (D-pad, keyboard). null releases it. A new hold replaces any tap walk. */
   hold(dir: Facing | null) {
     if (dir) { this.intent = null; if (this.follow) this.follow = abortFollow(this.follow); this.follow = null; }
+    if (dir) { this.fresh = dir !== this.held || this.fresh; this.queued = null; }
+    else if (this.held && this.fresh) this.queued = this.held;
     this.held = dir;
     if (dir) this.kick(); else if (!this.follow) this.finish();
   }
 
   cancel() {
     if (this.follow) this.follow = abortFollow(this.follow);
-    this.follow = null; this.held = null; this.intent = null;
+    this.follow = null; this.held = null; this.queued = null; this.fresh = false; this.intent = null;
     if (this.timer) { clearTimeout(this.timer); this.timer = null; }
     this.finish();
   }
@@ -88,10 +92,13 @@ export class MoveDriver {
   private run() {
     this.timer = null;
     if (this.deps.blocked()) { this.cancel(); return; }
-    if (this.held) {
-      const r = this.deps.step(this.held); this.lastAt = this.now();
+    const dir = this.held ?? this.queued;
+    if (dir) {
+      this.queued = null; this.fresh = false;
+      const r = this.deps.step(dir); this.lastAt = this.now();
       if (r.kind === 'warped' || r.kind === 'gate' || r.kind === 'locked') { this.held = null; this.finish(); return; }
-      this.kick(); return;
+      if (this.held) this.kick(); else this.finish();
+      return;
     }
     const f = this.follow;
     if (!f) return;
