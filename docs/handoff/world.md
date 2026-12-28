@@ -7,7 +7,12 @@
 - First-evening talk for the guardian and classmates; stale childhood questions give way at sixteen.
 - People views carry `young` for the artwork (`shared:` commit for `awakening/ceremony.ts`).
 
+- Sixteen and older: later chapters for the four stories, six rotating errands, one calling find per life.
+
 ## Checks
+Sixteen-and-older slice: typecheck, 1,776 tests, build, smoke, and a phone-size browser walk of one errand and the wizard find (simulated, not a phone). Chapters and other callings are covered by unit tests only.
+
+Earlier slices:
 Typecheck, 1,750 unit tests, build. In a simulated phone browser on the story build: spatial-smoke 220/220 and first-evening talk 6 of 6 people.
 On the build just before the stories: s3 27, s4 17, s5 11, s6 21, s18 47, all passing. Earlier on the new map: orchard, morning, s1, s2, touch 78/78.
 
