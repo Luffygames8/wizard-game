@@ -10,14 +10,14 @@ export interface Story {
   /** the second scene: the spot, and the hours it happens (from, to; may run past midnight) */
   spot: string; hours?: readonly [number, number];
   unlocked: (o: OutingState) => boolean;
-  /** what to do at the middle step */
-  there: string;
+  /** the middle step: what to do, and where that is */
+  there: string; place: string;
 }
 export const STORIES: readonly Story[] = [
-  { key: 'odo', npc: 'hl_miller_odo', title: 'The wheel’s bad tooth', keepsake: 'keepsake_millers_weight', ask: 'Ask about the knocking', spot: 'mill_wall', there: 'Look at the wheel from the mill wall', unlocked: o => o.round.n >= 1 },
-  { key: 'wren', npc: 'hl_herbalist_wren', title: 'The night flower', keepsake: 'keepsake_gathering_gloves', ask: 'Ask what she is watching for', spot: 'willow_bank', hours: [20, 4], there: 'Visit the willow bank after dark', unlocked: o => o.basket.n >= 1 },
-  { key: 'bramble', npc: 'hl_tamer_bramble', title: 'The old grey one', keepsake: 'keepsake_goat_bell', ask: 'Sit with him', spot: 'heron_reeds', hours: [5, 9], there: 'Sit by the reeds at dawn', unlocked: o => o.wander.stage === 3 },
-  { key: 'hollis', npc: 'hl_reeve_hollis', title: 'The missing boundary', keepsake: 'keepsake_reeves_cloak', ask: 'Ask if the town needs eyes', spot: 'orchard_wall', hours: [20, 4], there: 'Stand by the orchard wall after nightfall', unlocked: o => o.round.n + o.basket.n >= 2 },
+  { key: 'odo', npc: 'hl_miller_odo', title: 'The wheel’s bad tooth', keepsake: 'keepsake_millers_weight', ask: 'Ask about the knocking', spot: 'mill_wall', place: 'Behind the mill', there: 'Look at the wheel from the mill wall', unlocked: o => o.round.n >= 1 },
+  { key: 'wren', npc: 'hl_herbalist_wren', title: 'The night flower', keepsake: 'keepsake_gathering_gloves', ask: 'Ask what she is watching for', spot: 'willow_bank', hours: [18, 4], place: 'Over the bridge', there: 'Visit the willow from evening (18:00) on', unlocked: o => o.basket.n >= 1 },
+  { key: 'bramble', npc: 'hl_tamer_bramble', title: 'The old grey one', keepsake: 'keepsake_goat_bell', ask: 'Sit with him', spot: 'heron_reeds', hours: [5, 9], place: 'The far bank', there: 'Sit by the reeds at dawn (05:00 to 09:00)', unlocked: o => o.wander.stage === 3 },
+  { key: 'hollis', npc: 'hl_reeve_hollis', title: 'The missing boundary', keepsake: 'keepsake_reeves_cloak', ask: 'Ask if the town needs eyes', spot: 'orchard_wall', hours: [18, 4], place: 'Below the orchard', there: 'Stand by the orchard wall from evening (18:00) on', unlocked: o => o.round.n + o.basket.n >= 2 },
 ];
 export const ENDINGS: Record<StoryKey, readonly string[]> = { odo: ['stay', 'tell'], wren: ['walk', 'leave'], bramble: ['help', 'watch'], hollis: ['honest', 'asked'] };
 export const within = (hour: number, from: number, to: number) => (from <= to ? hour >= from && hour < to : hour >= from || hour < to);
