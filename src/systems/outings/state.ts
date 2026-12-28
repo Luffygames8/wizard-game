@@ -1,0 +1,44 @@
+/** What the outings system remembers: `s.sys.outings`. Additive and lazy (no save bump): a save without it simply has not found anything yet. */
+import type { RunState } from '../../core';
+
+export interface OutingState {
+  v: 1;
+  /** Odo's rounds: paid rounds, the parcel in hand, whether it has arrived, and the season of the last payment */
+  round: { n: number; to?: string; given?: boolean; paid?: number };
+  /** Wren's basket: the same shape, for gathered herbs */
+  basket: { n: number; want?: string; got?: boolean; paid?: number };
+  /** the lost kid: 0 not asked, 1 searching, 2 home to be reported, 3 done */
+  wander: { stage: 0 | 1 | 2 | 3; green?: boolean; bank?: boolean; how?: 'waited' | 'coaxed'; visited?: number };
+  stones: string[];
+  box?: 'odo' | 'hollis' | 'kept';
+  seen: string[];
+  hints: string[];
+  told?: boolean;
+  /** the kept silver was later given back */
+  owned?: boolean;
+}
+
+export const SYS = 'outings';
+const PARCEL_TO = ['hl_herbalist_wren', 'hl_reeve_hollis', 'hl_tamer_bramble'];
+const HERB_NAMES = ['sage', 'yarrow', 'willow'];
+const empty = (): OutingState => ({ v: 1, round: { n: 0 }, basket: { n: 0 }, wander: { stage: 0 }, stones: [], seen: [], hints: [] });
+const obj = (x: unknown): Record<string, unknown> => (x && typeof x === 'object' ? (x as Record<string, unknown>) : {});
+const list = (x: unknown) => (Array.isArray(x) ? x.filter((v): v is string => typeof v === 'string') : []);
+const count = (x: unknown) => (Number.isInteger(x) && (x as number) >= 0 ? (x as number) : 0);
+
+/** A read-only copy with safe defaults: a damaged or missing block reads as "nothing found yet", and reading never writes. */
+export function read(s: RunState): OutingState {
+  const b = obj(s.sys[SYS]), r = obj(b.round), k = obj(b.basket), w = obj(b.wander), d = empty();
+  d.round = { ...(r as object), n: count(r.n) }; d.basket = { ...(k as object), n: count(k.n) };
+  d.wander = { ...(w as object), stage: ([0, 1, 2, 3].includes(w.stage as number) ? w.stage : 0) as 0 };
+  d.stones = list(b.stones); d.seen = list(b.seen); d.hints = list(b.hints);
+  if (b.box === 'odo' || b.box === 'hollis' || b.box === 'kept') d.box = b.box;
+  if (b.told === true) d.told = true;
+  if (b.owned === true) d.owned = true;
+  // an unknown name in a damaged block must not leave a job stuck open
+  if (d.round.to !== undefined && !PARCEL_TO.includes(d.round.to)) delete d.round.to;
+  if (d.basket.want !== undefined && !HERB_NAMES.includes(d.basket.want)) delete d.basket.want;
+  return d;
+}
+/** Change the block, creating it on first use. */
+export function update(s: RunState, fn: (o: OutingState) => void) { const o = read(s); fn(o); s.sys[SYS] = o; }

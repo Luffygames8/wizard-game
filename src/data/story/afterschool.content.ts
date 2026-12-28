@@ -56,7 +56,7 @@ const TOLD = [
   { id: 'idea', say: 'Tell it, and add your own idea of what it means', reply: '"A boundary mark? Maybe. I will write your idea next to it, not on top of it."', later: 'gave me your own idea as well' },
 ] as const;
 const stone = [
-  scene('as_stone_ask', 'The marked stone', '"There is a low stone south-west of town, past the mill pond, with something cut into it. I have only seen it from the path. Would you go and look at it properly, and tell me?"', [
+  scene('as_stone_ask', 'The marked stone', '"There is a low stone at the south end of town, past the vegetable garden near the river, with something cut into it. I have only seen it from the path. Would you go and look at it properly, and tell me?"', [
     { text: 'I will go', reply: '"Come and find me afterwards. There is no hurry: it has been there a long time."', effects: [set('after:stone', 'asked')] },
     { text: 'Not today', reply: '"It is not going anywhere."' },
   ]),

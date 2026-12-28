@@ -18,7 +18,7 @@ function hero(hour: number, seed = 5): RunState {
 }
 const at = (s: RunState, x: number, y: number, facing: Facing, map: string) => { const st = spatial(s)!; st.map = map; st.x = x; st.y = y; st.facing = facing; };
 const atBed = (s: RunState) => at(s, 10, 2, 'n', 'millbrook_inn');
-const atBench = (s: RunState) => at(s, 22, 13, 'n', 'millbrook');
+const atBench = (s: RunState) => at(s, 18, 18, 'e', 'millbrook');
 const hurt = (s: RunState) => { for (const id of ['health', 'stamina', 'sanity', 'mana']) if (s.res[id]) s.res[id].cur = 1; };
 
 describe('clock vocabulary', () => {
@@ -44,7 +44,7 @@ describe('sleeping at a bed', () => {
   });
   it('is hidden unless a bed is in front of the hero (the menu and the bots never see it)', () => {
     const s = hero(21); expect(actionMenu(s).some(e => e.id === 'sleep')).toBe(false);
-    at(s, 6, 6, 'n', 'millbrook'); expect(actionMenu(s).some(e => e.id === 'sleep')).toBe(false);
+    at(s, 7, 11, 'n', 'millbrook'); expect(actionMenu(s).some(e => e.id === 'sleep')).toBe(false);
     atBed(s); expect(actionMenu(s).some(e => e.id === 'sleep')).toBe(true);
     const fresh = newRun({ mode: 'custom', seed: 3, class: 'wizard', race: 'human', startAge: 16 }, metaFor('all'));
     expect(actionView(fresh, 'sleep', { tier: 'room' }).why).toBe('hidden');

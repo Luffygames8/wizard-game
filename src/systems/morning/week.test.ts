@@ -22,7 +22,7 @@ const charXp = (s: S) => Object.entries(s.stats).filter(([k]) => k.startsWith('c
 const sys = (s: S) => s.sys.childhood as { lessons: number; practice: Record<string, number>; ledger: { base: Record<string, number> } };
 /** a child who has had the first lesson and one observance, on the following morning */
 function ready() {
-  const s = newOpeningRun({ seed: 4242 }, META); at(s, 19, 8);
+  const s = newOpeningRun({ seed: 4242 }, META); at(s, 7, 18);
   expect(doAction(s, 'opening_wait_awakening').ok).toBe(true); expect(doAction(s, 'opening_go_home').ok).toBe(true); until(s, 10);
   talk(s, teacherId(s)!); pick(s, 'Just say hello'); at(s, 4, 6, 'millbrook_school'); expect(doAction(s, 'child_lessons').ok).toBe(true); pick(s, choiceViews(s).slice(-1)[0].text);
   talk(s, guardianId(s)!); pick(s, s.pending!.id === 'm_guard_saw' ? 'Strange' : 'Quiet');

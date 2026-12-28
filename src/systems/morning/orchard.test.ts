@@ -19,7 +19,7 @@ const talk = (s: S) => { const r = doAction(s, 'spatial_talk', { npc: teacherId(
 const rel = (s: S) => s.relations[teacherId(s)!]?.value ?? 0;
 /** the morning, the teacher met, the first lesson taken and the orchard question answered */
 function asked(answer = 'Yes, I would like to', seed = 4242) {
-  const s = newOpeningRun({ seed }, META); at(s, 19, 8); doAction(s, 'opening_wait_awakening'); doAction(s, 'opening_go_home'); advanceMinutes(s, 3 * HOUR);
+  const s = newOpeningRun({ seed }, META); at(s, 7, 18); doAction(s, 'opening_wait_awakening'); doAction(s, 'opening_go_home'); advanceMinutes(s, 3 * HOUR);
   at(s, 4, 6, 'millbrook_school'); talk(s); pick(s, 'Just say hello'); expect(doAction(s, 'child_lessons').ok).toBe(true); pick(s, answer); return s;
 }
 const equipped = () => { const s = asked(); talk(s); pick(s, 'I am ready'); return s; };
@@ -38,11 +38,11 @@ describe('the orchard and its gate', () => {
   it('is reached by a gate west of the inn path and left the same way, for no time, at any hour, with nobody there', () => {
     expect(validateSpatial()).toEqual([]);
     for (const hour of [1, 12, 23]) {
-      const s = newRun({ mode: 'custom', seed: 9, race: 'human', startAge: 10 }, META); s.location = 'millbrook'; advanceMinutes(s, ((hour - calendar(s).hour + 24) % 24) * HOUR); at(s, 2, 7);
+      const s = newRun({ mode: 'custom', seed: 9, race: 'human', startAge: 10 }, META); s.location = 'millbrook'; advanceMinutes(s, ((hour - calendar(s).hour + 24) % 24) * HOUR); at(s, 2, 40);
       const clock = JSON.stringify(s.clock); expect(step(s, 'w')).toEqual({ kind: 'warped', map: ORCHARD }); expect(spatial(s)).toMatchObject({ x: 16, y: 6 }); expect(npcsOnMap(s, ORCHARD)).toEqual([]);
-      expect(step(s, 'e')).toEqual({ kind: 'warped', map: 'millbrook' }); expect(spatial(s)).toMatchObject({ x: 2, y: 7 }); expect(JSON.stringify(s.clock)).toBe(clock);
+      expect(step(s, 'e')).toEqual({ kind: 'warped', map: 'millbrook' }); expect(spatial(s)).toMatchObject({ x: 2, y: 40 }); expect(JSON.stringify(s.clock)).toBe(clock);
     }
-    const s = newOpeningRun({ seed: 4242 }, META); at(s, 15, 10); expect(planTap(s, 1, 7)).toBeTruthy();
+    const s = newOpeningRun({ seed: 4242 }, META); at(s, 20, 22); expect(planTap(s, 1, 40)).toBeTruthy();
   });
   it('from every free tile the gate and all three sights can be tapped', () => {
     const s = equipped(); const m = mapById(ORCHARD)!;

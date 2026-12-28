@@ -1,4 +1,5 @@
 /** Shared browser driving for the first-season verifiers (from scripts/s1-verify.mjs): real touch through VISIBLE controls; `__arcane.snapshot()` only READS state. */
+import { walker } from './route.mjs';
 import { createRequire } from 'node:module';
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -17,7 +18,7 @@ const check = (name, ok, detail = '') => { if (ok) pass++; else fail++; console.
 const snap = p => p.evaluate(() => window.__arcane.snapshot());
 const ready = async p => { await p.waitForFunction(() => window.__arcane); await p.evaluate(() => window.__arcane.ready); await sleep(500); };
 const hold = async (p, loc, ms = 190) => { const bb = await loc.boundingBox(); const x = bb.x + bb.width / 2, y = bb.y + bb.height / 2; const c = await p.context().newCDPSession(p); await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await sleep(ms); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await c.detach(); await sleep(120); };
-const walk = async (p, ...points) => { for (const [tx, ty] of points) { let ok = false; for (let i = 0; i < 100; i++) { const { x, y } = (await snap(p)).view.player; if (x === tx && y === ty) { ok = true; break; } await hold(p, p.getByRole('button', { name: x < tx ? 'Move right' : x > tx ? 'Move left' : y < ty ? 'Move down' : 'Move up' }), Math.abs(x - tx) + Math.abs(y - ty) > 2 ? 190 : (i % 2 ? 110 : 70)); } if (!ok) return false; } return true; };
+const walk = walker(snap, (...a) => hold(...a));
 const clickTitle = async (p, re) => { await p.getByRole('button', { name: re }).click(); if ((await p.getByRole('button', { name: /Tap again/ }).count()) > 0) await p.getByRole('button', { name: /Tap again/ }).click(); };
 const openMenu = async p => { await p.getByRole('button', { name: 'Start menu' }).click(); await sleep(250); };
 const menu = async (p, label) => { await openMenu(p); await p.getByRole('menuitem', { name: label }).click(); await sleep(700); };
@@ -35,13 +36,13 @@ const choose = async (p, text) => { await p.getByRole('menuitem', { name: text }
 const reload = async p => { await p.reload(); await sleep(700); await p.getByRole('button', { name: /Continue/ }).click(); await ready(p); };
 /** tap the middle of a map tile with a real touch; false if it is off screen or under a control */
 const tapTile = async (p, tx, ty) => {
-  const [x, y] = await p.evaluate(([tx, ty]) => { const st = window.__arcane.renderStats(); const cv = document.querySelector('canvas.world-canvas').getBoundingClientRect(); const k = cv.width / st.logicalW; return [cv.left + (tx * 16 + 8 - st.cam.x) * k, cv.top + (ty * 16 + 8 - st.cam.y) * k]; }, [tx, ty]);
+  const [x, y] = await p.evaluate(([tx, ty]) => { const st = window.__arcane.renderStats(); const cv = document.querySelector('canvas.world-canvas').getBoundingClientRect(); const k = cv.width / st.logicalW; return [cv.left + ((tx + 0.5) * st.tilePx - st.cam.x) * k, cv.top + ((ty + 0.5) * st.tilePx - st.cam.y) * k]; }, [tx, ty]);
   const on = await p.evaluate(([x, y]) => x >= 0 && y >= 0 && x < innerWidth && y < innerHeight && document.elementFromPoint(x, y)?.tagName === 'CANVAS', [x, y]);
   if (on) { await p.touchscreen.tap(x, y); await sleep(2600); } return on;
 };
 const mapOf = async p => (await snap(p)).view.map;
 /** from outdoors, through the door with the D-pad */
-const enterByPad = async (p, via = []) => { await walk(p, ...via, [13, 7], [13, 6]); await hold(p, p.getByRole('button', { name: 'Move up' }), 120); await sleep(600); return (await mapOf(p)) === 'millbrook_school'; };
+const enterByPad = async (p, via = []) => { await walk(p, ...via, [5, 35]); await hold(p, p.getByRole('button', { name: 'Move up' }), 120); await sleep(600); return (await mapOf(p)) === 'millbrook_school'; };
 /** in the room: talk to the teacher from the tile below them */
 const teacher = async p => talk(p, [5, 3], 'Move up', [[5, 6]]);
 /** face the seat from below and press A */
@@ -68,9 +69,9 @@ const press = async (p, dir, ms = 120) => { await hold(p, p.getByRole('button', 
 const pressA = async p => { await p.getByRole('button', { name: 'Interact (A)' }).click(); await sleep(600); };
 const onScreenChoices = async p => p.locator("body").innerText();
 /** from the square to the tile east of the orchard gate, then through it */
-const toOrchard = async p => { await walk(p, [18, 10], [6, 10], [6, 7], [2, 7]); await press(p, 'Move left'); return (await mapOf(p)) === 'millbrook_orchard'; };
+const toOrchard = async p => { await walk(p, [2, 40]); await press(p, 'Move left'); return (await mapOf(p)) === 'millbrook_orchard'; };
 const toTown = async p => { await walk(p, [10, 8], [10, 6], [16, 6]); await press(p, 'Move right'); return (await mapOf(p)) === 'millbrook'; };
-const fromGateToSchool = async p => { await walk(p, [6, 7], [6, 10], [13, 10], [13, 7], [13, 6]); await press(p, 'Move up'); return (await mapOf(p)) === 'millbrook_school'; };
+const fromGateToSchool = async p => { await walk(p, [5, 35]); await press(p, 'Move up'); return (await mapOf(p)) === 'millbrook_school'; };
 const leaveSchool = async p => { await walk(p, [5, 5], [5, 7], [4, 7]); await press(p, 'Move down'); return (await mapOf(p)) === 'millbrook'; };
 /** walk next to a sight and use it: by the A button, or by tapping the thing */
 const hour = async p => (await snap(p)).view.hour;
@@ -81,7 +82,7 @@ const answerMoment = async p => {
 };
 /** walk to the town bench and wait an hour at a time until the clock reaches `h` */
 const waitUntil = async (p, h) => {
-  await walk(p, [13, 11], [22, 11]); await press(p, 'Move down');
+  await walk(p, [19, 17]); await press(p, 'Move down');
   for (let i = 0; i < 26; i++) { const now = await hour(p); if (Math.floor(now) === h) return true; await pressA(p); await p.getByRole('menuitem', { name: /Wait an hour/ }).click(); await sleep(500); await answerMoment(p); }
   return false;
 };
