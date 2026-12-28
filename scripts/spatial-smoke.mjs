@@ -284,7 +284,7 @@ try {
     // Settings: every supported device setting, and no way to lock yourself out
     {
       await menuTo(page, 'Settings'); await sleep(200); await shot(page, 's1-settings');
-      check('Settings exposes opacity, size, handedness, tap-to-move, button visibility and text size, with a live preview', (await page.locator('.rpg-pagebody input[type="range"]').count()) === 2 && (await page.locator('.rpg-switch').count()) === 5 && (await page.locator('.rpg-seg button').count()) === 5 && (await page.locator('.rpg-ctlpreview .pad-btn').count()) === 4);
+      check('Settings exposes opacity, size, handedness, tap-to-move, button visibility and text size and the reply switch, with a live preview', (await page.locator('.rpg-pagebody input[type="range"]').count()) === 2 && (await page.locator('.rpg-switch').count()) === 6 && (await page.locator('.rpg-seg button').count()) === 5 && (await page.locator('.rpg-ctlpreview .pad-btn').count()) === 4);
       check('no settings for systems that do not exist (no audio row)', !/audio|sound|music/i.test(await page.locator('.rpg-pagebody').innerText()));
       await page.locator('input[aria-label="Control size"]').fill('130'); await sleep(100);
       await page.locator('.rpg-seg button', { hasText: 'Left-handed' }).click(); await sleep(100);
