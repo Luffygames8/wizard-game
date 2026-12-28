@@ -27,6 +27,12 @@ export function dyeTunic(d: Uint8ClampedArray, dye: string): Uint8ClampedArray {
   }
   return out;
 }
+/** Where each sprite gives light, as [x, y, radius] in its own pixels: lanterns and lit windows. */
+export const LIGHTS: Record<string, [number, number, number][]> = {
+  lamp_post: [[6, 11, 44]], lamp_banner: [[6, 11, 44]], shrine: [[17, 36, 18], [47, 36, 18]],
+  inn: [[65, 140, 28], [122, 140, 28], [44, 95, 14], [140, 95, 14], [44, 142, 14], [140, 142, 14], [92, 88, 14], [44, 71, 10], [139, 71, 10]],
+  cottage: [[61, 115, 18], [105, 108, 16]], mill_body: [[57, 140, 15], [83, 140, 15], [77, 83, 13], [32, 67, 10], [123, 98, 12]],
+};
 export const WHEEL_MS = 170, GLINT_MS = 380, SURF_MS = 260, CHUNK = 8;
 export interface Actor { sortY: number; draw: (c: Ctx) => void }
 interface Drawable { f: Frame; id: string; x: number; y: number; sortY: number; layer: string; atlas?: Atlas; wheel?: { f: Frame; splash: Frame[]; x: number; y: number; sx: number; sy: number } }
@@ -361,5 +367,39 @@ export class ArtScene {
     c.drawImage(cv as CanvasImageSource, Math.round(px - f.ax - cx), Math.round(py - f.ay - cy));
   }
   private villagers = new Map<string, Canvas>();
+  /** After the day/night tint: lamps and windows glow as it gets dark, butterflies visit the flowers by day and fireflies by night. */
+  drawLife(c: Ctx, cx: number, cy: number, w: number, h: number, tint: number, t: number, hero?: { x: number; y: number }) {
+    const dark = Math.min(1, Math.max(0, (tint - 0.1) / 0.4));
+    const seen = (x: number, y: number, r: number) => x + r > cx && x - r < cx + w && y + r > cy && y - r < cy + h;
+    if (dark > 0) {
+      c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = dark;
+      for (const d of this.objects) for (const [lx, ly, r] of LIGHTS[d.id] ?? []) {
+        const x = d.x + lx, y = d.y + ly; if (seen(x, y, r)) c.drawImage(this.glow(r) as CanvasImageSource, Math.round(x - r - cx), Math.round(y - r - cy));
+      }
+      // a little light goes with the hero, so they can still be picked out on a small screen at night
+      if (hero) { c.globalAlpha = dark * 0.45; c.drawImage(this.glow(34) as CanvasImageSource, Math.round(hero.x - 34 - cx), Math.round(hero.y - 52 - cy)); }
+      c.restore();
+    }
+    if (!t) return;   // reduced motion: no drifting things
+    const night = dark > 0.6; if (!night && dark > 0) return;
+    for (const d of this.decals) {
+      if (d.f.group !== 'flower' || !seen(d.x, d.y, 40)) continue;
+      const k = hash(d.x, d.y, 41); if (k > (night ? 0.45 : 0.14)) continue;
+      const p = t / (night ? 1400 : 700) + k * 90;
+      const x = Math.round(d.x + d.f.w / 2 + Math.sin(p) * 12 + Math.sin(p * 2.3) * 4 - cx), y = Math.round(d.y - 4 + Math.cos(p * 1.4) * 7 - cy);
+      if (night) { if (Math.sin(p * 3) > -0.3) { c.fillStyle = 'rgba(210,255,120,0.35)'; c.fillRect(x - 1, y - 1, 3, 3); c.fillStyle = '#f2ffb0'; c.fillRect(x, y, 1, 1); } }
+      else { const open = Math.floor(t / 130 + k * 7) % 2; c.fillStyle = k < 0.07 ? '#fff4d0' : '#ffb545'; c.fillRect(x - 1 - open, y, 1 + open, 2); c.fillRect(x + 1, y, 1 + open, 2); c.fillStyle = '#4a3020'; c.fillRect(x, y, 1, 2); }
+    }
+  }
+  private glows = new Map<number, Canvas>();
+  /** A warm pool of light in a few flat bands, so it stays crisp like the rest of the artwork. */
+  private glow(r: number): Canvas {
+    let cv = this.glows.get(r); if (cv) return cv; cv = make(r * 2, r * 2); const x = cv.getContext('2d') as Ctx; const d = new Uint8ClampedArray(r * r * 16);
+    for (let py = 0; py < r * 2; py++) for (let px = 0; px < r * 2; px++) {
+      const q = Math.hypot(px + 0.5 - r, py + 0.5 - r) / r; if (q >= 1) continue;
+      const i = (py * r * 2 + px) * 4; d[i] = 255; d[i + 1] = 176; d[i + 2] = 72; d[i + 3] = q < 0.25 ? 120 : q < 0.5 ? 68 : q < 0.75 ? 36 : 16;
+    }
+    x.putImageData(new ImageData(d as Uint8ClampedArray<ArrayBuffer>, r * 2, r * 2), 0, 0); this.glows.set(r, cv); return cv;
+  }
   static hash = hash;
 }

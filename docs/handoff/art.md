@@ -1,20 +1,19 @@
 # Art handoff
 
-## Done
-- Millbrook and the orchard are drawn with the approved artwork. `src/ui/world/art/village.ts` dresses any layout from its tiles and marks,
-  so it works on the current map and on the world draft `f3be3a2` (32x48: inn, mill with wheel, bridge, fountain, stalls, round plaza).
-- Villagers: the hero sprite with a dyed tunic until brief 1 arrives. Backlog and briefs: `docs/ART_BACKLOG.md`.
+## Done since 881dcc7 (integrated)
+- Lamps and windows glow as it gets dark, with a small light on the hero; butterflies by day, fireflies by night (off with reduced motion).
+- Bridge: deck surface, no reeds growing through it, ripples; ripples under the mill wheel.
+- Flagstones before doors, flower beds along house fronts, and single props chosen by what they stand beside (more of the approved sprites used).
+- Vertical fences are posts (the side-on sprite read as ladders).
 
 ## Checks
-`npm run typecheck`, `npm test` (1,706), `npm run build`, `scripts/spatial-smoke.mjs` (220/220), `npm run assets:check`, lane check: all pass on
-the current layout. New village tests also pass with the draft map file swapped in. Screenshots: headless Chromium with an iPhone profile, not a phone.
+`npm run typecheck`, `npm test` (1,709), `npm run build`, `npm run assets:check`, lane check: pass. World art tests also pass with the map from
+world `167b868`, and day and night screenshots were taken of it (headless Chromium, iPhone profile, not a phone).
+`scripts/spatial-smoke.mjs`: 219/220. "idle redraw rate is low" read 13 fps against a limit of 12.
 
-## Not verified
-The other browser scripts; a full walk of the draft layout; performance of the draft layout on its own; reaching every new look mark by tapping.
+## For quality
+That idle check samples 600 ms after opening. Without this change the same probe also read 11-14 fps at 600 ms and 7-9 fps from 1.8 s on,
+so it measures start-up. Sampling later would fix it.
 
-## Requests
-- Integrator: `canvasRenderer.ts` now draws villagers with `ArtScene.drawVillager`; nothing shared changed.
-- World: a new tile letter or mark id needs a line in `village.ts` (unknown blocked marks get a generic sprite; unknown blocked tiles fail the test).
-
-## Next
-Recheck after the layout is integrated; process brief 1 and 2 sheets when they arrive.
+## Waiting
+Villager and interior sheets (briefs 1 and 2 in `docs/ART_BACKLOG.md`).
