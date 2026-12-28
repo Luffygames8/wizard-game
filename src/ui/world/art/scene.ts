@@ -9,6 +9,7 @@ import type { CompiledMap } from '../../../systems/spatial';
 import { artMapFor, hash, type ArtMap, type ArtProp } from './artMaps';
 import { ENV_ANIMS, HERO_ANIMS, TILE_PX, type Atlas, type ArtPack, type Frame } from './atlas';
 import { GROUNDS, bakeRegion, coarseRegion, groundGrid, type BakeInput, type Tex } from './ground';
+import { villagerPixels, type Look } from './villagers';
 import { shoreDecor, type DecorSpot } from './shore';
 import { targetAt as findTarget, targetRect, type ArtTarget } from './targets';
 import type { OverlayGeometry } from '../overlay';
@@ -18,15 +19,6 @@ type Canvas = HTMLCanvasElement | OffscreenCanvas;
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 const make = (w: number, h: number): Canvas => { if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h); const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 
-/** Repaint the green pixels (the tunic) in `dye`, keeping each pixel's light and shade. */
-export function dyeTunic(d: Uint8ClampedArray, dye: string): Uint8ClampedArray {
-  const out = new Uint8ClampedArray(d); const n = parseInt(dye.slice(1), 16), rgb = [n >> 16, (n >> 8) & 255, n & 255];
-  for (let i = 0; i < out.length; i += 4) {
-    const [r, g, b] = [d[i], d[i + 1], d[i + 2]]; if (!d[i + 3] || !(g >= r && g > b * 1.15 && g > 45)) continue;
-    const l = (r + g + b) / 3 / 95; for (let k = 0; k < 3; k++) out[i + k] = rgb[k] * l;
-  }
-  return out;
-}
 /** Where each sprite gives light, as [x, y, radius] in its own pixels: lanterns and lit windows. */
 export const LIGHTS: Record<string, [number, number, number][]> = {
   lamp_post: [[6, 11, 44]], lamp_banner: [[6, 11, 44]], shrine: [[17, 36, 18], [47, 36, 18]],
@@ -358,13 +350,13 @@ export class ArtScene {
     this.drawActorShadow(c, cx, cy, px, py);
     c.drawImage(this.pack.hero.img, f.x, f.y, f.w, f.h, Math.round(px - f.ax - cx), Math.round(py - f.ay - cy), f.w, f.h);
   }
-  /** A villager. There is no villager artwork yet (docs/ART_BACKLOG.md, brief 1), so this is the hero's sprite with the tunic dyed to the role's colour. */
-  drawVillager(c: Ctx, cx: number, cy: number, px: number, py: number, facing: string, dye: string) {
+  /** A villager. There is no villager artwork yet, so this is a stand-in made from the hero's sprite (villagers.ts). */
+  drawVillager(c: Ctx, cx: number, cy: number, px: number, py: number, facing: string, look: Look) {
     const id = heroFrameId(facing, null); const f = this.pack.hero.doc.frames[id]; if (!f) return;
-    const key = `${id}:${dye}`; let cv = this.villagers.get(key);
-    if (!cv) { const src = this.pack.hero.pixels(id); cv = make(src.w, src.h); (cv.getContext('2d') as Ctx).putImageData(new ImageData(dyeTunic(src.d, dye) as Uint8ClampedArray<ArrayBuffer>, src.w, src.h), 0, 0); this.villagers.set(key, cv); }
+    const key = `${id}:${look.dye}:${look.hair}:${look.tall}:${look.wide}`; let cv = this.villagers.get(key);
+    if (!cv) { const src = this.pack.hero.pixels(id); const v = villagerPixels(src.d, src.w, src.h, look); cv = make(v.w, v.h); (cv.getContext('2d') as Ctx).putImageData(new ImageData(v.d as Uint8ClampedArray<ArrayBuffer>, v.w, v.h), 0, 0); this.villagers.set(key, cv); }
     this.drawActorShadow(c, cx, cy, px, py);
-    c.drawImage(cv as CanvasImageSource, Math.round(px - f.ax - cx), Math.round(py - f.ay - cy));
+    c.drawImage(cv as CanvasImageSource, Math.round(px - f.ax - cx - (cv.width - f.w) / 2), Math.round(py - f.ay - cy - look.tall));
   }
   private villagers = new Map<string, Canvas>();
   /** After the day/night tint: lamps and windows glow as it gets dark, butterflies visit the flowers by day and fireflies by night. */
