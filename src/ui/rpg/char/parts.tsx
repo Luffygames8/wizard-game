@@ -4,6 +4,8 @@ import { ATTRS } from '../../../data/schemas';
 import { breakdown, candidatesFor, previewEquip, wornIn, type Candidate, type HeroSlot, type Preview } from '../../../systems/smithing';
 import { ChoiceRows, PixIcon, RpgButton, type MenuEntry } from '../components';
 import ItemSlot from '../items/ItemSlot';
+import Chips from './Chips';
+import { netChanges } from './compare';
 import { ALL_SLOTS, RING_LEFT, RING_RIGHT, SLOT_META, gradeInfo, iconForGear } from './gear';
 
 const ATTR_NAMES: Record<string, string> = { might: 'Might', agility: 'Agility', intellect: 'Intellect', willpower: 'Willpower', charisma: 'Charisma', luck: 'Luck' };
@@ -131,6 +133,8 @@ export function selectionRows(s: RunState, slot: HeroSlot): SelRow[] {
     rows.push({
       id: c.uid, kind: 'item', cand: c, label: c.name, disabled: !!c.why && !/^Already/.test(c.why ?? ''), why: c.why,
       lead: <ItemSlotGear c={c} />,
+      // the net difference against what is worn now, on every row, so pieces can be compared without tapping through them
+      extra: c.why ? undefined : <Chips chips={netChanges(previewEquip(s, { kind: 'equip', uid: c.uid, offhand: c.offhand }))} none="No change to your figures" />,
       hint: [g.word, c.set ? `Set: ${c.set}` : undefined, bits.join(' · '), req, c.equippedIn ? 'worn' : undefined].filter(Boolean).join(' · '),
     });
   }
@@ -161,4 +165,4 @@ export function SelectionPanel({ s, slot, rows, index, onIndex, onConfirm, onCan
     </section>
   );
 }
-void find; void previewEquip; void ATTRS;
+void find; void ATTRS;

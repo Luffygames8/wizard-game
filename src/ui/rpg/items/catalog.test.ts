@@ -71,7 +71,7 @@ describe('what an item says and what can be done with it', () => {
     const by = (id: string) => allItems(s).find(x => x.id === id || x.category === id)!;
     expect(itemActions(s, by('healing_draught')).map(x => x.label)).toEqual(['Drink']);
     const read = itemActions(s, by('apothecary_folio')); expect(read.map(x => x.label)).toEqual(['Read']); expect(read[0].view.minutes).toBeGreaterThanOrEqual(24 * 60); expect(read[0].confirm).toMatch(/day/);
-    expect(itemActions(s, by('iron'))).toEqual([]); expect(itemActions(s, by('weapon'))).toEqual([]);
+    expect(itemActions(s, by('iron'))).toEqual([]); expect(itemActions(s, by('weapon')).map(x => x.label)).toEqual(['Equip']);
   });
   it('an action the engine refuses is shown with its reason, not hidden or invented', () => {
     const s = hero(); give(s, { op: 'item', id: 'apothecary_folio', qty: 1 }); s.flags['studied:apothecary_folio'] = true;

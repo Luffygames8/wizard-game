@@ -23,6 +23,7 @@ import { loadSettings, saveSettings, type UiSettings } from '../settings';
 import { autosave, ACTION_TABS, CATEGORY_NAMES, slotText, nice } from './engine';
 import EventModal, { VictoryCard } from './EventModal';
 import Sheet, { Bar } from './Sheet';
+import { foldChildRefusals } from './childActions';
 import StartMenu, { type StartPage } from '../rpg/StartMenu';
 import BagPage from '../rpg/BagPage';
 import CharacterPage from '../rpg/char/CharacterPage';
@@ -30,6 +31,8 @@ import { SavePage, SettingsPage } from '../rpg/pages';
 import { MapPage } from '../rpg/map/MapPage';
 import { JournalPage } from '../rpg/journal/JournalPage';
 import RecordsPage from '../rpg/RecordsPage';
+import OpportunitiesPage from '../rpg/opportunities/OpportunitiesPage';
+import { currentOpportunities } from '../rpg/opportunities/source';
 import { installKeyRouting } from '../rpg/input';
 import { BottomPanel, ChoiceRows, type MenuEntry } from '../rpg/components';
 import { useToast } from './App';
@@ -139,7 +142,8 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   ] : [];
   // S13: the Academy page, for any life that studies (or studied) at a campus
   const campus = safe(() => campusView(s));
-  const startEntries = [...(campus ? [{ id: 'campus' as const, label: 'Academy', icon: 'journal' }] : []), ...openingEntries];
+  const opportunities = safe(() => currentOpportunities(s)) ?? [];
+  const startEntries = [...(opportunities.length ? [{ id: 'opportunities' as const, label: 'Opportunities', icon: 'map' }] : []), ...(campus ? [{ id: 'campus' as const, label: 'Academy', icon: 'journal' }] : []), ...openingEntries];
   // after a scene is closed a running term goes on by itself; it never answers anything
   const resumeTerm = () => { if (campusOf(s)?.term && !debtNotice(s) && !s.pending && !s.queue.length && s.status === 'active') { const r = drive({ kind: 'action', args: ['campus_term', {}] }); if (r?.ok && r.msg && !s.pending) toast(r.msg, 'info'); } };
   const owing = fight ? undefined : debtNotice(s);   // the notice waits for the fight to end
@@ -213,6 +217,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
       {!covered && page === 'character' && <CharacterPage s={s} onBack={backToMenu} perform={perform} />}
       {!covered && page === 'bag' && <BagPage s={s} onBack={backToMenu} perform={perform} view={settings.bagView} onView={v => { const next = { ...settings, bagView: v }; setSettings(next); saveSettings(next); }} />}
       {!covered && page === 'map' && <MapPage s={s} menu={menuList} mapped={inWorld} onTravel={(id, p) => perform(id, p)} onBack={backToMenu} />}
+      {!covered && page === 'opportunities' && <OpportunitiesPage s={s} list={opportunities} onBack={backToMenu} />}
       {!covered && page === 'journal' && <JournalPage s={s} onBack={backToMenu} />}
       {!covered && page === 'records' && <RecordsPage s={s} onBack={backToMenu} />}
       {!covered && page === 'save' && <SavePage s={s} onBack={backToMenu}
@@ -252,9 +257,10 @@ function DelveCard({ delve }: { delve: NonNullable<ReturnType<typeof delveView>>
 }
 
 function ActionsPanel({ list, actTab, setActTab, onAction }: { list: ActionMenuEntry[]; actTab: string; setActTab: (t: string) => void; onAction: (a: ActionMenuEntry) => void }) {
+  const { shown: usable, folded } = foldChildRefusals(list);
   const known = new Set(ACTION_TABS.flatMap(t => t.cats));
   const tabOf = (cat: string) => ACTION_TABS.find(t => t.cats.includes(cat))?.id ?? 'main';
-  const visible = list.filter(a => tabOf(a.category) === actTab || (!known.has(a.category) && actTab === 'main'));
+  const visible = usable.filter(a => tabOf(a.category) === actTab || (!known.has(a.category) && actTab === 'main'));
   const cats = [...new Set(visible.map(a => a.category))];
   const order = (a: ActionMenuEntry) => (a.ok ? 0 : 1);
   return (
@@ -266,6 +272,7 @@ function ActionsPanel({ list, actTab, setActTab, onAction }: { list: ActionMenuE
         })}
       </div>
       {!visible.length && <p className="muted small pad">Nothing to do here yet.</p>}
+      {folded > 0 && <p className="muted small">{folded} things here are for when you are older.</p>}
       {cats.map(cat => (
         <div key={cat} className="stack-s">
           <h3 className="cat-head">{CATEGORY_NAMES[cat] ?? nice(cat)}</h3>

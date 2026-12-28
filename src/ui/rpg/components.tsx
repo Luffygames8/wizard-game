@@ -32,7 +32,7 @@ export function RpgButton({ children, onClick, kind = 'plain', disabled, ariaLab
   return <button className={`rpg-btn rpg-btn-${kind}`} onClick={onClick} disabled={disabled} aria-label={ariaLabel}>{children}</button>;
 }
 
-export interface MenuEntry { id: string; label: string; icon?: string; /** replaces the icon (an item slot, for example) */ lead?: ReactNode; hint?: string; /** right-aligned detail (a price, a duration) */ meta?: string; /** shown greyed with `why` under it; choosing it does nothing */ disabled?: boolean; why?: string }
+export interface MenuEntry { id: string; label: string; icon?: string; /** replaces the icon (an item slot, for example) */ lead?: ReactNode; hint?: string; /** right-aligned detail (a price, a duration) */ meta?: string; /** a line of its own under the label (equipment comparison) */ extra?: ReactNode; /** shown greyed with `why` under it; choosing it does nothing */ disabled?: boolean; why?: string }
 /** A vertical list with a cursor. Tapping a row moves the cursor and chooses it; the pad moves the cursor and A chooses (see useListInput). */
 export function MenuList({ items, index, onIndex, onChoose, iconPx = 36 }: { items: MenuEntry[]; index: number; onIndex: (i: number) => void; onChoose: (e: MenuEntry) => void; iconPx?: number }) {
   return (
@@ -42,7 +42,7 @@ export function MenuList({ items, index, onIndex, onChoose, iconPx = 36 }: { ite
           <button role="menuitem" className={`rpg-item ${i === index ? 'on' : ''} ${e.disabled ? 'disabled' : ''}`} aria-disabled={e.disabled || undefined} onClick={() => { onIndex(i); onChoose(e); }}>
             <span className="rpg-cursor" aria-hidden="true" />
             {e.lead ?? (e.icon && <PixIcon name={e.icon} size={iconPx} />)}
-            <span className="rpg-item-label">{e.label}{e.disabled && e.why ? <small className="rpg-why">{e.why}</small> : e.hint && <small>{e.hint}</small>}</span>
+            <span className="rpg-item-label">{e.label}{e.disabled && e.why ? <small className="rpg-why">{e.why}</small> : e.hint && <small>{e.hint}</small>}{e.extra}</span>
             {e.meta && <span className="rpg-item-meta">{e.meta}</span>}
           </button>
         </li>
