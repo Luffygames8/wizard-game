@@ -27,9 +27,12 @@ const MARK_ART: Record<string, string> = {
 const TYPE_ART: Record<string, string> = { facility: 'notice_board', sign: 'signpost', look: 'rocks' };
 const STALLS = ['stall_green', 'stall_blue', 'stall_cream'];
 const GOODS = ['goods_apples', 'goods_bread', 'goods_carrots', 'goods_herbs', 'goods_pots', 'goods_cloth', 'goods_potions', 'goods_lemons'];
-/** things standing on a single blocked 'n' tile: street furniture on paving, working clutter elsewhere */
-const PAVED_PROPS = ['lamp_post', 'planter_yellow', 'planter_white', 'lamp_banner', 'barrel_violet'];
-const YARD_PROPS = ['barrel', 'crate', 'sack_grain', 'sack_flour', 'grain_barrel', 'hay_bale', 'barrel_water'];
+/** things standing on a single blocked 'n' tile, chosen by what it stands beside */
+const PAVED_PROPS = ['lamp_post', 'planter_yellow', 'lamp_banner', 'planter_white', 'barrel_violet'];
+const HOUSE_PROPS = ['barrel', 'trough', 'crate', 'flowerbox', 'woodshed', 'barrel_water'];
+const STALL_PROPS = ['sack_grain', 'grain_crate', 'sack_flour', 'grain_barrel', 'crates'];
+const FIELD_PROPS = ['tool_rack', 'soil_box', 'wheelbarrow', 'hay_pile'];
+const YARD_PROPS = ['well', 'cart', 'drying_rack', 'wheelbarrow', 'haystack', 'tool_rack', 'hay_bale', 'trough'];
 /** the waterwheel on a mill that has the river on its right, offsets from the sprite's anchor */
 const WHEEL = { dx: 44, dy: -37, splashDx: 70, splashDy: -5 };
 /** the wooden bridge's deck is its rows 22-38; the sprite is lifted so the feet of someone crossing stand on it */
@@ -110,6 +113,8 @@ export function villageProps(m: CompiledMap, opts: { orchard?: boolean } = {}): 
   const basin = extent(m, 'F');
   if (basin) P.push({ frame: 'fountain', tx: basin.x0 + Math.floor((basin.x1 - basin.x0) / 2), ty: basin.y1, ox: T / 2, layer: 'object', solid: { w: basin.x1 - basin.x0 + 1, h: basin.y1 - basin.y0 + 1 } });
   const at = (x: number, y: number) => m.rows[y]?.[x] ?? ' ';
+  const turn: Record<string, number> = {};
+  const beds = new Set(flowerBeds(m).map(([x, y]) => `${x},${y}`));
   const near = (x: number, y: number, chars: string) => chars.includes(at(x + 1, y)) || chars.includes(at(x - 1, y)) || chars.includes(at(x, y + 1)) || chars.includes(at(x, y - 1));
   for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) {
     const c = at(x, y), r = hash(x, y, 2), r2 = hash(x, y, 3), ox = Math.round((hash(x, y, 7) - 0.5) * 14), oy = Math.round((hash(x, y, 8) - 0.5) * 8);
@@ -121,16 +126,19 @@ export function villageProps(m: CompiledMap, opts: { orchard?: boolean } = {}): 
     } else if (c === 'h') P.push({ frame: BUSHES[Math.floor(r * BUSHES.length)], tx: x, ty: y, layer: 'object', solid: { w: 1, h: 1 } });
     else if (c === 'f') {
       const horiz = at(x - 1, y) === 'f' || at(x + 1, y) === 'f', vert = at(x, y - 1) === 'f' || at(x, y + 1) === 'f';
-      P.push({ frame: horiz && !vert ? 'fence_a' : vert && !horiz ? 'fence_side' : 'fence_post', tx: x, ty: y, layer: 'object', solid: { w: 1, h: 1 } });
+      P.push({ frame: horiz && !vert ? 'fence_a' : 'fence_post', tx: x, ty: y, layer: 'object', solid: { w: 1, h: 1 } });
     } else if (c === 'c') {
       const crop = ['crop_wheat', 'crop_carrot', 'crop_cabbage', 'crop_tomato', 'crop_pumpkin'][y % 5];
       P.push({ frame: crop, tx: x, ty: y, ox: -8, oy: -3, layer: 'object' }, { frame: crop, tx: x, ty: y, ox: 8, oy: -3, layer: 'object' });
     } else if (c === 'n') {
-      const set = near(x, y, 's') ? PAVED_PROPS : YARD_PROPS;
-      P.push({ frame: set[Math.floor(r * set.length)], tx: x, ty: y, layer: 'object', solid: { w: 1, h: 1 } });
+      const set = near(x, y, 's') ? PAVED_PROPS : near(x, y, 'j') ? STALL_PROPS : near(x, y, 'RrWy') ? HOUSE_PROPS : near(x, y, 'cf') ? FIELD_PROPS : YARD_PROPS;
+      // taken in turn, not by chance, so neighbouring things differ
+      P.push({ frame: set[(turn[set[0]] = (turn[set[0]] ?? -1) + 1) % set.length], tx: x, ty: y, layer: 'object', solid: { w: 1, h: 1 } });
     } else if (c === 'b' && at(x - 1, y) !== 'b') {
       let n = 1; while (at(x + n, y) === 'b') n++;
       P.push({ frame: 'bridge_wood', tx: x + Math.floor((n - 1) / 2), ty: y + 1, oy: BRIDGE_OY, layer: 'deck' });
+    } else if (beds.has(`${x},${y}`)) {
+      P.push({ frame: FLOWERS[x % FLOWERS.length], tx: x, ty: y, ox: -6, oy: -6, layer: 'decal' }, { frame: FLOWERS[(x + y) % 2], tx: x, ty: y, ox: 7, oy: -1, layer: 'decal' });
     } else if (c === 'g' && !edge) {
       const byTree = near(x, y, 't'), byTrack = near(x, y, 'pso');
       if (byTree && r < 0.45) P.push({ frame: r < 0.04 ? 'mushrooms_red' : r < 0.07 ? 'mushrooms_tan' : r < 0.25 ? 'fern' : 'clump', tx: x, ty: y, ox, oy, layer: 'decal' });
@@ -139,6 +147,45 @@ export function villageProps(m: CompiledMap, opts: { orchard?: boolean } = {}): 
     }
   }
   return P;
+}
+
+/** Flower beds along the front of each house, on open grass, leaving the doorway clear. */
+export function flowerBeds(m: CompiledMap): [number, number][] {
+  const out: [number, number][] = [];
+  for (const b of buildings(m)) {
+    if (b.y1 === b.y0 || b.door?.id.startsWith('inn')) continue;
+    const door = b.door?.x ?? Math.floor((b.x0 + b.x1) / 2), y = b.y1 + 1;
+    for (let x = b.x0; x <= b.x1; x++) if (Math.abs(x - door) > 1 && m.rows[y]?.[x] === 'g') out.push([x, y]);
+  }
+  return out;
+}
+
+type Dressing = Pick<ArtMap, 'groundOver' | 'variants' | 'reserve' | 'ripples' | 'surfaces'>;
+/** What lies flat around the buildings and the river: flagstones before the inn and school, soil under the flower beds, the bridge and the mill's pool. */
+export function dressing(m: CompiledMap, props: ArtProp[]): Dressing {
+  const d: Dressing = { groundOver: [], variants: [], reserve: [], ripples: [], surfaces: [] };
+  for (const [tx, ty] of flowerBeds(m)) d.groundOver.push({ tx, ty, ground: 'soil' });
+  for (const b of buildings(m)) {
+    if (!b.door) continue;
+    for (const tx of [b.door.x - 1, b.door.x, b.door.x + 1]) {
+      const ty = b.door.y + 1; if (!'gp'.includes(m.rows[ty]?.[tx] ?? ' ')) continue;
+      d.groundOver.push({ tx, ty, ground: 'stone' }); d.variants.push({ tx, ty, variant: 1 });
+    }
+  }
+  const inside = (x0: number, y0: number, x1: number, y1: number) => ({ x0: Math.max(0, x0), y0: Math.max(0, y0), x1: Math.min(m.width - 1, x1), y1: Math.min(m.height - 1, y1) });
+  for (const p of props.filter(q => q.frame === 'bridge_wood')) {
+    let x = p.tx; const y = p.ty - 1; while (m.rows[y][x - 1] === 'b') x--;
+    let n = 1; while (m.rows[y][x + n] === 'b') n++;
+    d.surfaces.push({ frame: p.frame, tx: p.tx, ty: p.ty, oy: p.oy, band: { y0: 22, y1: 38 }, tiles: Array.from({ length: n }, (_, i) => [x + i, y] as [number, number]) });
+    d.reserve.push(inside(x - 1, y - 1, x + n, y + 2));
+    for (const [px, py, id, ph] of [[x * T + 6, (y + 1) * T + 14, 'wr_5', 0], [(x + n) * T - 5, (y + 1) * T + 14, 'wr_5', 3], [x * T + 8, (y + 1) * T + 30, 'wr_1', 5], [(x + n) * T - 7, (y + 1) * T + 30, 'wr_1', 1]] as const) d.ripples.push({ x: px, y: py, id, ph });
+  }
+  for (const p of props.filter(q => q.wheel)) {
+    const sx = p.tx * T + T / 2 + (p.ox ?? 0) + p.wheel!.splashDx, sy = (p.ty + 1) * T + p.wheel!.splashDy;
+    d.reserve.push(inside(Math.floor(sx / T) - 1, p.ty - 3, Math.floor(sx / T) + 1, p.ty + 1));
+    d.ripples.push({ x: sx - 4, y: sy + 10, id: 'wr_7', ph: 2 }, { x: sx + 8, y: sy + 16, id: 'wr_3', ph: 6 });
+  }
+  return d;
 }
 
 /** Tap targets: a building's doorway means its door; a marked object's sprite means that object. */
@@ -168,12 +215,15 @@ export function plaza(m: CompiledMap): GroundShape[] | undefined {
 
 /** The art description of a village map. Read lazily: the map's content is registered at boot, after this module loads. */
 export function villageArt(mapId: string, opts: { orchard?: boolean } = {}): ArtMap {
-  let targets: ArtTarget[] | null = null; let shapes: GroundShape[] | undefined | null = null;
+  let targets: ArtTarget[] | null = null; let shapes: GroundShape[] | undefined | null = null; let flat: Dressing | null = null;
   const map = () => mapById(mapId)!;
+  const dressed = () => (flat ??= dressing(map(), villageProps(map(), opts)));
   return {
     mapId, tilePx: T,
     ground: { g: 'grass', p: 'path', s: 'stone', o: 'stone', w: 'water', b: 'water', c: 'soil', X: 'path', E: 'path', S: mapId === 'millbrook' ? 'path' : 'grass', P: 'path' },
-    overrides: [], groundOver: [], variants: [], reserve: [], surfaces: [], ripples: [],
+    overrides: [],
+    get groundOver() { return dressed().groundOver; }, get variants() { return dressed().variants; }, get reserve() { return dressed().reserve; },
+    get surfaces() { return dressed().surfaces; }, get ripples() { return dressed().ripples; },
     get targets() { return (targets ??= villageTargets(map(), villageProps(map(), opts))); },
     get shapes() { if (shapes === null) shapes = plaza(map()); return shapes; },
     props: m => villageProps(m, opts),

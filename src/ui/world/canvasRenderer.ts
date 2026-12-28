@@ -255,6 +255,7 @@ export class CanvasRenderer implements WorldRenderer {
     // day/night tint, then the warp fade
     const tint = tintFor(v.hour, v.map.kind === 'interior');
     if (tint.a > 0.004) { ctx.fillStyle = tintCss(tint); ctx.fillRect(0, 0, l.w, l.h); }
+    scene?.drawLife(ctx as Ctx_, cx, cy, l.w, l.h, tint.a, this.cfg.reducedMotion ? 0 : t, { x: this.vis.x * T + T / 2, y: this.vis.y * T + T - 3 });
     if (this.fadeAt >= 0) {
       const f = (t - this.fadeAt) / this.cfg.fadeMs;
       if (f >= 1) this.fadeAt = -1; else { ctx.fillStyle = `rgba(0,0,0,${(1 - f).toFixed(2)})`; ctx.fillRect(0, 0, l.w, l.h); }
