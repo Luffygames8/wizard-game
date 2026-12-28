@@ -71,6 +71,10 @@ export function SettingsPage({ settings, onChange, onBack }: { settings: UiSetti
         <Switch label="Show short hints" on={settings.hints} onChange={v => onChange({ ...settings, hints: v })} />
         <RpgButton onClick={() => onChange({ ...settings, hints: true, seenHints: [] })}>Show hints again</RpgButton>
       </Panel>
+      <Panel title="Conversations">
+        <Switch label="Pass replies you have read before" on={settings.quickReplies} onChange={v => onChange({ ...settings, quickReplies: v })} />
+        <p className="small muted">A reply you have already read, with nothing new to report, shows briefly instead of waiting for Continue.</p>
+      </Panel>
       <Panel title="Reading">
         <div className="rpg-seg" role="radiogroup" aria-label="Text size">
           {SIZES.map(z => <button key={z.id} role="radio" aria-checked={settings.textSize === z.id} className={settings.textSize === z.id ? 'on' : ''} onClick={() => onChange({ ...settings, textSize: z.id })}>{z.label}</button>)}

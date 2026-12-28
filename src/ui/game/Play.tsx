@@ -23,6 +23,7 @@ import { loadSettings, saveSettings, type UiSettings } from '../settings';
 import { autosave, ACTION_TABS, CATEGORY_NAMES, slotText, nice } from './engine';
 import EventModal, { VictoryCard } from './EventModal';
 import { DialogueBox } from '../rpg/dialogue/DialogueBox';
+import { replyMemory } from '../rpg/dialogue/seenReplies';
 import Sheet, { Bar } from './Sheet';
 import { foldChildRefusals } from './childActions';
 import StartMenu, { type StartPage } from '../rpg/StartMenu';
@@ -74,6 +75,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   const [settings, setSettings] = useState<UiSettings>(() => loadSettings());
   const [actTab, setActTab] = useState('main');
   const [picker, setPicker] = useState<ActionMenuEntry | null>(null);
+  const [replies] = useState(() => replyMemory());
   const [summary, setSummary] = useState<{ title: string; lines: string[] } | null>(null);
 
   /** Run an engine call safely, then save and re-render. */
@@ -249,7 +251,13 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
       {!covered && picker && <Picker entry={picker} onPick={o => perform(picker.id, o.params)} onBare={() => perform(picker.id)} onClose={() => setPicker(null)} />}
       {!covered && s.victoryChoice && !s.pending && s.victory && <VictoryCard text={s.victory.text} onEnd={() => perform('victory_end')} onContinue={() => perform('victory_continue')} />}
       {!covered && <EventModal s={s}
-        onChoose={i => act(() => { told(drive({ kind: 'choice', args: [i] })); })}
+        onChoose={i => act(() => {
+          const scene = s.pending?.id;
+          told(drive({ kind: 'choice', args: [i] }));
+          const r = s.pending?.result;
+          // a reply already read, with nothing to report, does not need its page again
+          if (scene && r && s.pending?.id === scene && replies.passes(scene, r) && settings.quickReplies) { closeEvent(s); toast(r.text, 'info'); resumeTerm(); }
+        })}
         onClose={() => act(() => { closeEvent(s); resumeTerm(); })}
         onDecline={() => act(() => declineEvent(s))}
         onRoom={k => act(() => { told(drive({ kind: 'room', args: [k] })); })}

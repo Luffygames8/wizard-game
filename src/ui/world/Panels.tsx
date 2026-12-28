@@ -8,6 +8,7 @@ import { actionView, calendar, find, formatDuration, listActionOptions, type Act
 import type { Interaction } from '../../systems/spatial';
 import { buyPriceOf, lineName, merchantsAt, offerFrom, stockLeft } from '../../systems/trade';
 import { allItems, canSellItem } from '../../core';
+import type { Listed, Place } from '../rpg/places/goTo';
 import { CHILD_REFUSAL } from '../game/childActions';
 import { BottomPanel, ChoiceRows, Gold, useDismissInput, type MenuEntry } from '../rpg/components';
 
@@ -29,8 +30,9 @@ export function optionLabel(entry: string, label: string, person: string): strin
 }
 
 /** A person: Talk first (it opens an ordinary event), then only brief things the engine offers with them (a gift). Long engagements are not offered here. */
-function TalkPanel({ tag, inter, onClose, onTalk, perform }: { tag: string; inter: Extract<Interaction, { kind: 'talk' }>; onClose: () => void; onTalk: (npc: string) => void; perform: Perform }) {
-  const rows: (MenuEntry & { go: () => void })[] = [{ id: 'talk', label: 'Talk', go: () => onTalk(inter.npc.id) }];
+/** The rows under Talk for one person. `folded` counts grown-up refusals hidden from a child. */
+export function talkRows(inter: Extract<Interaction, { kind: 'talk' }>, perform: Perform) {
+  const rows: (MenuEntry & { go: () => void })[] = [];
   let folded = 0;
   for (const e of inter.entries) {
     if (e.options?.length) for (const o of e.options) {
@@ -40,6 +42,14 @@ function TalkPanel({ tag, inter, onClose, onTalk, perform }: { tag: string; inte
     else if (!e.ok && e.why === CHILD_REFUSAL) folded++;
     else rows.push({ id: e.id, label: e.name, meta: cost(e.minutes) || undefined, disabled: !e.ok, why: e.why, go: () => perform(e.id) });
   }
+  return { rows, folded };
+}
+/** Nothing to choose but talking: a menu with one button is only an extra tap. */
+export const onlyTalk = (inter: Extract<Interaction, { kind: 'talk' }>) => talkRows(inter, () => undefined).rows.length === 0;
+
+function TalkPanel({ tag, inter, onClose, onTalk, perform }: { tag: string; inter: Extract<Interaction, { kind: 'talk' }>; onClose: () => void; onTalk: (npc: string) => void; perform: Perform }) {
+  const more = talkRows(inter, perform); const folded = more.folded;
+  const rows: (MenuEntry & { go: () => void })[] = [{ id: 'talk', label: 'Talk', go: () => onTalk(inter.npc.id) }, ...more.rows];
   return (
     <BottomPanel title={inter.npc.name} tag={tag} onClose={onClose}>
       {inter.bark && <p className="rpg-quote">&ldquo;{inter.bark}&rdquo;</p>}
@@ -148,6 +158,16 @@ export function TravelPanel({ s, to, onConfirm, onCancel }: { s: RunState; to: s
     <BottomPanel title={`Travel to ${name}?`} tag="Road" onClose={onCancel}>
       <p className="rpg-info">The road takes about {cost(v.minutes) || 'no time'}.</p>
       <ChoiceRows items={rows} onCancel={onCancel} onPick={e => (e.id === 'go' ? onConfirm() : onCancel())} />
+    </BottomPanel>
+  );
+}
+
+/** Places already visited: picking one walks there. */
+export function PlacesPanel({ places, onPick, onCancel }: { places: Listed[]; onPick: (p: Place) => void; onCancel: () => void }) {
+  const rows: MenuEntry[] = places.map(p => ({ id: p.key, label: p.label, meta: p.where }));
+  return (
+    <BottomPanel title="Walk to" tag="Places you know" onClose={onCancel}>
+      <ChoiceRows items={rows} onCancel={onCancel} onPick={e => onPick(places.find(p => p.key === e.id)!.place)} />
     </BottomPanel>
   );
 }
