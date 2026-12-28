@@ -109,14 +109,14 @@ export function beastMoves(a: CombatAlly): Move[] {
   return [strikeMove(), ...own.sort((x, y) => x.id.localeCompare(y.id))];
 }
 
-export interface EnemyPlan { moves: { move: string; weight: number }[]; temperament: string; immune: string[]; absorb: string[]; phases: { below: number; say: string; moves: { move: string; weight: number }[] }[] }
+export interface EnemyPlan { endurance: number; moves: { move: string; weight: number }[]; temperament: string; immune: string[]; absorb: string[]; phases: { below: number; say: string; moves: { move: string; weight: number }[] }[] }
 const ELEMENT_MOVE: Record<string, string> = { fire: 'e_flame', ice: 'e_frost', shadow: 'e_bolt', death: 'e_bolt', void: 'e_bolt', water: 'e_frost', earth: 'e_heavy', metal: 'e_guard', nature: 'e_venom' };
 export function enemyPlan(e: EnemyDef): EnemyPlan {
   const script = all('enemyScript').find(x => x.enemy === e.id);
-  if (script) return { moves: script.moves, temperament: script.temperament, immune: script.immune, absorb: script.absorb, phases: script.phases ?? [] };
+  if (script) return { moves: script.moves, temperament: script.temperament, endurance: script.endurance, immune: script.immune, absorb: script.absorb, phases: script.phases ?? [] };
   const w = (move: string, weight: number) => ({ move, weight });
   return {
-    moves: [w('e_blow', 4), w('e_heavy', 2), w(ELEMENT_MOVE[e.element] ?? (e.level >= 3 ? 'e_lunge' : 'e_rake'), 2)],
+    endurance: 1, moves: [w('e_blow', 4), w('e_heavy', 2), w(ELEMENT_MOVE[e.element] ?? (e.level >= 3 ? 'e_lunge' : 'e_rake'), 2)],
     temperament: e.behaviour === 'pack' ? 'wild' : 'aggressive', immune: e.element === 'death' ? ['poisoned'] : [], absorb: [], phases: [],
   };
 }

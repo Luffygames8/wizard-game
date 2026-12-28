@@ -51,7 +51,7 @@ export function runFight(input: FightInput): FightOutcome {
     key: `${s.seed}:fight:${s.stats.fights ?? 0}:${enemy.id}:${context.context ?? ''}`, round: 0, deadly: !!context.deadly,
     hero: combatant({ side: 'hero', name: s.hero.name, level: Math.max(1, Math.round(hero.atk / 3)), hp: hero.hp, max: hero.maxHp, atk: hero.atk, def: hero.def, matk: magic.matk, mdef: magic.mdef, spd: hero.spd, crit: hero.crit, passives }),
     beast: ally ? combatant({ side: 'beast', name: ally.name, level: enemy.level, hp: ally.stats.hp, atk: ally.stats.atk * (passives.includes('pack_bond') ? 1.1 : 1), def: ally.stats.def, spd: ally.stats.spd, passives: ['intercept'] }) : undefined,
-    foe: combatant({ side: 'foe', name: enemy.name, level: enemy.level, hp: foe.hp, atk: foe.atk, def: foe.def, mdef: foe.def * 0.9, spd: foe.spd }),
+    foe: combatant({ side: 'foe', name: enemy.name, level: enemy.level, hp: Math.round(foe.hp * plan.endurance), atk: foe.atk, def: foe.def, mdef: foe.def * 0.9, spd: foe.spd }),
     exposed: 'hero', weak: enemy.weak, resist: enemy.resist, immune: plan.immune, absorb: plan.absorb, field: {},
     pool: { ...opening }, spent: { mana: 0, vigor: 0, health: 0 },
     used: [], seen: [], revealed: false, fails: 0, log: [...input.intro],

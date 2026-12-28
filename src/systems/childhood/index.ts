@@ -180,6 +180,12 @@ export function install() {
     allows: (s, a) => ((a.id === 'opening_wait_awakening' || a.id === 'opening_go_home') && !isOpeningLife(s) ? 'hidden' : openingAllows(s, a.id) || a.category === 'childhood' || (a.category === 'academy' && ageYears(s) >= 10 && (!s.flags['opening:short_steps'] || academyOpen(s, a.id))) || a.id === 'end_season' || a.id === 'use_item' || a.id === 'allocate_stat' || s.flags[`child_exception:${a.id}`]
       ? true : 'Children cannot do that yet.'),
   });
+  // S19: a supervised bout, for lives that fight by command. It costs time and teaches the hands; it pays nothing that could be farmed.
+  registerAction({
+    id: 'child_spar', name: 'Spar under watch', desc: 'A padded-stick bout with an adult watching. No one is hurt for good.', category: 'childhood', slots: 1, minutes: childStepMinutes, fatigueKey: 'child_spar',
+    available: s => (!inChildhood(s) || !s.flags['combat:command'] || ageYears(s) < 12 || s.location !== 'millbrook' ? 'hidden' : s.pending ? 'Finish what is in front of you first.' : true),
+    run: (s, _p, ctx) => { applyEffects(s, [{ op: 'combat', enemy: 'spar_partner', context: 'spar' } as never], ctx); return { ok: true, msg: 'The bout is over.' }; },
+  });
   registerCondition('family', (s, a: string | string[]) => (Array.isArray(a) ? a : [a]).includes(s.hero.family ?? ''), { owner: O, schema: z.union([z.string(), z.array(z.string())]) });
   registerCondition('familyClass', (s, a: { min?: number; max?: number }) => fam(s) >= (a.min ?? -99) && fam(s) <= (a.max ?? 99), { owner: O, schema: z.object({ min: z.number().optional(), max: z.number().optional() }) });
   // S1: a shared activity with a classmate (docs/S1_SPEC.md). The one place such an activity pays; a limit stops the pay, never the activity.

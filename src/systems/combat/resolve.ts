@@ -365,6 +365,7 @@ export function runCombat(s: RunState, eff: CombatEffect, ctx: Ctx): LastFight {
       if (out.koed) lines.push('You wake later, battered, your foe long gone.');
     }
   } else if (pctLeft < 0.2) injuryChance = B.INJURY_CHANCE_CLOSE_WIN;
+  if (eff.context === 'spar') injuryChance = 0;   // padded sticks, and someone watching
   if (!died && injuryChance > 0 && chance(s, injuryChance)) {
     injury = rollInjury(s, e);
     if (injury) { applyEffects(s, [{ op: 'injury', id: injury }], ctx); lines.push(`You carry a lasting wound: ${find('injury', injury)?.name ?? injury}.`); }

@@ -971,6 +971,8 @@ export const EnemyScript = z.object({
   temperament: z.enum(['aggressive', 'careful', 'cunning', 'wild', 'disciplined']),
   moves: z.array(z.object({ move: Id, weight: z.number().positive() }).strict()).min(1),
   immune: z.array(z.string()).default([]), absorb: z.array(z.string()).default([]),
+  /** how much longer it stands in a command fight than its shared numbers say (bosses) */
+  endurance: z.number().min(1).max(3).default(1),
   phases: z.array(z.object({ below: z.number().min(0).max(1), say: text, moves: z.array(z.object({ move: Id, weight: z.number().positive() }).strict()).min(1) }).strict()).optional(),
 }).strict();
 export const Passive = z.object({

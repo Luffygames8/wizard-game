@@ -12,7 +12,7 @@ export default content('enemyScript', [
   { id: 'script_cultist', name: 'Cultist', desc: 'Hexes before the knife.', enemy: 'cultist', temperament: 'cunning', moves: [m('e_hex', 2), m('e_bolt', 3), m('e_blow', 2)] },
   { id: 'script_troll', name: 'Troll', desc: 'Heals unless burned.', enemy: 'troll', temperament: 'aggressive', moves: [m('e_blow', 3), m('e_heavy', 3), m('e_knit', 2)] },
   { id: 'script_duelist', name: 'Duelist', desc: 'Waits for your reach.', enemy: 'duelist', temperament: 'disciplined', moves: [m('e_lunge', 3), m('e_counter', 3), m('e_blow', 2), m('e_rake', 2)] },
-  { id: 'script_barrow_king', name: 'Barrow King', desc: 'Three faces of a buried king.', enemy: 'barrow_king', temperament: 'disciplined', absorb: ['ice'], immune: ['poisoned'],
+  { id: 'script_barrow_king', name: 'Barrow King', desc: 'Three faces of a buried king.', enemy: 'barrow_king', temperament: 'disciplined', endurance: 1.5, absorb: ['ice'], immune: ['poisoned'],
     moves: [m('e_blow', 3), m('e_guard', 2), m('e_heavy', 2)],
     phases: [
       { below: 0.66, say: 'The king rises from his chair, and the cold rises with him.', moves: [m('e_blow', 2), m('e_frost', 3), m('e_heavy', 2), m('e_hex', 1)] },
