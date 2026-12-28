@@ -26,6 +26,8 @@ export interface CombatContext {
   enemy: string; context?: string; deadly?: boolean;
   /** option ids the player picked */
   chosen: string[];
+  /** list what is known even when it cannot be paid for right now (command fights show the reason) */
+  all?: boolean;
 }
 export interface CombatResult {
   won: boolean; fled: boolean; rounds: number; context?: string; enemy: string;
@@ -37,7 +39,7 @@ export interface CombatProvider {
   options?: (s: RunState, c: CombatContext) => CombatOption[];
   allies?: (s: RunState, c: CombatContext) => CombatAlly[];
   /** called when one of this provider's options is used; apply XP/side effects (costs are paid by L) */
-  onUse?: (s: RunState, optionId: string, ctx: Ctx) => void;
+  onUse?: (s: RunState, optionId: string, ctx: Ctx, nth?: number) => void;   // nth: which use this fight; XP is for the first
   /** called once after the fight */
   after?: (s: RunState, r: CombatResult, ctx: Ctx) => void;
 }

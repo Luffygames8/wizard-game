@@ -159,7 +159,7 @@ export function install() {
         spd: Math.round((Math.floor(lv / 2) + (best?.focus === 'speed' ? r : 0)) * k),
       };
     },
-    options: s => knownTechniques(s).filter(t => res(s, 'vigor') >= t.vigor).map(t => {
+    options: (s, c) => knownTechniques(s).filter(t => c.all || res(s, 'vigor') >= t.vigor).map(t => {
       const style = find('martialStyle', t.style);
       const tags = ['martial', `style:${t.style}`];
       if (style) tags.push(style.weapon, style.focus);
@@ -170,11 +170,11 @@ export function install() {
         kind: t.utility?.tag === 'outrun' && t.kind === 'utility' ? 'flee' : KIND_MAP[t.kind] ?? 'attack',
       };
     }),
-    onUse: (s, optionId, ctx) => {
+    onUse: (s, optionId, ctx, nth) => {
       const t = find('technique', optionId.replace(/^tech:/, ''));
       if (!t) return;
       if (t.dishonorable) markDishonor(s);
-      gainStyle(s, t.style, 4, 'technique', 1, ctx);
+      if ((nth ?? 1) === 1) gainStyle(s, t.style, 4, 'technique', 1, ctx);
     },
     after: (s, r, ctx) => {
       const arena = r.context === 'arena';

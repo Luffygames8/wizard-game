@@ -18,6 +18,11 @@ import { DAY } from '../../core/clock';
 import type { ContentOf } from '../../data/schemas';
 
 const O = 'paths';
+/** The one awakened gift that supplies combat effects: the chosen one, else the strongest. */
+function combatGift(s: RunState): string | undefined {
+  const withCombat = traitsOf(s).filter(t => t.awakened && (find('innateTrait', t.id)?.mods ?? []).some(m => String(m.target).startsWith('combat:')));
+  return (withCombat.find(t => t.id === s.flags['combat:gift']) ?? [...withCombat].sort((a, b) => b.tier - a.tier || a.id.localeCompare(b.id))[0])?.id;
+}
 type TraitDef = ContentOf<'innateTrait'>;
 export interface PathsState { paths: Record<string, { stage: number; done: boolean; tries: number }>; classes: string[]; lastLevel: number; stressYear?: number; eventYear?: number }
 export const ps = (s: RunState) => sys<PathsState>(s, O, () => ({ paths: {}, classes: [], lastLevel: character(s).level }));
@@ -88,7 +93,10 @@ export function install() {
   registerCondition('advancedClass', (s, a: string) => !!s.sys[O] && ps(s).classes.includes(a), { owner: O, schema: z.string() });
 
   registerModProvider('paths:traits', s => [
-    ...traitsOf(s).filter(t => t.awakened).flatMap(t => (def(t)?.mods ?? []).map(m => ({ ...m, source: def(t)!.name }))),
+    ...traitsOf(s).filter(t => t.awakened).flatMap(t => (def(t)?.mods ?? [])
+      // in command fights one gift at a time shapes the fight; the others keep everything else they do
+      .filter(m => !s.flags['combat:command'] || !String(m.target).startsWith('combat:') || t.id === combatGift(s))
+      .map(m => ({ ...m, source: def(t)!.name }))),
     ...(s.sys[O] ? Object.entries(ps(s).paths).filter(([, p]) => p.done).flatMap(([id]) => (find('path', id)?.transformation.mods ?? []).map(m => ({ ...m, source: find('path', id)!.transformation.name }))) : []),
     ...(s.sys[O] ? advancedClasses(s).flatMap(c => c.mods.map(m => ({ ...m, source: c.name }))) : []),
   ]);

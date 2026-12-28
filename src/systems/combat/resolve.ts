@@ -17,6 +17,8 @@ import { notable } from '../../core/activity';
 import { bump, log, sys, type RunState } from '../../core/state';
 import { elementMult, fighter, hit, simulate, type Fighter, type SimEnemy, type SimInput, type SimOption } from './engine';
 import * as B from './balance';
+import { reportSettled } from '../../core/commands';
+import { runFight, type FightOutcome } from './command/fight';
 
 const BRACKET_LEVEL: Record<string, number> = { bronze: 2, silver: 4, gold: 6, champion: 8 };
 const RARITY_LEVEL: Record<string, number> = { common: 1, uncommon: 2, rare: 4, epic: 6, mythic: 8, legendary: 9, primordial: 10 };
@@ -275,12 +277,18 @@ export function runCombat(s: RunState, eff: CombatEffect, ctx: Ctx): LastFight {
     }
   }
 
+  // lives made for command combat fight round by round; older lives keep the resolver they were made with
+  const command = !!s.flags['combat:command'];
+  const training = command && s.hero.ageSeasons < 64;
+  if (training) deadly = false;   // no child dies in a fight
+
   // tactical plan: the stored one if it matches, else an auto plan
   const plan = st.plan;
-  const c0: CombatContext = { enemy: e.id, context: eff.context, deadly, chosen: [] };
+  const c0: CombatContext = { enemy: e.id, context: eff.context, deadly, chosen: [], all: command };
   const opts0 = gatherOptions(s, c0);
   let chosen: string[]; let autoFlee = true;
-  if (plan && plan.enemy === e.id && (plan.context ?? undefined) === (eff.context ?? undefined) && plan.turn === s.clock.turn) {
+  if (command) chosen = [];
+  else if (plan && plan.enemy === e.id && (plan.context ?? undefined) === (eff.context ?? undefined) && plan.turn === s.clock.turn) {
     chosen = plan.chosen.filter(id => opts0.some(o => o.id === id && o.available)); autoFlee = plan.autoFlee;
     lines.push('You fight as you planned.');
   } else chosen = autoPlan(opts0, e, maxPicks(s));
@@ -303,8 +311,22 @@ export function runCombat(s: RunState, eff: CombatEffect, ctx: Ctx): LastFight {
     }
     return true;
   };
-  const out = simulate(s, b.input, { tryUse });
-  lines.push(...out.log);
+  const es = b.input.enemy;
+  const fought: FightOutcome | undefined = command ? runFight({
+    s, enemy: e, context: c, hero: b.hero, foe: { hp: es.hp, atk: es.atk, def: es.def, spd: es.spd }, allies: [...gatherAllies(s, c), ...extra],
+    options: b.options, training, ambush: eff.context === 'assassination' && !swornAlly, intro: lines,
+  }) : undefined;
+  const out = fought ?? simulate(s, b.input, { tryUse });
+  if (fought) {
+    lines.length = 0; lines.push(...fought.log);
+    for (const id of ['mana', 'vigor'] as const) { const r = s.res[id]; if (r && fought.pool[id]) r.cur = Math.max(0, Math.min(resMax(s, id), r.cur + fought.pool[id])); }
+    for (const u of fought.uses) {
+      if (u.p.extra.length) applyEffects(s, u.p.extra, ctx);
+      // practice bouts teach nothing that could be farmed
+      if (!training && u.p.provider) COMBAT.find(x => x.id === u.p.provider)?.onUse?.(s, u.p.id, ctx, u.nth);
+      if (u.p.dark && s.res.corruption) applyEffects(s, [{ op: 'res', id: 'corruption', amount: B.CORRUPTION_DARK_USE + (e.evil ? B.CORRUPTION_DARK_VS_EVIL : 0) }], ctx);
+    }
+  } else lines.push(...out.log);
 
   // ---- aftermath: persist damage (ward absorbs first), drains
   const ward = b.hero.ward;
@@ -345,7 +367,8 @@ export function runCombat(s: RunState, eff: CombatEffect, ctx: Ctx): LastFight {
 
   // ---- stats & flags
   bump(s, 'fights');
-  if (outcome === 'won') { bump(s, 'combat_wins'); bump(s, 'kills'); if (e.named) bump(s, 'named_kills'); }
+  if (training) { /* counted as a bout and nothing more */ }
+  else if (outcome === 'won') { bump(s, 'combat_wins'); bump(s, 'kills'); if (e.named) bump(s, 'named_kills'); }
   else if (outcome === 'fled') bump(s, 'combat_flees');
   else bump(s, 'combat_losses');
   if (deadly) bump(s, 'deadly_fights');
@@ -366,10 +389,10 @@ export function runCombat(s: RunState, eff: CombatEffect, ctx: Ctx): LastFight {
   if (st.history.length > 20) st.history.length = 20;
 
   // ---- provider hooks, rewards, consequences
-  for (const p of COMBAT) p.after?.(s, result, ctx);
+  if (!training) for (const p of COMBAT) p.after?.(s, result, ctx);
   if (outcome === 'won') {
-    if (e.loot && REG.effects.has('loot')) applyEffects(s, [{ op: 'loot', table: e.loot }], ctx);
-    if (e.named && find('meter', 'fame')) applyEffects(s, [{ op: 'meter', id: 'fame', amount: B.FAME_NAMED_BASE + B.FAME_NAMED_PER_LEVEL * e.level }], ctx);
+    if (!training && e.loot && REG.effects.has('loot')) applyEffects(s, [{ op: 'loot', table: e.loot }], ctx);
+    if (!training && e.named && find('meter', 'fame')) applyEffects(s, [{ op: 'meter', id: 'fame', amount: B.FAME_NAMED_BASE + B.FAME_NAMED_PER_LEVEL * e.level }], ctx);
     applyEffects(s, eff.onWin, ctx);
     ctx.notes.push(`Defeated ${e.name}`);
     notable(s, 'battle', `Defeated ${e.name}.`, { tone: 'good', imp: 1, attach: true });
@@ -385,6 +408,7 @@ export function runCombat(s: RunState, eff: CombatEffect, ctx: Ctx): LastFight {
     endRun(s, 'loss', 'death', `${s.hero.name} was slain by ${e.name}${eff.context === 'assassination' ? ' in an assassin\'s ambush' : ''}.`);
   }
   log(s, outcome === 'won' ? `You defeated ${e.name}.` : outcome === 'fled' ? `You escaped from ${e.name}.` : died ? `${e.name} killed you.` : `${e.name} beat you.`, outcome === 'won' ? 'good' : 'bad');
+  if (command) reportSettled(s, last);
   return last;
 }
 

@@ -136,7 +136,7 @@ export function install() {
   registerCombatProvider({
     id: SYSTEM,
     stats: s => { const b = bestSchool(s); return b ? { atk: b.rank, def: Math.max(0, schoolRank(s, 'warding')) } : {}; },
-    options: s => usableSpells(s).filter(sp => mana(s) >= sp.cost).flatMap(sp => {
+    options: (s, c) => usableSpells(s).filter(sp => c.all || mana(s) >= sp.cost).flatMap(sp => {
       const def = schoolDef(sp.school);
       const tag = sp.utility?.tag;
       return {
@@ -145,7 +145,8 @@ export function install() {
         tags: ['spell', sp.school, ...(tag ? [tag] : []), ...(DARK_SCHOOLS.has(sp.school) ? ['dark'] : [])], cost: [{ op: 'res', id: RESOURCE, amount: -sp.cost }],
       };
     }).flatMap(o => [o as CombatOption, ...implementOptions(s, o as CombatOption)]),
-    onUse: (s, optionId, ctx) => {
+    onUse: (s, optionId, ctx, nth) => {
+      if ((nth ?? 1) > 1) return;
       const m = /^(spell|wand|tome):(.+)$/.exec(optionId);
       if (!m) return;
       const sp = find('spell', m[2]);
