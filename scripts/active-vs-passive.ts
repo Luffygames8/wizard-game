@@ -5,7 +5,7 @@
  */
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { actionMenu, ageYears, all, find, allItems, calendar, choiceViews, choose, closeEvent, declineEvent, canDecline, doAction, listActionOptions, tracks, xpToNext, totalMinutes, debtNotice, ackDebtNotice, COMING_OF_AGE, type RunState } from '../src/core';
+import { actionMenu, ageYears, all, find, allItems, calendar, choiceViews, choose, closeEvent, declineEvent, canDecline, doAction, listActionOptions, REG, tracks, xpToNext, totalMinutes, debtNotice, ackDebtNotice, COMING_OF_AGE, type RunState } from '../src/core';
 import { ensureSpatial, explainTap, face, mapById, npcsOnMap, spatial, step, type Facing } from '../src/systems/spatial';
 import { newOpeningRun } from '../src/systems/awakening';
 import { weekOptions } from '../src/systems/morning/week';
@@ -126,6 +126,7 @@ function menu(l: Life, action: string, params: unknown, mode: Answer): boolean {
 }
 
 // ------------------------------------------------------------------ childhood
+const hasOutings = () => !!REG.actions.get('outing_ask');
 const child = (s: RunState) => ageYears(s) < COMING_OF_AGE && s.status === 'active';
 function newChild(seed: number): Life {
   const families = all('family').map(f => f.id);
@@ -226,15 +227,32 @@ function activeChild(seed: number, mode: 'daily' | 'weekly', days = 2400): Life 
       if (walkTo(l, k.x, k.y) && doAction(s, 'spatial_look', { spot: mark }).ok) settle(l, 'explore');
     }
   };
+  // whatever else the town offers on foot, found generically: things people ask for (when the build has them) and every spot with something to see now
+  const errands = () => {
+    for (const p of people(s)) {
+      for (let i = 0; i < 4 && child(s); i++) {
+        const at = people(s).find(q => q.id === p.id), n = at && npcsOnMap(s, at.map).find(q => q.id === p.id);
+        if (!at || !n || !hasOutings() || !goMap(l, at.map) || !walkTo(l, n.x, n.y)) break;
+        const o = listActionOptions(s, 'outing_ask').find(x => x.ok && (x.params as { npc: string }).npc === p.id);
+        if (!o || !doAction(s, 'outing_ask', o.params).ok) break;
+        l.taps++; settle(l, 'explore');
+      }
+    }
+    for (const map of [...MAPS, 'millbrook_orchard']) for (const [mark, k] of mapById(map)!.byId) {
+      if (!child(s)) return;
+      if (k.def.type !== 'look' || !REG.lookProviders.some(t => t.fn(s, mark)) || !goMap(l, map)) continue;
+      if (walkTo(l, k.x, k.y) && doAction(s, 'spatial_look', { spot: mark }).ok) settle(l, 'explore');
+    }
+  };
   const end = totalMinutes(s) + days * DAY;
   let weeks = 0;
   for (let day = 0; day < 2400 && child(s) && totalMinutes(s) < end; day++) {
     settle(l, 'explore');
     if (s.flags['morning:met']) lesson(l, 'explore');
     if (visiting(s)) use(l, 'millbrook_school', 'school_seat', 'assessment_sit', undefined, 'explore');
-    round(); looks();
+    round(); looks(); errands();
     while (child(s) && calendar(s).hour < 14) if (!use(l, 'millbrook', 'bench', 'spatial_wait', { hours: 1 }, 'explore')) break;
-    if (child(s)) round();
+    if (child(s)) { round(); errands(); }
     if (child(s) && !waitMorning(l, 'explore')) throw new Error(`could not sleep (${pos(s).map})`);
     if (mode === 'weekly' && child(s)) {
       settle(l, 'explore');

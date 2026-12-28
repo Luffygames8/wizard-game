@@ -6,6 +6,21 @@ The owner's complaint holds **per tap, at both ages**. It does **not** hold per 
 - **Adult, 16 to 22:** pure standing still (season, rest, wait) earns nothing and loses relationships. But sitting at the schoolroom desk and studying a week per tap gives 4.6 times the discipline XP per tap of a full round of town (341 against 74.5 per 100 taps), and more per day too (100 against 84).
 - Only going out earns adults gold (+374 against -90) and relationship gain (80 against 0 to 1.2).
 
+## Update: the new Millbrook and its outings (`claude/world-development` at `167b868`, childhood only)
+The tables below are the old map. The script now also takes every outing and looks at every spot, and was rerun on that commit (20 seeds).
+| child, 10 to 16 (mean per life) | routine | by hand, old map | by hand, new map |
+|---|---|---|---|
+| taps | 328 | 34,790 | 66,073 |
+| character XP | 2536 | 2543 | 2708 |
+| gold | 87.5 | 87.5 | 111 |
+| items | 0 | 0 | 1 |
+| relationship gained | 63 | 365 | 382 |
+| distinct scenes | 42 | 173 | 204 |
+
+Playing on foot now pays something waiting cannot (about 170 more XP, 23 gold, one potion) and shows 31 more scenes. Per tap it is still far
+behind, and the gain is small over six years because each job pays once a season. The scripted player walks to everything every day, so its
+tap count is a ceiling on effort rather than what a person would spend. Adult outings were not exercised.
+
 ## Method (measured)
 `npx vite-node scripts/active-vs-passive.ts`: 20 seeds, families rotating, 3 worker processes, about 4 minutes. Only player actions are used. Adults all start from the same sixteen-year-old as the `child: routine` run of that seed, with no calling taken.
 
