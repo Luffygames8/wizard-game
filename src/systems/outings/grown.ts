@@ -74,10 +74,10 @@ export function errandLook(s: RunState, o: OutingState, spot: string): string | 
   const w = workNow(o);
   return o.grown.work.stage === 1 && w.spot === spot && open(s, w.hours) ? `ou_work_${w.id}_there` : undefined;
 }
-/** The calling's find is noticed once the hero has walked the town as a grown person (one piece of town work done). */
-export const findOpen = (o: OutingState) => !!o.grown.find || o.grown.work.n >= 1;
+/** The calling's find is noticed once the hero has walked the town as a grown person (one piece of town work done), or if there is no Reeve to give any. */
+export const findOpen = (s: RunState, o: OutingState) => !!o.grown.find || o.grown.work.n >= 1 || !s.npcs[HOLLIS]?.alive || s.npcs[HOLLIS].location !== 'millbrook';
 export function findLook(s: RunState, o: OutingState, spot: string): string | undefined {
-  if (!isGrown(s) || !findOpen(o)) return undefined;
+  if (!isGrown(s) || !findOpen(s, o)) return undefined;
   const f = findOf(s, o);
   if (!f || o.grown.find?.done) return undefined;
   if (!o.grown.find && f.first === spot) return `ou_find_${f.key}_1`;
