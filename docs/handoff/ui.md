@@ -1,0 +1,24 @@
+# Systems and interface handoff
+
+## Done
+- Bag: gear can be equipped or taken off from the item's detail, with the net change shown first. A change that would secure a victory or raise an event asks to confirm.
+- Character: every row in a slot's list shows its net difference from what is worn.
+- Fight: the last command's health change floats on each bar; log lines are marked dealt / taken / healed / warning and older lines dim; prepared abilities are one tap (they were two). Combat rules are untouched.
+- Opportunities page and Start menu entry. The entry appears only when the list is not empty, so a real build shows nothing yet. `?sample=opportunities` shows labelled sample rows.
+
+## Taps (counted from the code paths, not a timed playthrough)
+- Equip a piece you are looking at in the Bag: 4 to 5 more taps before (Back, Character, slot, piece, Equip), 1 now.
+- Use a prepared ability in a fight: 2 before, 1 now.
+
+## Checks (after merging claude/spatial-prototype at 4c9900a)
+- typecheck ok; `npm test` 1704 passed in 125 files; `skills:check` consistent; build ok (before that merge).
+- Before the merge: `s19-verify` 25/25, `spatial-smoke` 220/220 (portrait and landscape, simulated). `touch-verify` 78/78, run before a last small Bag and fight layout fix.
+- No save format change. No physical phone. The full browser set was not run.
+
+## Outside the lane
+- `scripts/spatial-smoke.mjs` (quality lane), in its own `shared:` commit: the Bag now offers Equip, so the old "no action" check was replaced.
+
+## Requests / next
+- World: integrate `systems/outings` (f3be3a2), then `src/ui/rpg/opportunities/source.ts` imports it and the copied type goes.
+- Engine, owner decision already recorded (TECH_BACKLOG 1): equipping should cost no time; `smith_equip` / `smith_unequip` still take 15 minutes. Not changed here.
+- Quality's finding (docs/QA_CHILDHOOD.md), first half done: the unmapped-place list folds away a child's refused grown-up actions into one line (276 UI tests, `spatial-smoke` 220/220, build ok). Still open for the coordinator: whether a child may let a season pass, which the walking menu hides and that list allows.

@@ -24,3 +24,21 @@
   .fight[aria-label^="Fight with"] .fight-foot { grid-column: 2; grid-row: 1 / 3; justify-content: flex-end; min-height: 0; }
   .fight-rows.fight-menu { max-height: none; flex: 0 1 auto; min-height: 0; overflow-y: auto; }
 }
+
+/* what the last command did: a floating figure on the bar, and new lines marked by side */
+.fight-meter { position: relative; }
+.fight-delta { position: absolute; right: 5em; top: 50%; transform: translateY(-50%); z-index: 1; font-style: normal; font-weight: 700; font-size: 18px; text-shadow: 0 1px 2px #000; pointer-events: none; animation: fight-pop .35s ease-out; }
+.fight-delta.down { color: #ff8a8a; } .fight-delta.up { color: #8fe39a; }
+@keyframes fight-pop { from { transform: translateY(-50%) scale(1.6); opacity: 0; } }
+.fight-log p { border-left: 3px solid transparent; padding-left: 6px; }
+.fight-log p.t-dealt { border-color: #ffcf4a; color: #ffe08a; }
+.fight-log p.t-taken { border-color: #ff6b6b; color: #ffb0b0; }
+.fight-log p.t-heal { border-color: #6fd67a; color: #b4efbb; }
+.fight-log p.t-warn { border-color: #9a8fb0; font-style: italic; }
+.fight-log p.old { opacity: .6; }
+.fight-rows.fight-quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); flex: none; }
+.fight-quick .fight-btn { min-height: 44px; padding: 3px 6px; font-size: 13px; line-height: 1.15; overflow: hidden; }
+.fight-quick .fight-btn .small { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+@media (prefers-reduced-motion: reduce) { .fight-delta { animation: none; } }
+/* drawn by CSS so the passing figure is not part of the screen's text */
+.fight-delta::after { content: attr(data-d); }
