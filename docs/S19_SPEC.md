@@ -50,3 +50,6 @@ Simulations over equal and unequal proficiency, the seven talent tiers, physical
 ### E. S18 closeout
 1. A player given a held debt cannot advance without having seen, in a message they must dismiss, the amount, what carrying it does and how to repay; verified through visible controls; independently rechecked.
 2. Accelerated childhood needs fewer repeated taps (206 before), with every meaningful choice still asked.
+
+## As built
+See `docs/S19_REPORT.md`. Not met: C5 (ordinary fights are shorter than one minute by estimate). Partly: D (resistance, depletion, healing loops and manual-against-automatic have tests or rules but no dedicated simulation).
