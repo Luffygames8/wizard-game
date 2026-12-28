@@ -268,7 +268,7 @@ export class CanvasRenderer implements WorldRenderer {
     const foot = { x: this.vis.x * T + T / 2, y: this.vis.y * T + T - 3 };
     const actors: Actor[] = v.npcs.map(n => ({
       sortY: rowKey(n.y, T),
-      draw: (c: Ctx) => { scene.drawActorShadow(c, cx, cy, n.x * T + T / 2, n.y * T + T - 3); c.save(); c.translate(n.x * T - cx, n.y * T - cy); c.scale(T / 16, T / 16); drawActor(c as unknown as Ctx_, 0, 0, this.npcFacing(n, v), 0, paletteFor(n.role), false); c.restore(); },
+      draw: (c: Ctx) => scene.drawVillager(c, cx, cy, n.x * T + T / 2, n.y * T + T - 3, this.npcFacing(n, v), paletteFor(n.role).body),
     }));
     actors.push({ sortY: rowKey(this.walk && this.walk.ty > this.walk.fy ? this.walk.ty : this.vis.y, T), draw: (c: Ctx) => scene.drawHero(c, cx, cy, foot.x, foot.y, v.player.facing, walk) });
     scene.draw(ctx, cx, cy, l.w, l.h, this.cfg.reducedMotion ? 0 : t, actors);
