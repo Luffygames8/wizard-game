@@ -25,4 +25,17 @@ export default content('event', [
   talk('hl_tamer_bramble', 'Old Bramble on the green',
     'Old Bramble Kettering sits very still on a stump while something small and brown watches him from the grass.',
     'Ask about the creature', '"She is deciding whether you are worth knowing. Do not take it personally. It took her a year to decide about me."'),
+  // ---- said only to the grown, once the hero has done them a turn
+  { ...talk('hl_miller_odo', 'Odo, between sacks',
+    '"You are tall enough to see the top shelf now. Do not tell me what is on it."',
+    'Ask after the mill', '"Stones want dressing and I want a week of sleep. One of us will get it."'), id: 'sp_grown_miller_odo', cond: { all: [{ age: { min: 16 } }, { flag: 'outing:helped:odo' }] } },
+  { ...talk('hl_reeve_hollis', 'The Reeve, sitting down for once',
+    '"Grown, are you. Then you count in the town book now, and I shall expect opinions."',
+    'Ask what she makes of the young ones', '"Louder than your year. Slightly."'), id: 'sp_grown_reeve_hollis', cond: { all: [{ age: { min: 16 } }, { flag: 'outing:helped:hollis' }] } },
+  { ...talk('hl_herbalist_wren', 'Wren, sorting seed',
+    '"People your age only come to me with cuts and broken hearts. Which is it?"',
+    'Say you only came to talk', '"Hm." She moves the basket off the stool. That is as warm as it gets.'), id: 'sp_grown_herbalist_wren', cond: { all: [{ age: { min: 16 } }, { flag: 'outing:helped:wren' }] } },
+  { ...talk('hl_tamer_bramble', 'Old Bramble, resting',
+    '"Sit. My knees have opinions today and I would like to hear somebody else\'s."',
+    'Tell him your news', 'He listens to all of it without once looking at you, which is how you know he is listening.'), id: 'sp_grown_tamer_bramble', cond: { all: [{ age: { min: 16 } }, { flag: 'outing:helped:bramble' }] } },
 ]);

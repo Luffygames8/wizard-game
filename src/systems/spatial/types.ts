@@ -26,7 +26,7 @@ export interface Placement extends Pos { facing: Facing }
 /** The state this system keeps in `s.sys.spatial`. The hero's tile and nothing else (everything else is derived). */
 export interface SpatialState { v: 1; map: string; x: number; y: number; facing: Facing; /** s.location when last reconciled */ loc: string }
 
-export interface ViewNpc { id: string; name: string; role: string; x: number; y: number; facing: Facing }
+export interface ViewNpc { id: string; name: string; role: string; x: number; y: number; facing: Facing; /** a child: drawn smaller */ young?: boolean }
 export interface ViewMark { id: string; type: MapMarkDef['type']; x: number; y: number; label?: string }
 /** What a renderer needs to draw one frame. Derived from RunState each time it is asked for; never stored. */
 export interface WorldView {

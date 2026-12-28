@@ -19,6 +19,11 @@ Authorised by the owner on 2026-12-28 (parallel development, gameplay quality). 
 | The millers' stones | four stones and a tree, any order | once | a hidden tally box: give to Odo or the Reeve, or (grown) keep the silver, and may own up to Odo later |
 | Who else lives here | heron at dawn, frogs at dusk, fireflies at night | once | something to tell Bramble |
 
+## Townspeople's own stories
+Each of Odo, Wren, Bramble and the Reeve has one: ask (after the hero has done them a turn), go and see (some only at dawn or after dark), come back and choose how to tell it.
+Each pays once a life: a keepsake to wear, friendship, experience and new things that person says. None can be reached by passing time.
+Helping someone also opens a grown-up line from them at sixteen and older.
+
 Experience comes only from one-off moments. Repeatable goodwill stops at 60, like other routine friendship.
 
 ## Interface

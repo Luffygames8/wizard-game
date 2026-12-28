@@ -98,4 +98,16 @@ export default content('event', [
   scene('m_mate_cheery_after', 'Good company', '"I nearly dozed off yesterday. Do not tell anyone."', [{ text: 'Nod', reply: 'You leave them to it.' }]),
   scene('m_mate_wry_new', 'Unimpressed', '"Free lessons. Somebody is paying for the chalk, you know."', [{ text: 'Nod', reply: 'You leave them to it.' }]),
   scene('m_mate_wry_after', 'Unimpressed', '"Another day, another stick of chalk used up."', [{ text: 'Nod', reply: 'You leave them to it.' }]),
+  // ---- the first evening, before anyone knows anything
+  scene('eve_guard', 'Before the bell', '"Stand still, your collar is inside out." A tug, a pat. "When they call your year, stand where I can see you. Whatever comes of it, you are walking home with me."', [{ text: "\"I am a bit afraid.\"", reply: '"So was I. It is over before you have finished being afraid."' }, { text: "\"I cannot wait.\"", reply: '"I can tell. You have been hopping since noon."' }]),
+  scene('eve_mate_curious', 'Waiting', '"Do you think it hurts? My cousin says it tickles. My cousin says a lot of things."', [{ text: 'Nod', reply: 'You leave them to it.' }]),
+  scene('eve_mate_careful', 'Waiting', '"I have been watching where the bell-ringer stands. When he moves, it is time."', [{ text: 'Nod', reply: 'You leave them to it.' }]),
+  scene('eve_mate_cheery', 'Waiting', '"There are honey cakes after. Whatever happens, there are honey cakes."', [{ text: 'Nod', reply: 'You leave them to it.' }]),
+  scene('eve_mate_wry', 'Waiting', '"All this standing about for something that happens anyway."', [{ text: 'Nod', reply: 'You leave them to it.' }]),
+  // ---- grown: the things childhood asked about are long past
+  scene('grown_guard', 'At home in the square', '"Look at the height of you. You still have not fixed that collar."', [{ text: 'Stay and talk a while', reply: 'You talk about nothing much. It is good to.' }]),
+  scene('grown_mate_curious', 'Grown', '"I still keep the list of questions. You were on it once, you know."', [{ text: 'Nod', reply: 'You leave them to it.' }]),
+  scene('grown_mate_careful', 'Grown', '"Same road to work every day. I like knowing where the puddles are."', [{ text: 'Nod', reply: 'You leave them to it.' }]),
+  scene('grown_mate_cheery', 'Grown', '"There you are! You owe me a honey cake from a long time ago."', [{ text: 'Nod', reply: 'You leave them to it.' }]),
+  scene('grown_mate_wry', 'Grown', '"Look at us. Taller, and still standing in the same square."', [{ text: 'Nod', reply: 'You leave them to it.' }]),
 ]);

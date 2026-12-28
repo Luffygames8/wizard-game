@@ -16,7 +16,7 @@ import { installSmall } from './small';
 import { ADULTS } from './people';
 import { installNews, newsScene } from './news';
 import { installGrown } from './grown';
-import { AFTERNOON_SPOTS, afternoonScene, installAfternoons, isAfternoon, type AfternoonVoice } from './afterschool';
+import { AFTERNOON_SPOTS, afternoonScene, installAfternoons, isAfternoon, isChildTime, type AfternoonVoice } from './afterschool';
 
 export const MORNING_HOURS = TEACHER_HOURS;
 const flag = (s: RunState, k: string) => s.flags[`morning:${k}`];
@@ -59,11 +59,27 @@ const smallTalk = (s: RunState, npcId: string) => (inTown(s, npcId) && voiceOf(s
 /** The scene a conversation with this person opens now, or nothing (ordinary small talk). Pure: reads saved state only. */
 export function sceneFor(s: RunState, npcId: string): string | undefined {
   const scene = dueScene(s, npcId);
+  if (isOpeningLife(s) && inTown(s, npcId)) {
+    if (!record(s)) return isChildTime(s) ? eveScene(s, npcId) : undefined;
+    // nobody asks a grown person the questions of the morning after
+    if (!isChildTime(s)) { const grown = grownScene(s, npcId, scene); if (grown) return grown; }
+  }
   if (!isOpeningLife(s) || !record(s) || !inTown(s, npcId)) return scene;
   const adult = adultScene(s, npcId); if (adult) return adult;
   // a classmate who heard the orchard mention says so once, but never in place of the question about the awakening
   const mention = scene?.startsWith('m_peer_ask') ? undefined : mentionScene(s, npcId);
   return mention ?? newsScene(s, npcId, scene) ?? afternoonScene(s, npcId, voiceOf(s, npcId), scene);
+}
+/** The final evening, before the awakening: the guardian and the classmates are not silent. */
+function eveScene(s: RunState, npcId: string) {
+  if (npcId === guardianId(s)) return 'eve_guard';
+  const v = voiceOf(s, npcId); return v ? `eve_mate_${v}` : undefined;
+}
+/** Past childhood: stale questions give way to grown lines. The assessment and the teacher keep their own. */
+function grownScene(s: RunState, npcId: string, scene: string | undefined) {
+  if (newsScene(s, npcId, scene)) return undefined;
+  if (npcId === guardianId(s)) return 'grown_guard';
+  const v = voiceOf(s, npcId); return v ? `grown_mate_${v}` : undefined;
 }
 function dueScene(s: RunState, npcId: string): string | undefined {
   if (!isOpeningLife(s) || !record(s)) return undefined;
@@ -160,7 +176,7 @@ export function install() {
     const sp = s.sys.spatial as { map?: string; x?: number; y?: number } | undefined;
     return placed(s, mapId).filter(([id]) => inTown(s, id)).map(([id, [a, b]]) => {
       const [x, y] = sp?.map === mapId && sp.x === a[0] && sp.y === a[1] ? b : a; const n = s.npcs[id!];
-      return { id: n.id, name: n.name, role: n.role, x, y, facing: 's' as const };
+      return { id: n.id, name: n.name, role: n.role, young: n.young, x, y, facing: 's' as const };
     });
   });
 }
