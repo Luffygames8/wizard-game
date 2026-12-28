@@ -21,7 +21,7 @@ interface Count { starts: number; scenes: number; actions: number }
 
 const at = (s: RunState, map: string, x: number, y: number) => { ensureSpatial(s); Object.assign(spatial(s)!, { map, x, y }); };
 function childhood(p: Plan, seed: number, n: Count): RunState {
-  const s = newOpeningRun({ ...p.opts, seed }, META);
+  const s = newOpeningRun({ ...p.opts, seed, ...(process.env.CLASSIC ? { combat: 'classic' as const } : {}) }, META);
   at(s, 'millbrook', 19, 8); doAction(s, 'opening_wait_awakening'); doAction(s, 'opening_go_home'); settle(s);
   meetTeacher(s); meetGuardian(s); lesson(s);
   if (p.interest) tryInterest(s, p.interest);
@@ -68,10 +68,11 @@ plans.push({ label: 'no teacher, no interest, no Assessment, no calling', opts: 
 plans.push({ label: 'fully random', opts: { mode: 'random' }, interest: 'research', bot: 'sensible_alchemist', calling: 'alchemist' });
 
 let failed = 0;
+const tally = { n: 0, ended: 0, died: 0, age: 0, peak: 0, gold: 0 };
 for (const [i, p] of plans.entries()) {
   const n: Count = { starts: 0, scenes: 0, actions: 0 }; let grown: RunState | undefined; let least = Infinity; const t0 = Date.now();
   try {
-    const seed = 100 + i;
+    const seed = 100 + i + Number(process.env.SEED_BASE ?? 0);
     const rec = runOne({ bot: BOT(p.bot), seeds: [seed], meta: 'all', maxSteps: 900,
       from: () => {
         const s = childhood(p, seed, n);
@@ -86,7 +87,9 @@ for (const [i, p] of plans.entries()) {
     const g = grown!;
     const bad = [ageYears(g) < 16 && 'never reached sixteen', g.status !== 'active' && `ended in childhood (${g.result?.cause})`, rec.kind === 'crash' && `crash ${rec.error?.split('\n')[0]}`, least < 5 && `only ${least} things to do at sixteen`, g.sys.openingKit && `kept kit never handed over (grown ${g.flags['grown:marked']}, pending ${g.pending?.id})`].filter(Boolean);
     if (bad.length) failed++;
+    tally.n++; tally.age += rec.ageEnd; tally.peak += rec.primaryPeak; tally.gold += rec.endGold; if (rec.kind !== 'alive' && /death|loss/.test(`${rec.outcome}`)) { tally.ended++; if (/death|slain/i.test(JSON.stringify(rec))) tally.died++; }
     console.log(`${bad.length ? 'FAIL' : 'ok  '} ${p.label} | child: ${n.starts} starts, ${n.scenes} scenes, ${n.actions} acts${p.manual ? ' (by hand)' : ''} | 16: ${g.hero.class || 'no calling'}, ${g.location}, ${g.gold}g debt ${g.debt.amount}, ${least} things | later: age ${rec.ageEnd} ${rec.outcome} peak ${rec.primaryPeak} gold ${rec.endGold} | ${((Date.now() - t0) / 1000).toFixed(0)}s ${bad.join('; ')}`);
   } catch (e) { failed++; console.log(`FAIL ${p.label}: ${String((e as Error).stack).slice(0, 400)}`); }
 }
+console.log(`combat rules: ${process.env.CLASSIC ? 'classic' : 'command'} | ${tally.n} lives: ended ${tally.ended} (deaths ${tally.died}), mean end age ${(tally.age / tally.n).toFixed(1)}, mean peak rank ${(tally.peak / tally.n).toFixed(2)}, mean gold ${Math.round(tally.gold / tally.n)}`);
 console.log(`${plans.length - failed} of ${plans.length} lives without a fault`);

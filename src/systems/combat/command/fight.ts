@@ -41,7 +41,7 @@ const costText = (m: Move) => [m.cost.mana && `${m.cost.mana} mana`, m.cost.vigo
 export function runFight(input: FightInput): FightOutcome {
   const { s, enemy, hero, foe, allies, training, context } = input;
   const plan = enemyPlan(enemy);
-  const magic = heroMagic(s);
+  const magic = heroMagic(s, hero.def);
   const book = commandSys(s);
   const known = knownAbilities(s, context, input.options, allies);
   const ally = allies.find(a => a.kind === 'beast') ?? allies[0];
@@ -100,7 +100,7 @@ export function runFight(input: FightInput): FightOutcome {
     return undefined;
   };
   const beastOut = () => !!f.beast && exposedOf(f) === f.beast;
-  const canSwitch = () => !!f.beast && f.beast.hp > 0 && ally?.kind === 'beast';
+  const canSwitch = () => !!f.beast && f.beast.hp > 0;
   const offers = (): Offer[] => {
     const out: Offer[] = [];
     const add = (o: Offer) => out.push(o);
@@ -128,7 +128,7 @@ export function runFight(input: FightInput): FightOutcome {
   const view = (): FightView => ({
     kind: 'fight', round: f.round + 1, deadly: f.deadly, training,
     hero: { name: f.hero.name, hp: f.hero.hp, max: f.hero.max, shield: f.hero.shield, mana: f.pool.mana, vigor: f.pool.vigor, status: statusNames(f.hero), exposed: !beastOut() },
-    beast: f.beast && ally?.kind === 'beast' ? { name: f.beast.name, hp: f.beast.hp, max: f.beast.max, status: statusNames(f.beast), exposed: beastOut() } : undefined,
+    beast: f.beast ? { name: f.beast.name, hp: f.beast.hp, max: f.beast.max, status: statusNames(f.beast), exposed: beastOut() } : undefined,
     foe: {
       name: f.foe.name, hp: f.foe.hp, max: f.foe.max, status: statusNames(f.foe),
       cue: f.foe.charging ? `${f.foe.name} ${moveById(f.foe.charging).charge!.cue}` : undefined,
@@ -235,8 +235,14 @@ export function autoCommand(f: Fight, offers: Offer[], known: Prepared[]): Comma
   const me = exposedOf(f), share = me.hp / me.max;
   const wait = open.find(o => o.cmd.t === 'wait'); if (wait) return wait.cmd;
   if (f.hero.charging && me === f.hero) { const loose = open.find(o => o.cmd.t === 'ability' && o.cmd.id === f.hero.charging); if (loose) return loose.cmd; }
-  if (share < 0.45) { const heal = where(m => m.effects.some(e => e.t === 'heal')); if (heal) return heal.cmd; }
-  if (!f.deadly && share < 0.2) return { t: 'flee' };
+  if (f.foe.steady <= 0 && !f.foe.stun) { const hold = where(m => m.scaling === 'none' && m.poise >= 5); if (hold && f.foe.hp > f.foe.max * 0.3) return hold.cmd; }
+  if (share < 0.5) { const heal = where(m => m.effects.some(e => e.t === 'heal')); if (heal) return heal.cmd; }
+  // hurt, with a sound companion behind you: send it forward and let it take the blows
+  if (me === f.hero && f.beast && share < 0.55 && f.beast.hp > f.beast.max * 0.5 && !f.foe.charging) { const sw = open.find(o => o.cmd.t === 'switch'); if (sw) return sw.cmd; }
+  // losing: get out. To the death this matters more, not less, so it is tried sooner
+  const behind = share < f.foe.hp / f.foe.max;
+  // one try: a second is usually a round given away
+  if (behind && !f.fails && share < (f.deadly ? 0.35 : 0.2) && open.some(o => o.cmd.t === 'flee')) return { t: 'flee' };
   if (f.foe.charging) {
     const breaker = where(m => m.poise >= 2 && m.scaling !== 'none');
     if (breaker) return breaker.cmd;

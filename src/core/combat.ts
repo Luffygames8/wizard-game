@@ -40,6 +40,8 @@ export interface CombatProvider {
   allies?: (s: RunState, c: CombatContext) => CombatAlly[];
   /** called when one of this provider's options is used; apply XP/side effects (costs are paid by L) */
   onUse?: (s: RunState, optionId: string, ctx: Ctx, nth?: number) => void;   // nth: which use this fight; XP is for the first
+  /** command fights: a catalogue ability of this craft was used; called once per craft per fight, so it teaches as the old options do */
+  practise?: (s: RunState, craft: { discipline: string; school?: string }, ctx: Ctx) => void;
   /** called once after the fight */
   after?: (s: RunState, r: CombatResult, ctx: Ctx) => void;
 }

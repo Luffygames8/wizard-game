@@ -176,6 +176,10 @@ export function install() {
       if (t.dishonorable) markDishonor(s);
       if ((nth ?? 1) === 1) gainStyle(s, t.style, 4, 'technique', 1, ctx);
     },
+    practise: (s, craft, ctx) => {
+      const style = bestStyle(s);
+      if (craft.discipline === 'martial' && style) gainStyle(s, style, 4, 'technique', 1, ctx);
+    },
     after: (s, r, ctx) => {
       const arena = r.context === 'arena';
       const amt = r.won ? (arena ? 35 : 30) : r.fled ? 5 : 12;

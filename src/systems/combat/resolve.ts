@@ -333,10 +333,15 @@ export function runCombat(s: RunState, eff: CombatEffect, ctx: Ctx): LastFight {
     s.rng = seedFromString(`${s.seed}:settle:${s.stats.fights ?? 0}:${e.id}`);
     lines.length = 0; lines.push(...fought.log);
     for (const id of ['mana', 'vigor'] as const) { const r = s.res[id]; if (r && fought.pool[id]) r.cur = Math.max(0, Math.min(resMax(s, id), r.cur + fought.pool[id])); }
+    const practised = new Set<string>();
     for (const u of fought.uses) {
       if (u.p.extra.length) applyEffects(s, u.p.extra, ctx);
       // practice bouts teach nothing that could be farmed
       if (!training && u.p.provider) COMBAT.find(x => x.id === u.p.provider)?.onUse?.(s, u.p.id, ctx, u.nth);
+      if (!training && u.p.source === 'catalogue') {
+        const craft = `${u.p.move.discipline}:${u.p.move.school ?? ''}`;
+        if (!practised.has(craft)) { practised.add(craft); for (const x of COMBAT) x.practise?.(s, { discipline: u.p.move.discipline, school: u.p.move.school }, ctx); }
+      }
       if (u.p.dark && s.res.corruption) applyEffects(s, [{ op: 'res', id: 'corruption', amount: B.CORRUPTION_DARK_USE + (e.evil ? B.CORRUPTION_DARK_VS_EVIL : 0) }], ctx);
     }
   } else lines.push(...out.log);

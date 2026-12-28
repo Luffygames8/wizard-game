@@ -6,7 +6,7 @@ const foe = (id: string, name: string, more: Record<string, unknown> = {}) =>
 
 export default content('ability', [
   foe('e_blow', 'a blow'),
-  foe('e_heavy', 'a great blow', { power: 12, poise: 3, accuracy: 90, charge: { interrupt: 'poise', cue: 'draws back for a great blow.' } }),
+  foe('e_heavy', 'a great blow', { power: 9, poise: 3, accuracy: 90, charge: { interrupt: 'poise', cue: 'draws back for a great blow.' } }),
   foe('e_lunge', 'a sudden lunge', { power: 2, priority: 1, accuracy: 85 }),
   foe('e_rake', 'a raking cut', { power: 3, effects: [{ t: 'status', id: 'bleeding', turns: 2, chance: 0.5 }] }),
   foe('e_venom', 'a foul bite', { power: 2, effects: [{ t: 'status', id: 'poisoned', turns: 3, chance: 0.6 }] }),

@@ -154,6 +154,8 @@ function strike(f: Fight, att: Combatant, def: Combatant, move: Move, r: RngHold
     const s = Math.max(1, def.atk); const back = hurt(f, att, (s * s) / (s + att.def) * def.counter.factor);
     f.log.push(`${def.name} answers and strikes back for ${back}.`);
   }
+  // a holding spell or lock deals no harm but shakes a stance all the same
+  if (move.scaling === 'none' && move.poise >= 5) breakPoise(f, def, move.poise);
   if (dealt > 0) {
     if (def.fragile && move.delivery === 'contact') breakCharge(f, def);
     breakPoise(f, def, move.poise);
@@ -245,7 +247,7 @@ export function step(f: Fight, hero: Action, foe: Action) {
       let target = exposedOf(f);
       const r = stream(f, 'foe');
       // a guarding animal may throw itself in the way, once a round, and that is its whole part in it
-      if (target === f.hero && f.beast && f.beast.hp > 0 && f.beast.passives.includes('intercept') && foe.t === 'move' && foe.move.delivery === 'contact' && rand(stream(f, 'guard')) < 0.25) { target = f.beast; f.log.push(`${f.beast.name} throws itself in the way.`); }
+      if (target === f.hero && f.beast && f.beast.hp > 0 && f.beast.passives.includes('intercept') && foe.t === 'move' && foe.move.scaling !== 'none' && foe.move.delivery !== 'area' && rand(stream(f, 'guard')) < 0.4) { target = f.beast; f.log.push(`${f.beast.name} throws itself in the way.`); }
       perform(f, f.foe, target, foe, r);
     }
     if (f.beast && f.beast.hp <= 0 && f.exposed === 'beast') { f.exposed = 'hero'; f.log.push(`${f.beast.name} goes down.`); }

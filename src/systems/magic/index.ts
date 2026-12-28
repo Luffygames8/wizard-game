@@ -155,6 +155,12 @@ export function install() {
       const st = ms(s);
       if (!st.fightUsed.includes(sp.school)) st.fightUsed.push(sp.school);
     },
+    practise: (s, craft, ctx) => {
+      if (craft.discipline !== 'magic' || !craft.school || !schoolRank(s, craft.school)) return;
+      addSchoolXp(s, craft.school, sourceXp('combat', 20), 'combat', ctx.scale);
+      const st = ms(s);
+      if (!st.fightUsed.includes(craft.school)) st.fightUsed.push(craft.school);
+    },
     after: (s, r, ctx) => {
       const st = ms(s);
       if (r.won) for (const id of st.fightUsed) addSchoolXp(s, id, Math.round(sourceXp('combat', 20) / 2), 'combat', ctx.scale);

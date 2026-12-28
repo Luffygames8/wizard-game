@@ -53,7 +53,7 @@ function fromOption(o: OptionView): Omit<Prepared, 'source' | 'uses' | 'item'> {
     case 'attack': case 'summon': m = move({ ...base, scaling, delivery, power: Math.round(o.kind === 'summon' ? p * 0.8 : p) }); break;
     case 'heal': m = move({ ...base, scaling, power: p, effects: [{ t: 'heal', factor: 1 }] }); break;
     case 'defend': m = move({ ...base, scaling, power: p, priority: 2, effects: [{ t: 'shield', factor: 1 }] }); break;
-    case 'control': m = move({ ...base, delivery: 'projectile', effects: [status('bound', 2, 'target', 0.7)] }); break;
+    case 'control': m = move({ ...base, delivery: 'projectile', poise: 5, effects: [status('bound', 2, 'target', 0.7)] }); break;
     case 'debuff': m = move({ ...base, delivery: 'projectile', effects: [status('weakened', 3), status('exposed', 2)] }); break;
     case 'flee': m = move({ ...base, effects: [{ t: 'flee', bonus: p / 50 }] }); break;
     default: m = move({ ...base, effects: [status('quickened', 3, 'self'), status('exposed', 2)] });
@@ -97,10 +97,12 @@ export function knownAbilities(s: RunState, _c: CombatContext, options: OptionVi
   return [...offered, ...authored];
 }
 
-export function heroMagic(s: RunState): { matk: number; mdef: number } {
+export function heroMagic(s: RunState, armour: number): { matk: number; mdef: number } {
   const best = Math.max(0, ...all('school').map(x => trackRank(s, `school:${x.id}`)));
   const int = attr(s, 'intellect'), wil = attr(s, 'willpower');
-  return { matk: modded(s, 'combat:atk', 2 + 0.6 * int + 0.2 * wil + best), mdef: modded(s, 'combat:def', 1 + 0.3 * wil + 0.3 * int + trackRank(s, 'school:warding')) };
+  // spells stand on the same scale as blows (2 + might + half agility, and training): otherwise a mage's fist outdoes their craft
+  return { matk: modded(s, 'combat:atk', 2 + int + 0.5 * wil + 2 * best), // armour and hardiness still count for half against spells and breath, so a flame is not twice a blade
+    mdef: modded(s, 'combat:def', 1 + 0.4 * wil + 0.3 * int + 2 * trackRank(s, 'school:warding') + 0.5 * armour) };
 }
 
 /** A companion's own repertoire: a plain blow and what its species is named for. */
