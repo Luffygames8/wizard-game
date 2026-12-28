@@ -54,7 +54,7 @@ try {
     check(`${tag} attended: witnesses are exactly the people who were visible`, h1 && h1.ceremony === 'attended' && JSON.stringify([...h1.witnesses].sort()) === JSON.stringify(expectIds), JSON.stringify(h1 && h1.witnesses));
     check(`${tag} the toast tells the player`, (await page.getByText(/You awaken/).count()) >= 1);
     await menu(page, 'Awakening'); const txt = await page.locator('body').innerText();
-    check(`${tag} the result page persists with place, witnesses, provisional talents and the not-implemented note`, /in the square/.test(txt) && /With you/.test(txt) && /provisional/i.test(txt) && /not implemented yet/i.test(txt) && !/affinit.*:/i.test(txt.split('Not yet in the game')[0] ?? ''), txt.slice(0, 200));
+    check(`${tag} the result page persists with place, witnesses, talents, and no developer notes`, /in the square/.test(txt) && /With you/.test(txt) && /Your talents/i.test(txt) && !/provisional|not implemented|affinit/i.test(txt), txt.slice(0, 200));
     await page.screenshot({ path: `${OUT}/${orient}_3_result_attended.png` });
     check(`${tag} after midnight the Wait entry is gone`, await (async () => { await page.getByRole('button', { name: /Back/ }).first().click(); await sleep(300); await page.keyboard.press('Escape'); await sleep(200); await page.getByRole('button', { name: 'Start menu' }).click(); await sleep(250); const n = await page.getByRole('menuitem', { name: 'Wait until the awakening' }).count(); await page.keyboard.press('Escape'); return n === 0; })());
     // reload AFTER midnight: nothing repeats, the result is unchanged

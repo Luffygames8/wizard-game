@@ -69,3 +69,13 @@ describe('pursuits', () => {
     expect(pursuitGroups(hero()).map(g => g.id)).toEqual(['research']);
   });
 });
+
+describe('the orchard question', () => {
+  it('is kept from the moment it is accepted, and only then', () => {
+    const run = (flags: Record<string, unknown>) => ({ flags, sys: {}, chains: {} }) as never;
+    const found = (flags: Record<string, unknown>) => pursuitGroups(run(flags)).find(g => g.id === 'investigations');
+    expect(found({ 'morning:orchard': 'later' })).toBeUndefined();
+    expect(found({ 'morning:orchard': 'accepted' })!.active[0].title).toBe('The orchard road');
+    expect(found({ 'morning:orchard': 'accepted', 'orchard:report': 'road' })!.finished.length).toBe(1);
+  });
+});

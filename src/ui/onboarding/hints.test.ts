@@ -12,7 +12,7 @@ const read = (s: RunState) => { const seen: string[] = []; for (;;) { const h = 
 describe('onboarding', () => {
   it('speaks to a new child of walking and time, once each, and changes nothing', () => {
     const s = newOpeningRun({ seed: 1 }); const before = serialize(s, 1);
-    expect(read(s)).toEqual(['move', 'time']);
+    expect(read(s)).toEqual(['tonight', 'move', 'time']);
     expect(serialize(s, 1)).toBe(before);
   });
   it('says nothing to an ordinary life', () => { expect(read(newRun({ mode: 'custom', seed: 1, startAge: 30, class: 'wizard', race: 'human' }))).toEqual([]); });

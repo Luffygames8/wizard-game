@@ -19,6 +19,7 @@ const spareGear = (s: RunState): string[] => {
 };
 
 export const HINTS: Hint[] = [
+  { id: 'tonight', title: 'You awaken at midnight', text: 'You turned ten this year, so you awaken at midnight, wherever you are. The ceremony is in the paved square. The evening is yours until then: walk about and talk to people.', when: s => child(s) && !awake(s) },
   { id: 'move', title: 'Getting about', text: 'Tap the ground to walk, or use the pad. Face someone or something and press A. Start holds everything else.', when: s => child(s) && !awake(s) },
   { id: 'time', title: 'Time', text: 'Walking costs nothing. Lessons, work and waiting move the clock. A bench waits; a bed sleeps until morning.', when: s => child(s) && !awake(s) },
   { id: 'awakening', title: 'What woke in you', text: 'The Awakening page in the Start menu says what happened and what you now know of yourself. Character keeps it.', when: s => child(s) && awake(s) },

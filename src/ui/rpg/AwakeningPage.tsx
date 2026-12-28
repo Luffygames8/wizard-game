@@ -1,7 +1,6 @@
 /**
- * The awakening result (opening test): what happened on the last night of the year, kept for review after the notification has gone. It shows only what is really
- * implemented: when and where you were, who was with you, the ceremony's spectacle (presentation only), and the existing talent tiers marked PROVISIONAL because the
- * reveal rules are still under design. Energy, potential, affinities, supernatural phenomena and social consequences are NOT implemented and are not shown as if they were.
+ * The awakening result: what happened on the last night of the year, kept for review after the notification has gone. It shows only what is really
+ * implemented: when and where you were, who was with you, the ceremony's spectacle (presentation only) and the talent tiers.
  */
 import { TALENT_LEVELS, type RunState } from '../../core';
 import { PageFrame, Panel } from './components';
@@ -25,12 +24,10 @@ export default function AwakeningPage({ s, onBack }: { s: RunState; onBack: () =
             <p>{r.witnesses.length ? `With you: ${r.witnesses.map(name).join(', ')}.` : 'No one was with you.'}</p>
             <p className="small muted">{SPECTACLE[r.presentation.spectacle] ?? ''}. How grand the night looked is only ceremony: it has no effect on your power.</p>
           </Panel>
-          <Panel title="Your talents (provisional)">
-            <p className="small muted">Provisional: the talent tiers are the game's existing hidden birth talents, revealed here as they stand today. How an awakening should reveal them is still being designed and may change.</p>
+          <Panel title="Your talents">
             {r.innate ? <ul className="plain">{Object.entries(r.innate.talent).map(([d, lvl]) => <li key={d}><b>{nice(d)}</b>: {TALENT_LEVELS[lvl] ?? lvl}</li>)}</ul> : <p>Not recorded.</p>}
             <p className="small muted">These are exactly what you were born with. Attending, missing or how splendid the ceremony was could not change them.</p>
           </Panel>
-          <Panel title="Not yet in the game"><p className="small muted">Measured energy, an estimate of your potential, elemental affinities, extraordinary phenomena and public recognition are not implemented yet and are not shown.</p></Panel>
         </>
       )}
     </PageFrame>
