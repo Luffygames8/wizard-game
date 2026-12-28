@@ -1,0 +1,38 @@
+/**
+ * TRIAL, off unless the address has ?hd=1: the 96x144 south-facing idle sprites (src/art/trial96), three source pixels per logical pixel. The renderer
+ * draws the whole picture at device resolution and places each in the usual 32x48 logical cell, so tiles, camera, input, collision and depth are
+ * untouched. Walking and the other three facings keep the normal art: no frames exist for them yet. Not approved for permanent use.
+ */
+import heroUrl from '../../../art/trial96/Hero.png';
+import marthaUrl from '../../../art/trial96/Martha.png';
+import odoUrl from '../../../art/trial96/Odo.png';
+import brambleUrl from '../../../art/trial96/Bramble.png';
+import wrenUrl from '../../../art/trial96/Wren.png';
+import teacherUrl from '../../../art/trial96/Teacher.png';
+import curiousUrl from '../../../art/trial96/Curious.png';
+import cheerfulUrl from '../../../art/trial96/Cheerful.png';
+import type { Villager } from './villagers';
+import { hash } from './hash';
+
+/** the logical cell and feet anchor every trial sprite is drawn into */
+export const CELL = { w: 32, h: 48, ax: 16, ay: 46 } as const;
+const URLS = { hero: heroUrl, martha: marthaUrl, odo: odoUrl, bramble: brambleUrl, wren: wrenUrl, teacher: teacherUrl, curious: curiousUrl, cheerful: cheerfulUrl };
+export type TrialKey = keyof typeof URLS;
+export type TrialArt = Record<TrialKey, CanvasImageSource>;
+
+export const trialRequested = (search = typeof location === 'undefined' ? '' : location.search) => new URLSearchParams(search).get('hd') === '1';
+
+const NAMED: Record<string, TrialKey> = { hl_reeve_hollis: 'martha', hl_miller_odo: 'odo', hl_tamer_bramble: 'bramble', hl_herbalist_wren: 'wren' };
+/** Whose sprite a villager takes, by who they are; null keeps the stand-in. Which classmate is which in the story is not sent to the renderer, so the trial picks by id. */
+export function trialKey(n: Villager): TrialKey | null {
+  if (NAMED[n.id]) return NAMED[n.id];
+  if (n.young === true) { let k = 0; for (const c of n.id) k = (k * 31 + c.charCodeAt(0)) | 0; return hash(k, 2, 57) < 0.5 ? 'curious' : 'cheerful'; }
+  return n.role === 'scholar' ? 'teacher' : null;
+}
+
+export async function loadTrial(): Promise<TrialArt | null> {
+  try {
+    const list = await Promise.all(Object.entries(URLS).map(([k, url]) => new Promise<[string, HTMLImageElement]>((res, rej) => { const i = new Image(); i.onload = () => res([k, i]); i.onerror = () => rej(new Error(`image failed: ${url}`)); i.src = url; })));
+    return Object.fromEntries(list) as unknown as TrialArt;
+  } catch (e) { console.warn('trial sprites unavailable:', e); return null; }
+}

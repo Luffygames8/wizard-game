@@ -9,6 +9,7 @@ import type { CompiledMap } from '../../../systems/spatial';
 import { artMapFor, hash, type ArtMap, type ArtProp } from './artMaps';
 import { ENV_ANIMS, HERO_ANIMS, TILE_PX, type Atlas, type ArtPack, type Frame } from './atlas';
 import { GROUNDS, bakeRegion, coarseRegion, groundGrid, type BakeInput, type Tex } from './ground';
+import { CELL, type TrialArt, type TrialKey } from './trial96';
 import { villagerPixels, type Look } from './villagers';
 import { shoreDecor, type DecorSpot } from './shore';
 import { targetAt as findTarget, targetRect, type ArtTarget } from './targets';
@@ -345,13 +346,23 @@ export class ArtScene {
   }
   /** Draw the hero at the foot point (px, py) in map pixels. `walk` is the progress through the current tile step (0..1) or null when standing. */
   drawHero(c: Ctx, cx: number, cy: number, px: number, py: number, facing: string, walk: { f: number; step: number } | null) {
+    if (!walk && facing === 's' && this.drawTrial(c, cx, cy, px, py, 'hero')) return;
     const id = heroFrameId(facing, walk);
     const f = this.pack.hero.doc.frames[id]; if (!f) return;
     this.drawActorShadow(c, cx, cy, px, py);
     c.drawImage(this.pack.hero.img, f.x, f.y, f.w, f.h, Math.round(px - f.ax - cx), Math.round(py - f.ay - cy), f.w, f.h);
   }
+  /** Set by the renderer only when the 96x144 trial is asked for (trial96.ts). */
+  trial: TrialArt | null = null;
+  private drawTrial(c: Ctx, cx: number, cy: number, px: number, py: number, key: TrialKey): boolean {
+    if (!this.trial) return false;
+    this.drawActorShadow(c, cx, cy, px, py);
+    c.drawImage(this.trial[key], Math.round(px - CELL.ax - cx), Math.round(py - CELL.ay - cy), CELL.w, CELL.h);
+    return true;
+  }
   /** A villager. There is no villager artwork yet, so this is a stand-in made from the hero's sprite (villagers.ts). */
-  drawVillager(c: Ctx, cx: number, cy: number, px: number, py: number, facing: string, look: Look) {
+  drawVillager(c: Ctx, cx: number, cy: number, px: number, py: number, facing: string, look: Look, trialAs: TrialKey | null = null) {
+    if (facing === 's' && trialAs && this.drawTrial(c, cx, cy, px, py, trialAs)) return;
     const id = heroFrameId(facing, null); const f = this.pack.hero.doc.frames[id]; if (!f) return;
     const key = `${id}:${look.dye}:${look.hair}:${look.tall}:${look.wide}`; let cv = this.villagers.get(key);
     if (!cv) { const src = this.pack.hero.pixels(id); const v = villagerPixels(src.d, src.w, src.h, look); cv = make(v.w, v.h); (cv.getContext('2d') as Ctx).putImageData(new ImageData(v.d as Uint8ClampedArray<ArrayBuffer>, v.w, v.h), 0, 0); this.villagers.set(key, cv); }
