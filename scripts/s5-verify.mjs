@@ -10,7 +10,7 @@ const { check, walk, choose, menu, enterByPad, teacher, seat, takeLesson, leaveS
 try {
   for (const [orient, vp] of ORIENTATIONS) {
     const T = `[${orient}]`; const { ctx, page } = await t.start(vp);
-    await walk(page, [19, 8]); await menu(page, 'Wait until the awakening'); await menu(page, 'Go home and sleep until morning');
+    await walk(page, [7, 18]); await menu(page, 'Wait until the awakening'); await menu(page, 'Go home and sleep until morning');
     await enterByPad(page, [[18, 10], [13, 10]]); await teacher(page); await choose(page, /Just say hello/);
     await seat(page); await takeLesson(page); await choose(page, /No, not me/); await leaveSchool(page);
     let id;
