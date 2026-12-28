@@ -5,6 +5,7 @@
 import { advanceMinutes, ageYears, applyEffects, calendar, COMING_OF_AGE, gainCharXp, HOUR, type Ctx, type RunState } from '../../core';
 import type { Effect } from '../../data/schemas';
 import { read, update, type OutingState, type StoryKey } from './state';
+import { CHAPTERS, chapterStage, FINDS, findOf, errandLook, findLook, grownAsks, npcOf, WORK_BONUS, WORK_PAY } from './grown';
 import { ENDINGS, stage, STORIES, storyAsk, storyLook, within } from './stories';
 
 export const ODO = 'hl_miller_odo', HOLLIS = 'hl_reeve_hollis', WREN = 'hl_herbalist_wren', BRAMBLE = 'hl_tamer_bramble';
@@ -54,13 +55,16 @@ export function asks(s: RunState, npc: string): Ask[] {
   if (npc === ODO && o.box === 'odo') add('tally', 'Ask about the tally box', 'ou_tally_odo');
   if (npc === HOLLIS && o.box === 'hollis') add('tally', 'Ask about the town book', 'ou_tally_hollis');
   const own = storyAsk(o, npc); if (own) add(own.id, own.label, own.scene);
+  for (const g of grownAsks(s, o, npc)) add(g.id, g.label, g.scene);
   return out;
 }
 
 /** The scene looking at this spot opens now, if any. Pure. */
 export function lookScene(s: RunState, spot: string): string | undefined {
-  const job = jobScene(s, spot), own = storyLook(s, spot);
-  return own && (!job || /^ou_(see|hint)_/.test(job)) ? own : job;
+  const errand = errandLook(s, read(s), spot); if (errand) return errand;   // what the hero set out to do comes first
+  const job = jobScene(s, spot), own = storyLook(s, spot) ?? findLook(s, read(s), spot);
+  // a story or a find beats a passing sighting; a find (grown only) also beats reading a stone, which waits for the next look
+  return own && (!job || /^ou_(see|hint)_/.test(job) || (own.startsWith('ou_find_') && job.startsWith('ou_stone_'))) ? own : job;
 }
 /** Jobs and finds come before a townsperson's story at the same spot; a story comes before a passing sighting. */
 function jobScene(s: RunState, spot: string): string | undefined {
@@ -106,6 +110,33 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
     s.flags[`outing:story:${key}`] = ending;
     update(s, u => { u.story[key] = 3; });
   };
+  /** sixteen and older: each step checks the saved state, so nothing can be taken twice or early */
+  const grownStep = (kind: string, what: string, ending?: string) => {
+    if (child) return;
+    if (kind === 'chapter') {
+      const c = CHAPTERS.find(x => x.key === what); if (!c || o.story[c.key] !== 3) return;
+      const at = chapterStage(o, c.key);
+      if (ending === undefined) { if (at < 2) update(s, u => { u.grown.ch[c.key] = (at + 1) as 1 | 2; }); return; }
+      if (at !== 2 || !['first', 'second'].includes(ending)) return;
+      bond(npcOf(c.key), 8); xp(40);
+      if (c.key === 'odo' || c.key === 'hollis') fx({ op: 'gold', amount: 30 });
+      else fx({ op: 'potion', id: 'healing_draught', qty: 2 });
+      s.flags[`outing:chapter:${c.key}`] = ending;
+      update(s, u => { u.grown.ch[c.key] = 3; });
+    } else if (kind === 'find') {
+      const f = FINDS.find(x => x.key === what), mine = findOf(s, o); if (!f || mine !== f || o.grown.find?.done) return;
+      if (ending === '1' && !o.grown.find) { xp(10); update(s, u => { u.grown.find = { key: f.key }; }); }
+      if (ending === '2' && o.grown.find) { xp(40); fx({ op: 'weapon', id: f.keepsake }); update(s, u => { u.grown.find = { key: f.key, done: true }; }); }
+    } else if (kind === 'work') {
+      const w = o.grown.work;
+      if (what === 'take' && !w.stage && w.paid !== s.clock.turn) update(s, u => { u.grown.work.stage = 1; });
+      if (what === 'do' && w.stage === 1) { wait(30); update(s, u => { u.grown.work.stage = 2; }); }
+      if (what === 'report' && w.stage === 2) {
+        fx({ op: 'gold', amount: WORK_PAY + (o.grown.ch.hollis === 3 ? WORK_BONUS : 0) }); warm(HOLLIS);
+        update(s, u => { u.grown.work = { n: w.n + 1, paid: s.clock.turn }; });
+      }
+    }
+  };
   switch (step) {
     case 'round.take':
       { const next = roundFor(s, o); if (next && !carrying(s, o) && !paidThisSeason(s, o.round.paid)) update(s, u => { u.round.to = next; u.round.given = false; }); }
@@ -115,7 +146,7 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
       return;
     case 'round.pay': {
       if (!o.round.to || !o.round.given) return;
-      fx({ op: 'gold', amount: child ? ROUND_PAY.child : ROUND_PAY.grown });
+      fx({ op: 'gold', amount: (child ? ROUND_PAY.child : ROUND_PAY.grown) + (o.grown.ch.odo === 3 ? 1 : 0) });   // the second wheel pays
       helped(ODO);
       if (o.round.n === 0) { bond(ODO, 3); xp(15); } else warm(ODO);
       update(s, u => { u.round = { n: o.round.n + 1, paid: s.clock.turn }; });
@@ -129,7 +160,7 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
       return;
     case 'basket.give': {
       if (!o.basket.want || !o.basket.got) return;
-      if (!child) fx({ op: 'ingredient', id: 'silverleaf', qty: 1 });
+      if (!child) fx({ op: 'ingredient', id: 'silverleaf', qty: o.grown.ch.wren === 3 ? 2 : 1 });
       if (o.basket.n === 0) { bond(WREN, 4); xp(15); fx({ op: 'potion', id: 'healing_draught', qty: 1 }); }
       else warm(WREN);
       helped(WREN);
@@ -175,6 +206,7 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
     default: {
       const [verb, what, ending] = step.split('.');
       if (verb === 'story') storyStep(what as StoryKey, ending);
+      if (verb === 'chapter' || verb === 'find' || verb === 'work') grownStep(verb, what, ending);
       if (verb === 'stone' && STONES.some(x => x[0] === what) && !o.stones.includes(what)) { xp(5); update(s, u => { u.stones.push(what); }); }
       if (verb === 'see' && SIGHTINGS.some(x => x[0] === what) && !o.seen.includes(what)) { xp(10); update(s, u => { u.seen.push(what); }); }
       if (verb === 'hint' && SIGHTINGS.some(x => x[0] === what) && !o.hints.includes(what)) update(s, u => { u.hints.push(what); });
