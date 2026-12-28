@@ -7,13 +7,13 @@ import { open, ORIENTATIONS } from './lib/play.mjs';
 const OUT = 'art/screens/s4';
 const t = await open(OUT, 4200);
 const { check, snap, walk, talk, choose, menu, hasEntry, enterByPad, teacher, seat, takeLesson, leaveSchool, waitUntil, flags, scene, reload, offerChoices, settle } = t;
-const G = { stand: [19, 9], face: 'Move up', via: [[13, 7], [13, 10], [19, 10]] };
+const G = { stand: [7, 19], face: 'Move up', via: [] };
 const row = (p, re) => p.getByRole('menuitem', { name: re }).click();
 const plan = async p => { await menu(p, 'Plan your time'); await row(p, /Mornings/).catch(() => {}); };
 try {
   for (const [orient, vp] of ORIENTATIONS) {
     const T = `[${orient}]`; const { ctx, page } = await t.start(vp);
-    await walk(page, [19, 8]); await menu(page, 'Wait until the awakening'); await menu(page, 'Go home and sleep until morning');
+    await walk(page, [7, 18]); await menu(page, 'Wait until the awakening'); await menu(page, 'Go home and sleep until morning');
     // S18: the plan is offered from the start (time may run on with nothing chosen); what it must not offer is an untried interest
     await menu(page, 'Plan your time');
     check(`${T} nothing untried can be planned`, (await page.getByRole('menuitem', { name: /Afternoons/ }).count()) === 0 && (await page.getByRole('menuitem', { name: /Let the time pass|Live the week/ }).count()) === 1);
@@ -21,7 +21,7 @@ try {
     await enterByPad(page, [[18, 10], [13, 10]]); await teacher(page); await choose(page, /Just say hello/);
     await seat(page); await takeLesson(page); await choose(page, /No, not me/); await leaveSchool(page);
     await talk(page, G.stand, G.face, G.via); await choose(page, /Strange|Quiet/);
-    await walk(page, [19, 10], [13, 10]); await waitUntil(page, 6); await walk(page, [22, 10], [13, 10]);
+    await walk(page, [19, 17]); await waitUntil(page, 6); await walk(page, [7, 25]);
     let got = await talk(page, G.stand, G.face, G.via); if (got.startsWith('g_ack_')) { await choose(page, /Go on/); await talk(page, G.stand, G.face, G.via); }
     await choose(page, /lamp observance/); await choose(page, /Sit down/);
     await page.locator('.rpg-sheet-body [role=menuitem]').first().click(); await t.sleep(400); await page.getByRole('menuitem', { name: 'Continue' }).or(page.getByRole('button', { name: 'Continue' })).first().click(); await t.sleep(500);

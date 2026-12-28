@@ -28,7 +28,7 @@ export function installActions() {
   // looking at something on the map: only from a tile beside it, enforced here so no interface can skip the walk
   const lookScene = (s: RunState, spot: string) => { for (const p of REG.lookProviders) { const id = p.fn(s, spot); if (id) return id; } return undefined; };
   registerAction<{ spot: string }>({
-    id: 'spatial_look', name: 'Look', category: 'self', slots: 0, minutes: 0, unlisted: true,
+    id: 'spatial_look', name: 'Look', category: 'self', slots: 0, minutes: 0, unlisted: true, modes: ['childhood'],   // any child may look at what is in front of them
     desc: 'Look closely at something in front of you.',
     available: (s, p) => {
       const st = s.sys.spatial as { map?: string; x?: number; y?: number } | undefined;

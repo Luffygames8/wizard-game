@@ -9,18 +9,18 @@ const t = await open(OUT, 4198);
 const { check, snap, walk, talk, choose, menu, enterByPad, teacher, seat, takeLesson, leaveSchool, waitUntil, hour, flags, scene, press, pressA, reload, offerChoices, settle, toOrchard, toTown, fromGateToSchool, closePanel } = t;
 /** stand beside each person and face them */
 const WHO = {
-  odo: { stand: [15, 10], face: 'Move up', via: [[13, 10]] }, hollis: { stand: [12, 10], face: 'Move up', via: [[13, 10]] },
-  wren: { stand: [21, 16], face: 'Move down', via: [[16, 11], [16, 16]] }, bramble: { stand: [10, 13], face: 'Move left', via: [[13, 11], [10, 11]] },
-  guardian: { stand: [19, 9], face: 'Move up', via: [[13, 7], [13, 10], [19, 10]] },
+  odo: { stand: [5, 18], face: 'Move up', via: [] }, hollis: { stand: [10, 18], face: 'Move up', via: [] },
+  wren: { stand: [20, 37], face: 'Move down', via: [] }, bramble: { stand: [21, 43], face: 'Move left', via: [] },
+  guardian: { stand: [7, 19], face: 'Move up', via: [] },
 };
-const BACK = { odo: [[13, 10]], hollis: [[13, 10]], wren: [[16, 16], [16, 11], [13, 11]], bramble: [[10, 11], [13, 11]], guardian: [[19, 10], [13, 10]] };
+const BACK = { odo: [[7, 25]], hollis: [[7, 25]], wren: [[7, 25]], bramble: [[7, 25]], guardian: [[7, 25]] };
 const visit = async (p, who) => { const { x, y } = (await snap(p)).view.player, w = WHO[who]; return talk(p, w.stand, w.face, x === w.stand[0] && y === w.stand[1] ? [] : w.via); };
 const leave = async (p, who) => { await walk(p, ...BACK[who]); };
 const say = async (p, re) => choose(p, re);
 try {
   for (const [orient, vp] of ORIENTATIONS) {
     const T = `[${orient}]`; const { ctx, page } = await t.start(vp);
-    await walk(page, [19, 8]); await menu(page, 'Wait until the awakening'); await menu(page, 'Go home and sleep until morning');
+    await walk(page, [7, 18]); await menu(page, 'Wait until the awakening'); await menu(page, 'Go home and sleep until morning');
     await enterByPad(page, [[18, 10], [13, 10]]); await teacher(page); await choose(page, /Just say hello/);
     await seat(page); await takeLesson(page); await choose(page, /No, not me/);
     // ---------------- the teacher, for a child who refused the orchard
@@ -47,14 +47,14 @@ try {
     }
     const f = await flags(page); check(`${T} all four are remembered against their own id`, ['hl_miller_odo:mem:odo_weigh', 'hl_reeve_hollis:mem:hollis_race', 'hl_herbalist_wren:mem:wren_leaves', 'hl_tamer_bramble:mem:bramble_wait'].every(k => f[`know:${k}`]), JSON.stringify(Object.keys(f).filter(k => k.startsWith('know:'))));
     // ---------------- another day: recall, and the answer
-    await walk(page, [13, 11]); check(`${T} waiting to the next morning`, (await waitUntil(page, 6)) && (await waitUntil(page, 9)), await hour(page)); await walk(page, [22, 10], [13, 10]);
+    await walk(page, [19, 17]); check(`${T} waiting to the next morning`, (await waitUntil(page, 6)) && (await waitUntil(page, 9)), await hour(page)); await walk(page, [7, 25]);
     got = await visit(page, 'odo'); check(`${T} Odo brings up the sack`, got === 'pa_ack_odo_weigh_tell', got); await settle(page, T, `${orient}_6_recall`); await say(page, /See you/); await leave(page, 'odo');
     await reload(page);
     await enterByPad(page, [[13, 10]]); got = await teacher(page); await say(page, /something else/); await say(page, /Did you find out/); check(`${T} the teacher answers the question`, (await scene(page)) === 't_answer_bread', await scene(page)); await say(page, /Thank you/);
     await teacher(page); await say(page, /something else/); await say(page, /caught my interest/); await settle(page, T, `${orient}_7_interest`); await say(page, /Plants/);
     // ---------------- the orchard report, the longest screen
     await teacher(page); await say(page, /I want to find out/); await teacher(page); await say(page, /I am ready/); await leaveSchool(page);
-    await walk(page, [13, 7], [13, 10]); check(`${T} to the orchard`, await toOrchard(page)); await walk(page, [6, 6], [5, 6]); await press(page, 'Move left'); await pressA(page); await choose(page, /last stones/); await toTown(page);
+    await walk(page, [3, 44]); check(`${T} to the orchard`, await toOrchard(page)); await walk(page, [6, 6], [5, 6]); await press(page, 'Move left'); await pressA(page); await choose(page, /last stones/); await toTown(page);
     await fromGateToSchool(page); got = await teacher(page); check(`${T} the report keeps every answer and adds ordinary talk`, got === 'o_report' && /Tell them that you awakened.*Talk about something else/s.test(await offerChoices(page)), got); await settle(page, T, `${orient}_8_report`);
     await say(page, /Not ready to say/); check(`${T} saying not ready simply ends`, !(await scene(page)), await scene(page));
     await ctx.close();

@@ -19,7 +19,7 @@ describe('the mill quarter map', () => {
   it('validates with the rest of the spatial content (reachability is checked from its own spawn)', () => { expect(validateSpatial()).toEqual([]); });
   it('the dedicated entry puts the hero at its spawn; the ordinary Millbrook entry is unchanged', () => {
     expect(pos(hero())).toEqual(['millbrook_mill', 6, 10]);
-    const s = newRun({ mode: 'custom', seed: 5, class: 'wizard', race: 'human', startAge: 16 }, metaFor('all')); s.location = 'millbrook'; ensureSpatial(s); expect(pos(s)).toEqual(['millbrook', 15, 10]);
+    const s = newRun({ mode: 'custom', seed: 5, class: 'wizard', race: 'human', startAge: 16 }, metaFor('all')); s.location = 'millbrook'; ensureSpatial(s); expect(pos(s)).toEqual(['millbrook', 20, 22]);
   });
   it('refuses a map of another place and an unknown map', () => { const s = hero(); s.location = 'aldermere'; expect(enterMap(s, 'millbrook_mill')).toBe(false); expect(enterMap(hero(), 'nowhere')).toBe(false); });
   it('collision comes from the map: walls, water, trees, fences and the building footprint all block; roads and the bridge do not', () => {

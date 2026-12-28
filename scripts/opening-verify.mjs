@@ -6,6 +6,7 @@
  * Checks: attend and miss with the SAME character (replay) give identical innate results; witnesses on screen equal the recorded witnesses; waiting keeps the location;
  * the result page persists; reload before and after midnight changes nothing and announces nothing twice; an ordinary life is unchanged.  Screenshots: art/screens/p1b/.
  */
+import { walker } from './lib/route.mjs';
 import { createRequire } from 'node:module';
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -20,12 +21,8 @@ const snap = p => p.evaluate(() => window.__arcane.snapshot());
 const ready = async p => { await p.waitForFunction(() => window.__arcane); await p.evaluate(() => window.__arcane.ready); await sleep(500); };
 /** a held touch on a visible control (a quick tap releases before the first step) */
 const hold = async (p, loc, ms = 190) => { const bb = await loc.boundingBox(); const x = bb.x + bb.width / 2, y = bb.y + bb.height / 2; const c = await p.context().newCDPSession(p); await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await sleep(ms); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await c.detach(); await sleep(120); };
-const walk = async (p, tx, ty) => {   // walk with the on-screen D-pad until the hero stands on (tx, ty)
-  for (let i = 0; i < 60; i++) {
-    const { x, y } = (await snap(p)).view.player; if (x === tx && y === ty) return true;
-    const dir = x < tx ? 'Move right' : x > tx ? 'Move left' : y < ty ? 'Move down' : 'Move up'; await hold(p, p.getByRole('button', { name: dir }));
-  } return false;
-};
+const route = walker(snap, (...a) => hold(...a));
+const walk = (p, tx, ty) => route(p, [tx, ty]);
 const clickTitle = async (p, re) => { const btn = p.getByRole('button', { name: re }); await btn.click(); if ((await p.getByRole('button', { name: /Tap again/ }).count()) > 0) await p.getByRole('button', { name: /Tap again/ }).click(); };
 const menu = async (p, label) => { await p.getByRole('button', { name: 'Start menu' }).click(); await sleep(250); await p.getByRole('menuitem', { name: label }).click(); await sleep(700); };
 try {
@@ -44,16 +41,16 @@ try {
     check(`${tag} the Start menu offers "Awakening" and "Wait until the awakening"`, (await page.getByRole('menuitem', { name: 'Wait until the awakening' }).count()) === 1 && (await page.getByRole('menuitem', { name: 'Awakening', exact: true }).count()) === 1);
     await page.screenshot({ path: `${OUT}/${orient}_1_start_menu.png` }); await page.getByRole('menuitem', { name: 'Awakening', exact: true }).click(); await sleep(400);
     check(`${tag} before midnight the result page says it has not happened`, (await page.getByText(/Not yet/).count()) >= 1); await page.getByRole('button', { name: /Back/ }).first().click(); await sleep(300); await page.keyboard.press('Escape'); await sleep(300);
-    check(`${tag} the D-pad walks the hero to the paved square`, await walk(page, 19, 8)); await sleep(300);
+    check(`${tag} the D-pad walks the hero to the paved square`, await walk(page, 7, 18)); await sleep(300);
     const seen = (await snap(page)).view.npcs.map(n => n.id).sort(); const st1 = (await snap(page)).awakening; const expectIds = [...st1.household, ...st1.peers].sort();
     check(`${tag} the guardian and four peers are visible on the square`, JSON.stringify(seen.filter(i => expectIds.includes(i))) === JSON.stringify(expectIds) && expectIds.length === 5, JSON.stringify({ seen, expectIds }));
     await page.screenshot({ path: `${OUT}/${orient}_2_ceremony.png` });
     // reload BEFORE midnight and continue
     await page.reload(); await sleep(700); await page.getByRole('button', { name: /Continue/ }).click(); await ready(page);
-    const pre = await snap(page); check(`${tag} reload before midnight: same place, time and nothing awakened`, pre.view.player.x === 19 && pre.view.player.y === 8 && pre.view.clock === '18:00' && Object.keys(pre.awakening.people).length === 0, JSON.stringify(pre.view.player));
+    const pre = await snap(page); check(`${tag} reload before midnight: same place, time and nothing awakened`, pre.view.player.x === 7 && pre.view.player.y === 18 && pre.view.clock === '18:00' && Object.keys(pre.awakening.people).length === 0, JSON.stringify(pre.view.player));
     await menu(page, 'Wait until the awakening');
     const a1 = await snap(page); const h1 = a1.awakening.people.hero;
-    check(`${tag} waiting kept the location and reached midnight (spring day 1, 00:00)`, a1.view.player.x === 19 && a1.view.player.y === 8 && a1.clock.turn === 4 && a1.view.clock === '00:00', JSON.stringify({ p: a1.view.player, t: a1.clock.turn, c: a1.view.clock }));
+    check(`${tag} waiting kept the location and reached midnight (spring day 1, 00:00)`, a1.view.player.x === 7 && a1.view.player.y === 18 && a1.clock.turn === 4 && a1.view.clock === '00:00', JSON.stringify({ p: a1.view.player, t: a1.clock.turn, c: a1.view.clock }));
     check(`${tag} attended: witnesses are exactly the people who were visible`, h1 && h1.ceremony === 'attended' && JSON.stringify([...h1.witnesses].sort()) === JSON.stringify(expectIds), JSON.stringify(h1 && h1.witnesses));
     check(`${tag} the toast tells the player`, (await page.getByText(/You awaken/).count()) >= 1);
     await menu(page, 'Awakening'); const txt = await page.locator('body').innerText();
@@ -68,10 +65,10 @@ try {
     check(`${tag} Title now offers REPLAY with the seed`, (await page.getByRole('button', { name: new RegExp(`REPLAY the same character \\(seed ${seed}\\)`) }).count()) === 1);
     await clickTitle(page, /REPLAY the same character/); await ready(page);
     const rs = await snap(page); check(`${tag} replay starts the same moment again`, rs.view.clock === '18:00' && rs.clock.turn === 3 && Object.keys(rs.awakening.people).length === 0 && JSON.stringify(rs.awakening.peers) === JSON.stringify(st1.peers) && rs.age === 10);
-    check(`${tag} the D-pad walks away from the square (three tiles from any paving)`, await walk(page, 15, 16));
+    check(`${tag} the D-pad walks away from the square (three tiles from any paving)`, await walk(page, 21, 45));
     { const v = (await snap(page)).view; const them = v.npcs.filter(n => expectIds.includes(n.id)); check(`${tag} the ceremony people stay on the square, far from the hero (so they are not with the hero)`, them.length === 5 && them.every(n => Math.max(Math.abs(n.x - v.player.x), Math.abs(n.y - v.player.y)) >= 6)); }
     await menu(page, 'Wait until the awakening'); const a2 = await snap(page); const h2 = a2.awakening.people.hero;
-    check(`${tag} waiting kept the location (still away) and the awakening came`, a2.view.player.x === 15 && a2.view.player.y === 16 && a2.clock.turn === 4 && !!h2);
+    check(`${tag} waiting kept the location (still away) and the awakening came`, a2.view.player.x === 21 && a2.view.player.y === 45 && a2.clock.turn === 4 && !!h2);
     check(`${tag} missed: solitary, and the innate result is IDENTICAL to the attended run`, h2.ceremony === 'missed' && h2.witnesses.length === 0 && JSON.stringify(h2.innate) === JSON.stringify(h1.innate) && h2.presentation.spectacle === h1.presentation.spectacle, JSON.stringify({ a: h1.innate, b: h2.innate }));
     await menu(page, 'Awakening'); const txt2 = await page.locator('body').innerText(); check(`${tag} the page says no one was with you`, /No one was with you/.test(txt2) && /not at the ceremony/i.test(txt2));
     await page.screenshot({ path: `${OUT}/${orient}_4_result_missed.png` }); await ctx.close();

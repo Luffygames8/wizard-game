@@ -1,0 +1,203 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { actionMenu, doAction } from '../../core/actions';
+import { boot } from '../../core/boot';
+import { calendar, advanceMinutes, HOUR } from '../../core/clock';
+import { choiceViews, choose, closeEvent } from '../../core/events';
+import { newRun } from '../../core/run';
+import { deserialize, serialize } from '../../core/save';
+import type { RunState } from '../../core/state';
+import { metaFor } from '../../sim/sim';
+import { newOpeningRun } from '../awakening/opening';
+import { DIRS, ensureSpatial, interact, mapById, npcsOnMap, planTap, spatial, step, type Facing } from '../spatial';
+import { opportunities } from './index';
+import { asks, ODO, WREN, BRAMBLE, HOLLIS, ROUND_PAY, KEPT_SILVER } from './rules';
+import { read } from './state';
+
+beforeAll(() => { expect(boot()).toEqual([]); });
+type S = RunState;
+const finish = (s: S) => { while (s.pending) { if (s.pending.result) closeEvent(s); else choose(s, choiceViews(s).find(c => c.enabled)!.index); } };
+const pick = (s: S, text: string) => { const c = choiceViews(s).find(v => v.text.startsWith(text)); expect(c, `${text} in ${s.pending?.id}: ${choiceViews(s).map(v => v.text)}`).toBeTruthy(); choose(s, c!.index); closeEvent(s); };
+const until = (s: S, hour: number) => advanceMinutes(s, ((hour - calendar(s).hour + 24) % 24 || 24) * HOUR - s.clock.minute % 60);
+
+/** A hero of this age in Millbrook at ten in the morning, on the map. */
+function hero(age: 10 | 16, seed = 7): S {
+  const s = age === 10 ? newOpeningRun({ seed }, metaFor('all')) : newRun({ mode: 'custom', seed, class: 'wizard', race: 'human', startAge: 16 }, metaFor('all'));
+  s.location = 'millbrook'; until(s, 10); finish(s); ensureSpatial(s);
+  return s;
+}
+/** walk (never teleport) to the tile beside a person or thing and face it */
+function walkTo(s: S, x: number, y: number) {
+  if (spatial(s)!.map !== 'millbrook') throw new Error(`not outdoors: ${spatial(s)!.map}`);
+  const p = planTap(s, x, y); expect(p, `a way to ${x},${y}`).not.toBeNull();
+  for (const d of p!.path) expect(step(s, d).kind).toBe('moved');
+  if (p!.then) step(s, p!.then);
+}
+function goTo(s: S, npc: string) { const n = npcsOnMap(s, 'millbrook').find(v => v.id === npc)!; expect(n, `${npc} is out`).toBeTruthy(); walkTo(s, n.x, n.y); }
+function ask(s: S, npc: string, what: string) { goTo(s, npc); const r = doAction(s, 'outing_ask', { npc, what }); expect(r.ok, `${npc} ${what}: ${r.msg}`).toBe(true); }
+function look(s: S, spot: string) {
+  const k = mapById('millbrook')!.byId.get(spot)!; walkTo(s, k.x, k.y);
+  const i = interact(s);
+  if (i.kind === 'look') expect(doAction(s, 'spatial_look', { spot }).ok).toBe(true);
+  return i.kind;
+}
+const rel = (s: S, id: string) => s.relations[id]?.value ?? 0;
+/** move to the next season, still in Millbrook at ten in the morning */
+function nextSeason(s: S) { const turn = s.clock.turn; while (s.clock.turn === turn) advanceMinutes(s, 24 * HOUR); finish(s); until(s, 10); finish(s); }
+
+describe.each([10, 16] as const)('at age %i', age => {
+  it('Odo’s rounds: carry, report, be paid once a season, to a different person next time', () => {
+    const s = hero(age); const gold = s.gold, odo = rel(s, ODO);
+    ask(s, ODO, 'round'); pick(s, 'Take');
+    expect(asks(s, ODO)).toEqual([]);
+    ask(s, WREN, 'round_give'); pick(s, 'Hand it over');
+    ask(s, ODO, 'round_report'); pick(s, 'Take the coins');
+    expect(s.gold - gold).toBe(age === 10 ? ROUND_PAY.child : ROUND_PAY.grown); expect(rel(s, ODO)).toBeGreaterThan(odo);
+    expect(asks(s, ODO)).toEqual([]); expect(opportunities(s).find(o => o.id === 'round')!.state).toBe('waiting');
+    nextSeason(s);
+    ask(s, ODO, 'round'); expect(s.pending!.id).toBe('ou_round_hollis');
+  });
+  it('a parcel in hand never expires', () => {
+    const s = hero(age); ask(s, ODO, 'round'); pick(s, 'Take');
+    for (let i = 0; i < 5; i++) nextSeason(s);
+    ask(s, WREN, 'round_give'); pick(s, 'Hand it over'); expect(read(s).round.given).toBe(true);
+  });
+  it('Wren’s basket: each season a different herb, found where it grows', () => {
+    const s = hero(age);
+    for (const [spot, name] of [['sage_clearing', 'sage'], ['yarrow_meadow', 'yarrow'], ['willow_bank', 'willow']] as const) {
+      expect(look(s, spot)).toBe('sign');   // nothing to do there until asked
+      ask(s, WREN, 'basket'); expect(s.pending!.id).toBe(`ou_basket_${name}`); pick(s, 'Take the knife');
+      expect(look(s, spot)).toBe('look'); pick(s, s.pending!.id === 'ou_pick_sage' ? 'Cut' : s.pending!.id === 'ou_pick_yarrow' ? 'Cut' : 'Peel');
+      until(s, 10); finish(s);
+      ask(s, WREN, 'basket_give'); pick(s, 'Give her');
+      expect(asks(s, WREN)).toEqual([]);
+      nextSeason(s);
+    }
+    expect(read(s).basket.n).toBe(3);
+  });
+  it('the lost kid: found by following her, or straight away by looking; how she comes home is remembered', () => {
+    for (const how of ['Sit down', 'Coax'] as const) {
+      const s = hero(age);
+      expect(look(s, 'hollow_log')).toBe('sign');
+      ask(s, BRAMBLE, 'wander'); pick(s, 'Say you will look');
+      expect(look(s, 'tracks_green')).toBe('look'); pick(s, 'Follow');
+      expect(look(s, 'tracks_bank')).toBe('look'); pick(s, 'Follow');
+      expect(look(s, 'hollow_log')).toBe('look'); pick(s, how);
+      until(s, 10); finish(s);
+      const before = rel(s, BRAMBLE);
+      ask(s, BRAMBLE, 'wander_report'); expect(s.pending!.id).toBe(how === 'Coax' ? 'ou_wander_coaxed' : 'ou_wander_waited'); pick(s, how === 'Coax' ? 'Promise' : 'Sit with');
+      expect(rel(s, BRAMBLE)).toBeGreaterThan(before);
+      expect(opportunities(s).find(o => o.id === 'wanderer')!.state).toBe('done');
+      expect(look(s, 'hollow_log')).toBe(how === 'Coax' ? 'look' : 'sign');
+    }
+  });
+  it('the millers’ stones: four lines in any order, then the wall gives up its box, once', () => {
+    const s = hero(age);
+    expect(look(s, 'mill_wall')).toBe('sign');
+    for (const spot of ['carved_tree', 'stone_west', 'stone_north', 'stone_east']) { expect(look(s, spot), spot).toBe('look'); pick(s, 'Remember'); expect(look(s, spot)).toBe('sign'); }
+    expect(look(s, 'mill_wall')).toBe('look'); expect(s.pending!.id).toBe(age === 10 ? 'ou_box_child' : 'ou_box_grown');
+    expect(choiceViews(s).some(c => c.text.startsWith('Keep'))).toBe(age === 16);
+    const odo = rel(s, ODO); pick(s, age === 10 ? 'Fetch Odo' : 'Take it all to Odo');
+    expect(rel(s, ODO)).toBeGreaterThan(odo); expect(read(s).box).toBe('odo');
+    expect(look(s, 'mill_wall')).toBe('sign');
+    ask(s, ODO, 'tally'); expect(s.pending!.id).toBe('ou_tally_odo');
+  });
+  it('sightings: a hint at the wrong hour, the creature at the right one, then someone to tell', () => {
+    const s = hero(age);
+    for (const [spot, hour, say] of [['heron_reeds', 6, 'Watch'], ['bridge_shallows', 18, 'Count'], ['orchard_wall', 22, 'Sit where']] as const) {
+      expect(look(s, spot)).toBe('look'); expect(s.pending!.id).toMatch(/^ou_hint_/); pick(s, 'Remember');
+      expect(look(s, spot)).toBe('sign');
+      until(s, hour); finish(s);
+      expect(look(s, spot)).toBe('look'); pick(s, say);
+      until(s, 10); finish(s);
+    }
+    ask(s, BRAMBLE, 'sightings'); pick(s, 'Stay'); expect(read(s).told).toBe(true);
+  });
+});
+
+it('keeping the silver pays and costs the friendship: no one is told', () => {
+  const s = hero(16);
+  for (const spot of ['stone_north', 'stone_east', 'stone_west', 'carved_tree']) { look(s, spot); pick(s, 'Remember'); }
+  const gold = s.gold, odo = rel(s, ODO), hollis = rel(s, HOLLIS);
+  look(s, 'mill_wall'); pick(s, 'Keep');
+  expect([s.gold - gold, rel(s, ODO), rel(s, HOLLIS)]).toEqual([KEPT_SILVER, odo, hollis]);
+});
+
+describe('audit: rewards arrive, and nobody leaving can lock a job', () => {
+  it('Wren pays a grown hero in real herbs and a real draught', () => {
+    const s = hero(16); ask(s, WREN, 'basket'); pick(s, 'Take the knife'); look(s, 'sage_clearing'); pick(s, 'Cut');
+    until(s, 10); finish(s); ask(s, WREN, 'basket_give'); pick(s, 'Give her');
+    const a = s.sys.alchemy as { ingredients: Record<string, number>; potions: Record<string, number> };
+    expect([a.ingredients.silverleaf >= 1, a.potions.healing_draught >= 1]).toEqual([true, true]);
+  });
+  it('a parcel for someone who has died goes back to Odo and on to the next person', () => {
+    const s = hero(16); ask(s, ODO, 'round'); pick(s, 'Take'); s.npcs[WREN].alive = false;
+    expect(opportunities(s).find(o => o.id === 'round')?.hint ?? 'none').not.toContain('Wren');
+    ask(s, ODO, 'round'); expect(s.pending!.id).toBe('ou_round_hollis'); pick(s, 'Take');
+    ask(s, HOLLIS, 'round_give'); pick(s, 'Hand it over'); ask(s, ODO, 'round_report'); pick(s, 'Take the coins');
+    expect(read(s).round.n).toBe(1);
+  });
+  it('unknown names in a damaged block do not stick', () => {
+    const s = hero(16); s.sys.outings = { round: { n: 0, to: 'nobody' }, basket: { n: 0, want: 'moss' } } as never;
+    expect(asks(s, ODO).map(a => a.id)).toContain('round'); expect(asks(s, WREN).map(a => a.id)).toContain('basket');
+  });
+  it('kept silver can be owned up to, once', () => {
+    const s = hero(16);
+    for (const spot of ['stone_north', 'stone_east', 'stone_west', 'carved_tree']) { look(s, spot); pick(s, 'Remember'); }
+    look(s, 'mill_wall'); pick(s, 'Keep'); const gold = s.gold, odo = rel(s, ODO);
+    s.gold = KEPT_SILVER - 1; ask(s, ODO, 'silver'); expect(choiceViews(s).map(c => c.text)).not.toContain('Give him the silver'); pick(s, 'Say you have not');
+    s.gold = gold; ask(s, ODO, 'silver'); pick(s, 'Give him');
+    expect(gold - s.gold).toBe(KEPT_SILVER); expect(rel(s, ODO)).toBeGreaterThan(odo); expect(asks(s, ODO).some(a => a.id === 'silver')).toBe(false);
+  });
+});
+
+describe('outing scenes never move the random stream', () => {
+  it('turning a job down, taking it, looking and reporting leave s.rng alone', () => {
+    const s = hero(16); const rng = s.rng;
+    ask(s, ODO, 'round'); pick(s, 'Not now'); ask(s, ODO, 'round'); pick(s, 'Take');
+    ask(s, WREN, 'round_give'); pick(s, 'Hand it over'); ask(s, ODO, 'round_report'); pick(s, 'Take the coins');
+    look(s, 'stone_north'); pick(s, 'Remember');
+    expect(s.rng).toBe(rng);
+  });
+});
+
+describe('nothing to farm, nothing to lose', () => {
+  it('waiting seasons away pays nothing by itself, and a step replayed out of turn does nothing', () => {
+    const s = hero(16); const gold = s.gold;
+    ask(s, ODO, 'round'); pick(s, 'Take'); for (let i = 0; i < 3; i++) nextSeason(s);
+    expect(s.gold).toBeLessThanOrEqual(gold);
+    expect(read(s).round.n).toBe(0);
+  });
+  it('asking is offered only beside the person, and never to a hero with no map position', () => {
+    const s = hero(16); expect(actionMenu(s).some(a => a.id === 'outing_ask')).toBe(false);
+    expect(doAction(s, 'outing_ask', { npc: ODO, what: 'round' }).ok).toBe(false);
+    const n = newRun({ mode: 'custom', seed: 3, class: 'wizard', race: 'human', startAge: 16 }, metaFor('all')); n.location = 'millbrook';
+    expect(doAction(n, 'outing_ask', { npc: ODO, what: 'round' }).ok).toBe(false); expect(opportunities(n)).toEqual([]); expect(n.sys.outings).toBeUndefined();
+  });
+  it('the list never writes, and names only what the hero has come across', () => {
+    const s = hero(10); const before = serialize(s, 0); expect(opportunities(s)).toEqual([]); expect(serialize(s, 0)).toBe(before);
+  });
+  it('a reload in the middle of a scene gives the same result as playing on', () => {
+    const s = hero(16); ask(s, WREN, 'basket'); const t = deserialize(serialize(s, 0));
+    pick(s, 'Take the knife'); pick(t, 'Take the knife'); expect(serialize(t, 0)).toBe(serialize(s, 0));
+  });
+  it('a save keeps progress; a save without it, or with a damaged block, starts clean', () => {
+    const s = hero(16); ask(s, ODO, 'round'); pick(s, 'Take');
+    expect(read(deserialize(serialize(s))).round.to).toBe(WREN);
+    delete s.sys.outings; expect(read(deserialize(serialize(s))).round).toEqual({ n: 0 });
+    for (const bad of [5, null, 'x', { round: 3, stones: 'no', wander: { stage: 9 } }]) { s.sys.outings = bad as never; expect(() => opportunities(s)).not.toThrow(); expect(read(s).wander.stage).toBe(0); }
+  });
+});
+
+describe('the new Millbrook: old saved positions never end inside a wall or shut in', () => {
+  it('every tile of the old 32x22 map resolves to a walkable tile that can reach the spawn', () => {
+    const s = hero(16); const m = mapById('millbrook')!;
+    const spawn = m.marks.find(k => k.type === 'spawn')!;
+    const seen = new Set<number>([spawn.y * m.width + spawn.x]); const q = [[spawn.x, spawn.y]];
+    while (q.length) { const [x, y] = q.pop()!; for (const d of Object.values(DIRS)) { const nx = x + d.dx, ny = y + d.dy, i = ny * m.width + nx; const k = m.byPos.get(i); if (nx >= 0 && ny >= 0 && nx < m.width && ny < m.height && !m.solid[i] && !seen.has(i)) { seen.add(i); if (k?.def.type !== 'door' && k?.def.type !== 'exit') q.push([nx, ny]); } } }
+    for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) if (!m.solid[y * m.width + x]) expect(seen.has(y * m.width + x), `${x},${y} is cut off`).toBe(true);
+    for (let y = 0; y < 22; y++) for (let x = 0; x < 32; x++) {
+      Object.assign(spatial(s)!, { map: 'millbrook', x, y, facing: 's' as Facing }); const st = ensureSpatial(s);
+      expect(seen.has(st.y * m.width + st.x), `old ${x},${y} -> ${st.x},${st.y}`).toBe(true);
+    }
+  });
+});

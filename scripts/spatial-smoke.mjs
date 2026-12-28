@@ -394,8 +394,8 @@ try {
     check('touch tap on the canvas walks toward the tile', after.x < start.x, `x ${start.x} -> ${after.x}`);
 
     // the inn
-    check('tapTile walks to the inn door front', await page.evaluate(() => window.__arcane.tapTile(6, 6)));
-    sn = await hooks.snap(page); check('arrived in front of the inn door', sn.spatial.x === 6 && sn.spatial.y === 6, `${sn.spatial.x},${sn.spatial.y}`);
+    check('tapTile walks to the inn door front', await page.evaluate(() => window.__arcane.tapTile(7, 11)));
+    sn = await hooks.snap(page); check('arrived in front of the inn door', sn.spatial.x === 7 && sn.spatial.y === 11, `${sn.spatial.x},${sn.spatial.y}`);
     const kind = await page.evaluate(() => window.__arcane.step('n'));
     sn = await hooks.snap(page);
     check('entering the door warps into the inn (no time passes)', kind === 'warped' && sn.spatial.map === 'millbrook_inn' && sn.view.clock === (await hooks.snap(page)).view.clock, `${kind} -> ${sn.spatial.map}`);
@@ -425,7 +425,7 @@ try {
     for (let i = 0; i < 6 && (await hooks.snap(page)).view.npcs.length === 0; i++) await waitTo(/Wait an hour/);
     sn = await hooks.snap(page);
     // the market stall: Buy and Sell tabs from the trade system, the panel stays open for several deals
-    await page.evaluate(() => window.__arcane.tapTile(15, 8)); await sleep(500);
+    await page.evaluate(() => window.__arcane.tapTile(3, 15)); await sleep(500);
     sn = await hooks.snap(page);
     check('the market stall opens a merchant panel with Buy and Sell tabs and a gold readout', sn.panel === 'interact' && (await page.locator('.rpg-sheet .rpg-tab').count()) === 2 && (await page.locator('.rpg-sheet .rpg-gold').count()) === 1, `panel ${sn.panel}`);
     await shot(page, '5a-merchant');
@@ -439,7 +439,7 @@ try {
     check('the Sell tab lists what you can sell, or says you have nothing', (await page.locator('.rpg-sheet .rpg-item').count()) > 0 || /nothing/i.test(await page.locator('.rpg-sheet').innerText()));
     await pressB(page); await sleep(150);
     // the bench: waiting only
-    await page.evaluate(() => window.__arcane.tapTile(22, 12)); await sleep(500);
+    await page.evaluate(() => window.__arcane.tapTile(19, 18)); await sleep(500);
     sn = await hooks.snap(page);
     check('the bench opens a wait panel and offers nothing but waiting', sn.panel === 'interact' && (await page.locator('.rpg-sheet .rpg-tag', { hasText: 'Wait' }).count()) === 1 && (await page.locator('.rpg-sheet .rpg-item').count()) === 3, `panel ${sn.panel}`);
     await shot(page, '5b-bench');
@@ -483,7 +483,7 @@ try {
       await backPage(page); await pressB(page);
     }
     // persistence: stand somewhere known, fire pagehide (autosave), reload, Continue
-    await page.evaluate(() => window.__arcane.tapTile(20, 11)); await sleep(100);
+    await page.evaluate(() => window.__arcane.tapTile(18, 22)); await sleep(100);
     const saved = (await hooks.snap(page)).spatial;
     await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
     await page.reload(); await page.getByRole('button', { name: /^Continue/ }).click(); await hooks.waitHooks(page);
@@ -619,7 +619,7 @@ try {
     }
 
     // the gate
-    await page.evaluate(() => window.__arcane.tapTile(31, 10)); await sleep(300);
+    await page.evaluate(() => window.__arcane.tapTile(31, 21)); await sleep(300);
     sn = await hooks.snap(page);
     check('walking onto a gate opens the travel confirm (no travel yet)', sn.panel === 'gate' && sn.location === 'millbrook', `panel ${sn.panel}, location ${sn.location}`);
     await shot(page, '7-gate-confirm');

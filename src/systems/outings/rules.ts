@@ -1,0 +1,159 @@
+/**
+ * What each outing offers now, and what each step of it does. Pure reads of the run, plus one `apply` for the `outing` effect.
+ * Rules (docs/WORLD_ACTIVITIES_SPEC.md): nothing expires; a repeatable job pays at most once a season; one-off finds pay once per life.
+ */
+import { advanceMinutes, ageYears, applyEffects, calendar, COMING_OF_AGE, gainCharXp, HOUR, type Ctx, type RunState } from '../../core';
+import type { Effect } from '../../data/schemas';
+import { read, update, type OutingState } from './state';
+
+export const ODO = 'hl_miller_odo', HOLLIS = 'hl_reeve_hollis', WREN = 'hl_herbalist_wren', BRAMBLE = 'hl_tamer_bramble';
+export const ROUND_TO = [WREN, HOLLIS, BRAMBLE] as const;
+const SHORT: Record<string, string> = { [WREN]: 'wren', [HOLLIS]: 'hollis', [BRAMBLE]: 'bramble' };
+export const HERBS = [['sage', 'sage_clearing'], ['yarrow', 'yarrow_meadow'], ['willow', 'willow_bank']] as const;
+export const STONES = [['north', 'stone_north'], ['east', 'stone_east'], ['west', 'stone_west'], ['beech', 'carved_tree']] as const;
+/** each sighting: the spot, and the hours it happens (from, to; may run past midnight) */
+export const SIGHTINGS = [['heron', 'heron_reeds', 5, 9], ['frogs', 'bridge_shallows', 17, 22], ['fireflies', 'orchard_wall', 20, 4]] as const;
+export const ROUND_PAY = { child: 1, grown: 4 } as const;
+export const KEPT_SILVER = 25, FINDER_SHARE = 10;
+export const ROUTINE_MAX = 60;
+
+export const isChild = (s: RunState) => ageYears(s) < COMING_OF_AGE;
+export const paidThisSeason = (s: RunState, at: number | undefined) => at === s.clock.turn;
+export const herbFor = (o: OutingState) => HERBS[o.basket.n % HERBS.length][0];
+/** Is this person alive and still living here? */
+export const here = (s: RunState, npc: string) => !!s.npcs[npc]?.alive && s.npcs[npc].location === 'millbrook';
+/** Whose turn it is for a parcel, passing over anyone who has died or left; nobody if all three have. */
+export const roundFor = (s: RunState, o: OutingState) => ROUND_TO.map((_, i) => ROUND_TO[(o.round.n + i) % ROUND_TO.length]).find(id => here(s, id));
+/** The recipient of the parcel in hand. A parcel for someone who is gone goes back to Odo, so the job can never lock. */
+export const carrying = (s: RunState, o: OutingState) => (o.round.to && (o.round.given || here(s, o.round.to)) ? o.round.to : undefined);
+const within = (hour: number, from: number, to: number) => (from <= to ? hour >= from && hour < to : hour >= from || hour < to);
+
+export interface Ask { id: string; npc: string; label: string; scene: string }
+/** The things this person can be asked or told right now (beyond ordinary talk). */
+export function asks(s: RunState, npc: string): Ask[] {
+  const o = read(s); const out: Ask[] = [];
+  const add = (id: string, label: string, scene: string) => out.push({ id, npc, label, scene });
+  const { round, basket, wander } = o;
+  const to = carrying(s, o);
+  if (npc === ODO) {
+    const next = roundFor(s, o);
+    if (to && round.given) add('round_report', 'Tell Odo it is delivered', round.n === 0 ? 'ou_round_first' : 'ou_round_done');
+    else if (!to && next && !paidThisSeason(s, round.paid)) add('round', 'Ask for something to carry', `ou_round_${SHORT[next]}`);
+    if (o.box === 'kept' && !o.owned) add('silver', 'Tell him about the silver', 'ou_silver');
+  }
+  if (to === npc && !round.given) add('round_give', 'Hand over Odo’s parcel', `ou_give_${SHORT[npc]}`);
+  if (npc === WREN) {
+    if (basket.want && basket.got) add('basket_give', 'Give Wren the herbs', `ou_thanks_${basket.want}`);
+    else if (!basket.want && !paidThisSeason(s, basket.paid)) add('basket', 'Offer to gather for her basket', `ou_basket_${herbFor(o)}`);
+  }
+  if (npc === BRAMBLE) {
+    if (wander.stage === 0) add('wander', 'Ask who he is looking for', 'ou_wander_ask');
+    if (wander.stage === 2) add('wander_report', 'Tell him she is home', `ou_wander_${wander.how ?? 'waited'}`);
+    if (o.seen.length === SIGHTINGS.length && !o.told) add('sightings', 'Tell him what you have seen', 'ou_tell_sightings');
+  }
+  if (npc === ODO && o.box === 'odo') add('tally', 'Ask about the tally box', 'ou_tally_odo');
+  if (npc === HOLLIS && o.box === 'hollis') add('tally', 'Ask about the town book', 'ou_tally_hollis');
+  return out;
+}
+
+/** The scene looking at this spot opens now, if any. Pure. */
+export function lookScene(s: RunState, spot: string): string | undefined {
+  const o = read(s);
+  const herb = HERBS.find(h => h[1] === spot);
+  if (herb) return o.basket.want === herb[0] && !o.basket.got ? `ou_pick_${herb[0]}` : undefined;
+  if (spot === 'hollow_log') {
+    if (o.wander.stage === 1) return 'ou_found';
+    return o.wander.stage === 3 && o.wander.how === 'coaxed' && !paidThisSeason(s, o.wander.visited) ? 'ou_visit' : undefined;
+  }
+  if (spot === 'tracks_green') return o.wander.stage === 1 && !o.wander.green ? 'ou_track_green' : undefined;
+  if (spot === 'tracks_bank') return o.wander.stage === 1 && !o.wander.bank ? 'ou_track_bank' : undefined;
+  const stone = STONES.find(x => x[1] === spot);
+  if (stone) return o.stones.includes(stone[0]) ? undefined : `ou_stone_${stone[0]}`;
+  if (spot === 'mill_wall') return !o.box && o.stones.length === STONES.length ? (isChild(s) ? 'ou_box_child' : 'ou_box_grown') : undefined;
+  const see = SIGHTINGS.find(x => x[1] === spot);
+  if (see && !o.seen.includes(see[0])) return within(calendar(s).hour, see[2], see[3]) ? `ou_see_${see[0]}` : o.hints.includes(see[0]) ? undefined : `ou_hint_${see[0]}`;
+  return undefined;
+}
+
+/** One step of one outing, taken by choosing in its scene. A step that does not fit the saved state does nothing, so nothing can be collected twice. */
+export function apply(s: RunState, step: string, ctx: Ctx) {
+  const o = read(s); const child = isChild(s);
+  const fx = (...e: object[]) => applyEffects(s, e as Effect[], ctx);
+  const bond = (npc: string, amount: number) => fx({ op: 'rel', npc, amount });                 // an authored, one-time gain
+  const warm = (npc: string) => {                                                              // at the cap it still counts as keeping in touch
+    if ((s.relations[npc]?.value ?? 0) < ROUTINE_MAX) bond(npc, 1); else s.relations[npc].lastTurn = s.clock.turn;
+  };   // repeatable goodwill stops where routine friendship stops
+  const xp = (n: number) => gainCharXp(s, n, 'exploration');
+  const wait = (min: number) => advanceMinutes(s, min);
+  switch (step) {
+    case 'round.take':
+      { const next = roundFor(s, o); if (next && !carrying(s, o) && !paidThisSeason(s, o.round.paid)) update(s, u => { u.round.to = next; u.round.given = false; }); }
+      return;
+    case 'round.give':
+      if (o.round.to && !o.round.given) { warm(o.round.to); update(s, u => { u.round.given = true; }); }
+      return;
+    case 'round.pay': {
+      if (!o.round.to || !o.round.given) return;
+      fx({ op: 'gold', amount: child ? ROUND_PAY.child : ROUND_PAY.grown });
+      if (o.round.n === 0) { bond(ODO, 3); xp(15); } else warm(ODO);
+      update(s, u => { u.round = { n: o.round.n + 1, paid: s.clock.turn }; });
+      return;
+    }
+    case 'basket.take':
+      if (!o.basket.want && !paidThisSeason(s, o.basket.paid)) update(s, u => { u.basket.want = herbFor(o); u.basket.got = false; });
+      return;
+    case 'basket.pick':
+      if (o.basket.want && !o.basket.got) { wait(15); update(s, u => { u.basket.got = true; }); }
+      return;
+    case 'basket.give': {
+      if (!o.basket.want || !o.basket.got) return;
+      if (!child) fx({ op: 'ingredient', id: 'silverleaf', qty: 1 });
+      if (o.basket.n === 0) { bond(WREN, 4); xp(15); fx({ op: 'potion', id: 'healing_draught', qty: 1 }); }
+      else warm(WREN);
+      update(s, u => { u.basket = { n: o.basket.n + 1, paid: s.clock.turn }; });
+      return;
+    }
+    case 'wander.start': if (o.wander.stage === 0) update(s, u => { u.wander.stage = 1; }); return;
+    case 'wander.green': if (o.wander.stage === 1) update(s, u => { u.wander.green = true; }); return;
+    case 'wander.bank': if (o.wander.stage === 1) update(s, u => { u.wander.bank = true; }); return;
+    case 'wander.waited': case 'wander.coaxed':
+      if (o.wander.stage !== 1) return;
+      if (step === 'wander.waited') wait(HOUR);
+      update(s, u => { u.wander.stage = 2; u.wander.how = step === 'wander.waited' ? 'waited' : 'coaxed'; });
+      return;
+    case 'wander.report':
+      if (o.wander.stage !== 2) return;
+      bond(BRAMBLE, o.wander.how === 'coaxed' ? 5 : 8); xp(25);
+      update(s, u => { u.wander.stage = 3; });
+      return;
+    case 'wander.visit':
+      if (o.wander.stage === 3 && !paidThisSeason(s, o.wander.visited)) { warm(BRAMBLE); update(s, u => { u.wander.visited = s.clock.turn; }); }
+      return;
+    case 'box.odo': case 'box.hollis': case 'box.kept': {
+      if (o.box || o.stones.length !== STONES.length) return;
+      const who = step.slice(4) as 'odo' | 'hollis' | 'kept';
+      if (who === 'kept' && child) return;
+      if (who === 'odo') { bond(ODO, 10); fx({ op: 'gold', amount: child ? 2 : FINDER_SHARE }); }
+      if (who === 'hollis') { bond(HOLLIS, 10); if (!child) fx({ op: 'gold', amount: FINDER_SHARE }); }
+      if (who === 'kept') fx({ op: 'gold', amount: KEPT_SILVER });
+      xp(30);
+      update(s, u => { u.box = who; });
+      return;
+    }
+    case 'box.talk': return;
+    case 'box.own':                                                             // owning up later: the silver goes back, the friendship is earned
+      if (o.box !== 'kept' || o.owned || s.gold < KEPT_SILVER) return;
+      fx({ op: 'gold', amount: -KEPT_SILVER }); bond(ODO, 8); update(s, u => { u.owned = true; });
+      return;
+    case 'see.tell':
+      if (o.told || o.seen.length !== SIGHTINGS.length) return;
+      bond(BRAMBLE, 5); xp(30); update(s, u => { u.told = true; });
+      return;
+    default: {
+      const [verb, what] = step.split('.');
+      if (verb === 'stone' && STONES.some(x => x[0] === what) && !o.stones.includes(what)) { xp(5); update(s, u => { u.stones.push(what); }); }
+      if (verb === 'see' && SIGHTINGS.some(x => x[0] === what) && !o.seen.includes(what)) { xp(10); update(s, u => { u.seen.push(what); }); }
+      if (verb === 'hint' && SIGHTINGS.some(x => x[0] === what) && !o.hints.includes(what)) update(s, u => { u.hints.push(what); });
+    }
+  }
+}
