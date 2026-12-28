@@ -5,10 +5,10 @@
  */
 import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 import {
-  actionMenu, doAction, activitySeq, activitySince, formatDuration, choose, closeEvent, declineEvent, afterChange, find, all, get, getMeter, resMax, seasonName, year, formatTime, ageYears, COMING_OF_AGE, log, calendar, isOpeningLife,
+  actionMenu, doAction, activitySeq, activitySince, formatDuration, closeEvent, declineEvent, afterChange, find, all, get, getMeter, resMax, seasonName, year, formatTime, ageYears, COMING_OF_AGE, log, calendar, isOpeningLife,
   SLOTS_PER_SEASON, type RunState, type ActionMenuEntry, type ActionOptionView, ackDebtNotice, debtNotice,
 } from '../../core';
-import { chooseRoom, closeRoom, dismissReport, delveView } from '../../systems/dungeons';
+import { closeRoom, dismissReport, delveView } from '../../systems/dungeons';
 import { hasMap } from '../../systems/spatial';
 import { awakeningState, heroPlace } from '../../systems/awakening';
 import AwakeningPage from '../rpg/AwakeningPage';
@@ -33,6 +33,9 @@ import RecordsPage from '../rpg/RecordsPage';
 import { installKeyRouting } from '../rpg/input';
 import { BottomPanel, ChoiceRows, type MenuEntry } from '../rpg/components';
 import { useToast } from './App';
+import { command, decide, reopen, type Driven, type FightState } from './fightDriver';
+import { FightReport, PrepareScreen, RoundScreen } from '../rpg/FightScreen';
+import type { Trigger } from '../../core/commands';
 
 const RES_COLORS: Record<string, string> = {
   health: '#d9485f', stamina: '#e0a030', sanity: '#5fa8e8', mana: '#8a6cff', vigor: '#e0703a', focus: '#3fbf9f', heat: '#ff7a30',
@@ -79,10 +82,26 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
     force();
     if (s.status === 'ended') setTimeout(() => onEnd(s), 50);
   };
+  // a fight that is waiting for the player (or has just ended) takes over the screen
+  const [fight, setFight] = useState<FightState | null>(null);
+  useEffect(() => { const r = reopen(s); if (r) { setFight(r.fight); if (r.done && !r.done.ok) toast(r.done.msg ?? 'That fight could not be restored.', 'bad'); try { autosave(s); } catch { /* ignore */ } force(); } }, [s, toast]);
+  /** Every decision that may lead to a fight goes through here. Undefined means a fight has begun and will finish it. */
+  const drive = (t: Trigger): (Driven & { stored: boolean }) | undefined => {
+    const r = decide(s, t); if (r.fight) setFight(r.fight);
+    return r.done && { ...r.done, stored: r.stored };
+  };
+  const send = (c: Parameters<typeof command>[2]) => act(() => {
+    if (!fight) return;
+    const r = command(s, fight.index, c, () => { try { autosave(s); } catch { /* ignore */ } });
+    if (!r) return;
+    setFight(r.fight);
+    if (r.done && !r.done.ok) toast(r.done.msg ?? 'That cannot be done now.', 'bad');
+  });
   const perform = (id: string, params?: unknown) => act(() => {
-    const r = doAction(s, id, params);
+    const r = drive({ kind: 'action', args: [id, params] });
+    if (!r) { setPicker(null); return; }
     if (!r.ok) { toast(r.msg ?? 'You cannot do that now.', 'bad'); return; }
-    if (r.msg) log(s, r.msg, 'info');                 // the engine log keeps it; the player-facing Activity Log and its one notice come from the decision's outcomes
+    if (r.msg && !r.stored) log(s, r.msg, 'info');    // the engine log keeps it; the player-facing Activity Log and its one notice come from the decision's outcomes
     setPicker(null);
   });
   const onAction = (a: ActionMenuEntry) => {
@@ -117,19 +136,20 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   const campus = safe(() => campusView(s));
   const startEntries = [...(campus ? [{ id: 'campus' as const, label: 'Academy', icon: 'journal' }] : []), ...openingEntries];
   // after a scene is closed a running term goes on by itself; it never answers anything
-  const resumeTerm = () => { if (campusOf(s)?.term && !debtNotice(s) && !s.pending && !s.queue.length && s.status === 'active') { const r = doAction(s, 'campus_term', {}); if (r.ok && r.msg && !s.pending) toast(r.msg, 'info'); } };
-  const owing = debtNotice(s);
-  const pausedWorld = menuOpen || !!page || !!picker || !!owing;
-  const hint = settings.hints && !owing && !s.pending && !s.queue.length && !menuOpen && !page && !picker ? safe(() => nextHint(s, settings.seenHints)) : undefined;
+  const resumeTerm = () => { if (campusOf(s)?.term && !debtNotice(s) && !s.pending && !s.queue.length && s.status === 'active') { const r = drive({ kind: 'action', args: ['campus_term', {}] }); if (r?.ok && r.msg && !s.pending) toast(r.msg, 'info'); } };
+  const owing = fight ? undefined : debtNotice(s);   // the notice waits for the fight to end
+  const pausedWorld = menuOpen || !!page || !!picker || !!owing || !!fight;
+  const covered = !!owing || !!fight;   // nothing else is on screen to be reached by a tap or a key
+  const hint = settings.hints && !covered && !s.pending && !s.queue.length && !menuOpen && !page && !picker ? safe(() => nextHint(s, settings.seenHints)) : undefined;
   // one tap to go on with the routine last chosen; it stops for the same things and answers nothing
-  const carry = !owing && !s.pending && !s.queue.length && !menuOpen && !page && !picker && !s.flags['plan:held'] && safe(() => routineOpen(s)) ? safe(() => lastRoutine(s)) : undefined;
-  const live = (id: 'child_week' | 'child_routine', p: WeekPlan | RoutinePlan) => act(() => { const r = doAction(s, id, p); toast(r.msg ?? 'You cannot do that now.', r.ok ? 'good' : 'bad'); });
+  const carry = !covered && !s.pending && !s.queue.length && !menuOpen && !page && !picker && !s.flags['plan:held'] && safe(() => routineOpen(s)) ? safe(() => lastRoutine(s)) : undefined;
+  const live = (id: 'child_week' | 'child_routine', p: WeekPlan | RoutinePlan) => act(() => { const r = drive({ kind: 'action', args: [id, p] }); if (r) toast(r.msg ?? 'You cannot do that now.', r.ok ? 'good' : 'bad'); });
   const closeAll = () => { setMenuOpen(false); setPage(null); };
   const backToMenu = () => { setPage(null); setMenuOpen(true); };
 
   return (
     <div className={`app play${inWorld ? ' is-world' : ''}`} data-text={settings.textSize}>
-      {owing && !inWorld ? null : inWorld
+      {covered && !inWorld ? null : inWorld
         ? <WorldScreen s={s} perform={perform} onAction={onAction} act={act} paused={pausedWorld} settings={settings} onStart={() => setMenuOpen(true)} onShowActions={() => setMenuOpen(true)} />
         : (
           <div className="fullpage transitional">
@@ -165,31 +185,34 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
         </aside>
       )}
 
+      {fight?.view?.kind === 'prepare' && <PrepareScreen key={fight.index} view={fight.view} send={send} />}
+      {fight?.view?.kind === 'fight' && <RoundScreen view={fight.view} send={send} />}
+      {fight?.report && <FightReport fights={fight.report} onClose={() => { setFight(null); act(() => resumeTerm()); }} />}
       {carry && <button className="carry-chip" onClick={() => live('child_routine', carry)}>Carry on as before</button>}
       {owing && <DebtNotice s={s} kind={owing} canRepay={can('repay_debt')} onRepay={() => act(() => { const r = doAction(s, 'repay_debt'); if (!r.ok) { toast(r.msg ?? 'You cannot do that now.', 'bad'); return; } ackDebtNotice(s); })} onSeen={() => act(() => ackDebtNotice(s))} />}
 
-      {!owing && menuOpen && !page && <StartMenu onClose={closeAll} extra={startEntries} onPage={p => { setMenuOpen(false); if (p === 'wait_awakening') { perform('opening_wait_awakening'); return; } if (p === 'go_home') { perform('opening_go_home'); return; } if (p in FROM_MENU) { const a = menuList.find(x => x.id === FROM_MENU[p as keyof typeof FROM_MENU]); if (a) onAction(a); return; } setPage(p); }} />}
-      {!owing && page === 'campus' && <CampusPage s={s} onBack={backToMenu} onAct={(id, p) => { closeAll(); perform(id, p); }} />}
-      {!owing && page === 'week' && <WeekPage s={s} onBack={backToMenu} onLive={(id, p) => { closeAll(); live(id, p); }} />}
-      {!owing && page === 'awakening' && <AwakeningPage s={s} onBack={backToMenu} />}
-      {!owing && page === 'character' && <CharacterPage s={s} onBack={backToMenu} perform={perform} />}
-      {!owing && page === 'bag' && <BagPage s={s} onBack={backToMenu} perform={perform} view={settings.bagView} onView={v => { const next = { ...settings, bagView: v }; setSettings(next); saveSettings(next); }} />}
-      {!owing && page === 'map' && <MapPage s={s} menu={menuList} mapped={inWorld} onTravel={(id, p) => perform(id, p)} onBack={backToMenu} />}
-      {!owing && page === 'journal' && <JournalPage s={s} onBack={backToMenu} />}
-      {!owing && page === 'records' && <RecordsPage s={s} onBack={backToMenu} />}
-      {!owing && page === 'save' && <SavePage s={s} onBack={backToMenu}
+      {!covered && menuOpen && !page && <StartMenu onClose={closeAll} extra={startEntries} onPage={p => { setMenuOpen(false); if (p === 'wait_awakening') { perform('opening_wait_awakening'); return; } if (p === 'go_home') { perform('opening_go_home'); return; } if (p in FROM_MENU) { const a = menuList.find(x => x.id === FROM_MENU[p as keyof typeof FROM_MENU]); if (a) onAction(a); return; } setPage(p); }} />}
+      {!covered && page === 'campus' && <CampusPage s={s} onBack={backToMenu} onAct={(id, p) => { closeAll(); perform(id, p); }} />}
+      {!covered && page === 'week' && <WeekPage s={s} onBack={backToMenu} onLive={(id, p) => { closeAll(); live(id, p); }} />}
+      {!covered && page === 'awakening' && <AwakeningPage s={s} onBack={backToMenu} />}
+      {!covered && page === 'character' && <CharacterPage s={s} onBack={backToMenu} perform={perform} />}
+      {!covered && page === 'bag' && <BagPage s={s} onBack={backToMenu} perform={perform} view={settings.bagView} onView={v => { const next = { ...settings, bagView: v }; setSettings(next); saveSettings(next); }} />}
+      {!covered && page === 'map' && <MapPage s={s} menu={menuList} mapped={inWorld} onTravel={(id, p) => perform(id, p)} onBack={backToMenu} />}
+      {!covered && page === 'journal' && <JournalPage s={s} onBack={backToMenu} />}
+      {!covered && page === 'records' && <RecordsPage s={s} onBack={backToMenu} />}
+      {!covered && page === 'save' && <SavePage s={s} onBack={backToMenu}
         onLoad={run => onLoadRun(run)}
         onTitle={() => { autosave(s); onQuit(); }}
         onGiveUp={() => { closeAll(); act(() => { s.res.health && (s.res.health.cur = 0); afterChange(s); }); }} />}
-      {!owing && page === 'settings' && <SettingsPage settings={settings} onChange={changeSettings} onBack={backToMenu} />}
+      {!covered && page === 'settings' && <SettingsPage settings={settings} onChange={changeSettings} onBack={backToMenu} />}
 
-      {!owing && picker && <Picker entry={picker} onPick={o => perform(picker.id, o.params)} onBare={() => perform(picker.id)} onClose={() => setPicker(null)} />}
-      {!owing && s.victoryChoice && !s.pending && s.victory && <VictoryCard text={s.victory.text} onEnd={() => perform('victory_end')} onContinue={() => perform('victory_continue')} />}
-      {!owing && <EventModal s={s}
-        onChoose={i => act(() => choose(s, i))}
+      {!covered && picker && <Picker entry={picker} onPick={o => perform(picker.id, o.params)} onBare={() => perform(picker.id)} onClose={() => setPicker(null)} />}
+      {!covered && s.victoryChoice && !s.pending && s.victory && <VictoryCard text={s.victory.text} onEnd={() => perform('victory_end')} onContinue={() => perform('victory_continue')} />}
+      {!covered && <EventModal s={s}
+        onChoose={i => act(() => { drive({ kind: 'choice', args: [i] }); })}
         onClose={() => act(() => { closeEvent(s); resumeTerm(); })}
         onDecline={() => act(() => declineEvent(s))}
-        onRoom={k => act(() => { chooseRoom(s, k); })}
+        onRoom={k => act(() => { drive({ kind: 'room', args: [k] }); })}
         onRoomClose={() => act(() => closeRoom(s))}
         onReport={() => act(() => dismissReport(s))} />}
     </div>

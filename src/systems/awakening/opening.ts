@@ -12,7 +12,7 @@ import type { AwakeningState } from './index';
 export const OPENING_ALLOWED_ACTIONS = ['sleep', 'spatial_wait', 'merchant_buy', 'sell_to_merchant', 'opening_wait_awakening'] as const;
 export const OPENING_SHORT_STEPS_FLAG = 'opening:short_steps';
 
-export type OpeningOpts = Partial<Omit<NewRunOpts, 'startAge' | 'class' | 'holdKit'>> & { /** tests and development: fix the hero's birth season (0 spring .. 3 winter) instead of deriving it */ birthSeason?: 0 | 1 | 2 | 3 };
+export type OpeningOpts = Partial<Omit<NewRunOpts, 'startAge' | 'class' | 'holdKit'>> & { /** tests and development: fix the hero's birth season (0 spring .. 3 winter) instead of deriving it */ birthSeason?: 0 | 1 | 2 | 3; /** tests of the older resolver */ combat?: 'classic' };
 
 /** A believable household, chosen from a stream keyed by the seed alone (so it never touches the run's own stream): mostly ordinary families, few destitute, none noble. */
 const HOUSEHOLDS: [string, number][] = [['destitute', 1], ['peasant', 3], ['commoner', 4], ['burgher', 2]];
@@ -23,7 +23,7 @@ function pickHousehold(seed: number | string | undefined): string {
 const hashSeed = (t: string) => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h | 0; };
 
 export function newOpeningRun(o: OpeningOpts = {}, meta?: MetaState): RunState {
-  const { birthSeason, ...given } = o;
+  const { birthSeason, combat, ...given } = o;
   // without a seed every life would draw the same household
   const choices = { ...given, seed: given.seed ?? Math.floor(Math.random() * 2 ** 31) };
   const mode = o.mode ?? 'custom';
@@ -60,6 +60,7 @@ export function newOpeningRun(o: OpeningOpts = {}, meta?: MetaState): RunState {
   // the youth layer, for this life only: a few actions a child may use, and short steps instead of season-long ones
   for (const a of OPENING_ALLOWED_ACTIONS) s.flags[`child_exception:${a}`] = true;
   s.flags[OPENING_SHORT_STEPS_FLAG] = true; s.flags['opening:life'] = true;
+  if (combat !== 'classic') s.flags['combat:command'] = true;   // lives made from S19 on fight round by round
   const st: AwakeningState = { v: 1, opening: true, household, peers, cohorts: {}, people: {} };
   s.sys.awakening = st;
   return s;
