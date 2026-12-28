@@ -13,7 +13,7 @@ import { sceneFor } from '../morning';
 import { ENDINGS, STORIES } from './stories';
 import { DIRS, ensureSpatial, interact, mapById, npcsOnMap, planTap, spatial, step, type Facing } from '../spatial';
 import { opportunities } from './index';
-import { asks, ODO, WREN, BRAMBLE, HOLLIS, ROUND_PAY, KEPT_SILVER } from './rules';
+import { asks, ODO, WREN, BRAMBLE, HOLLIS, ROUND_PAY, KEPT_SILVER, lookScene } from './rules';
 import { read } from './state';
 
 beforeAll(() => { expect(boot()).toEqual([]); });
@@ -231,6 +231,9 @@ describe.each([10, 16] as const)('the townspeople’s own stories at age %i', ag
     expect(s.flags[`outing:story:${key}`]).toBe(ENDINGS[key][1]);
     expect(asks(s, t.npc).some(a => a.id === `story_${key}`)).toBe(false);
     expect(opportunities(s).find(o => o.id === `story_${key}`)!.state).toBe('done');
+    // it can be worn at once, at either age
+    const uid = JSON.stringify(s).match(new RegExp(`"uid":"([^"]+)","tpl":"${t.keepsake}"`))![1];
+    const worn = doAction(s, 'smith_equip', { uid }); expect(worn.ok, worn.msg).toBe(true);
     // the keepsake and the ending survive a reload, and nothing offers it again
     const back = deserialize(serialize(s));
     expect(read(back).story[key]).toBe(3); expect(owned(back)).toBe(1);
@@ -238,6 +241,14 @@ describe.each([10, 16] as const)('the townspeople’s own stories at age %i', ag
   it('no amount of passing time starts a story', () => {
     const s = hero(age); for (let i = 0; i < 6; i++) nextSeason(s);
     expect(read(s).story).toEqual({}); for (const t of STORIES) expect(asks(s, t.npc).some(a => a.id.startsWith('story_'))).toBe(false);
+  });
+});
+
+describe('a story at a spot that also has something to see', () => {
+  it.each([['bramble', 'heron_reeds', 6], ['hollis', 'orchard_wall', 21]] as const)('%s: the story comes first, the sighting the next time', (key, spot, hour) => {
+    const s = hero(10); s.sys.outings = { v: 1, story: { [key]: 1 } }; until(s, hour); finish(s);
+    expect(lookScene(s, spot)).toBe(`ou_${key}_2`);
+    s.sys.outings = { v: 1, story: { [key]: 2 } }; expect(lookScene(s, spot)).toMatch(/^ou_see_/);
   });
 });
 

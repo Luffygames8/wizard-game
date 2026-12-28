@@ -59,9 +59,10 @@ export function asks(s: RunState, npc: string): Ask[] {
 
 /** The scene looking at this spot opens now, if any. Pure. */
 export function lookScene(s: RunState, spot: string): string | undefined {
-  return jobScene(s, spot) ?? storyLook(s, spot);
+  const job = jobScene(s, spot), own = storyLook(s, spot);
+  return own && (!job || /^ou_(see|hint)_/.test(job)) ? own : job;
 }
-/** Jobs, finds and sightings come before a townsperson's story at the same spot. */
+/** Jobs and finds come before a townsperson's story at the same spot; a story comes before a passing sighting. */
 function jobScene(s: RunState, spot: string): string | undefined {
   const o = read(s);
   const herb = HERBS.find(h => h[1] === spot);
@@ -101,6 +102,7 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
     }
     if (at !== 2 || !ENDINGS[key].includes(ending)) return;
     bond(t.npc, 8); xp(30); fx({ op: 'weapon', id: t.keepsake });
+    if (child) s.flags['child_exception:smith_equip'] = s.flags['child_exception:smith_unequip'] = true;   // a gift can be worn at once
     s.flags[`outing:story:${key}`] = ending;
     update(s, u => { u.story[key] = 3; });
   };
