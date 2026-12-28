@@ -3,6 +3,7 @@
  * S3 "Your Interests" browser verification through VISIBLE controls only (touch emulation, portrait and landscape).
  *      node scripts/s3-verify.mjs [--no-build]
  */
+import { readOn } from './lib/read-on.mjs';
 import { open, ORIENTATIONS } from './lib/play.mjs';
 const OUT = 'art/screens/s3';
 const t = await open(OUT, 4199);
@@ -13,7 +14,7 @@ const observe = async (p, T, shot) => {
   let got = await guardian(p); if (got.startsWith('g_ack_')) { await choose(p, /Go on/); got = await guardian(p); }
   await choose(p, /lamp observance/); await choose(p, /Sit down/);
   const id = await scene(p); if (shot) await settle(p, T, shot);
-  await p.locator('.rpg-sheet-body [role=menuitem]').first().click(); await t.sleep(400); await p.getByRole('menuitem', { name: 'Continue' }).or(p.getByRole('button', { name: 'Continue' })).first().click(); await t.sleep(500);
+  await p.locator('.rpg-sheet-body [role=menuitem]').first().click(); await readOn(p);
   return id;
 };
 try {
