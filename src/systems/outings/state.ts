@@ -14,9 +14,13 @@ export interface OutingState {
   seen: string[];
   hints: string[];
   told?: boolean;
+  /** the kept silver was later given back */
+  owned?: boolean;
 }
 
 export const SYS = 'outings';
+const PARCEL_TO = ['hl_herbalist_wren', 'hl_reeve_hollis', 'hl_tamer_bramble'];
+const HERB_NAMES = ['sage', 'yarrow', 'willow'];
 const empty = (): OutingState => ({ v: 1, round: { n: 0 }, basket: { n: 0 }, wander: { stage: 0 }, stones: [], seen: [], hints: [] });
 const obj = (x: unknown): Record<string, unknown> => (x && typeof x === 'object' ? (x as Record<string, unknown>) : {});
 const list = (x: unknown) => (Array.isArray(x) ? x.filter((v): v is string => typeof v === 'string') : []);
@@ -30,6 +34,10 @@ export function read(s: RunState): OutingState {
   d.stones = list(b.stones); d.seen = list(b.seen); d.hints = list(b.hints);
   if (b.box === 'odo' || b.box === 'hollis' || b.box === 'kept') d.box = b.box;
   if (b.told === true) d.told = true;
+  if (b.owned === true) d.owned = true;
+  // an unknown name in a damaged block must not leave a job stuck open
+  if (d.round.to !== undefined && !PARCEL_TO.includes(d.round.to)) delete d.round.to;
+  if (d.basket.want !== undefined && !HERB_NAMES.includes(d.basket.want)) delete d.basket.want;
   return d;
 }
 /** Change the block, creating it on first use. */

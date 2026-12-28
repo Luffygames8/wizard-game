@@ -20,7 +20,12 @@ export const ROUTINE_MAX = 60;
 export const isChild = (s: RunState) => ageYears(s) < COMING_OF_AGE;
 export const paidThisSeason = (s: RunState, at: number | undefined) => at === s.clock.turn;
 export const herbFor = (o: OutingState) => HERBS[o.basket.n % HERBS.length][0];
-export const roundFor = (o: OutingState) => ROUND_TO[o.round.n % ROUND_TO.length];
+/** Is this person alive and still living here? */
+export const here = (s: RunState, npc: string) => !!s.npcs[npc]?.alive && s.npcs[npc].location === 'millbrook';
+/** Whose turn it is for a parcel, passing over anyone who has died or left; nobody if all three have. */
+export const roundFor = (s: RunState, o: OutingState) => ROUND_TO.map((_, i) => ROUND_TO[(o.round.n + i) % ROUND_TO.length]).find(id => here(s, id));
+/** The recipient of the parcel in hand. A parcel for someone who is gone goes back to Odo, so the job can never lock. */
+export const carrying = (s: RunState, o: OutingState) => (o.round.to && (o.round.given || here(s, o.round.to)) ? o.round.to : undefined);
 const within = (hour: number, from: number, to: number) => (from <= to ? hour >= from && hour < to : hour >= from || hour < to);
 
 export interface Ask { id: string; npc: string; label: string; scene: string }
@@ -29,11 +34,14 @@ export function asks(s: RunState, npc: string): Ask[] {
   const o = read(s); const out: Ask[] = [];
   const add = (id: string, label: string, scene: string) => out.push({ id, npc, label, scene });
   const { round, basket, wander } = o;
+  const to = carrying(s, o);
   if (npc === ODO) {
-    if (round.to && round.given) add('round_report', 'Tell Odo it is delivered', round.n === 0 ? 'ou_round_first' : 'ou_round_done');
-    else if (!round.to && !paidThisSeason(s, round.paid)) add('round', 'Ask for something to carry', `ou_round_${SHORT[roundFor(o)]}`);
+    const next = roundFor(s, o);
+    if (to && round.given) add('round_report', 'Tell Odo it is delivered', round.n === 0 ? 'ou_round_first' : 'ou_round_done');
+    else if (!to && next && !paidThisSeason(s, round.paid)) add('round', 'Ask for something to carry', `ou_round_${SHORT[next]}`);
+    if (o.box === 'kept' && !o.owned) add('silver', 'Tell him about the silver', 'ou_silver');
   }
-  if (round.to === npc && !round.given) add('round_give', 'Hand over Odo’s parcel', `ou_give_${SHORT[npc]}`);
+  if (to === npc && !round.given) add('round_give', 'Hand over Odo’s parcel', `ou_give_${SHORT[npc]}`);
   if (npc === WREN) {
     if (basket.want && basket.got) add('basket_give', 'Give Wren the herbs', `ou_thanks_${basket.want}`);
     else if (!basket.want && !paidThisSeason(s, basket.paid)) add('basket', 'Offer to gather for her basket', `ou_basket_${herbFor(o)}`);
@@ -72,12 +80,14 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
   const o = read(s); const child = isChild(s);
   const fx = (...e: object[]) => applyEffects(s, e as Effect[], ctx);
   const bond = (npc: string, amount: number) => fx({ op: 'rel', npc, amount });                 // an authored, one-time gain
-  const warm = (npc: string) => { if ((s.relations[npc]?.value ?? 0) < ROUTINE_MAX) bond(npc, 1); };   // repeatable goodwill stops where routine friendship stops
+  const warm = (npc: string) => {                                                              // at the cap it still counts as keeping in touch
+    if ((s.relations[npc]?.value ?? 0) < ROUTINE_MAX) bond(npc, 1); else s.relations[npc].lastTurn = s.clock.turn;
+  };   // repeatable goodwill stops where routine friendship stops
   const xp = (n: number) => gainCharXp(s, n, 'exploration');
   const wait = (min: number) => advanceMinutes(s, min);
   switch (step) {
     case 'round.take':
-      if (!o.round.to && !paidThisSeason(s, o.round.paid)) update(s, u => { u.round.to = roundFor(o); u.round.given = false; });
+      { const next = roundFor(s, o); if (next && !carrying(s, o) && !paidThisSeason(s, o.round.paid)) update(s, u => { u.round.to = next; u.round.given = false; }); }
       return;
     case 'round.give':
       if (o.round.to && !o.round.given) { warm(o.round.to); update(s, u => { u.round.given = true; }); }
@@ -97,8 +107,8 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
       return;
     case 'basket.give': {
       if (!o.basket.want || !o.basket.got) return;
-      if (!child) fx({ op: 'item', id: 'silverleaf', qty: 1 });
-      if (o.basket.n === 0) { bond(WREN, 4); xp(15); fx({ op: 'item', id: 'healing_draught', qty: 1 }); }
+      if (!child) fx({ op: 'ingredient', id: 'silverleaf', qty: 1 });
+      if (o.basket.n === 0) { bond(WREN, 4); xp(15); fx({ op: 'potion', id: 'healing_draught', qty: 1 }); }
       else warm(WREN);
       update(s, u => { u.basket = { n: o.basket.n + 1, paid: s.clock.turn }; });
       return;
@@ -131,6 +141,10 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
       return;
     }
     case 'box.talk': return;
+    case 'box.own':                                                             // owning up later: the silver goes back, the friendship is earned
+      if (o.box !== 'kept' || o.owned || s.gold < KEPT_SILVER) return;
+      fx({ op: 'gold', amount: -KEPT_SILVER }); bond(ODO, 8); update(s, u => { u.owned = true; });
+      return;
     case 'see.tell':
       if (o.told || o.seen.length !== SIGHTINGS.length) return;
       bond(BRAMBLE, 5); xp(30); update(s, u => { u.told = true; });

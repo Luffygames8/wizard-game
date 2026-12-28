@@ -15,8 +15,8 @@ Authorised by the owner on 2026-12-28 (parallel development, gameplay quality). 
 |---|---|---|---|
 | Odo's rounds | ask Odo | once a season, three recipients in turn | 1 gold (child) or 4; first time: friendship with Odo and a clue to the stones |
 | Wren's basket | ask Wren | once a season, three herbs in three places | friendship; silverleaf when grown; first time a healing draught |
-| The kid with one white ear | ask Bramble, or follow the tracks | once; a visit per season if she was coaxed | friendship; how she was brought home is remembered |
-| The millers' stones | four stones and a tree, any order | once | a hidden tally box: give to Odo or the Reeve, or (grown) keep the silver |
+| The kid with one white ear | ask Bramble; then follow the tracks or look for her directly | once; a visit per season if she was coaxed | friendship; how she was brought home is remembered |
+| The millers' stones | four stones and a tree, any order | once | a hidden tally box: give to Odo or the Reeve, or (grown) keep the silver, and may own up to Odo later |
 | Who else lives here | heron at dawn, frogs at dusk, fireflies at night | once | something to tell Bramble |
 
 Experience comes only from one-off moments. Repeatable goodwill stops at 60, like other routine friendship.
@@ -25,4 +25,5 @@ Experience comes only from one-off moments. Repeatable goodwill stops at 60, lik
 `opportunities(s)` in `src/systems/outings` lists only what the hero has come across (`types.ts`).
 
 ## Not done yet
+Repeat jobs rotate recipient and herb but reuse their lines. A successor can find the box again: carrying it over needs a change in the succession system (coordinator's file).
 No new indoor places. Practice in a childhood interest is not tied to these (it would need the childhood system). Sightings and stones have no drawn markers until art provides them.

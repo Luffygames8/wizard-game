@@ -1,6 +1,6 @@
 /** The list the interface shows: only what the hero has come across, with the next thing to do. Pure. */
 import { find, type RunState } from '../../core';
-import { BRAMBLE, ODO, paidThisSeason, ROUND_PAY, roundFor, SIGHTINGS, STONES, WREN, isChild } from './rules';
+import { BRAMBLE, ODO, paidThisSeason, ROUND_PAY, roundFor, carrying, SIGHTINGS, STONES, WREN, isChild } from './rules';
 import { read } from './state';
 import type { Opportunity } from './types';
 
@@ -17,12 +17,13 @@ export function opportunities(s: RunState): Opportunity[] {
     out.push({ place: 'millbrook', ...(npc ? { person: person(npc) } : {}), ...x, ...(gone && x.state !== 'done' ? { state: 'locked' as const, requirement: `${person(npc).name} is no longer in Millbrook` } : {}) });
   };
   const { round, basket, wander } = o;
-  if (round.n || round.to) {
-    const to = round.to ?? roundFor(o);
+  const next = carrying(s, o) ?? roundFor(s, o);
+  if ((round.n || round.to) && next) {
+    const to = next, held = !!carrying(s, o);
     add({ id: 'round', kind: 'job', title: 'Odo’s rounds', reward: `${isChild(s) ? ROUND_PAY.child : ROUND_PAY.grown} gold and goodwill, once a season`,
-      where: round.to && !round.given ? `Take the parcel to ${person(to).name}` : 'Odo, at his stall',
-      state: round.to ? 'active' : paidThisSeason(s, round.paid) ? 'waiting' : 'open',
-      hint: round.to ? (round.given ? 'Tell Odo it arrived' : `Carry it to ${person(to).name}`) : paidThisSeason(s, round.paid) ? 'Nothing more to carry this season' : 'Ask Odo for something to carry' }, ODO);
+      where: held && !round.given ? `Take the parcel to ${person(to).name}` : 'Odo, at his stall',
+      state: held ? 'active' : paidThisSeason(s, round.paid) ? 'waiting' : 'open',
+      hint: held ? (round.given ? 'Tell Odo it arrived' : `Carry it to ${person(to).name}`) : paidThisSeason(s, round.paid) ? 'Nothing more to carry this season' : 'Ask Odo for something to carry' }, ODO);
   }
   if (basket.n || basket.want) {
     add({ id: 'basket', kind: 'gathering', title: 'Wren’s basket', reward: isChild(s) ? 'Wren’s goodwill, once a season' : 'Silverleaf and goodwill, once a season',

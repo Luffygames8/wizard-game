@@ -122,6 +122,33 @@ it('keeping the silver pays and costs the friendship: no one is told', () => {
   expect([s.gold - gold, rel(s, ODO), rel(s, HOLLIS)]).toEqual([KEPT_SILVER, odo, hollis]);
 });
 
+describe('audit: rewards arrive, and nobody leaving can lock a job', () => {
+  it('Wren pays a grown hero in real herbs and a real draught', () => {
+    const s = hero(16); ask(s, WREN, 'basket'); pick(s, 'Take the knife'); look(s, 'sage_clearing'); pick(s, 'Cut');
+    until(s, 10); finish(s); ask(s, WREN, 'basket_give'); pick(s, 'Give her');
+    const a = s.sys.alchemy as { ingredients: Record<string, number>; potions: Record<string, number> };
+    expect([a.ingredients.silverleaf >= 1, a.potions.healing_draught >= 1]).toEqual([true, true]);
+  });
+  it('a parcel for someone who has died goes back to Odo and on to the next person', () => {
+    const s = hero(16); ask(s, ODO, 'round'); pick(s, 'Take'); s.npcs[WREN].alive = false;
+    expect(opportunities(s).find(o => o.id === 'round')?.hint ?? 'none').not.toContain('Wren');
+    ask(s, ODO, 'round'); expect(s.pending!.id).toBe('ou_round_hollis'); pick(s, 'Take');
+    ask(s, HOLLIS, 'round_give'); pick(s, 'Hand it over'); ask(s, ODO, 'round_report'); pick(s, 'Take the coins');
+    expect(read(s).round.n).toBe(1);
+  });
+  it('unknown names in a damaged block do not stick', () => {
+    const s = hero(16); s.sys.outings = { round: { n: 0, to: 'nobody' }, basket: { n: 0, want: 'moss' } } as never;
+    expect(asks(s, ODO).map(a => a.id)).toContain('round'); expect(asks(s, WREN).map(a => a.id)).toContain('basket');
+  });
+  it('kept silver can be owned up to, once', () => {
+    const s = hero(16);
+    for (const spot of ['stone_north', 'stone_east', 'stone_west', 'carved_tree']) { look(s, spot); pick(s, 'Remember'); }
+    look(s, 'mill_wall'); pick(s, 'Keep'); const gold = s.gold, odo = rel(s, ODO);
+    ask(s, ODO, 'silver'); pick(s, 'Give him');
+    expect(gold - s.gold).toBe(KEPT_SILVER); expect(rel(s, ODO)).toBeGreaterThan(odo); expect(asks(s, ODO).some(a => a.id === 'silver')).toBe(false);
+  });
+});
+
 describe('nothing to farm, nothing to lose', () => {
   it('waiting seasons away pays nothing by itself, and a step replayed out of turn does nothing', () => {
     const s = hero(16); const gold = s.gold;

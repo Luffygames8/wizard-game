@@ -74,6 +74,10 @@ export default content('event', [
   scene('ou_tally_odo', 'The tally box', 'Odo has the tin box on a shelf above the scales, where the flour cannot get it. "I count honest," he says. "Turns out it runs in the family."', [['Look at it together', 'He reads you the names. Several are still living on the same doorsteps.', 'box.talk']]),
   scene('ou_tally_hollis', 'The town book', 'Hollis opens the town book to a page with your name on it. "I have had two families settle a quarrel over that wall since. Sticks do not lie."', [['Read the page', 'It says who found them, and on whose word the town keeps them.', 'box.talk']]),
 
+  scene('ou_silver', 'The silver', 'Odo listens to all of it, the wall and the box and the silver in your pocket, without once interrupting. Then he waits.',
+    [['Give him the silver', 'He counts it, puts it back in the tin with the sticks, and is quiet a while. "Took something to say that," he says.', 'box.own'],
+      ['Say you have not got it all', '"Then come back when you have. It waited a hundred years."'], ['Say nothing more', '"Aye," says Odo, and goes back to his scales.']]),
+
   // ---- sightings: the same places hold something else at another hour
   scene('ou_see_heron', 'The heron', 'Through the gap in the reeds, a grey heron stands in the shallows with the early light on it. It does not move for a very long time, and neither do you.', [['Watch until it goes', 'It strikes once, lifts off, and is gone over the mill.', 'see.heron']]),
   scene('ou_see_frogs', 'The frog chorus', 'As the light goes, the shallows under the bridge start to tick and trill. A dozen small throats, all disagreeing.', [['Count them', 'You reach nineteen before they notice you, and all stop at once.', 'see.frogs']]),
