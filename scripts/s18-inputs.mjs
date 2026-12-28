@@ -28,6 +28,9 @@ try {
       const rows = dlg.first().locator('button:not([disabled]):not([aria-disabled="true"])');
       if (!(await rows.count())) { stuck++; continue; }
       await tap(rows.first());
+    } else if (await p.locator('.carry-chip').isVisible()) {
+      await tap(p.locator('.carry-chip')); n.routine++; await sleep(150);
+    } else if (await p.getByRole('alertdialog').count()) { await tap(p.getByRole('button', { name: 'I understand' }));
     } else {
       await tap(p.getByRole('button', { name: 'Start menu' }));
       const plan = p.getByRole('menuitem', { name: 'Plan your time' });

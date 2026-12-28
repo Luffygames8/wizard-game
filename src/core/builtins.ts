@@ -1,4 +1,5 @@
 /** Core condition leaves, effect ops, check providers, season hooks, loss checks and basic actions. */
+import { settleDebtNotice } from './opening';
 import { z } from 'zod';
 import { ATTRS, SEASONS, TIMES, type Attr, type Effect } from '../data/schemas';
 import { all, find, get } from './db';
@@ -188,9 +189,10 @@ export function installCore() {
   });
   registerSeasonHook('core:meters', 200, decayMeters);
   registerSeasonHook('core:debt', 400, s => {
-    if (s.debt.amount <= 0) { s.debt.overdue = 0; return; }
+    if (s.debt.amount <= 0) { s.debt.overdue = 0; settleDebtNotice(s); return; }
     s.debt.amount = Math.ceil(s.debt.amount * 1.1);
     s.debt.overdue++;
+    settleDebtNotice(s);
     if (s.debt.overdue === 4) log(s, `Creditors grow impatient: ${s.debt.amount} gold owed. Two more seasons and they take everything.`, 'bad');
   });
   registerSeasonHook('core:schedule', 940, releaseScheduled);
@@ -293,6 +295,7 @@ export function installCore() {
       const amt = Math.min(s.gold, s.debt.amount, p?.amount ?? Infinity);
       s.gold -= amt; s.debt.amount -= amt;
       if (amt >= s.debt.amount * 0.25 || s.debt.amount === 0) s.debt.overdue = Math.max(0, s.debt.overdue - 2);
+      settleDebtNotice(s);
       return { ok: true, msg: `Repaid ${amt} gold.` };
     },
   });

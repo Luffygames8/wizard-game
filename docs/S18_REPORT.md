@@ -44,3 +44,7 @@ Title prototype button check (spatial smoke) → no public test buttons; village
 - The first two hints are about the time before the awakening and are missed if the player waits straight through it.
 - Old ordinary adults with no calling see the notice board's entries (refused while children).
 - No adult has been played through the screen for years; adulthood is covered by engine simulation.
+
+## Closeout (D50)
+- A held debt (any debt of an opening life) now opens a notice that must be answered: the amount, that it grows a tenth a season, that six unpaid seasons end the life, and how to repay; it returns when creditors turn impatient. Verified in the browser, portrait and landscape.
+- "Carry on as before" repeats the last routine in one tap. The same child now takes **120 taps** from ten to sixteen (was 206); the 72 scene taps are unchanged, so no choice is skipped.

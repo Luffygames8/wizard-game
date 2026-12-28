@@ -11,7 +11,7 @@ import { sessionsOf, type Discipline } from '../systems/childhood';
 import { weekOptions } from '../systems/morning/week';
 import type { MetaState } from '../core/meta';
 
-const at = (s: RunState, map: string, x: number, y: number) => { ensureSpatial(s); Object.assign(spatial(s)!, { map, x, y }); };
+export const at = (s: RunState, map: string, x: number, y: number) => { ensureSpatial(s); Object.assign(spatial(s)!, { map, x, y }); };
 export const waitTo = (s: RunState, hour: number) => { if (calendar(s).hour !== hour) doAction(s, 'spatial_wait', { until: hour }); };
 
 /** Answers whatever is open, preferring the given choices in order; "this is my thing" is taken only when asked for. */

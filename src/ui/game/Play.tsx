@@ -6,16 +6,17 @@
 import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 import {
   actionMenu, doAction, activitySeq, activitySince, formatDuration, choose, closeEvent, declineEvent, afterChange, find, all, get, getMeter, resMax, seasonName, year, formatTime, ageYears, COMING_OF_AGE, log, calendar, isOpeningLife,
-  SLOTS_PER_SEASON, type RunState, type ActionMenuEntry, type ActionOptionView,
+  SLOTS_PER_SEASON, type RunState, type ActionMenuEntry, type ActionOptionView, ackDebtNotice, debtNotice,
 } from '../../core';
 import { chooseRoom, closeRoom, dismissReport, delveView } from '../../systems/dungeons';
 import { hasMap } from '../../systems/spatial';
 import { awakeningState, heroPlace } from '../../systems/awakening';
 import AwakeningPage from '../rpg/AwakeningPage';
+import DebtNotice from '../rpg/DebtNotice';
 import WeekPage from '../rpg/WeekPage';
 import CampusPage from '../rpg/CampusPage';
 import { campusView, campusOf } from '../../systems/institutions';
-import { routineOpen } from '../../systems/morning/week';
+import { lastRoutine, routineOpen, type RoutinePlan, type WeekPlan } from '../../systems/morning/week';
 import { nextHint } from '../onboarding/hints';
 import WorldScreen from '../world/WorldScreen';
 import { loadSettings, saveSettings, type UiSettings } from '../settings';
@@ -117,8 +118,12 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   const startEntries = [...(campus ? [{ id: 'campus' as const, label: 'Academy', icon: 'journal' }] : []), ...openingEntries];
   // after a scene is closed a running term goes on by itself; it never answers anything
   const resumeTerm = () => { if (campusOf(s)?.term && !s.pending && !s.queue.length && s.status === 'active') { const r = doAction(s, 'campus_term', {}); if (r.ok && r.msg && !s.pending) toast(r.msg, 'info'); } };
-  const pausedWorld = menuOpen || !!page || !!picker;
-  const hint = settings.hints && !s.pending && !s.queue.length && !menuOpen && !page && !picker ? safe(() => nextHint(s, settings.seenHints)) : undefined;
+  const owing = debtNotice(s);
+  const pausedWorld = menuOpen || !!page || !!picker || !!owing;
+  const hint = settings.hints && !owing && !s.pending && !s.queue.length && !menuOpen && !page && !picker ? safe(() => nextHint(s, settings.seenHints)) : undefined;
+  // one tap to go on with the routine last chosen; it stops for the same things and answers nothing
+  const carry = !owing && !s.pending && !s.queue.length && !menuOpen && !page && !picker && safe(() => routineOpen(s)) ? safe(() => lastRoutine(s)) : undefined;
+  const live = (id: 'child_week' | 'child_routine', p: WeekPlan | RoutinePlan) => act(() => { const r = doAction(s, id, p); toast(r.msg ?? 'You cannot do that now.', r.ok ? 'good' : 'bad'); });
   const closeAll = () => { setMenuOpen(false); setPage(null); };
   const backToMenu = () => { setPage(null); setMenuOpen(true); };
 
@@ -160,9 +165,12 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
         </aside>
       )}
 
+      {carry && <button className="carry-chip" onClick={() => live('child_routine', carry)}>Carry on as before</button>}
+      {owing && <DebtNotice s={s} kind={owing} onRepay={() => { ackDebtNotice(s); perform('repay_debt'); }} onSeen={() => act(() => ackDebtNotice(s))} />}
+
       {menuOpen && !page && <StartMenu onClose={closeAll} extra={startEntries} onPage={p => { setMenuOpen(false); if (p === 'wait_awakening') { perform('opening_wait_awakening'); return; } if (p === 'go_home') { perform('opening_go_home'); return; } if (p in FROM_MENU) { const a = menuList.find(x => x.id === FROM_MENU[p as keyof typeof FROM_MENU]); if (a) onAction(a); return; } setPage(p); }} />}
       {page === 'campus' && <CampusPage s={s} onBack={backToMenu} onAct={(id, p) => { closeAll(); perform(id, p); }} />}
-      {page === 'week' && <WeekPage s={s} onBack={backToMenu} onLive={(id, p) => { closeAll(); act(() => { const r = doAction(s, id, p); toast(r.msg ?? 'You cannot do that now.', r.ok ? 'good' : 'bad'); }); }} />}
+      {page === 'week' && <WeekPage s={s} onBack={backToMenu} onLive={(id, p) => { closeAll(); live(id, p); }} />}
       {page === 'awakening' && <AwakeningPage s={s} onBack={backToMenu} />}
       {page === 'character' && <CharacterPage s={s} onBack={backToMenu} perform={perform} />}
       {page === 'bag' && <BagPage s={s} onBack={backToMenu} perform={perform} view={settings.bagView} onView={v => { const next = { ...settings, bagView: v }; setSettings(next); saveSettings(next); }} />}

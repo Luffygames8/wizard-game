@@ -10,7 +10,7 @@ const require = createRequire(import.meta.url); const { chromium, devices } = re
 const OUT = 'art/screens/s18'; mkdirSync(OUT, { recursive: true }); const PORT = 4197;
 if (!process.argv.includes('--no-build') && spawnSync('npm', ['run', 'build'], { stdio: 'ignore' }).status !== 0) process.exit(2);
 const state = kind => execFileSync('npx', ['vite-node', 'scripts/s18-state.ts', '--', kind], { encoding: 'utf8', maxBuffer: 16e6 });
-const CHILD = state('child'), GROWN = state('grown');
+const CHILD = state('child'), GROWN = state('grown'), DEBT = state('debt');
 const srv = spawn('npx', ['vite', 'preview', '--port', String(PORT)], { stdio: 'ignore' }); const sleep = ms => new Promise(r => setTimeout(r, ms));
 for (let i = 0; i < 40; i++) { try { if ((await fetch(`http://localhost:${PORT}/`)).ok) break; } catch { /* wait */ } await sleep(250); }
 const b = await chromium.launch(); let pass = 0, fail = 0; const errors = [];
@@ -62,6 +62,34 @@ try {
     const after = await snap(p);
     check(`${t} letting time pass moves on by more than a week and hands the child back`, after.clock.turn > before.clock.turn || after.pending, JSON.stringify([before.clock, after.clock]));
     await p.screenshot({ path: `${OUT}/${orient}_4_after_routine.png` });
+
+    // one tap carries the same routine on
+    { let c = after; if (c.pending) { await load(CHILD); await openMenu(p); await p.getByRole('menuitem', { name: 'Plan your time' }).click(); await sleep(300); await p.getByRole('menuitem', { name: /^For/ }).click(); await p.getByRole('menuitem', { name: /^For/ }).click(); await p.getByRole('menuitem', { name: 'Let the time pass' }).click(); await sleep(1200); c = await snap(p); }
+      const chip = p.locator('.carry-chip');
+      if (!c.pending) { check(`${t} "Carry on as before" is offered after a routine`, (await chip.count()) === 1); await chip.click(); await sleep(1200); const d = await snap(p); check(`${t} and one tap moves time on`, d.clock.turn !== c.clock.turn || JSON.stringify(d.clock) !== JSON.stringify(c.clock) || !!d.pending, JSON.stringify([c.clock, d.clock])); } }
+
+    // a debt kept for the child arrives at sixteen: it must be seen and dismissed before anything else
+    await load(DEBT);
+    { await openMenu(p); await p.getByRole('menuitem', { name: 'Plan your time' }).click(); await sleep(300);
+      for (let i = 0; i < 3 && !/Until something/.test(await p.getByRole('menuitem', { name: /^For/ }).innerText()); i++) await p.getByRole('menuitem', { name: /^For/ }).click();
+      await p.getByRole('menuitem', { name: 'Let the time pass' }).click(); await sleep(1500);
+      const n = p.getByRole('alertdialog', { name: 'Debt notice' });
+      check(`${t} the debt is announced on screen at sixteen`, (await n.count()) === 1);
+      const text = (await n.count()) ? await n.innerText() : '';
+      check(`${t} it names the amount, the consequence and how to repay`, /120 gold/.test(text) && /debtors/.test(text) && /Repay/.test(text) && /six/.test(text), text);
+      check(`${t} the notice fits the screen`, await inside(p, '.debt-notice'));
+      await p.screenshot({ path: `${OUT}/${orient}_6_debt.png` });
+      const covered = await p.evaluate(() => !!document.elementFromPoint(innerWidth - 30, 30)?.closest('.rpg-confirm-back'));
+      check(`${t} nothing behind it can be tapped`, covered);
+      await p.reload(); await sleep(600); await p.getByRole('button', { name: /Continue/ }).click(); await ready(p);
+      check(`${t} it is still there after a reload`, (await n.count()) === 1);
+      await p.getByRole('button', { name: 'I understand' }).click(); await sleep(300);
+      check(`${t} acknowledged, it goes`, (await n.count()) === 0);
+      await p.screenshot({ path: `${OUT}/${orient}_7_after_debt.png` });
+      // whatever scene came with the birthday is answered by the player, one visible choice at a time
+      for (let i = 0; i < 12 && await p.locator('.rpg-dlg').count(); i++) { await p.locator('.rpg-dlg button:not([disabled])').first().click(); await sleep(400); }
+      await openMenu(p); check(`${t} and the menu offers repayment with the amount`, (await entries(p)).some(x => /Repay what you owe \(120 gold\)/.test(x)), JSON.stringify(await entries(p)));
+    }
 
     // grown: village entries
     await load(GROWN);

@@ -33,6 +33,26 @@ export function releaseKit(s: RunState) {
   }
 }
 
+/**
+ * A debt can end a life, so an opening life is never left to find it in a log: it is put in front of the player when it first appears ('new') and again when
+ * creditors turn impatient ('last'), and each stays until acknowledged.
+ */
+export function debtNotice(s: RunState): 'new' | 'last' | undefined {
+  if (!isOpeningLife(s) || s.status !== 'active' || s.debt.amount <= 0) return undefined;
+  if (s.debt.overdue >= 4 && !s.flags['debt:warned']) return 'last';
+  return s.flags['debt:seen'] ? undefined : 'new';
+}
+export function ackDebtNotice(s: RunState) {
+  if (s.debt.amount <= 0) return;
+  s.flags['debt:seen'] = true;
+  if (s.debt.overdue >= 4) s.flags['debt:warned'] = true;
+}
+/** Once nothing is owed, or the danger is past, the next one is told afresh. */
+export function settleDebtNotice(s: RunState) {
+  if (s.debt.amount <= 0) { delete s.flags['debt:seen']; delete s.flags['debt:warned']; }
+  else if (s.debt.overdue < 4) delete s.flags['debt:warned'];
+}
+
 /** The schoolroom (P2A-2). The hero's seat is a mark in the map content, so its place is read from there, never repeated here. */
 export const SCHOOL = { map: 'millbrook_school', seat: 'school_seat' } as const;
 /** When the teacher is in the room (a lesson may start; one already started runs to its end) and when the classmates are. */
