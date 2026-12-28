@@ -38,7 +38,7 @@ Cohort and birthdays, successors, inheritance and household support rest on the 
 Independent audit, then recheck. Found and fixed: a held debt arriving unseen at sixteen (blocker); a calling taken before the coming-of-age scene disabling careers; the routine passing trial deadlines; successors missing the village entries; random creation exceeding a race's points. The recheck found the debt warning still invisible to players (it wrote only to the developer log); it now goes to the Activity Log and the character page, with a test. That last fix was not independently rechecked.
 
 ## Replaced or changed checks
-Title prototype button check (spatial smoke) → no public test buttons; village sign test → notice board test; opening-verify's ordinary life → the standard New life flow; menu name "Plan your week" → "Plan your time".
+Title prototype button check (spatial smoke) → no public test buttons; village sign test → notice board test; opening-verify's ordinary life → the standard New life flow; menu name "Plan your week" → "Plan your time"; S4 "no plan before anything has been tried" → the plan is offered but no untried interest can be chosen; spatial smoke Settings switch count 4 → 5 (the new Hints switch); hints now start as a small chip that opens on tap, so they never cover the town.
 
 ## Known limits
 - The first two hints are about the time before the awakening and are missed if the player waits straight through it.

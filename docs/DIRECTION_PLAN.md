@@ -2,9 +2,9 @@
 
 ## Current state (read first; update before ending any session)
 
-*Last updated: 2026-12-27, D49 in progress.*
+*Last updated: 2026-12-28, D49 delivered.*
 
-**Now (D49):** S16.1 and S17 accepted at `5ef42ac`. **S17.1** built and audited (proof work, `docs/S17_1_SPEC.md`); experiments done, report `docs/S17_1_REPORT.md`. **S18** built, audited and rechecked (`docs/S18_REPORT.md`). **S19** design written (`docs/S19_DESIGN.md`, not for implementation). **Next action:** full verification on final code, artifact update, issue #2 checkpoint, CLAUDE.md delivery note with `npm run skills:sync`, final report.
+**Now (D49):** delivered, awaiting the owner's review. **S17.1** (`docs/S17_1_REPORT.md`), **S18** standard New Life (`docs/S18_REPORT.md`; Quick Start is a proposal only) and the **S19** command-combat design (`docs/S19_DESIGN.md`, NOT authorised for implementation). Final-code checks: typecheck, unit tests, build, skills and assets checks, and the browser scripts (S1-S6, S11-S16, S18, morning, orchard, opening, transfer, storage, smoke, touch, the S13 career) pass; emulated devices only. **Next action:** wait for the owner; open questions are at the end of the S17.1 and S18 reports and in S19 section 12. The handoff below predates D42 in places; `CLAUDE.md` governs what is authorised.
 
 **S13 (D44, 2026-12-26):** spec `docs/S13_SPEC.md` (section 11 = as built), report `docs/S13_REPORT.md` (verification, balance, audit and limitations). The other seven academies are unchanged; no new art, combat, succession, romance, marriage or children. Unverified: a hand playthrough of four years and a physical phone. Open for the owner: whether the academy should be harsher (a diligent student almost always graduates); which academy, or what system, comes next. **S12.1** accepted at `f86f3e3`; its audit fixes and threshold change were re-audited before S13 delivery.
 

@@ -14,7 +14,10 @@ try {
   for (const [orient, vp] of ORIENTATIONS) {
     const T = `[${orient}]`; const { ctx, page } = await t.start(vp);
     await walk(page, [19, 8]); await menu(page, 'Wait until the awakening'); await menu(page, 'Go home and sleep until morning');
-    check(`${T} no plan before anything has been tried`, !(await hasEntry(page, 'Plan your time')));
+    // S18: the plan is offered from the start (time may run on with nothing chosen); what it must not offer is an untried interest
+    await menu(page, 'Plan your time');
+    check(`${T} nothing untried can be planned`, (await page.getByRole('menuitem', { name: /Afternoons/ }).count()) === 0 && (await page.getByRole('menuitem', { name: /Let the time pass|Live the week/ }).count()) === 1);
+    await page.getByRole('button', { name: 'Back' }).first().click(); await t.sleep(300); await page.getByRole('button', { name: 'Close menu' }).click(); await t.sleep(300);
     await enterByPad(page, [[18, 10], [13, 10]]); await teacher(page); await choose(page, /Just say hello/);
     await seat(page); await takeLesson(page); await choose(page, /No, not me/); await leaveSchool(page);
     await talk(page, G.stand, G.face, G.via); await choose(page, /Strange|Quiet/);
