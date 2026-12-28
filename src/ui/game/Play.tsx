@@ -23,6 +23,7 @@ import { loadSettings, saveSettings, type UiSettings } from '../settings';
 import { autosave, ACTION_TABS, CATEGORY_NAMES, slotText, nice } from './engine';
 import EventModal, { VictoryCard } from './EventModal';
 import Sheet, { Bar } from './Sheet';
+import { foldChildRefusals } from './childActions';
 import StartMenu, { type StartPage } from '../rpg/StartMenu';
 import BagPage from '../rpg/BagPage';
 import CharacterPage from '../rpg/char/CharacterPage';
@@ -256,9 +257,10 @@ function DelveCard({ delve }: { delve: NonNullable<ReturnType<typeof delveView>>
 }
 
 function ActionsPanel({ list, actTab, setActTab, onAction }: { list: ActionMenuEntry[]; actTab: string; setActTab: (t: string) => void; onAction: (a: ActionMenuEntry) => void }) {
+  const { shown: usable, folded } = foldChildRefusals(list);
   const known = new Set(ACTION_TABS.flatMap(t => t.cats));
   const tabOf = (cat: string) => ACTION_TABS.find(t => t.cats.includes(cat))?.id ?? 'main';
-  const visible = list.filter(a => tabOf(a.category) === actTab || (!known.has(a.category) && actTab === 'main'));
+  const visible = usable.filter(a => tabOf(a.category) === actTab || (!known.has(a.category) && actTab === 'main'));
   const cats = [...new Set(visible.map(a => a.category))];
   const order = (a: ActionMenuEntry) => (a.ok ? 0 : 1);
   return (
@@ -270,6 +272,7 @@ function ActionsPanel({ list, actTab, setActTab, onAction }: { list: ActionMenuE
         })}
       </div>
       {!visible.length && <p className="muted small pad">Nothing to do here yet.</p>}
+      {folded > 0 && <p className="muted small">{folded} things here are for when you are older.</p>}
       {cats.map(cat => (
         <div key={cat} className="stack-s">
           <h3 className="cat-head">{CATEGORY_NAMES[cat] ?? nice(cat)}</h3>
