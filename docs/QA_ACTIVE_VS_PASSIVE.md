@@ -21,6 +21,11 @@ Playing on foot now pays something waiting cannot (about 170 more XP, 23 gold, o
 behind, and the gain is small over six years because each job pays once a season. The scripted player walks to everything every day, so its
 tap count is a ceiling on effort rather than what a person would spend. Adult outings were not exercised.
 
+## Update 2: the townspeople's stories included (`claude/spatial-prototype` at `dab6826`, childhood only)
+By hand, against the unchanged routine (2536 XP, 87.5 gold, 0 items, 63 relationship, 42 distinct scenes): **2768 XP, 111 gold, 3 items
+(the keepsakes and a potion), 389 relationship, 211 distinct scenes**, for 65,925 taps against 328. The extra over the first outings is
+about 60 XP, two items and 7 scenes. Adult figures are unchanged. Same script, 20 seeds; the same limits apply.
+
 ## Method (measured)
 `npx vite-node scripts/active-vs-passive.ts`: 20 seeds, families rotating, 3 worker processes, about 4 minutes. Only player actions are used. Adults all start from the same sixteen-year-old as the `child: routine` run of that seed, with no calling taken.
 
