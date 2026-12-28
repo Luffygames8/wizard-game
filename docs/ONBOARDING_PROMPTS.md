@@ -59,5 +59,5 @@ Hand off as docs/PARALLEL_DEVELOPMENT.md says. No phone testing.
 ```
 You are Lead Developer and Integration Manager for Arcane Life on claude/spatial-prototype. Read
 docs/PARALLEL_DEVELOPMENT.md, CLAUDE.md and the Current state in docs/DIRECTION_PLAN.md. Check the
-"Parallel development board" issue, integrate what is ready, and report to me.
+board (issue #3), integrate what is ready, and report to me.
 ```
