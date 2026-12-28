@@ -21,4 +21,4 @@
 ## Requests / next
 - World: integrate `systems/outings` (f3be3a2), then `src/ui/rpg/opportunities/source.ts` imports it and the copied type goes.
 - Engine, owner decision already recorded (TECH_BACKLOG 1): equipping should cost no time; `smith_equip` / `smith_unequip` still take 15 minutes. Not changed here.
-- Quality's finding (docs/QA_CHILDHOOD.md): the unmapped-place action list shows a child about 80 greyed actions. Next UI slice. How time passes there for a child is a rule question for the coordinator.
+- Quality's finding (docs/QA_CHILDHOOD.md), first half done: the unmapped-place list folds away a child's refused grown-up actions into one line (276 UI tests, `spatial-smoke` 220/220, build ok). Still open for the coordinator: whether a child may let a season pass, which the walking menu hides and that list allows.
