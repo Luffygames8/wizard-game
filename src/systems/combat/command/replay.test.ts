@@ -1,4 +1,5 @@
 /** S19 replay proof: identical state from identical commands, across reloads, exactly once. */
+import { makeBeast } from '../../beasts/model';
 import { describe, expect, it } from 'vitest';
 import { applyEffects, deserialize, doAction, choose, newCtx, serialize, SEASON_MINUTES, type RunState } from '../../../core';
 import { resume, runTrigger, submit, tapeOf, type Command, type TriggerResult } from '../../../core/commands';
@@ -147,6 +148,28 @@ describe('a companion who dies', () => {
       if (s.npcs[n.id].alive) continue;
       died++;
       expect(last.companions!.join(' ')).toContain('has died');
+      expect(last.companions!.join(' ')).not.toContain('recover');
+    }
+    expect(died).toBeGreaterThan(0);
+  });
+});
+
+describe('an animal that dies', () => {
+  it('is never reported as recovering', () => {
+    let died = 0;
+    for (let seed = 0; seed < 400 && died < 2; seed++) {
+      const s = life(seed);
+      (s.sys.beasts as { party: unknown[] } | undefined) ??= { party: [], lost: {} } as never;
+      (s.sys.beasts as { party: unknown[] }).party.push(makeBeast(s, 'ash_hound'));
+      const party = () => (s.sys.beasts as { party: unknown[] }).party.length;
+      const had = party();
+      runTrigger(s, { kind: 'test:fight', args: [['young_dragon'], true] });
+      // the player sends it forward, which automatic play will not do when it is to the death
+      for (const cmd of [{ t: 'prepare', ids: [] }, { t: 'switch' }, { t: 'auto' }]) if (tapeOf(s)) { submit(s, tapeOf(s)!.cmds.length, cmd); resume(s); }
+      if (party() === had) continue;
+      died++;
+      const last = (s.sys.combat as { last: { companions?: string[] } }).last;
+      expect(last.companions!.join(' ')).toContain('dies');
       expect(last.companions!.join(' ')).not.toContain('recover');
     }
     expect(died).toBeGreaterThan(0);
