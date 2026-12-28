@@ -21,3 +21,10 @@ World added `young` to `ViewNpc` (`250ee8a`); integrate it with `4c98a0f` so par
 
 ## Waiting
 Villager and interior sheets (briefs 1 and 2 in `docs/ART_BACKLOG.md`).
+
+## Experiment: 96x144 idle characters (ac7fdbc) — do NOT integrate yet
+The owner asked to see findings before permanent integration. Off unless the URL has `?hd=1` (`src/ui/world/art/trial96.ts`).
+- At 3x the canvas backing goes from about 1 MB to 8.9 MB. World pixels, touch positions, foot line, depth and tint are unchanged.
+- Headless software rendering: 60 fps both ways at full speed; 4x CPU slowdown about 58 vs 30 fps; 6x about 52 vs 17. No real phone or GPU was tested.
+- Only south-facing idle exists, so walking and other facings fall back to the old look.
+- Proposed next step (not built): keep the world at logical size and draw only the characters on a sharper layer, erasing what stands in front of them.
