@@ -46,3 +46,4 @@
 - "Go to" under Start lists people and things already used in this life and walks there through doors, by the ordinary tap walk. Device preference (`arcane.ui.places.<runId>`), never in a save.
 - `shared:` commit: `morning-verify` accepts talk opening at once; `spatial-smoke` counts the new sixth switch.
 - QA: the tap model in `active-vs-passive.ts` does not know these rules yet; to re-measure, apply `onlyTalk`, `replyMemory` and the two-tap "Go to".
+- Follow-up: five walkthroughs failed after integration because their steps were outdated, not the interface. `name: 'Talk'` also matched "Just talk" once talk opened at once, and a reply read before has no Continue. `scripts/lib/read-on.mjs` accepts the reply page or the passing line and fails if neither appears. orchard, s1-s6 and morning pass.
