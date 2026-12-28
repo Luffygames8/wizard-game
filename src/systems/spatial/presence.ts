@@ -30,7 +30,7 @@ export function npcsOnMap(s: RunState, mapId: string): ViewNpc[] {
   const out: ViewNpc[] = [];
   for (const p of all('presence').map(x => x.id).sort()) {
     const at = npcPlace(s, p);
-    if (at && at.map === mapId) { const n = s.npcs[p]; out.push({ id: n.id, name: n.name, role: n.role, x: at.x, y: at.y, facing: at.facing }); }
+    if (at && at.map === mapId) { const n = s.npcs[p]; out.push({ id: n.id, name: n.name, role: n.role, young: n.young, x: at.x, y: at.y, facing: at.facing }); }
   }
   for (const p of REG.presenceProviders) for (const n of p.fn(s, mapId)) if (!out.some(o => o.id === n.id)) out.push(n);   // people drawn by other systems (the awakening ceremony)
   return out;

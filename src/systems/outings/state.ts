@@ -16,12 +16,15 @@ export interface OutingState {
   told?: boolean;
   /** the kept silver was later given back */
   owned?: boolean;
+  /** the townspeople's own stories: 0 (absent) not started, 1 to go and see, 2 to tell, 3 done */
+  story: Partial<Record<StoryKey, 1 | 2 | 3>>;
 }
 
+export type StoryKey = 'odo' | 'wren' | 'bramble' | 'hollis';
 export const SYS = 'outings';
 const PARCEL_TO = ['hl_herbalist_wren', 'hl_reeve_hollis', 'hl_tamer_bramble'];
 const HERB_NAMES = ['sage', 'yarrow', 'willow'];
-const empty = (): OutingState => ({ v: 1, round: { n: 0 }, basket: { n: 0 }, wander: { stage: 0 }, stones: [], seen: [], hints: [] });
+const empty = (): OutingState => ({ v: 1, round: { n: 0 }, basket: { n: 0 }, wander: { stage: 0 }, stones: [], seen: [], hints: [], story: {} });
 const obj = (x: unknown): Record<string, unknown> => (x && typeof x === 'object' ? (x as Record<string, unknown>) : {});
 const list = (x: unknown) => (Array.isArray(x) ? x.filter((v): v is string => typeof v === 'string') : []);
 const count = (x: unknown) => (Number.isInteger(x) && (x as number) >= 0 ? (x as number) : 0);
@@ -35,6 +38,7 @@ export function read(s: RunState): OutingState {
   if (b.box === 'odo' || b.box === 'hollis' || b.box === 'kept') d.box = b.box;
   if (b.told === true) d.told = true;
   if (b.owned === true) d.owned = true;
+  for (const k of ['odo', 'wren', 'bramble', 'hollis'] as const) { const v = obj(b.story)[k]; if (v === 1 || v === 2 || v === 3) d.story[k] = v; }
   // an unknown name in a damaged block must not leave a job stuck open
   if (d.round.to !== undefined && !PARCEL_TO.includes(d.round.to)) delete d.round.to;
   if (d.basket.want !== undefined && !HERB_NAMES.includes(d.basket.want)) delete d.basket.want;

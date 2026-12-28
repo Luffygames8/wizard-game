@@ -4,7 +4,8 @@
  */
 import { advanceMinutes, ageYears, applyEffects, calendar, COMING_OF_AGE, gainCharXp, HOUR, type Ctx, type RunState } from '../../core';
 import type { Effect } from '../../data/schemas';
-import { read, update, type OutingState } from './state';
+import { read, update, type OutingState, type StoryKey } from './state';
+import { ENDINGS, stage, STORIES, storyAsk, storyLook, within } from './stories';
 
 export const ODO = 'hl_miller_odo', HOLLIS = 'hl_reeve_hollis', WREN = 'hl_herbalist_wren', BRAMBLE = 'hl_tamer_bramble';
 export const ROUND_TO = [WREN, HOLLIS, BRAMBLE] as const;
@@ -26,7 +27,6 @@ export const here = (s: RunState, npc: string) => !!s.npcs[npc]?.alive && s.npcs
 export const roundFor = (s: RunState, o: OutingState) => ROUND_TO.map((_, i) => ROUND_TO[(o.round.n + i) % ROUND_TO.length]).find(id => here(s, id));
 /** The recipient of the parcel in hand. A parcel for someone who is gone goes back to Odo, so the job can never lock. */
 export const carrying = (s: RunState, o: OutingState) => (o.round.to && (o.round.given || here(s, o.round.to)) ? o.round.to : undefined);
-const within = (hour: number, from: number, to: number) => (from <= to ? hour >= from && hour < to : hour >= from || hour < to);
 
 export interface Ask { id: string; npc: string; label: string; scene: string }
 /** The things this person can be asked or told right now (beyond ordinary talk). */
@@ -53,11 +53,16 @@ export function asks(s: RunState, npc: string): Ask[] {
   }
   if (npc === ODO && o.box === 'odo') add('tally', 'Ask about the tally box', 'ou_tally_odo');
   if (npc === HOLLIS && o.box === 'hollis') add('tally', 'Ask about the town book', 'ou_tally_hollis');
+  const own = storyAsk(o, npc); if (own) add(own.id, own.label, own.scene);
   return out;
 }
 
 /** The scene looking at this spot opens now, if any. Pure. */
 export function lookScene(s: RunState, spot: string): string | undefined {
+  return jobScene(s, spot) ?? storyLook(s, spot);
+}
+/** Jobs, finds and sightings come before a townsperson's story at the same spot. */
+function jobScene(s: RunState, spot: string): string | undefined {
   const o = read(s);
   const herb = HERBS.find(h => h[1] === spot);
   if (herb) return o.basket.want === herb[0] && !o.basket.got ? `ou_pick_${herb[0]}` : undefined;
@@ -83,18 +88,33 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
   const warm = (npc: string) => {                                                              // at the cap it still counts as keeping in touch
     if ((s.relations[npc]?.value ?? 0) < ROUTINE_MAX) bond(npc, 1); else s.relations[npc].lastTurn = s.clock.turn;
   };   // repeatable goodwill stops where routine friendship stops
+  const helped = (npc: string) => { s.flags[`outing:helped:${SHORT[npc] ?? 'odo'}`] = true; };   // they talk to a grown helper differently
   const xp = (n: number) => gainCharXp(s, n, 'exploration');
   const wait = (min: number) => advanceMinutes(s, min);
+  /** accept, then see, then tell: the last gives the keepsake once and remembers how it was told */
+  const storyStep = (key: StoryKey, ending?: string) => {
+    const t = STORIES.find(x => x.key === key); if (!t) return;
+    const at = stage(o, key);
+    if (ending === undefined) {
+      if ((at === 0 && t.unlocked(o)) || at === 1) update(s, u => { u.story[key] = (at + 1) as 1 | 2; });
+      return;
+    }
+    if (at !== 2 || !ENDINGS[key].includes(ending)) return;
+    bond(t.npc, 8); xp(30); fx({ op: 'weapon', id: t.keepsake });
+    s.flags[`outing:story:${key}`] = ending;
+    update(s, u => { u.story[key] = 3; });
+  };
   switch (step) {
     case 'round.take':
       { const next = roundFor(s, o); if (next && !carrying(s, o) && !paidThisSeason(s, o.round.paid)) update(s, u => { u.round.to = next; u.round.given = false; }); }
       return;
     case 'round.give':
-      if (o.round.to && !o.round.given) { warm(o.round.to); update(s, u => { u.round.given = true; }); }
+      if (o.round.to && !o.round.given) { warm(o.round.to); helped(o.round.to); update(s, u => { u.round.given = true; }); }
       return;
     case 'round.pay': {
       if (!o.round.to || !o.round.given) return;
       fx({ op: 'gold', amount: child ? ROUND_PAY.child : ROUND_PAY.grown });
+      helped(ODO);
       if (o.round.n === 0) { bond(ODO, 3); xp(15); } else warm(ODO);
       update(s, u => { u.round = { n: o.round.n + 1, paid: s.clock.turn }; });
       return;
@@ -110,6 +130,7 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
       if (!child) fx({ op: 'ingredient', id: 'silverleaf', qty: 1 });
       if (o.basket.n === 0) { bond(WREN, 4); xp(15); fx({ op: 'potion', id: 'healing_draught', qty: 1 }); }
       else warm(WREN);
+      helped(WREN);
       update(s, u => { u.basket = { n: o.basket.n + 1, paid: s.clock.turn }; });
       return;
     }
@@ -123,7 +144,7 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
       return;
     case 'wander.report':
       if (o.wander.stage !== 2) return;
-      bond(BRAMBLE, o.wander.how === 'coaxed' ? 5 : 8); xp(25);
+      bond(BRAMBLE, o.wander.how === 'coaxed' ? 5 : 8); xp(25); helped(BRAMBLE);
       update(s, u => { u.wander.stage = 3; });
       return;
     case 'wander.visit':
@@ -150,7 +171,8 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
       bond(BRAMBLE, 5); xp(30); update(s, u => { u.told = true; });
       return;
     default: {
-      const [verb, what] = step.split('.');
+      const [verb, what, ending] = step.split('.');
+      if (verb === 'story') storyStep(what as StoryKey, ending);
       if (verb === 'stone' && STONES.some(x => x[0] === what) && !o.stones.includes(what)) { xp(5); update(s, u => { u.stones.push(what); }); }
       if (verb === 'see' && SIGHTINGS.some(x => x[0] === what) && !o.seen.includes(what)) { xp(10); update(s, u => { u.seen.push(what); }); }
       if (verb === 'hint' && SIGHTINGS.some(x => x[0] === what) && !o.hints.includes(what)) update(s, u => { u.hints.push(what); });

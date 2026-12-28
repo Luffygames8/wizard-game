@@ -45,7 +45,7 @@ export function installCeremony() {
     who.forEach((_, i) => taken.add(slot(i)));
     return who.map((id, i) => {
       let k = slot(i); if (onHero(tiles[k])) { k = tiles.findIndex((t, j) => !taken.has(j) && !onHero(t)); taken.add(k); }
-      const t = tiles[k]; const n = s.npcs[id]; return { id, name: n.name, role: n.role, x: t.x, y: t.y, facing: 's' as const };
+      const t = tiles[k]; const n = s.npcs[id]; return { id, name: n.name, role: n.role, young: n.young, x: t.x, y: t.y, facing: 's' as const };
     });
   });
 }
