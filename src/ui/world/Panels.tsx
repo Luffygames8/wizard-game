@@ -8,6 +8,7 @@ import { actionView, calendar, find, formatDuration, listActionOptions, type Act
 import type { Interaction } from '../../systems/spatial';
 import { buyPriceOf, lineName, merchantsAt, offerFrom, stockLeft } from '../../systems/trade';
 import { allItems, canSellItem } from '../../core';
+import { CHILD_REFUSAL } from '../game/childActions';
 import { BottomPanel, ChoiceRows, Gold, useDismissInput, type MenuEntry } from '../rpg/components';
 
 const cost = (minutes: number) => (minutes <= 0 ? '' : formatDuration(minutes));
@@ -20,17 +21,30 @@ function optionRows(entryName: string | undefined, opts: ActionOptionView[], sho
   return opts.map((o, i) => ({ id: `${o.label}:${i}`, label: o.label, hint: showEntry ? entryName : o.hint, meta: cost(o.minutes) || undefined, disabled: !o.ok, why: o.why, opt: o }));
 }
 
+/** The panel already names the person, so "Name (bond, role): 15 gold" under "Give a gift" reads "Give a gift: 15 gold". */
+export function optionLabel(entry: string, label: string, person: string): string {
+  if (!label.startsWith(`${person} (`)) return label;
+  const rest = label.slice(label.indexOf(')', person.length) + 1).replace(/^:\s*/, '');
+  return rest ? `${entry}: ${rest}` : entry;
+}
+
 /** A person: Talk first (it opens an ordinary event), then only brief things the engine offers with them (a gift). Long engagements are not offered here. */
 function TalkPanel({ tag, inter, onClose, onTalk, perform }: { tag: string; inter: Extract<Interaction, { kind: 'talk' }>; onClose: () => void; onTalk: (npc: string) => void; perform: Perform }) {
   const rows: (MenuEntry & { go: () => void })[] = [{ id: 'talk', label: 'Talk', go: () => onTalk(inter.npc.id) }];
+  let folded = 0;
   for (const e of inter.entries) {
-    if (e.options?.length) for (const o of e.options) rows.push({ id: `${e.id}:${o.label}`, label: o.label, hint: e.name, meta: cost(o.minutes) || undefined, disabled: !o.ok, why: o.why, go: () => perform(e.id, o.params) });
+    if (e.options?.length) for (const o of e.options) {
+      if (!o.ok && o.why === CHILD_REFUSAL) { folded++; continue; }
+      rows.push({ id: `${e.id}:${o.label}`, label: optionLabel(e.name, o.label, inter.npc.name), meta: cost(o.minutes) || undefined, disabled: !o.ok, why: o.why, go: () => perform(e.id, o.params) });
+    }
+    else if (!e.ok && e.why === CHILD_REFUSAL) folded++;
     else rows.push({ id: e.id, label: e.name, meta: cost(e.minutes) || undefined, disabled: !e.ok, why: e.why, go: () => perform(e.id) });
   }
   return (
     <BottomPanel title={inter.npc.name} tag={tag} onClose={onClose}>
       {inter.bark && <p className="rpg-quote">&ldquo;{inter.bark}&rdquo;</p>}
       <ChoiceRows items={rows} onCancel={onClose} onPick={e => (e as (typeof rows)[number]).go()} />
+      {folded > 0 && <p className="rpg-sub">Some things wait until you are older.</p>}
     </BottomPanel>
   );
 }

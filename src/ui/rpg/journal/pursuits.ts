@@ -95,3 +95,17 @@ export function pursuitGroups(s: RunState): PursuitGroup[] {
   }
   return groups;
 }
+
+const SEEN_WORD: Record<string, string> = { road: 'where the road ends', steps: 'the old steps', rock: 'the forked rock' };
+registerPursuitCategory({
+  id: 'investigations', label: 'Investigations', icon: 'map', order: 5,
+  collect: s => guarded(() => {
+    if (s.flags['morning:orchard'] !== 'accepted') return [];
+    const report = s.flags['orchard:report'];
+    const seen = Object.keys(SEEN_WORD).filter(k => s.flags[`orchard:seen:${k}`]).map(k => SEEN_WORD[k]);
+    const next = !s.flags['orchard:materials'] ? 'Go to a morning lesson and sit at your seat; your teacher will give you what you need.'
+      : report ? 'You told your teacher what you found.' : seen.length ? 'Tell your teacher what you saw.' : 'Look for yourself. The orchard gate is west of the inn path.';
+    const lines = ['Why does the orchard road stop among the trees?', next, ...(seen.length ? [`Seen: ${seen.join(', ')}.`] : [])];
+    return [{ id: 'orchard_road', title: 'The orchard road', status: report && report !== 'more' ? 'done' : 'active', lines }];
+  }),
+});

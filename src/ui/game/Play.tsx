@@ -22,6 +22,7 @@ import WorldScreen from '../world/WorldScreen';
 import { loadSettings, saveSettings, type UiSettings } from '../settings';
 import { autosave, ACTION_TABS, CATEGORY_NAMES, slotText, nice } from './engine';
 import EventModal, { VictoryCard } from './EventModal';
+import { DialogueBox } from '../rpg/dialogue/DialogueBox';
 import Sheet, { Bar } from './Sheet';
 import { foldChildRefusals } from './childActions';
 import StartMenu, { type StartPage } from '../rpg/StartMenu';
@@ -48,6 +49,8 @@ const LIMITED = ['corruption', 'toxicity'];
 const HEADLINE_METERS = ['fame', 'honor', 'morality', 'infamy', 'prestige', 'influence'];
 
 type Page = null | StartPage;
+/** Actions big enough to be told back in full rather than as one passing notice. */
+const SUMMED_UP = ['end_season', 'come_of_age'];
 
 /** Start-menu entries that run an ordinary action, for opening-test lives in the walking world. */
 const FROM_MENU = { apply: 'academy_send_application', trial: 'academy_trial', accept_offer: 'academy_set_out', decline: 'academy_decline', travel_back: 'academy_travel_back', calling: 'come_of_age', deliver: 'career_deliver', visit: 'career_visit', lead: 'career_lead', conclude: 'career_conclude', drop: 'career_drop', rest: 'rest', season: 'end_season', repay: 'repay_debt', spar: 'child_spar' } as const;
@@ -57,9 +60,10 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   const [, force] = useReducer((x: number) => x + 1, 0);
   const { toast } = useToast();
   // the year-end awakening (opening-test lives): say what happened, once, when it happens during play (not again when a saved life is loaded after it)
+  const [freshlyAwake, setFreshlyAwake] = useState(false);
   const awakened = awakeningState(s)?.people.hero; const awakenedSeen = useRef(!!awakened);
   useEffect(() => {
-    if (!awakened || awakenedSeen.current) return; awakenedSeen.current = true;
+    if (!awakened || awakenedSeen.current) return; awakenedSeen.current = true; setFreshlyAwake(true);
     const how = awakened.ceremony === 'attended' ? 'in the square' : awakened.ceremony === 'transit' ? 'on the road' : 'away from the square';
     const who = awakened.witnesses.length ? `${awakened.witnesses.length} with you` : 'no one with you';
     toast(`You awaken ${how}, ${who}. Your gifts are now known to you (see Character). Open Start to go home and sleep.`, 'good');
@@ -70,6 +74,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   const [settings, setSettings] = useState<UiSettings>(() => loadSettings());
   const [actTab, setActTab] = useState('main');
   const [picker, setPicker] = useState<ActionMenuEntry | null>(null);
+  const [summary, setSummary] = useState<{ title: string; lines: string[] } | null>(null);
 
   /** Run an engine call safely, then save and re-render. */
   // the highest Activity Log entry already announced: one consolidated notice per decision, for milestones only, never while an event card is open
@@ -106,10 +111,17 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   });
   const told = (r: Driven | undefined) => { if (r && !r.ok) toast(r.msg ?? 'That cannot be done now.', 'bad'); };
   const perform = (id: string, params?: unknown) => act(() => {
+    const before = activitySeq(s);
     const r = drive({ kind: 'action', args: [id, params] });
     if (!r) { setPicker(null); return; }
     if (!r.ok) { toast(r.msg ?? 'You cannot do that now.', 'bad'); return; }
     if (r.msg && !r.stored) log(s, r.msg, 'info');    // the engine log keeps it; the player-facing Activity Log and its one notice come from the decision's outcomes
+    // a conversation that opens no scene still answers on screen ("has nothing new to say")
+    if (id === 'spatial_talk' && r.msg && !s.pending) toast(r.msg, 'info');
+    if (SUMMED_UP.includes(id)) {
+      const lines = activitySince(s, before).map(e => e.x);
+      if (lines.length) { setSummary({ title: id === 'end_season' ? 'The season passed' : 'Your calling', lines }); announced.current = activitySeq(s); }
+    }
     setPicker(null);
   });
   const onAction = (a: ActionMenuEntry) => {
@@ -134,12 +146,13 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   const can = (id: string) => menuList.some(a => a.id === id && a.ok);
   // a successor keeps the opening rules but has no awakening of the opening's own
   const openingEntries = isOpeningLife(s) ? [
-    ...(!awakened && can('opening_wait_awakening') ? [{ id: 'wait_awakening' as const, label: 'Wait until the awakening', icon: 'star', hint: heroPlace(s).kind === 'plaza' ? 'Here: you will be at the ceremony' : 'Here: you will be away from the ceremony' }] : []),
     ...(can('opening_go_home') ? [{ id: 'go_home' as const, label: 'Go home and sleep until morning', icon: 'star' }] : []),
     ...(safe(() => routineOpen(s)) ? [{ id: 'week' as const, label: 'Plan your time', icon: 'star' }] : []),
     // the walking world has no action list, so these appear here when they can be done
     ...Object.entries(FROM_MENU).filter(([id, action]) => (can(action) || (id === 'repay' && s.debt.amount > 0)) && (!['rest', 'end_season'].includes(action) || ageYears(s) >= COMING_OF_AGE)).map(([id]) => ({ id: id as keyof typeof FROM_MENU, label: id === 'repay' ? `Repay what you owe (${s.debt.amount} gold)` : FROM_MENU_LABELS[id as keyof typeof FROM_MENU], icon: 'star' })),
     ...(awakeningState(s)?.opening ? [{ id: 'awakening' as const, label: 'Awakening', icon: 'journal' }] : []),
+    // skipping the evening comes after everything else, so it is never the first thing under a finger
+    ...(!awakened && can('opening_wait_awakening') ? [{ id: 'wait_awakening' as const, label: 'Wait until the awakening', icon: 'star', hint: heroPlace(s).kind === 'plaza' ? 'Here: you will be at the ceremony' : 'Here: you will be away from the ceremony' }] : []),
   ] : [];
   // S13: the Academy page, for any life that studies (or studied) at a campus
   const campus = safe(() => campusView(s));
@@ -148,7 +161,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   // after a scene is closed a running term goes on by itself; it never answers anything
   const resumeTerm = () => { if (campusOf(s)?.term && !debtNotice(s) && !s.pending && !s.queue.length && s.status === 'active') { const r = drive({ kind: 'action', args: ['campus_term', {}] }); if (r?.ok && r.msg && !s.pending) toast(r.msg, 'info'); } };
   const owing = fight ? undefined : debtNotice(s);   // the notice waits for the fight to end
-  const pausedWorld = menuOpen || !!page || !!picker || !!owing || !!fight;
+  const pausedWorld = !!summary || menuOpen || !!page || !!picker || !!owing || !!fight;
   const covered = !!owing || !!fight;   // nothing else is on screen to be reached by a tap or a key
   const hint = settings.hints && !covered && !s.pending && !s.queue.length && !menuOpen && !page && !picker ? safe(() => nextHint(s, settings.seenHints)) : undefined;
   // one tap to go on with the routine last chosen; it stops for the same things and answers nothing
@@ -177,7 +190,9 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
               <section className="meters row wrap gap">
                 {HEADLINE_METERS.filter(m => find('meter', m)).map(m => <span key={m} className="tag meter-tag">{find('meter', m)!.name} {Math.round(getMeter(s, m))}</span>)}
               </section>
-              <ActionsPanel list={menuList} actTab={actTab} setActTab={setActTab} onAction={onAction} />
+              {!mapped && <p className="muted small">{loc?.name ?? 'This place'} cannot be walked yet. What you can do here is listed below.</p>}
+              <button className="btn" onClick={() => setPage('map')}>Open the map to travel</button>
+              {!s.pending && <ActionsPanel list={menuList} actTab={actTab} setActTab={setActTab} onAction={onAction} />}
             </div>
           </div>
         )}
@@ -202,6 +217,10 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
         setFight(null);
         if (s.status === 'ended') onEnd(s); else act(() => resumeTerm());
       }} />}
+      {freshlyAwake && !covered && !s.pending && !menuOpen && !page && <button className="carry-chip awake-chip" onClick={() => { setFreshlyAwake(false); setPage('awakening'); }}>You have awakened. See what woke</button>}
+      {!covered && summary && !s.pending && !s.queue.length && (
+        <DialogueBox kind="report" title={summary.title} text={[]} aside={summary.lines} rows={[{ id: 'continue', label: 'Continue' }]} onPick={() => setSummary(null)} onCancel={() => setSummary(null)} />
+      )}
       {carry && <button className="carry-chip" onClick={() => live('child_routine', carry)}>Carry on as before</button>}
       {owing && <DebtNotice s={s} kind={owing} canRepay={can('repay_debt')} onRepay={() => act(() => {
         // paying takes time, which can bring a season's end and what comes with it: so it goes the same way as any other decision

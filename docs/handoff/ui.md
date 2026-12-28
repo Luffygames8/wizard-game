@@ -30,3 +30,12 @@
 - A hint points at gear that is carried and not worn.
 - Opportunities shows a requirement as written (world writes a full sentence).
 - Checks: typecheck ok, `npm test` 1717 passed in 128 files, `touch-verify` 78/78, `spatial-smoke` 219/220. The failure ("idle redraw rate is low", 14 fps against 12) also happens on claude/spatial-prototype at 440c5d1 without these changes (15 fps).
+
+## Fourth slice (QA walkthrough, docs/QA_WALKTHROUGH.md)
+- #1 Talk with nothing to say now says so on screen. #9 child-refused rows are folded and labels drop the name, bond and role.
+- #10 the empty panel behind every scene was the old `.modal` sheet style catching `.rpg-sheet-back.modal`; the class is now `blocking`.
+- #3 developer notes removed from the Awakening page; a marker stays until the awakening is looked at. #4 first hint says the awakening is at midnight; "Wait until the awakening" moved to the end of the menu.
+- #2 places with no map say so, offer the map, and hide the action list while a scene is open. #6 the orchard question is in the Journal. #7 a season or a calling ends with a full list of what changed.
+- Not done here: #5, #8, and #4/#7's missing content (world); QA_ACTIVE_VS_PASSIVE finding 8 (no drill or brewing place in Millbrook: world's facility lists).
+- `shared:` commit: `scripts/opening-verify.mjs` no longer expects the provisional and not-implemented notes.
+- Checks: opening 48/48, s18 47/47, touch 78/78, smoke 219/220 (same idle redraw failure as base). `morning-verify` fails identically with and without these changes (school door tap, teacher at six): for quality and world.
