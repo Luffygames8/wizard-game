@@ -1,5 +1,8 @@
 # Onboarding prompts
 
+> **Superseded (D51, 2026-12-28):** the project coordinator now briefs and starts the threads. Branches, ownership and assignments are in `docs/PARALLEL_DEVELOPMENT.md`. The prompts below are history.
+
+
 Paste one into a new Claude Code cloud session on `luffygames8/wizard-game`, choosing the branch named. The **I authorise** lines are yours to edit; a session treats only what you send it as approval.
 
 ## Art (branch `claude/art-development`)

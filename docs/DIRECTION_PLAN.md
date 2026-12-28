@@ -2,9 +2,9 @@
 
 ## Current state (read first; update before ending any session)
 
-*Last updated: 2026-12-28, D50 delivered.*
+*Last updated: 2026-12-28, D51 (parallel development) started.*
 
-**Now (parallel development):** the workflow in `docs/PARALLEL_DEVELOPMENT.md` is set up; art, world and quality branches exist and their sessions are started by the owner with `docs/ONBOARDING_PROMPTS.md`. S19 and the S18 closeout are delivered (`docs/S19_REPORT.md`) and **await the owner's acceptance**; open there: fight length, how much preparation matters, magic against the boss. **Coordinator handoff:** `docs/COORDINATOR_HANDOFF.md`. **Next action (lead):** integrate what the board says is ready. The handoff below predates D42 in places; `CLAUDE.md` governs what is authorised.
+**Now:** D51 (`CLAUDE.md`, "Current authorisation"): make Millbrook enjoyable to play, with four threads (art, world, systems and interface, quality) working under `docs/PARALLEL_DEVELOPMENT.md` and the project coordinator as sole integrator. **S19 and the S18 closeout are accepted** as the functional baseline (D51); open balance concerns remain: fight length, how much preparation matters, magic against the boss. **Open, untriaged:** a simulated childhood that never reaches sixteen (`docs/COORDINATOR_HANDOFF.md` section 2; quality first). **Next action (coordinator):** integrate thread work as it is reported ready. No phone review until artwork and content are substantially better. The handoff below is history where it conflicts.
 
 **S13 (D44, 2026-12-26):** spec `docs/S13_SPEC.md` (section 11 = as built), report `docs/S13_REPORT.md` (verification, balance, audit and limitations). The other seven academies are unchanged; no new art, combat, succession, romance, marriage or children. Unverified: a hand playthrough of four years and a physical phone. Open for the owner: whether the academy should be harsher (a diligent student almost always graduates); which academy, or what system, comes next. **S12.1** accepted at `f86f3e3`; its audit fixes and threshold change were re-audited before S13 delivery.
 

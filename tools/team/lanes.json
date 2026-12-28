@@ -1,7 +1,7 @@
 {
   "base": "claude/spatial-prototype",
-  "_comment": "Who may edit what. First matching lane wins, in this order: qa-tests, art, world, qa. Anything unmatched belongs to the lead. Patterns: ** any depth, * within one folder.",
-  "order": ["qa-tests", "art", "world", "qa"],
+  "_comment": "Who may edit what. First matching lane wins, in this order: qa-tests, art, ui, world, qa. Anything unmatched belongs to the coordinator. Patterns: ** any depth, * within one folder.",
+  "order": ["qa-tests", "art", "ui", "world", "qa"],
   "lanes": {
     "qa-tests": { "owner": "qa", "paths": ["**/*.qa.test.ts"] },
     "art": {
@@ -12,6 +12,15 @@
         "src/data/spatial/millbrook_mill.content.ts", "src/systems/spatial/artmap.test.ts",
         "scripts/art-shots.mjs", "scripts/camera-matrix.mjs", "scripts/terrain-hashes.ts", "scripts/mapkit-shot.mjs",
         "docs/ART_*", "docs/TERRAIN_ART_SPEC.md", "docs/WHEEL_ART_SPEC.md", "docs/handoff/art.md"
+      ]
+    },
+    "ui": {
+      "owner": "ui",
+      "paths": [
+        "src/ui/rpg/**", "src/ui/game/**", "src/ui/onboarding/**", "src/ui/settings.ts", "src/ui/settings.test.ts", "src/ui/styles.css",
+        "src/ui/world/WorldScreen.tsx", "src/ui/world/Controls.tsx", "src/ui/world/Panels.tsx", "src/ui/world/panelState.ts", "src/ui/world/overlay.ts",
+        "src/ui/world/tapResolve.ts", "src/ui/world/tapResolve.test.ts",
+        "docs/UI_*", "docs/handoff/ui.md"
       ]
     },
     "world": {

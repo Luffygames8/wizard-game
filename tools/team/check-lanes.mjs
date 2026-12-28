@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Which files did a development branch change outside its lane?  node tools/team/check-lanes.mjs <art|world|qa> [ref=HEAD]
+ * Which files did a development branch change outside its lane?  node tools/team/check-lanes.mjs <art|world|ui|qa> [ref=HEAD]
  * Compares <ref> with where it left the integration branch. Exits 1 if anything outside the lane changed, so the lead looks before merging.
  */
 import { execFileSync } from 'node:child_process';
@@ -11,7 +11,7 @@ const glob = p => new RegExp(`^${p.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(
 export const ownerOf = file => cfg.order.map(n => cfg.lanes[n]).find(l => l.paths.some(p => glob(p).test(file)))?.owner ?? 'lead';
 
 const [lane, ref = 'HEAD'] = process.argv.slice(2);
-if (!['art', 'world', 'qa'].includes(lane)) { console.error('usage: check-lanes.mjs <art|world|qa> [ref]'); process.exit(2); }
+if (!['art', 'world', 'ui', 'qa'].includes(lane)) { console.error('usage: check-lanes.mjs <art|world|ui|qa> [ref]'); process.exit(2); }
 const git = (...a) => execFileSync('git', a, { encoding: 'utf8' }).trim();
 let base;
 try { base = git('merge-base', `origin/${cfg.base}`, ref); } catch { console.error(`fetch origin/${cfg.base} first`); process.exit(2); }
