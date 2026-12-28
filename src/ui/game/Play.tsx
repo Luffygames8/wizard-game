@@ -30,6 +30,8 @@ import { SavePage, SettingsPage } from '../rpg/pages';
 import { MapPage } from '../rpg/map/MapPage';
 import { JournalPage } from '../rpg/journal/JournalPage';
 import RecordsPage from '../rpg/RecordsPage';
+import OpportunitiesPage from '../rpg/opportunities/OpportunitiesPage';
+import { currentOpportunities } from '../rpg/opportunities/source';
 import { installKeyRouting } from '../rpg/input';
 import { BottomPanel, ChoiceRows, type MenuEntry } from '../rpg/components';
 import { useToast } from './App';
@@ -139,7 +141,8 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   ] : [];
   // S13: the Academy page, for any life that studies (or studied) at a campus
   const campus = safe(() => campusView(s));
-  const startEntries = [...(campus ? [{ id: 'campus' as const, label: 'Academy', icon: 'journal' }] : []), ...openingEntries];
+  const opportunities = safe(() => currentOpportunities(s)) ?? [];
+  const startEntries = [...(opportunities.length ? [{ id: 'opportunities' as const, label: 'Opportunities', icon: 'map' }] : []), ...(campus ? [{ id: 'campus' as const, label: 'Academy', icon: 'journal' }] : []), ...openingEntries];
   // after a scene is closed a running term goes on by itself; it never answers anything
   const resumeTerm = () => { if (campusOf(s)?.term && !debtNotice(s) && !s.pending && !s.queue.length && s.status === 'active') { const r = drive({ kind: 'action', args: ['campus_term', {}] }); if (r?.ok && r.msg && !s.pending) toast(r.msg, 'info'); } };
   const owing = fight ? undefined : debtNotice(s);   // the notice waits for the fight to end
@@ -213,6 +216,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
       {!covered && page === 'character' && <CharacterPage s={s} onBack={backToMenu} perform={perform} />}
       {!covered && page === 'bag' && <BagPage s={s} onBack={backToMenu} perform={perform} view={settings.bagView} onView={v => { const next = { ...settings, bagView: v }; setSettings(next); saveSettings(next); }} />}
       {!covered && page === 'map' && <MapPage s={s} menu={menuList} mapped={inWorld} onTravel={(id, p) => perform(id, p)} onBack={backToMenu} />}
+      {!covered && page === 'opportunities' && <OpportunitiesPage s={s} list={opportunities} onBack={backToMenu} />}
       {!covered && page === 'journal' && <JournalPage s={s} onBack={backToMenu} />}
       {!covered && page === 'records' && <RecordsPage s={s} onBack={backToMenu} />}
       {!covered && page === 'save' && <SavePage s={s} onBack={backToMenu}

@@ -4,6 +4,7 @@ import type { Command } from '../../core/commands';
 import type { FightView, Offer, PrepareView } from '../../systems/combat/command/fight';
 import type { LastFight } from '../../systems/combat/resolve';
 import { pushInputHandler, type PadKey } from './input';
+import { lineTone, newLines } from './fightFeedback';
 import './fight.css';
 
 export type View = PrepareView | FightView;
@@ -32,8 +33,9 @@ const Buttons = ({ rows, at, cls = '' }: { rows: Row[]; at: number; cls?: string
     ))}
   </div>
 );
-const Meter = ({ label, hp, max, shield }: { label: string; hp: number; max: number; shield?: number }) => (
+const Meter = ({ label, hp, max, shield, delta, round }: { label: string; hp: number; max: number; shield?: number; delta?: number; round?: number }) => (
   <div className="fight-meter">
+    {!!delta && <em key={round} className={`fight-delta ${delta < 0 ? 'down' : 'up'}`} aria-hidden="true" data-d={`${delta < 0 ? '\u2212' : '+'}${Math.abs(delta)}`} />}
     <span>{label}</span>
     <div className="fight-bar" role="meter" aria-label={`${label} health`} aria-valuenow={hp} aria-valuemin={0} aria-valuemax={max}><i style={{ width: `${Math.max(0, Math.min(100, (100 * hp) / Math.max(1, max)))}%` }} /></div>
     <span>{Math.ceil(hp)}/{Math.round(max)}{shield ? ` +${shield}` : ''}</span>
@@ -81,29 +83,38 @@ export function RoundScreen({ view, send }: { view: FightView; send: (c: Command
       { id: 'guard', label: 'Guard', off: !guard, run: () => send(guard.cmd) },
       { id: 'more', label: 'More', run: () => setMenu('more') },
     ];
-  const [at, setAt] = usePad(rows, () => setMenu(undefined));
+  // prepared abilities, one tap each. They follow the four commands, so the pad order is unchanged
+  const quick: Row[] = menu ? [] : of('ability').map(o => ({ ...offer(o), id: `quick:${o.key}`, sub: o.why ?? o.cost }));
+  const [at, setAt] = usePad([...rows, ...quick], () => setMenu(undefined));
   useEffect(() => { setAt(0); }, [menu, setAt]);
   const f = view.foe, h = view.hero;
+  // what the last command changed: compared with the view this screen showed before it (nothing after a reload)
+  const seen = useRef<{ now: FightView; before?: FightView }>({ now: view });
+  if (seen.current.now !== view) seen.current = { now: view, before: seen.current.now };
+  const was = seen.current.before;
+  const change = (now: number, then?: number) => (then === undefined ? undefined : Math.ceil(now) - Math.ceil(then));
+  const fresh = newLines(was?.log, view.log);
   return (
     <div className="rpg fight" role="dialog" aria-modal="true" aria-label={`Fight with ${f.name}`}>
       <header className="fight-head">
-        <Meter label={f.name} hp={f.hp} max={f.max} />
+        <Meter label={f.name} hp={f.hp} max={f.max} delta={change(f.hp, was?.foe.hp)} round={view.round} />
         <div className="row gap wrap">{tags(f.status)}{f.weak?.length ? <span className="small">Weak to {f.weak.join(', ')}</span> : null}{f.resist?.length ? <span className="small">Resists {f.resist.join(', ')}</span> : null}</div>
         {!!f.habits?.length && <p className="small">Known habits: {f.habits.join(', ')}</p>}
         {f.cue && <p className="fight-cue" role="alert">{f.cue}</p>}
       </header>
       <div className="fight-log" aria-live="polite">
-        {view.log.map((l, i) => <p key={`${view.round}-${i}`}>{l}</p>)}
+        {view.log.map((l, i) => <p key={`${view.round}-${i}`} className={`t-${lineTone(l, h.name, f.name, view.beast?.name)}${was && i < view.log.length - fresh ? ' old' : ''}`}>{l}</p>)}
       </div>
       <div className="fight-foot">
-        <Meter label={`You${h.exposed ? '' : ' (back)'}`} hp={h.hp} max={h.max} shield={h.shield} />
-        {view.beast && <Meter label={`${view.beast.name}${view.beast.exposed ? ' (front)' : ''}`} hp={view.beast.hp} max={view.beast.max} />}
+        <Meter label={`You${h.exposed ? '' : ' (back)'}`} hp={h.hp} max={h.max} shield={h.shield} delta={change(h.hp, was?.hero.hp)} round={view.round} />
+        {view.beast && <Meter label={`${view.beast.name}${view.beast.exposed ? ' (front)' : ''}`} hp={view.beast.hp} max={view.beast.max} delta={change(view.beast.hp, was?.beast?.hp)} round={view.round} />}
         <div className="row gap wrap small">
           {h.mana > 0 && <span>Mana {h.mana}</span>}{h.vigor > 0 && <span>Vigor {h.vigor}</span>}
           {tags(h.status)}{view.field.map(x => <span key={x} className="tag">{x} field</span>)}
           <span>Round {view.round}</span>
         </div>
         <Buttons rows={rows} at={at} cls={menu ? 'fight-scroll fight-menu' : 'fight-four'} />
+        {quick.length > 0 && <Buttons rows={quick} at={at - rows.length} cls="fight-quick" />}
       </div>
     </div>
   );
