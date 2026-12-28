@@ -3,6 +3,7 @@
  * S1 "After school" browser verification through VISIBLE controls only (touch emulation, portrait and landscape). `__arcane.snapshot()` only READS state.
  *      node scripts/s1-verify.mjs [--no-build]
  */
+import { walker } from './lib/route.mjs';
 import { createRequire } from 'node:module';
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -16,7 +17,7 @@ const check = (name, ok, detail = '') => { if (ok) pass++; else fail++; console.
 const snap = p => p.evaluate(() => window.__arcane.snapshot());
 const ready = async p => { await p.waitForFunction(() => window.__arcane); await p.evaluate(() => window.__arcane.ready); await sleep(500); };
 const hold = async (p, loc, ms = 190) => { const bb = await loc.boundingBox(); const x = bb.x + bb.width / 2, y = bb.y + bb.height / 2; const c = await p.context().newCDPSession(p); await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await sleep(ms); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await c.detach(); await sleep(120); };
-const walk = async (p, ...points) => { for (const [tx, ty] of points) { let ok = false; for (let i = 0; i < 100; i++) { const { x, y } = (await snap(p)).view.player; if (x === tx && y === ty) { ok = true; break; } await hold(p, p.getByRole('button', { name: x < tx ? 'Move right' : x > tx ? 'Move left' : y < ty ? 'Move down' : 'Move up' }), Math.abs(x - tx) + Math.abs(y - ty) > 2 ? 190 : (i % 2 ? 110 : 70)); } if (!ok) return false; } return true; };
+const walk = walker(snap, (...a) => hold(...a));
 const clickTitle = async (p, re) => { await p.getByRole('button', { name: re }).click(); if ((await p.getByRole('button', { name: /Tap again/ }).count()) > 0) await p.getByRole('button', { name: /Tap again/ }).click(); };
 const openMenu = async p => { await p.getByRole('button', { name: 'Start menu' }).click(); await sleep(250); };
 const menu = async (p, label) => { await openMenu(p); await p.getByRole('menuitem', { name: label }).click(); await sleep(700); };
@@ -34,13 +35,13 @@ const choose = async (p, text) => { await p.getByRole('menuitem', { name: text }
 const reload = async p => { await p.reload(); await sleep(700); await p.getByRole('button', { name: /Continue/ }).click(); await ready(p); };
 /** tap the middle of a map tile with a real touch; false if it is off screen or under a control */
 const tapTile = async (p, tx, ty) => {
-  const [x, y] = await p.evaluate(([tx, ty]) => { const st = window.__arcane.renderStats(); const cv = document.querySelector('canvas.world-canvas').getBoundingClientRect(); const k = cv.width / st.logicalW; return [cv.left + ((tx + .5) * (st.tilePx ?? 16) - st.cam.x) * k, cv.top + ((ty + .5) * (st.tilePx ?? 16) - st.cam.y) * k]; }, [tx, ty]);
+  const [x, y] = await p.evaluate(([tx, ty]) => { const st = window.__arcane.renderStats(); const cv = document.querySelector('canvas.world-canvas').getBoundingClientRect(); const k = cv.width / st.logicalW; return [cv.left + ((tx + 0.5) * st.tilePx - st.cam.x) * k, cv.top + ((ty + 0.5) * st.tilePx - st.cam.y) * k]; }, [tx, ty]);
   const on = await p.evaluate(([x, y]) => x >= 0 && y >= 0 && x < innerWidth && y < innerHeight && document.elementFromPoint(x, y)?.tagName === 'CANVAS', [x, y]);
   if (on) { await p.touchscreen.tap(x, y); await sleep(2600); } return on;
 };
 const mapOf = async p => (await snap(p)).view.map;
 /** from outdoors, through the door with the D-pad */
-const enterByPad = async (p, via = []) => { await walk(p, ...via, [13, 7], [13, 6]); await hold(p, p.getByRole('button', { name: 'Move up' }), 120); await sleep(600); return (await mapOf(p)) === 'millbrook_school'; };
+const enterByPad = async (p, via = []) => { await walk(p, ...via, [5, 35]); await hold(p, p.getByRole('button', { name: 'Move up' }), 120); await sleep(600); return (await mapOf(p)) === 'millbrook_school'; };
 /** in the room: talk to the teacher from the tile below them */
 const teacher = async p => talk(p, [5, 3], 'Move up', [[5, 6]]);
 /** face the seat from below and press A */
@@ -67,23 +68,23 @@ const press = async (p, dir, ms = 120) => { await hold(p, p.getByRole('button', 
 const pressA = async p => { await p.getByRole('button', { name: 'Interact (A)' }).click(); await sleep(600); };
 const onScreenChoices = async p => p.locator("body").innerText();
 /** from the square to the tile east of the orchard gate, then through it */
-const toOrchard = async p => { await walk(p, [18, 10], [6, 10], [6, 7], [2, 7]); await press(p, 'Move left'); return (await mapOf(p)) === 'millbrook_orchard'; };
+const toOrchard = async p => { await walk(p, [2, 40]); await press(p, 'Move left'); return (await mapOf(p)) === 'millbrook_orchard'; };
 const toTown = async p => { await walk(p, [10, 8], [10, 6], [16, 6]); await press(p, 'Move right'); return (await mapOf(p)) === 'millbrook'; };
-const fromGateToSchool = async p => { await walk(p, [6, 7], [6, 10], [13, 10], [13, 7], [13, 6]); await press(p, 'Move up'); return (await mapOf(p)) === 'millbrook_school'; };
+const fromGateToSchool = async p => { await walk(p, [5, 35]); await press(p, 'Move up'); return (await mapOf(p)) === 'millbrook_school'; };
 const leaveSchool = async p => { await walk(p, [5, 5], [5, 7], [4, 7]); await press(p, 'Move down'); return (await mapOf(p)) === 'millbrook'; };
 /** walk next to a sight and use it: by the A button, or by tapping the thing */
 const hour = async p => (await snap(p)).view.hour;
 /** walk to the town bench and wait an hour at a time until the clock reaches `h` */
 const waitUntil = async (p, h) => {
-  await walk(p, [13, 11], [22, 11]); await press(p, 'Move down');
+  await walk(p, [19, 17]); await press(p, 'Move down');
   for (let i = 0; i < 26; i++) { const now = await hour(p); if (Math.floor(now) === h) return true; await pressA(p); await p.getByRole('menuitem', { name: /Wait an hour/ }).click(); await sleep(500); await answerMoment(p); }
   return false;
 };
-const CUR = { at: [13, 18], stand: [13, 17], route: [[14, 11], [14, 17]] }, CHE = { at: [8, 12], stand: [8, 11], route: [] };
+const CUR = { at: [19, 42], stand: [19, 41], route: [] }, CHE = { at: [5, 22], stand: [5, 21], route: [] };
 const npcAt = async (p, [x, y]) => (await snap(p)).view.npcs.find(n => n.x === x && n.y === y);
 const visit = async (p, who) => { const { x, y } = (await snap(p)).view.player; return talk(p, who.stand, 'Move down', x === who.stand[0] && y === who.stand[1] ? [] : who.route); };
 /** back to the path along the top, from either classmate or the stone */
-const home = async p => { const { x, y } = (await snap(p)).view.player; if (y > 11) await walk(p, [x < 8 ? x : 14, y < 16 ? y : 16], [14, 16], [14, 11]); await walk(p, [13, 11]); };
+const home = async p => { const { x, y } = (await snap(p)).view.player; await walk(p, [7, 25]); };
 const offerChoices = async p => (await p.locator('.rpg-sheet-body [role=menuitem]').allInnerTexts()).join(' | ');
 const settle = async (p, T, shot) => { check(`${T} ${shot}: choices are not clipped and the last is reachable`, (await widthFits(p)) && (await swipeToEnd(p))); await p.screenshot({ path: `${OUT}/${shot}.png` }); };
 const rel = async p => (await snap(p)).flags;
@@ -98,7 +99,7 @@ try {
     const ctx = await b.newContext({ ...devices['iPhone 13'], viewport: vp }); const page = await ctx.newPage(); page.on('pageerror', e => errors.push(String(e))); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
     await page.goto(`http://localhost:${PORT}/?test=1&opening=1`); await sleep(500);
     await clickTitle(page, /NEW character/); await ready(page);
-    await walk(page, [19, 8]); await menu(page, 'Wait until the awakening'); await menu(page, 'Go home and sleep until morning');
+    await walk(page, [7, 18]); await menu(page, 'Wait until the awakening'); await menu(page, 'Go home and sleep until morning');
     await enterByPad(page, [[18, 10], [13, 10]]); await teacher(page); await choose(page, /Just say hello/); await seat(page); await takeLesson(page); await choose(page, /No, not me/); await leaveSchool(page);
     check(`${T} waiting on the bench reaches two in the afternoon`, await waitUntil(page, 14), await hour(page));
     check(`${T} both classmates are out`, !!(await npcAt(page, CUR.at)) && !!(await npcAt(page, CHE.at)), JSON.stringify((await snap(page)).view.npcs.map(n => [n.name, n.x, n.y])));
@@ -120,8 +121,8 @@ try {
     check(`${T} waiting through to the next afternoon`, (await waitUntil(page, 6)) && (await waitUntil(page, 14)), await hour(page));
     got = await visit(page, CUR); check(`${T} the curious one brings up the wheel`, got === 'as_ack_wheel_paddles_changed' && /longer paddles/.test(await page.locator('body').innerText()), got); await settle(page, T, `${orient}_6_ack`);
     await choose(page, /Go on/); check(`${T} and carries on to the offer`, (await scene(page)) === 'as_offer_curious', await scene(page)); await choose(page, /The marked stone/); await choose(page, /I will go/);
-    await home(page); await walk(page, [1, 11], [1, 13], [3, 13], [3, 18]); await press(page, 'Move down'); check(`${T} the stone can be looked at`, (await page.getByText('A: look closer').count()) === 1, JSON.stringify((await snap(page)).view.player)); await pressA(page); await settle(page, T, `${orient}_7_stone`); await choose(page, /Trace/);
-    await walk(page, [3, 13], [1, 13], [1, 11], [13, 11]); got = await visit(page, CUR); check(`${T} they ask what was found`, got === 'as_stone_report_traced', got); await settle(page, T, `${orient}_8_report`); await choose(page, /Tell exactly/);
+    await home(page); await walk(page, [23, 41]); await press(page, 'Move down'); check(`${T} the stone can be looked at`, (await page.getByText('A: look closer').count()) === 1, JSON.stringify((await snap(page)).view.player)); await pressA(page); await settle(page, T, `${orient}_7_stone`); await choose(page, /Trace/);
+    await walk(page, [7, 25]); got = await visit(page, CUR); check(`${T} they ask what was found`, got === 'as_stone_report_traced', got); await settle(page, T, `${orient}_8_report`); await choose(page, /Tell exactly/);
     check(`${T} the report is remembered`, (await rel(page))['after:mem:stone'] === 'traced_exact');
     await home(page); got = await visit(page, CHE); check(`${T} the cheery one brings up the game`, got === 'as_ack_game_runner_b', got); await choose(page, /Go on/); await choose(page, /A tall tale/); await choose(page, /mule/); await settle(page, T, `${orient}_9_tale`); await choose(page, /further than anyone/);
     check(`${T} the tale is remembered`, (await rel(page))['after:mem:tale'] === 'mule_onward');

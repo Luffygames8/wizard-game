@@ -22,7 +22,7 @@ const load = (s: S) => deserialize(serialize(s, 0));
 const until = (s: S, hour: number) => advanceMinutes(s, ((hour - calendar(s).hour + 24) % 24) * HOUR);
 const nextDay = (s: S, hour = 10) => { advanceMinutes(s, DAY); until(s, hour); };
 function morning(o: { seed?: number; family?: string } = {}) {
-  const s = newOpeningRun({ seed: o.seed ?? 4242, family: o.family }, META); at(s, 19, 8);
+  const s = newOpeningRun({ seed: o.seed ?? 4242, family: o.family }, META); at(s, 7, 18);
   expect(doAction(s, 'opening_wait_awakening').ok).toBe(true); expect(doAction(s, 'opening_go_home').ok).toBe(true); until(s, 10); return s;
 }
 const guardian = (s: S) => guardianId(s)!;
@@ -49,7 +49,7 @@ describe('the guardian', () => {
     const s = morning(); meetGuardian(s);
     expect(talk(s, guardian(s))).toMatch(/^m_guard_(known|again)$/);
     expect(offered(s)).toEqual(expect.arrayContaining(['Can I help at home?', 'How are things at home?', 'Let me tell you about my days']));
-    const t = newOpeningRun({ seed: 4242 }, META); at(t, 15, 16); doAction(t, 'opening_wait_awakening'); doAction(t, 'opening_go_home'); until(t, 10); meetGuardian(t);
+    const t = newOpeningRun({ seed: 4242 }, META); at(t, 21, 45); doAction(t, 'opening_wait_awakening'); doAction(t, 'opening_go_home'); until(t, 10); meetGuardian(t);
     expect(talk(t, guardian(t))).toBe('m_guard_again'); expect(offered(t)).toEqual(expect.arrayContaining(['Actually, I have awakened', 'Not today'])); pick(t, 'Actually'); expect(t.flags['morning:told:guardian']).toBe('told');
     expect(talk(t, guardian(t))).toBe('m_guard_known');
   });

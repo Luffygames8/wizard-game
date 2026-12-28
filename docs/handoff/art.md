@@ -15,5 +15,9 @@ world `167b868`, and day and night screenshots were taken of it (headless Chromi
 That idle check samples 600 ms after opening. Without this change the same probe also read 11-14 fps at 600 ms and 7-9 fps from 1.8 s on,
 so it measures start-up. Sampling later would fix it.
 
+## Villagers told apart (QA finding)
+Stand-ins now differ in hair, clothes and build (`art/villagers.ts`): the four named people have set looks and grown-ups are taller.
+**Need from world:** `young?: boolean` on `ViewNpc`, set by the providers. Without it a classmate's parent or guardian is drawn child-sized.
+
 ## Waiting
 Villager and interior sheets (briefs 1 and 2 in `docs/ART_BACKLOG.md`).

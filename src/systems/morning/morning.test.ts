@@ -18,7 +18,7 @@ const pick = (s: S, part: string) => { const v = choiceViews(s).find(c => c.text
 const talk = (s: S, id: string) => { const r = doAction(s, 'spatial_talk', { npc: id }); expect(r.ok, r.msg).toBe(true); return s.pending?.id; };
 /** the opening, attended (on the square) or missed (far south), then home and asleep until six */
 function morning(attend: boolean, seed = 4242) {
-  const s = newOpeningRun({ seed }, META); at(s, attend ? 19 : 15, attend ? 8 : 16);
+  const s = newOpeningRun({ seed }, META); at(s, attend ? 7 : 21, attend ? 18 : 45);
   expect(doAction(s, 'opening_wait_awakening').ok).toBe(true); const r = doAction(s, 'opening_go_home'); expect(r.ok, r.msg).toBe(true);
   expect(calendar(s).hour).toBe(6); return s;
 }
@@ -31,7 +31,7 @@ const load = (s: S) => deserialize(serialize(s, 0));
 
 describe('morning: getting there and who is present', () => {
   it('after midnight, going home is free, moves nobody, and leaves you at six with the guardian and witness outdoors and the teacher in the schoolroom', () => {
-    const s = newOpeningRun({ seed: 4242 }, META); at(s, 19, 8); doAction(s, 'opening_wait_awakening'); const gold = s.gold; expect(npcsOnMap(s, 'millbrook').some(n => n.id === teacherId(s))).toBe(false);
+    const s = newOpeningRun({ seed: 4242 }, META); at(s, 7, 18); doAction(s, 'opening_wait_awakening'); const gold = s.gold; expect(npcsOnMap(s, 'millbrook').some(n => n.id === teacherId(s))).toBe(false);
     const pos = JSON.stringify(spatial(s)); doAction(s, 'opening_go_home'); expect(JSON.stringify(spatial(s))).toBe(pos); expect(s.gold).toBe(gold); expect(s.pending).toBeFalsy();
     const ids = npcsOnMap(s, 'millbrook').map(n => n.id); for (const id of [guardianId(s)!, witnessPeerId(s)!]) expect(ids).toContain(id); expect(ids).not.toContain(teacherId(s)); expect(npcsOnMap(s, 'millbrook_school').map(n => n.id)).toEqual([teacherId(s)]);
     expect(s.npcs[teacherId(s)!].bornTurn!).toBeLessThan(0);
@@ -115,7 +115,7 @@ describe('unavailable witness and empty wallet', () => {
     const s = morning(true); s.gold = 0; const t = teacherId(s)!; talk(s, witnessPeerId(s)!); pick(s, 'No. Keep it'); talk(s, t); pick(s, 'Just say hello'); lesson(s); pick(s, 'Yes'); expect(s.gold).toBe(0);
   });
   it('the hero standing on someone’s spot: they step aside', () => {
-    const s = morning(true); at(s, 19, 8); expect(npcsOnMap(s, 'millbrook').some(n => n.x === 19 && n.y === 8)).toBe(false);
+    const s = morning(true); at(s, 7, 18); expect(npcsOnMap(s, 'millbrook').some(n => n.x === 7 && n.y === 18)).toBe(false);
   });
 });
 

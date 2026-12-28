@@ -22,7 +22,7 @@ const until = (s: S, hour: number) => advanceMinutes(s, ((hour - calendar(s).hou
 const day = (s: S) => calendar(s).dayOfSeason;
 /** the first afternoon after an attended awakening */
 function afternoon(seed = 4242, attend = true) {
-  const s = newOpeningRun({ seed }, META); at(s, attend ? 19 : 15, attend ? 8 : 16);
+  const s = newOpeningRun({ seed }, META); at(s, attend ? 7 : 21, attend ? 18 : 45);
   expect(doAction(s, 'opening_wait_awakening').ok).toBe(true); expect(doAction(s, 'opening_go_home').ok).toBe(true); until(s, 14); return s;
 }
 const peer = (s: S, voice: string) => awakeningState(s)!.peers.find(id => voiceOf(s, id) === voice)!;
@@ -44,7 +44,7 @@ const game = (s: S, role = 'I will chase', how = 'Stop and help') => { offer(s, 
 const tale = (s: S, hero = 'A fox', end = 'comes home') => { offer(s, 'cheery'); pick(s, 'A tall tale'); pick(s, hero); pick(s, end); };
 function stone(s: S, did = 'Trace', told = 'Tell exactly') {
   offer(s, 'curious'); pick(s, 'The marked stone'); pick(s, 'I will go');
-  at(s, 3, 18); spatial(s)!.facing = 's'; expect(interact(s)).toEqual({ kind: 'look', spot: 'marked_stone' });
+  at(s, 23, 41); spatial(s)!.facing = 's'; expect(interact(s)).toEqual({ kind: 'look', spot: 'marked_stone' });
   expect(doAction(s, 'spatial_look', { spot: 'marked_stone' }).ok).toBe(true); pick(s, did);
   talk(s, peer(s, 'curious')); expect(s.pending!.id).toMatch(/^as_stone_report_/); pick(s, told);
 }
@@ -59,13 +59,13 @@ describe('places', () => {
         expect(new Set(ids).size).toBe(ids.length); expect(new Set(town.map(n => `${n.x},${n.y}`)).size).toBe(town.length);
         expect(npcsOnMap(s, 'millbrook_school').map(n => n.id)).not.toContain(c);
         const m = mapById('millbrook')!; for (const n of town) expect(m.solid[n.y * m.width + n.x], `${n.name} at ${n.x},${n.y}`).toBe(0);
-        for (const id of [c, h]) { const n = town.find(x => x.id === id)!; at(s, 15, 10); expect(planTap(s, n.x, n.y), `can reach ${id}`).toBeTruthy(); }
+        for (const id of [c, h]) { const n = town.find(x => x.id === id)!; at(s, 20, 22); expect(planTap(s, n.x, n.y), `can reach ${id}`).toBeTruthy(); }
       }
       until(s, 19); for (const v of ['curious', 'cheery'] as const) expect(npcsOnMap(s, 'millbrook').some(n => n.x === AFTERNOON_SPOTS[v][0][0] && n.y === AFTERNOON_SPOTS[v][0][1])).toBe(false);
     }
   });
   it('a hero standing on their place is stepped around', () => {
-    const s = afternoon(); at(s, ...(AFTERNOON_SPOTS.curious[0] as unknown as [number, number])); expect(npcsOnMap(s, 'millbrook').find(n => n.id === peer(s, 'curious'))).toMatchObject({ x: 14, y: 18 });
+    const s = afternoon(); at(s, ...(AFTERNOON_SPOTS.curious[0] as unknown as [number, number])); expect(npcsOnMap(s, 'millbrook').find(n => n.id === peer(s, 'curious'))).toMatchObject({ x: 18, y: 42 });
   });
 });
 
@@ -88,11 +88,11 @@ describe('activities and memory', () => {
     nextAfternoon(s); expect(talk(s, peer(s, 'curious'))).toBe('as_ack_stone_copied_idea'); pick(s, 'See you'); expect(talk(s, peer(s, 'cheery'))).toBe('as_ack_game_runner_b');
   });
   it('the stone reads like any sign unless asked for; the errand can be dropped', () => {
-    const s = afternoon(); at(s, 3, 18); spatial(s)!.facing = 's'; expect(interact(s).kind).toBe('sign'); expect(doAction(s, 'spatial_look', { spot: 'marked_stone' }).ok).toBe(false);
+    const s = afternoon(); at(s, 23, 41); spatial(s)!.facing = 's'; expect(interact(s).kind).toBe('sign'); expect(doAction(s, 'spatial_look', { spot: 'marked_stone' }).ok).toBe(false);
     offer(s, 'curious'); pick(s, 'The marked stone'); pick(s, 'I will go'); offer(s, 'curious'); expect(offered(s)).not.toContain('The marked stone'); pick(s, 'Never mind'); offer(s, 'curious'); expect(offered(s)).toContain('The marked stone');
   });
   it('saying you will tell them later keeps the rest of the afternoon, and a second errand is asked differently', () => {
-    const s = afternoon(); offer(s, 'curious'); pick(s, 'The marked stone'); pick(s, 'I will go'); at(s, 3, 18); spatial(s)!.facing = 's'; doAction(s, 'spatial_look', { spot: 'marked_stone' }); pick(s, 'Trace');
+    const s = afternoon(); offer(s, 'curious'); pick(s, 'The marked stone'); pick(s, 'I will go'); at(s, 23, 41); spatial(s)!.facing = 's'; doAction(s, 'spatial_look', { spot: 'marked_stone' }); pick(s, 'Trace');
     const c = peer(s, 'curious'); expect(talk(s, c)).toBe('as_stone_report_traced'); pick(s, 'later');
     expect(s.pending!.id).toBe('as_offer_curious'); expect(s.pending!.npc).toBe(c); expect(offered(s)).toEqual(['The mill wheel', 'Never mind the stone', 'Just talk', 'Not today']); pick(s, 'The mill wheel'); pick(s, 'More water'); pick(s, 'I still');
     expect(talk(s, c)).toBe('as_stone_report_traced'); pick(s, 'Tell exactly'); nextAfternoon(s); offer(s, 'curious'); pick(s, 'The marked stone'); expect(s.pending!.id).toBe('as_stone_ask_again');
@@ -170,7 +170,7 @@ describe('the limits, through the real actions', () => {
     l.base = { research: 9.9 }; l.weekPractice = {}; expect(practiceCredit(l, 'research', 0.4)).toBeCloseTo(0.1, 6); l.base = { research: 10, faith: 5.8 }; expect(practiceCredit(l, 'exploration', 0.4)).toBeCloseTo(0.2, 6);
     const c = afternoon(); const before = { ...practice(c) }; wheel(c); game(c); expect(practice(c)).toEqual(before); expect(L(c).base).toEqual({});
     for (const family of ['destitute', 'peasant']) {
-      const s = newOpeningRun({ seed: 11, family }, META); at(s, 19, 8); doAction(s, 'opening_wait_awakening'); doAction(s, 'opening_go_home'); until(s, 8); talk(s, teacherId(s)!); pick(s, 'Just say hello');
+      const s = newOpeningRun({ seed: 11, family }, META); at(s, 7, 18); doAction(s, 'opening_wait_awakening'); doAction(s, 'opening_go_home'); until(s, 8); talk(s, teacherId(s)!); pick(s, 'Just say hello');
       for (let i = 0; i < 12; i++) { lesson(s); nextMorning(s); }
       expect(Object.keys(practice(s))).toHaveLength(1); expect(character(s).education.filter(e => e.kind === 'school' || e.kind === 'home').length).toBeLessThanOrEqual(2);
     }
@@ -182,8 +182,8 @@ describe('the limits, through the real actions', () => {
 
 describe('who it is for, and older saves', () => {
   it('ends with childhood; ordinary lives see and draw nothing new', () => {
-    const s = afternoon(); const c = peer(s, 'curious'); s.hero.ageSeasons = 16 * 4; expect(sceneFor(s, c) ?? '').not.toMatch(/^as_/); expect(npcsOnMap(s, 'millbrook').some(n => n.x === 13 && n.y === 18)).toBe(false);
-    const p = newRun({ mode: 'custom', seed: 9, race: 'human', startAge: 10 }, META); p.location = 'millbrook'; at(p, 3, 18); spatial(p)!.facing = 's'; expect(interact(p).kind).toBe('sign');
+    const s = afternoon(); const c = peer(s, 'curious'); s.hero.ageSeasons = 16 * 4; expect(sceneFor(s, c) ?? '').not.toMatch(/^as_/); expect(npcsOnMap(s, 'millbrook').some(n => n.x === 19 && n.y === 42)).toBe(false);
+    const p = newRun({ mode: 'custom', seed: 9, race: 'human', startAge: 10 }, META); p.location = 'millbrook'; at(p, 23, 41); spatial(p)!.facing = 's'; expect(interact(p).kind).toBe('sign');
     const x = charXp(p); expect(doAction(p, 'child_lessons').ok).toBe(true); expect(charXp(p) - x).toBeGreaterThan(30); expect((p.sys.childhood as { ledger?: object }).ledger).toBeUndefined();
   });
   const RAW = import.meta.glob(['../../core/__tests__/saves/pre_s1/*.json', '../../core/__tests__/saves/opening/p2b2_heard.json'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;

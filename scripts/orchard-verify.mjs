@@ -4,6 +4,7 @@
  * dialogue choices, the bench, Continue. `__arcane.snapshot()` only READS state; the one exception is the last section, which puts earlier captured saves into storage
  * before pressing Continue.      node scripts/orchard-verify.mjs [--no-build]
  */
+import { walker } from './lib/route.mjs';
 import { createRequire } from 'node:module';
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -17,7 +18,7 @@ const check = (name, ok, detail = '') => { if (ok) pass++; else fail++; console.
 const snap = p => p.evaluate(() => window.__arcane.snapshot());
 const ready = async p => { await p.waitForFunction(() => window.__arcane); await p.evaluate(() => window.__arcane.ready); await sleep(500); };
 const hold = async (p, loc, ms = 190) => { const bb = await loc.boundingBox(); const x = bb.x + bb.width / 2, y = bb.y + bb.height / 2; const c = await p.context().newCDPSession(p); await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await sleep(ms); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await c.detach(); await sleep(120); };
-const walk = async (p, ...points) => { for (const [tx, ty] of points) { let ok = false; for (let i = 0; i < 60; i++) { const { x, y } = (await snap(p)).view.player; if (x === tx && y === ty) { ok = true; break; } await hold(p, p.getByRole('button', { name: x < tx ? 'Move right' : x > tx ? 'Move left' : y < ty ? 'Move down' : 'Move up' }), Math.abs(x - tx) + Math.abs(y - ty) > 2 ? 190 : (i % 2 ? 110 : 70)); } if (!ok) return false; } return true; };
+const walk = walker(snap, (...a) => hold(...a));
 const clickTitle = async (p, re) => { await p.getByRole('button', { name: re }).click(); if ((await p.getByRole('button', { name: /Tap again/ }).count()) > 0) await p.getByRole('button', { name: /Tap again/ }).click(); };
 const openMenu = async p => { await p.getByRole('button', { name: 'Start menu' }).click(); await sleep(250); };
 const menu = async (p, label) => { await openMenu(p); await p.getByRole('menuitem', { name: label }).click(); await sleep(700); };
@@ -35,13 +36,13 @@ const choose = async (p, text) => { await p.getByRole('menuitem', { name: text }
 const reload = async p => { await p.reload(); await sleep(700); await p.getByRole('button', { name: /Continue/ }).click(); await ready(p); };
 /** tap the middle of a map tile with a real touch; false if it is off screen or under a control */
 const tapTile = async (p, tx, ty) => {
-  const [x, y] = await p.evaluate(([tx, ty]) => { const st = window.__arcane.renderStats(); const cv = document.querySelector('canvas.world-canvas').getBoundingClientRect(); const k = cv.width / st.logicalW; return [cv.left + ((tx + .5) * (st.tilePx ?? 16) - st.cam.x) * k, cv.top + ((ty + .5) * (st.tilePx ?? 16) - st.cam.y) * k]; }, [tx, ty]);
+  const [x, y] = await p.evaluate(([tx, ty]) => { const st = window.__arcane.renderStats(); const cv = document.querySelector('canvas.world-canvas').getBoundingClientRect(); const k = cv.width / st.logicalW; return [cv.left + ((tx + 0.5) * st.tilePx - st.cam.x) * k, cv.top + ((ty + 0.5) * st.tilePx - st.cam.y) * k]; }, [tx, ty]);
   const on = await p.evaluate(([x, y]) => x >= 0 && y >= 0 && x < innerWidth && y < innerHeight && document.elementFromPoint(x, y)?.tagName === 'CANVAS', [x, y]);
   if (on) { await p.touchscreen.tap(x, y); await sleep(2600); } return on;
 };
 const mapOf = async p => (await snap(p)).view.map;
 /** from outdoors, through the door with the D-pad */
-const enterByPad = async (p, via = []) => { await walk(p, ...via, [13, 7], [13, 6]); await hold(p, p.getByRole('button', { name: 'Move up' }), 120); await sleep(600); return (await mapOf(p)) === 'millbrook_school'; };
+const enterByPad = async (p, via = []) => { await walk(p, ...via, [5, 35]); await hold(p, p.getByRole('button', { name: 'Move up' }), 120); await sleep(600); return (await mapOf(p)) === 'millbrook_school'; };
 /** in the room: talk to the teacher from the tile below them */
 const teacher = async p => talk(p, [5, 3], 'Move up', [[5, 6]]);
 /** face the seat from below and press A */
@@ -68,9 +69,9 @@ const press = async (p, dir, ms = 120) => { await hold(p, p.getByRole('button', 
 const pressA = async p => { await p.getByRole('button', { name: 'Interact (A)' }).click(); await sleep(600); };
 const onScreenChoices = async p => p.locator("body").innerText();
 /** from the square to the tile east of the orchard gate, then through it */
-const toOrchard = async p => { await walk(p, [18, 10], [6, 10], [6, 7], [2, 7]); await press(p, 'Move left'); return (await mapOf(p)) === 'millbrook_orchard'; };
+const toOrchard = async p => { await walk(p, [2, 40]); await press(p, 'Move left'); return (await mapOf(p)) === 'millbrook_orchard'; };
 const toTown = async p => { await walk(p, [10, 8], [10, 6], [16, 6]); await press(p, 'Move right'); return (await mapOf(p)) === 'millbrook'; };
-const fromGateToSchool = async p => { await walk(p, [6, 7], [6, 10], [13, 10], [13, 7], [13, 6]); await press(p, 'Move up'); return (await mapOf(p)) === 'millbrook_school'; };
+const fromGateToSchool = async p => { await walk(p, [5, 35]); await press(p, 'Move up'); return (await mapOf(p)) === 'millbrook_school'; };
 const leaveSchool = async p => { await walk(p, [5, 5], [5, 7], [4, 7]); await press(p, 'Move down'); return (await mapOf(p)) === 'millbrook'; };
 /** walk next to a sight and use it: by the A button, or by tapping the thing */
 const SIGHTS = {
@@ -95,7 +96,7 @@ const backToRoad = async p => { const { x, y } = (await snap(p)).view.player; if
 /** a new character, attending, the lesson taken and the orchard question answered */
 const begin = async (p, T, button, answer) => {
   await clickTitle(p, button); await ready(p);
-  await walk(p, [19, 8]); await menu(p, 'Wait until the awakening'); await menu(p, 'Go home and sleep until morning');
+  await walk(p, [7, 18]); await menu(p, 'Wait until the awakening'); await menu(p, 'Go home and sleep until morning');
   await enterByPad(p, [[18, 10], [13, 10]]); await teacher(p); await choose(p, /Just say hello/); await seat(p); await takeLesson(p); await choose(p, answer);
 };
 const report = async p => teacher(p);
@@ -113,9 +114,9 @@ try {
     await begin(page, T, /NEW character/, /Yes, I would like to/);
     { const got = await report(page); check(`${T} the teacher has the materials ready`, got === 'm_teach_accepted', got); }
     await choose(page, /I am ready/); check(`${T} the copy is handed over`, (await flags(page))['orchard:materials'] === true);
-    await leaveSchool(page); await walk(page, [13, 10], [6, 10], [6, 7], [2, 7]); await page.screenshot({ path: `${OUT}/${orient}_1_gate.png` });
+    await leaveSchool(page); await walk(page, [2, 40]); await page.screenshot({ path: `${OUT}/${orient}_1_gate.png` });
     const money = (await snap(page)).gold, clock = (await snap(page)).view.clock, logged = JSON.stringify((await snap(page)).activity);
-    check(`${T} a tap on the gate walks into the orchard`, (await tapTile(page, 1, 7)) && (await mapOf(page)) === 'millbrook_orchard', await mapOf(page));
+    { const before = (await snap(page)).view.player; const tapped = await tapTile(page, 1, 40); check(`${T} a tap on the gate walks into the orchard`, tapped && (await mapOf(page)) === 'millbrook_orchard', JSON.stringify({ before, tapped, after: (await snap(page)).view.player })); }
     let s = await snap(page); check(`${T} the walk costs no time and nobody is there`, s.view.clock === clock && s.view.npcs.length === 0, JSON.stringify([clock, s.view.clock, s.view.npcs.length]));
     await page.screenshot({ path: `${OUT}/${orient}_2_orchard.png` });
     const order = orient === 'portrait' ? ['road', 'steps', 'rock'] : ['rock', 'road', 'steps'];
@@ -135,17 +136,17 @@ try {
     await choose(page, /Leave it as it is/); check(`${T} leaving it keeps the report`, (await flags(page))['orchard:report'] === 'landing' && !(await scene(page)));
     await seat(page); check(`${T} still no second lesson today`, /had your lesson today/.test(await page.locator('body').innerText())); await closePanel(page);
     // the next morning, waiting on the town bench
-    await leaveSchool(page); await walk(page, [13, 7], [13, 11], [22, 11]); await press(page, 'Move down'); await pressA(page); await page.getByRole('menuitem', { name: /Wait until morning/ }).click(); await sleep(800); await answerMoment(page);
-    await walk(page, [13, 11], [13, 7], [13, 6]); await press(page, 'Move up'); await seat(page); await takeLesson(page);
+    await leaveSchool(page); await walk(page, [13, 7], [19, 17]); await press(page, 'Move down'); await pressA(page); await page.getByRole('menuitem', { name: /Wait until morning/ }).click(); await sleep(800); await answerMoment(page);
+    await walk(page, [5, 35]); await press(page, 'Move up'); await seat(page); await takeLesson(page);
     check(`${T} the next lesson ends with the quiet word`, (await scene(page)) === 'o_lesson_ack', await scene(page)); await page.screenshot({ path: `${OUT}/${orient}_6_ack.png` });
     await reload(page); check(`${T} the pending word survives reload`, (await scene(page)) === 'o_lesson_ack'); await choose(page, /Thank you/);
     s = await snap(page); check(`${T} acknowledged once; nothing told to anyone, no money moved`, s.flags['orchard:ack'] === true && !s.flags['morning:told:teacher'] && s.gold === money, JSON.stringify([s.gold, money]));
     // ---------------- P2B-2: leave to mention it, then the mention, then a classmate (portrait names the hero, landscape does not)
     const how = orient === 'portrait' ? 'named' : 'unnamed';
     const nextLesson = async () => {
-      await leaveSchool(page); await walk(page, [13, 7], [13, 11], [22, 11]); await press(page, 'Move down'); await pressA(page); await page.getByRole('menuitem', { name: /Wait until morning/ }).click(); await sleep(800); await answerMoment(page);
+      await leaveSchool(page); await walk(page, [13, 7], [19, 17]); await press(page, 'Move down'); await pressA(page); await page.getByRole('menuitem', { name: /Wait until morning/ }).click(); await sleep(800); await answerMoment(page);
       for (let h = 0; h < 2; h++) { await pressA(page); await page.getByRole('menuitem', { name: /Wait an hour/ }).click(); await sleep(800); await answerMoment(page); }   // the class is in from eight
-      await walk(page, [13, 11], [13, 7], [13, 6]); await press(page, 'Move up'); await seat(page); await takeLesson(page); return scene(page);
+      await walk(page, [5, 35]); await press(page, 'Move up'); await seat(page); await takeLesson(page); return scene(page);
     };
     { const got = await nextLesson(); check(`${T} a later lesson ends with the question about the class`, got === 'o_ask_class_landing', got); }
     await page.screenshot({ path: `${OUT}/${orient}_7_ask.png` }); check(`${T} the question's choices are not clipped and the last is reachable`, (await widthFits(page)) && (await swipeToEnd(page)));
@@ -176,7 +177,7 @@ try {
     { const got = await report(page); check(`${T} with nothing seen there is only a nudge`, got === 'o_nothing', got); } await choose(page, /I will go and look/);
     // ---------------- postponed
     await page.reload(); await sleep(600); await begin(page, T, /REPLAY the same character/, /Let me think/);
-    await leaveSchool(page); await walk(page, [13, 10]); check(`${T} the orchard is open before accepting`, await toOrchard(page), await mapOf(page));
+    await leaveSchool(page); await walk(page, [3, 44]); check(`${T} the orchard is open before accepting`, await toOrchard(page), await mapOf(page));
     await walk(page, [10, 6]); check(`${T} without the copy the rock is only a rock`, (await look(page, T, 'rock', 'a')) === 'o_look_rock' && !(await flags(page))['orchard:match']);
     await backToRoad(page); await toTown(page); await fromGateToSchool(page);
     { const got = await report(page); check(`${T} postponed: the question is still open`, got === 'm_teach_reconsider', got); } await choose(page, /I want to find out/); await report(page); await choose(page, /I am ready/);

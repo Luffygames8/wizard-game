@@ -14,7 +14,7 @@ export default function OpportunitiesPage({ s, list, onBack }: { s: RunState; li
                 <div className="rpg-pursuit-head"><b>{o.title}</b><span className="rpg-tag">{STATE_WORD[o.state]}</span></div>
                 <div className="small">{o.where}{o.place !== s.location ? `, ${placeName(o.place)}` : ''}{o.person ? ` \u00b7 ${o.person.name}` : ''}</div>
                 {o.hint && <div className="small">{o.hint}</div>}
-                {o.state === 'locked' && o.requirement && <div className="small rpg-why">Needs {o.requirement}</div>}
+                {o.state === 'locked' && o.requirement && <div className="small rpg-why">{o.requirement}</div>}
                 {o.reward && <div className="small muted">For: {o.reward}</div>}
               </li>
             ))}

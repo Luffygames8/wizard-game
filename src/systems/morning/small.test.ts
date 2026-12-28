@@ -16,7 +16,7 @@ const clear = (s: S) => { while (s.pending) { choose(s, choiceViews(s).slice(-1)
 const at = (s: S, x: number, y: number) => { ensureSpatial(s); const t = spatial(s)!; t.map = 'millbrook'; t.x = x; t.y = y; };
 const until = (s: S, hour: number) => advanceMinutes(s, ((hour - calendar(s).hour + 24) % 24) * HOUR);
 function morning(family?: string, seed = 4242) {
-  const s = newOpeningRun({ seed, family }, META); at(s, 19, 8);
+  const s = newOpeningRun({ seed, family }, META); at(s, 7, 18);
   expect(doAction(s, 'opening_wait_awakening').ok).toBe(true); expect(doAction(s, 'opening_go_home').ok).toBe(true); until(s, 10);
   s.flags['morning:met'] = true; return s;
 }

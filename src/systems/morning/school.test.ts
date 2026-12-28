@@ -20,7 +20,7 @@ const talk = (s: S, id: string) => { const r = doAction(s, 'spatial_talk', { npc
 const rel = (s: S, id: string) => s.relations[id]?.value ?? 0;
 const load = (s: S) => deserialize(serialize(s, 0));
 function morning(attend = true, seed = 4242) {
-  const s = newOpeningRun({ seed }, META); at(s, attend ? 19 : 15, attend ? 8 : 16);
+  const s = newOpeningRun({ seed }, META); at(s, attend ? 7 : 21, attend ? 18 : 45);
   expect(doAction(s, 'opening_wait_awakening').ok).toBe(true); expect(doAction(s, 'opening_go_home').ok).toBe(true); return s;
 }
 /** set the clock to `hour:minute` today or tomorrow */
@@ -34,14 +34,14 @@ describe('the room and its door', () => {
   it('the door on the path north of the square leads in and out, at any hour, without time passing', () => {
     expect(validateSpatial()).toEqual([]);
     for (const hour of [3, 12, 22]) {
-      const s = morning(); clock(s, hour); at(s, 13, 6); const t = serialize(s, 0);
+      const s = morning(); clock(s, hour); at(s, 5, 35); const t = serialize(s, 0);
       expect(step(s, 'n')).toEqual({ kind: 'warped', map: SCHOOL.map }); expect(spatial(s)).toMatchObject({ x: 4, y: 7 }); expect(calendar(s).hour).toBe(hour);
-      expect(step(s, 's')).toEqual({ kind: 'warped', map: 'millbrook' }); expect(spatial(s)).toMatchObject({ x: 13, y: 6 }); expect(t).toBeTruthy();
+      expect(step(s, 's')).toEqual({ kind: 'warped', map: 'millbrook' }); expect(spatial(s)).toMatchObject({ x: 5, y: 35 }); expect(t).toBeTruthy();
     }
     expect(markPos(SCHOOL.map, SCHOOL.seat)).toEqual({ x: 4, y: 5 });
   });
   it('the door is reachable from the spawn by a tap, and the sign names the place', () => {
-    const s = morning(); at(s, 15, 10); expect(planTap(s, 13, 5)).toBeTruthy(); at(s, 15, 7); spatial(s)!.facing = 'n';
+    const s = morning(); at(s, 20, 22); expect(planTap(s, 5, 34)).toBeTruthy(); at(s, 4, 36); spatial(s)!.facing = 'n';
     const i = interact(s); expect(i.kind === 'sign' && i.text).toMatch(/SCHOOLROOM/);
   });
 });
@@ -72,7 +72,7 @@ describe('the lesson is taken at the seat, and nowhere or no time else', () => {
   const ready = () => { const s = morning(); met(s); seated(s); clock(s, 9); return s; };
   it('refused away from the seat (outdoors, across the room, with no spatial state), and by the direct action', () => {
     const s = ready();
-    for (const [x, y, map] of [[13, 6, 'millbrook'], [4, 4, 'millbrook'], [8, 1, SCHOOL.map], [4, 7, SCHOOL.map]] as const) { at(s, x, y, map); const r = doAction(s, 'child_lessons'); expect(r.ok, `${map} ${x},${y}`).toBe(false); expect(r.msg).toMatch(/your seat/); }
+    for (const [x, y, map] of [[5, 35, 'millbrook'], [4, 4, 'millbrook'], [8, 1, SCHOOL.map], [4, 7, SCHOOL.map]] as const) { at(s, x, y, map); const r = doAction(s, 'child_lessons'); expect(r.ok, `${map} ${x},${y}`).toBe(false); expect(r.msg).toMatch(/your seat/); }
     delete s.sys.spatial; expect(doAction(s, 'child_lessons').ok).toBe(false);
   });
   it('opens at 06:00 and closes at 20:00, to the minute', () => {
@@ -156,7 +156,7 @@ describe('audit fixes', () => {
   it('a P1 or P1B morning save finds the teacher on walking into the school, without any action first', () => {
     const OLD = import.meta.glob('../../core/__tests__/saves/opening/{p1,p1b}_attended_morning.json', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
     expect(Object.keys(OLD).length).toBe(2);
-    for (const text of Object.values(OLD)) { const s = deserialize(text); expect(teacherId(s)).toBeUndefined(); at(s, 13, 6); expect(step(s, 'n').kind).toBe('warped'); expect(ids(s, SCHOOL.map)).toContain(teacherId(s)); }
+    for (const text of Object.values(OLD)) { const s = deserialize(text); expect(teacherId(s)).toBeUndefined(); at(s, 5, 35); expect(step(s, 'n').kind).toBe('warped'); expect(ids(s, SCHOOL.map)).toContain(teacherId(s)); }
   });
   it('the refusal says which thing is wrong', () => {
     const early = newOpeningRun({ seed: 4242 }, META); seated(early); expect(doAction(early, 'child_lessons').msg).toMatch(/begin after the new year/);
@@ -168,7 +168,7 @@ describe('ordinary lives', () => {
   it('can walk in, find it empty, get no prompt at the seat, and keep their own lessons exactly as before', () => {
     for (const startAge of [10, 16]) {
       const s = newRun({ mode: 'custom', seed: 9, race: 'human', startAge, ...(startAge === 16 ? { class: 'wizard' } : {}) }, META); s.location = 'millbrook';
-      at(s, 13, 6); expect(step(s, 'n').kind).toBe('warped'); expect(ids(s, SCHOOL.map)).toEqual([]);
+      at(s, 5, 35); expect(step(s, 'n').kind).toBe('warped'); expect(ids(s, SCHOOL.map)).toEqual([]);
       seated(s); spatial(s)!.facing = 'n'; expect(interact(s)).toEqual({ kind: 'none' });
       const lesson = actionMenu(s).find(a => a.id === 'child_lessons'); if (startAge === 10) expect(lesson?.ok).toBe(true); else expect(lesson).toBeUndefined();
       expect(Object.keys(s.flags).filter(k => k.startsWith('morning:'))).toEqual([]);

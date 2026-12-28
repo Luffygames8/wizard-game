@@ -5,6 +5,7 @@
  * The lesson is taken at the seat in the schoolroom; taps on the world (door, seat, people) and the D-pad are both exercised.
  * Paths (same character seed for public and private): public (witness allowed to tell), private (away, disclosed later), confidential (witnessed, kept, told later).
  */
+import { walker } from './lib/route.mjs';
 import { createRequire } from 'node:module';
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -18,7 +19,7 @@ const check = (name, ok, detail = '') => { if (ok) pass++; else fail++; console.
 const snap = p => p.evaluate(() => window.__arcane.snapshot());
 const ready = async p => { await p.waitForFunction(() => window.__arcane); await p.evaluate(() => window.__arcane.ready); await sleep(500); };
 const hold = async (p, loc, ms = 190) => { const bb = await loc.boundingBox(); const x = bb.x + bb.width / 2, y = bb.y + bb.height / 2; const c = await p.context().newCDPSession(p); await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await sleep(ms); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await c.detach(); await sleep(120); };
-const walk = async (p, ...points) => { for (const [tx, ty] of points) { let ok = false; for (let i = 0; i < 60; i++) { const { x, y } = (await snap(p)).view.player; if (x === tx && y === ty) { ok = true; break; } await hold(p, p.getByRole('button', { name: x < tx ? 'Move right' : x > tx ? 'Move left' : y < ty ? 'Move down' : 'Move up' }), Math.abs(x - tx) + Math.abs(y - ty) > 2 ? 190 : (i % 2 ? 110 : 70)); } if (!ok) return false; } return true; };
+const walk = walker(snap, (...a) => hold(...a));
 const clickTitle = async (p, re) => { await p.getByRole('button', { name: re }).click(); if ((await p.getByRole('button', { name: /Tap again/ }).count()) > 0) await p.getByRole('button', { name: /Tap again/ }).click(); };
 const openMenu = async p => { await p.getByRole('button', { name: 'Start menu' }).click(); await sleep(250); };
 const menu = async (p, label) => { await openMenu(p); await p.getByRole('menuitem', { name: label }).click(); await sleep(700); };
@@ -34,16 +35,16 @@ const talk = async (p, standAt, towards, via = []) => {
 const fits = async p => p.evaluate(() => { const bad = [...document.querySelectorAll('[role=menuitem],[role=dialog] button')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.left < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.top < -1); }); return bad.map(e => e.textContent).join(' | '); });
 const choose = async (p, text) => { await p.getByRole('menuitem', { name: text }).or(p.getByRole('button', { name: text })).first().click(); await sleep(400); await p.getByRole('menuitem', { name: 'Continue' }).or(p.getByRole('button', { name: 'Continue' })).first().click(); await sleep(400); };
 const reload = async p => { await p.reload(); await sleep(700); await p.getByRole('button', { name: /Continue/ }).click(); await ready(p); };
-const PEER = [[14, 13], 'Move left', [[18, 10], [14, 10]]], GUARD = [[18, 8], 'Move right'];
+const PEER = [[15, 25], 'Move left', []], GUARD = [[6, 18], 'Move right'];
 /** tap the middle of a map tile with a real touch; false if it is off screen or under a control */
 const tapTile = async (p, tx, ty) => {
-  const [x, y] = await p.evaluate(([tx, ty]) => { const st = window.__arcane.renderStats(); const cv = document.querySelector('canvas.world-canvas').getBoundingClientRect(); const k = cv.width / st.logicalW; return [cv.left + ((tx + .5) * (st.tilePx ?? 16) - st.cam.x) * k, cv.top + ((ty + .5) * (st.tilePx ?? 16) - st.cam.y) * k]; }, [tx, ty]);
+  const [x, y] = await p.evaluate(([tx, ty]) => { const st = window.__arcane.renderStats(); const cv = document.querySelector('canvas.world-canvas').getBoundingClientRect(); const k = cv.width / st.logicalW; return [cv.left + ((tx + 0.5) * st.tilePx - st.cam.x) * k, cv.top + ((ty + 0.5) * st.tilePx - st.cam.y) * k]; }, [tx, ty]);
   const on = await p.evaluate(([x, y]) => x >= 0 && y >= 0 && x < innerWidth && y < innerHeight && document.elementFromPoint(x, y)?.tagName === 'CANVAS', [x, y]);
   if (on) { await p.touchscreen.tap(x, y); await sleep(2600); } return on;
 };
 const mapOf = async p => (await snap(p)).view.map;
 /** from outdoors, through the door with the D-pad */
-const enterByPad = async (p, via = []) => { await walk(p, ...via, [13, 7], [13, 6]); await hold(p, p.getByRole('button', { name: 'Move up' }), 120); await sleep(600); return (await mapOf(p)) === 'millbrook_school'; };
+const enterByPad = async (p, via = []) => { await walk(p, ...via, [5, 35]); await hold(p, p.getByRole('button', { name: 'Move up' }), 120); await sleep(600); return (await mapOf(p)) === 'millbrook_school'; };
 /** in the room: talk to the teacher from the tile below them */
 const teacher = async p => talk(p, [5, 3], 'Move up', [[5, 6]]);
 /** face the seat from below and press A */
@@ -58,17 +59,17 @@ try {
     await page.goto(`http://localhost:${PORT}/?test=1&opening=1`); await sleep(500);
     // ---------------- public path
     await clickTitle(page, /NEW character/); await ready(page);
-    check(`${T} the D-pad reaches the square`, await walk(page, [19, 8]));
+    check(`${T} the D-pad reaches the square`, await walk(page, [7, 18]));
     await openMenu(page); check(`${T} the wait entry says this spot is at the ceremony`, /at the ceremony/.test(await page.getByRole('menuitem', { name: 'Wait until the awakening' }).innerText())); await page.getByRole('button', { name: 'Close menu' }).click(); await sleep(200);
     await menu(page, 'Wait until the awakening'); const talents = JSON.stringify((await snap(page)).awakening.people.hero.innate);
     await menu(page, 'Go home and sleep until morning'); let s = await snap(page);
-    check(`${T} morning is 06:00, hero not moved, three people outdoors`, s.view.clock === '06:00' && s.view.player.x === 19 && s.view.player.y === 8 && s.view.npcs.length >= 3, JSON.stringify([s.view.clock, s.view.npcs.length]));
+    check(`${T} morning is 06:00, hero not moved, three people outdoors`, s.view.clock === '06:00' && s.view.player.x === 7 && s.view.player.y === 18 && s.view.npcs.length >= 3, JSON.stringify([s.view.clock, s.view.npcs.length]));
     await page.screenshot({ path: `${OUT}/${orient}_1_morning.png` });
     { const got = await talk(page, ...PEER); check(`${T} talking to the witness asks permission`, got === 'm_peer_ask', got); } check(`${T} choices fit the screen`, (await fits(page)) === '', await fits(page));
     await page.screenshot({ path: `${OUT}/${orient}_2_permission.png` }); await choose(page, /Yes, tell them/); await reload(page);
     s = await snap(page); check(`${T} permission survives reload`, s.flags['morning:permission'] === 'allowed' && s.flags['morning:told:teacher'] === 'relayed');
     check(`${T} the Start menu offers no lesson shortcut`, !(await hasEntry(page, /lesson/i)));
-    { const walked = await walk(page, [14, 10], [13, 10], [13, 7]); const before = (await snap(page)).view.player; await page.screenshot({ path: `${OUT}/${orient}_2b_entrance.png` }); const onScreen = await tapTile(page, 13, 5); check(`${T} a tap on the school door walks in`, onScreen && (await mapOf(page)) === 'millbrook_school', JSON.stringify({ walked, before, onScreen, after: (await snap(page)).view.player, npcs: (await snap(page)).view.npcs.map(n => [n.x, n.y]) })); }
+    { const walked = await walk(page, [5, 36]); const before = (await snap(page)).view.player; await page.screenshot({ path: `${OUT}/${orient}_2b_entrance.png` }); const onScreen = await tapTile(page, 5, 34); check(`${T} a tap on the school door walks in`, onScreen && (await mapOf(page)) === 'millbrook_school', JSON.stringify({ walked, before, onScreen, after: (await snap(page)).view.player, npcs: (await snap(page)).view.npcs.map(n => [n.x, n.y]) })); }
     s = await snap(page); check(`${T} at six the teacher is alone inside`, s.view.npcs.length === 1, JSON.stringify(s.view.npcs.map(n => n.id)));
     await page.screenshot({ path: `${OUT}/${orient}_3_schoolroom_early.png` });
     await seat(page); check(`${T} the seat explains that the teacher comes first`, /Speak with the teacher first/.test(await page.locator('body').innerText()));
@@ -89,10 +90,10 @@ try {
     await walk(page, [5, 5], [5, 7], [4, 7]); await hold(page, page.getByRole('button', { name: 'Move down' }), 120); await sleep(600); check(`${T} the door leads back out`, (await mapOf(page)) === 'millbrook', await mapOf(page));
     // ---------------- private path, same character
     await page.reload(); await sleep(600); await clickTitle(page, /REPLAY the same character/); await ready(page);
-    await walk(page, [15, 16]); await openMenu(page); check(`${T} away from the square the entry says so`, /away from the ceremony/.test(await page.getByRole('menuitem', { name: 'Wait until the awakening' }).innerText())); await page.getByRole('button', { name: 'Close menu' }).click(); await sleep(200);
+    await walk(page, [21, 45]); await openMenu(page); check(`${T} away from the square the entry says so`, /away from the ceremony/.test(await page.getByRole('menuitem', { name: 'Wait until the awakening' }).innerText())); await page.getByRole('button', { name: 'Close menu' }).click(); await sleep(200);
     await menu(page, 'Wait until the awakening'); check(`${T} same character: identical innate result`, JSON.stringify((await snap(page)).awakening.people.hero.innate) === talents);
     await menu(page, 'Go home and sleep until morning'); s = await snap(page); check(`${T} no classmate appears when none saw it`, !s.view.npcs.some(n => s.awakening.peers.includes(n.id)));
-    check(`${T} the guardian asks, knowing nothing`, (await talk(page, ...GUARD, [[15, 10], [18, 10]])) === 'm_guard_unknown'); await choose(page, /Quiet\. Nothing to tell/);
+    check(`${T} the guardian asks, knowing nothing`, (await talk(page, ...GUARD, [])) === 'm_guard_unknown'); await choose(page, /Quiet\. Nothing to tell/);
     check(`${T} the D-pad goes into the school`, await enterByPad(page, [[18, 10], [13, 10]]));
     { const got = await teacher(page); check(`${T} the teacher gives a neutral introduction`, got === 'm_teach_first', got); } await choose(page, /Just say hello/);
     await seat(page); await takeLesson(page); await choose(page, /No, not me/); await reload(page);
@@ -103,7 +104,7 @@ try {
     check(`${T} an empty or small wallet never blocked anything`, (await snap(page)).gold <= 6);
     // ---------------- confidential path (witnessed, kept, told later)
     await page.reload(); await sleep(600); await clickTitle(page, /REPLAY the same character/); await ready(page);
-    await walk(page, [19, 8]); await menu(page, 'Wait until the awakening'); await menu(page, 'Go home and sleep until morning');
+    await walk(page, [7, 18]); await menu(page, 'Wait until the awakening'); await menu(page, 'Go home and sleep until morning');
     await talk(page, ...PEER); await choose(page, /No\. Keep it between us/); await reload(page);
     check(`${T} confidentiality survives reload`, (await snap(page)).flags['morning:permission'] === 'confidential');
     check(`${T} into the school after keeping it private`, await enterByPad(page, [[14, 10], [13, 10]]));

@@ -14,7 +14,7 @@ export interface Opportunity {
 export const SAMPLE: Opportunity[] = [
   { id: 'sample_errand', kind: 'errand', title: 'Sample: carry a parcel', place: 'millbrook', where: 'By the market stall', person: { id: 'sample', name: 'A trader' }, reward: 'A few coins', state: 'open', hint: 'Take it to the inn.' },
   { id: 'sample_mystery', kind: 'mystery', title: 'Sample: lights by the mill', place: 'millbrook', where: 'Near the watermill', state: 'active', hint: 'Look again after dusk.' },
-  { id: 'sample_job', kind: 'job', title: 'Sample: help at the forge', place: 'millbrook', where: 'The forge', requirement: 'Might 8', reward: 'Smithing practice', state: 'locked' },
+  { id: 'sample_job', kind: 'job', title: 'Sample: help at the forge', place: 'millbrook', where: 'The forge', requirement: 'Needs Might 8', reward: 'Smithing practice', state: 'locked' },
   { id: 'sample_done', kind: 'gathering', title: 'Sample: riverbank herbs', place: 'millbrook', where: 'Along the river', reward: 'Herbs', state: 'waiting', hint: 'They grow back in a few days.' },
 ];
 

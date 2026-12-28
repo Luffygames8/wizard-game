@@ -94,7 +94,7 @@ function dueScene(s: RunState, npcId: string): string | undefined {
 /** The classmates in the schoolroom at this hour (empty outside class hours). */
 const inClassroom = (s: RunState, hour = calendar(s).hour) => (hour >= CLASS_HOURS[0] && hour < CLASS_HOURS[1] ? (awakeningState(s)?.peers ?? []).slice(0, 4).filter(id => inTown(s, id)) : []);
 /** Where people stand outdoors (paving off the main paths), with a neighbouring tile to use if the hero is standing there. */
-const SPOTS = { guardian: [[19, 8], [20, 8]], peer: [[13, 13], [12, 13]] } as const;
+const SPOTS = { guardian: [[7, 18], [8, 18]], peer: [[14, 25], [13, 25]] } as const;
 const within = (s: RunState, [from, to]: readonly [number, number]) => { const h = calendar(s).hour; return h >= from && h < to; };
 /** A schoolroom anchor, or the tile beside it (towards the wall) when the hero is standing on it. */
 function roomSpot(anchor: string): [readonly [number, number], readonly [number, number]] {

@@ -29,6 +29,30 @@ function PadButton({ dir, onHold }: { dir: Facing; onHold: (d: Facing | null, re
   return <button ref={ref} className={`pad-btn pad-${dir}`} aria-label={LABEL[dir]} onClick={e => { if (e.detail === 0) { cb.current(dir); setTimeout(() => cb.current(null), 30); } }}>{ARROW[dir]}</button>;
 }
 
+/**
+ * A and B act as the finger lands, not when it lifts, and also while another finger holds the D-pad (a browser sends no click for a
+ * second finger). A keyboard press on the focused button still arrives as a click with detail 0.
+ */
+function ActButton({ name, label, onPress }: { name: 'a' | 'b'; label: string; onPress: () => void }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const cb = useRef(onPress); cb.current = onPress;
+  useEffect(() => {
+    const el = ref.current!;
+    const down = (e: PointerEvent) => { e.preventDefault(); if (e.button > 0) return; try { el.setPointerCapture(e.pointerId); } catch { /* ignore */ } el.classList.add('down'); cb.current(); };
+    const up = () => el.classList.remove('down');
+    const stop = (e: Event) => e.preventDefault();
+    el.addEventListener('pointerdown', down, { passive: false });
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) el.addEventListener(t, up);
+    el.addEventListener('touchstart', stop, { passive: false }); el.addEventListener('contextmenu', stop);
+    return () => {
+      el.removeEventListener('pointerdown', down);
+      for (const t of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) el.removeEventListener(t, up);
+      el.removeEventListener('touchstart', stop); el.removeEventListener('contextmenu', stop);
+    };
+  }, []);
+  return <button ref={ref} className={`ctl act-btn act-${name}`} aria-label={label} onClick={e => { if (e.detail === 0) cb.current(); }}>{name.toUpperCase()}</button>;
+}
+
 export default function Controls({ settings, onHold: emit, onA, onB, onStart }: { settings: ControlSettings; onHold: (d: Facing | null) => void; onA: () => void; onB: () => void; onStart: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   // several fingers may be down at once: releasing one button must not stop a movement another is still holding
@@ -56,8 +80,8 @@ export default function Controls({ settings, onHold: emit, onA, onB, onStart }: 
         </div>
       )}
       <div className="act-btns">
-        {v.b && <button className="ctl act-btn act-b" aria-label="Cancel (B)" onClick={onB}>B</button>}
-        {v.a && <button className="ctl act-btn act-a" aria-label="Interact (A)" onClick={onA}>A</button>}
+        {v.b && <ActButton name="b" label="Cancel (B)" onPress={onB} />}
+        {v.a && <ActButton name="a" label="Interact (A)" onPress={onA} />}
       </div>
     </div>
   );

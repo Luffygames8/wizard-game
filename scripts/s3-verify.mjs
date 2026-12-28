@@ -7,7 +7,7 @@ import { open, ORIENTATIONS } from './lib/play.mjs';
 const OUT = 'art/screens/s3';
 const t = await open(OUT, 4199);
 const { check, snap, walk, talk, choose, menu, enterByPad, teacher, seat, takeLesson, leaveSchool, waitUntil, hour, flags, scene, reload, offerChoices, settle } = t;
-const G = { stand: [19, 9], face: 'Move up', via: [[13, 7], [13, 10], [19, 10]] };
+const G = { stand: [7, 19], face: 'Move up', via: [] };
 const guardian = async p => { const { x, y } = (await snap(p)).view.player; return talk(p, G.stand, G.face, x === G.stand[0] && y === G.stand[1] ? [] : G.via); };
 const observe = async (p, T, shot) => {
   let got = await guardian(p); if (got.startsWith('g_ack_')) { await choose(p, /Go on/); got = await guardian(p); }
@@ -19,7 +19,7 @@ const observe = async (p, T, shot) => {
 try {
   for (const [orient, vp] of ORIENTATIONS) {
     const T = `[${orient}]`; const { ctx, page } = await t.start(vp);
-    await walk(page, [19, 8]); await menu(page, 'Wait until the awakening'); await menu(page, 'Go home and sleep until morning');
+    await walk(page, [7, 18]); await menu(page, 'Wait until the awakening'); await menu(page, 'Go home and sleep until morning');
     await enterByPad(page, [[18, 10], [13, 10]]); await teacher(page); await choose(page, /Just say hello/);
     await seat(page); await takeLesson(page); await choose(page, /No, not me/);
     await teacher(page); await choose(page, /something else/); check(`${T} the teacher offers practice after a lesson`, /practise something/.test(await offerChoices(page)), await offerChoices(page));
@@ -31,7 +31,7 @@ try {
     await guardian(page); check(`${T} the observance waits for tomorrow`, !/lamp observance/.test(await offerChoices(page)), await offerChoices(page)); await choose(page, /^(Not today|I will)/);
     const seen = [];
     for (let day = 1; day <= 3; day++) {
-      await walk(page, [19, 10], [13, 10]); check(`${T} day ${day}: to the next morning`, (await waitUntil(page, 6)) && (await waitUntil(page, 9)), await hour(page)); await walk(page, [22, 10], [13, 10]);
+      await walk(page, [19, 17]); check(`${T} day ${day}: to the next morning`, (await waitUntil(page, 6)) && (await waitUntil(page, 9)), await hour(page)); await walk(page, [7, 25]);
       seen.push(await observe(page, T, day === 1 ? `${orient}_2_observance` : null));
       if (await scene(page)) { check(`${T} the third session is recognised`, day === 3 && (await scene(page)) === 'pr_rec_faith_3', `${day} ${await scene(page)}`); await settle(page, T, `${orient}_3_recognition`); await choose(page, /my thing/); }
     }
