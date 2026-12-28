@@ -46,11 +46,12 @@ export function PrepareScreen({ view, send }: { view: PrepareView; send: (c: Com
   const toggle = (id: string) => setChosen(c => (c.includes(id) ? c.filter(x => x !== id) : c.length < view.max ? [...c, id] : c));
   const [passives, setPassives] = useState<string[]>(view.passives.filter(p => p.on).map(p => p.id));
   const room = (slot: string) => passives.filter(id => view.passives.find(p => p.id === id)!.slot === slot).length < view.slots[slot as 'learned' | 'advanced'];
+  const [touched, setTouched] = useState(false);
   const rows: Row[] = [
-    { id: 'go', label: 'Fight', sub: `${chosen.length} of ${view.max} prepared`, run: () => send({ t: 'prepare', ids: chosen, passives }) },
+    { id: 'go', label: 'Fight', sub: `${chosen.length} of ${view.max} prepared`, run: () => send({ t: 'prepare', ids: chosen, ...(touched ? { passives } : {}) }) },
     { id: 'auto', label: 'Finish automatically', sub: 'Same rules and costs, chosen for you', run: () => send({ t: 'auto' }) },
     ...view.known.map(k => ({ id: k.id, label: k.name, sub: k.why ?? [k.cost, k.desc].filter(Boolean).join(' · '), off: !!k.why || (!chosen.includes(k.id) && chosen.length >= view.max), on: chosen.includes(k.id), run: () => toggle(k.id) })),
-    ...view.passives.map(p => ({ id: `passive:${p.id}`, label: `Passive: ${p.name}`, sub: p.desc, on: passives.includes(p.id), off: !passives.includes(p.id) && !room(p.slot), run: () => setPassives(c => (c.includes(p.id) ? c.filter(x => x !== p.id) : [...c, p.id])) })),
+    ...view.passives.map(p => ({ id: `passive:${p.id}`, label: `Passive: ${p.name}`, sub: p.desc, on: passives.includes(p.id), off: !passives.includes(p.id) && !room(p.slot), run: () => { setTouched(true); setPassives(c => (c.includes(p.id) ? c.filter(x => x !== p.id) : [...c, p.id])); } })),
   ];
   const [at] = usePad(rows, () => {});
   return (

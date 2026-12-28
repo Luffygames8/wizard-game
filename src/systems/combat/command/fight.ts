@@ -47,12 +47,13 @@ export function runFight(input: FightInput): FightOutcome {
   const ally = allies.find(a => a.kind === 'beast') ?? allies[0];
   let passives = equippedPassives(s);
   const opening = { mana: s.res.mana?.cur ?? 0, vigor: s.res.vigor?.cur ?? 0 };
+  const beastAtk = () => ally!.stats.atk * (passives.includes('pack_bond') ? 1.1 : 1);
   const f: Fight = {
     key: `${s.seed}:fight:${s.stats.fights ?? 0}:${enemy.id}:${context.context ?? ''}`, round: 0, deadly: !!context.deadly,
     hero: combatant({ side: 'hero', name: s.hero.name, level: Math.max(1, Math.round(hero.atk / 3)), hp: hero.hp, max: hero.maxHp, atk: hero.atk, def: hero.def, matk: magic.matk, mdef: magic.mdef, spd: hero.spd, crit: hero.crit, passives }),
-    beast: ally ? combatant({ side: 'beast', name: ally.name, level: enemy.level, hp: ally.stats.hp, atk: ally.stats.atk * (passives.includes('pack_bond') ? 1.1 : 1), def: ally.stats.def, spd: ally.stats.spd, passives: ['intercept'] }) : undefined,
+    beast: ally ? combatant({ side: 'beast', name: ally.name, level: enemy.level, hp: ally.stats.hp, atk: beastAtk(), def: ally.stats.def, spd: ally.stats.spd, passives: ['intercept'] }) : undefined,
     foe: combatant({ side: 'foe', name: enemy.name, level: enemy.level, hp: Math.round(foe.hp * plan.endurance), atk: foe.atk, def: foe.def, mdef: foe.def * 0.9, spd: foe.spd }),
-    exposed: 'hero', began: hero.hp, weak: enemy.weak, resist: enemy.resist, immune: plan.immune, absorb: plan.absorb, field: {},
+    exposed: 'hero', began: hero.hp, risky: !!context.deadly || !!context.context?.startsWith('dungeon'), weak: enemy.weak, resist: enemy.resist, immune: plan.immune, absorb: plan.absorb, field: {},
     pool: { ...opening }, spent: { mana: 0, vigor: 0, health: 0 },
     used: [], seen: [], revealed: false, fails: 0, log: [...input.intro],
     cap: { ...opening }, recovered: { mana: 0, vigor: 0 }, felt: {},
@@ -68,7 +69,7 @@ export function runFight(input: FightInput): FightOutcome {
   // an animal at your side or a keen eye gives warning: then there is time to prepare
   const ambush = input.ambush && !passives.includes('keen_eye') && ally?.kind !== 'beast';
   const risks: string[] = [];
-  if (ally) risks.push(`${ally.name} fights beside you and may be hurt${f.deadly ? ' or killed' : ''} if struck down.`);
+  if (ally) risks.push(`${ally.name} fights beside you and may be hurt${f.risky ? ' or killed' : ''} if struck down.`);
   if (!training && context.context !== 'spar') risks.push(f.deadly ? 'You can die here.' : 'A defeat can leave a lasting wound.');
   if (!ambush) {
     const cmd = askCommand(s, (): PrepareView => ({
@@ -91,6 +92,7 @@ export function runFight(input: FightInput): FightOutcome {
         book.passives = cmd.passives;
         passives = equippedPassives(s);
         f.hero.passives = [...passives];
+        if (f.beast && ally) f.beast.atk = beastAtk();
       }
     }
   } else f.log.push('There is no time to prepare: you fight with what you last carried.');
@@ -138,7 +140,7 @@ export function runFight(input: FightInput): FightOutcome {
       if (canSwitch()) add({ key: 'order:strike', cmd: { t: 'order', id: 'strike' }, name: `${f.beast!.name}: attack`, desc: 'Your companion strikes; you hold back.', group: 'more' });
     }
     add({ key: 'guard', cmd: { t: 'guard' }, name: 'Guard', desc: 'Take less from what comes, and catch your breath. Weaker each time in a row.', group: 'guard' });
-    if (canSwitch()) add({ key: 'switch', cmd: { t: 'switch' }, name: beastOut() ? 'Step forward yourself' : `Send ${f.beast!.name} forward`, desc: beastOut() || !f.deadly ? 'Takes your turn.' : `Takes your turn. ${f.beast!.name} can be killed if struck down.`, group: 'more' });
+    if (canSwitch()) add({ key: 'switch', cmd: { t: 'switch' }, name: beastOut() ? 'Step forward yourself' : `Send ${f.beast!.name} forward`, desc: beastOut() || !f.risky ? 'Takes your turn.' : `Takes your turn. ${f.beast!.name} can be killed if struck down.`, group: 'more' });
     add({ key: 'flee', cmd: { t: 'flee' }, name: 'Escape', desc: `${odds()}${f.deadly ? ' It is harder when it is to the death.' : ''}`, group: 'more' });
     add({ key: 'auto', cmd: { t: 'auto' }, name: 'Finish automatically', desc: 'The same rules and costs, chosen for you.', group: 'more' });
     return out;
@@ -256,7 +258,7 @@ export function autoCommand(f: Fight, offers: Offer[], known: Prepared[]): Comma
   if (f.foe.steady <= 0 && !f.foe.stun) { const hold = where(m => m.scaling === 'none' && m.poise >= 5); if (hold && f.foe.hp > f.foe.max * 0.3) return hold.cmd; }
   if (share < 0.5) { const heal = where(m => m.effects.some(e => e.t === 'heal')); if (heal) return heal.cmd; }
   // hurt, with a sound companion behind you: send it forward and let it take the blows
-  if (!f.deadly && me === f.hero && f.beast && share < 0.55 && f.beast.hp > f.beast.max * 0.5 && !f.foe.charging) { const sw = open.find(o => o.cmd.t === 'switch'); if (sw) return sw.cmd; }
+  if (!f.risky && me === f.hero && f.beast && share < 0.55 && f.beast.hp > f.beast.max * 0.5 && !f.foe.charging) { const sw = open.find(o => o.cmd.t === 'switch'); if (sw) return sw.cmd; }
   // losing: get out. To the death this matters more, not less, so it is tried sooner
   const behind = share < f.foe.hp / f.foe.max;
   // to the death, judge the race as it is going: what has been taken and dealt each round is in plain sight

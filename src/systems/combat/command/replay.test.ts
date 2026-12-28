@@ -132,3 +132,23 @@ describe('a fight that comes with the passing of time', () => {
     expect(paused).toBe(1);
   });
 });
+
+describe('a companion who dies', () => {
+  it('is never reported as recovering', () => {
+    let died = 0;
+    for (let seed = 0; seed < 120 && died < 2; seed++) {
+      const s = life(seed);
+      const n = Object.values(s.npcs).find(x => x.alive)!;
+      (s.sys.social ??= { appr: {}, companions: [] } as never);
+      (s.sys.social as { companions: string[] }).companions = [n.id];
+      runTrigger(s, { kind: 'test:fight', args: [['young_dragon'], true] });
+      for (let i = 0; i < 80 && tapeOf(s); i++) { submit(s, tapeOf(s)!.cmds.length, { t: 'auto' }); resume(s); }
+      const last = (s.sys.combat as { last: { companions?: string[] } }).last;
+      if (s.npcs[n.id].alive) continue;
+      died++;
+      expect(last.companions!.join(' ')).toContain('has died');
+      expect(last.companions!.join(' ')).not.toContain('recover');
+    }
+    expect(died).toBeGreaterThan(0);
+  });
+});

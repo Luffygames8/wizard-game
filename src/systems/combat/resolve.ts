@@ -411,7 +411,9 @@ export function runCombat(s: RunState, eff: CombatEffect, ctx: Ctx): LastFight {
   if (!training) for (const p of COMBAT) p.after?.(s, result, ctx);
   // what became of a companion is part of the result the player reads
   if (command && result.alliesDown.length) {
-    const said = ctx.notes.slice(before).filter(n => / fell| is hurt| died/.test(n));
+    // said from what is true now, whichever system kept the companion: the dead are never reported as recovering
+    const dead = result.alliesDown.map(a => s.npcs[a.slice(a.indexOf(':') + 1)]).filter(n => n && !n.alive).map(n => `${n.name} has died.`);
+    const said = [...dead, ...ctx.notes.slice(before).filter(n => / is hurt| died/.test(n))];
     last.companions = said.length ? said : ['Your companion went down, and will recover.'];
   }
   if (outcome === 'won') {

@@ -32,7 +32,7 @@ The first such run showed 51 deaths, mostly beast tamers: the old resolver let a
 ## What is not met or is weak
 - **Fight length (C5):** ordinary fights are 2-5 rounds, which I estimate at well under a minute, not one to three. Lengthening them raised deaths in the whole-life runs, so it is left for your decision.
 - **Preparation matters little for strong martial builds:** a single ability wins equal-level knight and troll fights.
-- **Magic trails martial against the boss** at equal level (about 30% against 100%; the old rules gave 0% and 98%).
+- **Magic trails martial against the boss** at equal level (in non-deadly fights about 30% against 100%; the old rules gave 0% and 98%. To the death, automatic play mostly retreats).
 - **Ambush detection** is deliberately simple: a keen eye or an animal at your side.
 - Not simulated on their own: resistance and immunity, resource depletion, healing loops, and manual against automatic play. Manual play has no policy to simulate; rules and costs are the same code for both.
 - Career earnings by calling (40-60 lives each, so rough): swordsmen earn less than under the old rules (816 against 1184 gold); the other callings are about level. I have not isolated why.
@@ -43,7 +43,7 @@ The first such run showed 51 deaths, mostly beast tamers: the old resolver let a
 A held debt is a notice that must be answered, with the amount, what it does and how to repay; repaying can open a fight, which is then shown. Accelerated childhood: **122 taps** for one scripted child (206 before), every meaningful choice still asked.
 
 ## Verification
-- `npm test` 1,696 passed; typecheck and build clean.
+- `npm test` 1,697 passed; typecheck and build clean.
 - Browser (Chromium with touch emulation; **no physical phone**): the fight screen checks (25), S1-S6, S11-S16, S18, morning, orchard, opening, transfer, storage, touch, spatial smoke and the four-year academy career, all passing. The last full run was before the final change to the automatic policy; the fight and S18 checks were repeated after it.
 - Independent audits at the replay foundation, the engine and the playable build, with rechecks.
 - Not verified: a person playing it by hand, real phones, and fights inside a live academy term or routine week (none occurred in the audited runs).
