@@ -34,7 +34,7 @@ const choose = async (p, text) => { await p.getByRole('menuitem', { name: text }
 const reload = async p => { await p.reload(); await sleep(700); await p.getByRole('button', { name: /Continue/ }).click(); await ready(p); };
 /** tap the middle of a map tile with a real touch; false if it is off screen or under a control */
 const tapTile = async (p, tx, ty) => {
-  const [x, y] = await p.evaluate(([tx, ty]) => { const st = window.__arcane.renderStats(); const cv = document.querySelector('canvas.world-canvas').getBoundingClientRect(); const k = cv.width / st.logicalW; return [cv.left + (tx * 16 + 8 - st.cam.x) * k, cv.top + (ty * 16 + 8 - st.cam.y) * k]; }, [tx, ty]);
+  const [x, y] = await p.evaluate(([tx, ty]) => { const st = window.__arcane.renderStats(); const cv = document.querySelector('canvas.world-canvas').getBoundingClientRect(); const k = cv.width / st.logicalW; return [cv.left + ((tx + .5) * (st.tilePx ?? 16) - st.cam.x) * k, cv.top + ((ty + .5) * (st.tilePx ?? 16) - st.cam.y) * k]; }, [tx, ty]);
   const on = await p.evaluate(([x, y]) => x >= 0 && y >= 0 && x < innerWidth && y < innerHeight && document.elementFromPoint(x, y)?.tagName === 'CANVAS', [x, y]);
   if (on) { await p.touchscreen.tap(x, y); await sleep(2600); } return on;
 };
