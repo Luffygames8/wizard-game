@@ -26,7 +26,7 @@ export interface Fight {
   weak: string[]; resist: string[]; immune: string[]; absorb: string[];
   field: Partial<Record<'lit' | 'rain', number>>;
   pool: { mana: number; vigor: number }; spent: { mana: number; vigor: number; health: number };
-  used: string[]; seen: string[]; revealed: boolean; fails: number;
+  used: string[]; seen: string[]; revealed: boolean; fails: number; began?: number;
   /** the most each pool may hold (what was there at the start) and what guarding has already won back */
   cap: { mana: number; vigor: number }; recovered: { mana: number; vigor: number };
   /** how incoming elements bite on the hero's side (gear, blood and wounds) */

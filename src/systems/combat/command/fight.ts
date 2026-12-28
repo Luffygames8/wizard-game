@@ -52,7 +52,7 @@ export function runFight(input: FightInput): FightOutcome {
     hero: combatant({ side: 'hero', name: s.hero.name, level: Math.max(1, Math.round(hero.atk / 3)), hp: hero.hp, max: hero.maxHp, atk: hero.atk, def: hero.def, matk: magic.matk, mdef: magic.mdef, spd: hero.spd, crit: hero.crit, passives }),
     beast: ally ? combatant({ side: 'beast', name: ally.name, level: enemy.level, hp: ally.stats.hp, atk: ally.stats.atk * (passives.includes('pack_bond') ? 1.1 : 1), def: ally.stats.def, spd: ally.stats.spd, passives: ['intercept'] }) : undefined,
     foe: combatant({ side: 'foe', name: enemy.name, level: enemy.level, hp: Math.round(foe.hp * plan.endurance), atk: foe.atk, def: foe.def, mdef: foe.def * 0.9, spd: foe.spd }),
-    exposed: 'hero', weak: enemy.weak, resist: enemy.resist, immune: plan.immune, absorb: plan.absorb, field: {},
+    exposed: 'hero', began: hero.hp, weak: enemy.weak, resist: enemy.resist, immune: plan.immune, absorb: plan.absorb, field: {},
     pool: { ...opening }, spent: { mana: 0, vigor: 0, health: 0 },
     used: [], seen: [], revealed: false, fails: 0, log: [...input.intro],
     cap: { ...opening }, recovered: { mana: 0, vigor: 0 }, felt: {},
@@ -259,6 +259,9 @@ export function autoCommand(f: Fight, offers: Offer[], known: Prepared[]): Comma
   if (!f.deadly && me === f.hero && f.beast && share < 0.55 && f.beast.hp > f.beast.max * 0.5 && !f.foe.charging) { const sw = open.find(o => o.cmd.t === 'switch'); if (sw) return sw.cmd; }
   // losing: get out. To the death this matters more, not less, so it is tried sooner
   const behind = share < f.foe.hp / f.foe.max;
+  // to the death, judge the race as it is going: what has been taken and dealt each round is in plain sight
+  const taken = f.round ? ((f.began ?? f.hero.max) - f.hero.hp) / f.round : 0, dealt = f.round ? (f.foe.max - f.foe.hp) / f.round : 0;
+  if (f.deadly && me === f.hero && taken > 0 && f.hero.hp / taken < 0.9 * f.foe.hp / Math.max(1, dealt) && open.some(o => o.cmd.t === 'flee')) return { t: 'flee' };
   // one try: a second is usually a round given away
   if (behind && !f.fails && share < (f.deadly ? 0.35 : 0.2) && open.some(o => o.cmd.t === 'flee')) return { t: 'flee' };
   if (f.foe.charging) {
@@ -268,15 +271,17 @@ export function autoCommand(f: Fight, offers: Offer[], known: Prepared[]): Comma
     if (protect && me.streak === 0) return protect.cmd;
     if (me.streak === 0) return { t: 'guard' };
   }
-  const worth = (m: Move) => {
+  const worth = (m: Move, who?: typeof me) => {
     if (m.scaling === 'none' || m.effects.some(e => e.t === 'heal') || m.protect) return -1;
-    const atk = m.scaling === 'magical' ? me.matk : me.atk;
+    const by = who ?? me;
+    const atk = m.scaling === 'magical' ? by.matk : by.atk;
     // only what has been learned or felt counts
     const known = f.revealed ? (m.element && (f.absorb.includes(m.element) || f.immune.includes(m.element)) ? 0 : keysOf(m).some(k => f.weak.includes(k)) ? 1.5 : keysOf(m).some(k => f.resist.includes(k)) ? 0.6 : 1) : undefined;
     const el = known ?? (m.element ? Math.max(0, f.felt[m.element] ?? 1) : 1);
     return (atk + 0.6 * m.power) * el * (m.accuracy / 100) * (m.charge ? 0.55 : 1);
   };
-  const best = open.filter(o => (o.cmd.t === 'ability' || o.cmd.t === 'strike' || (o.cmd.t === 'order' && me === f.beast))).map(o => ({ o, v: worth(moveOf(o)!) })).sort((a, b) => b.v - a.v)[0];
+  // an order spends the side's action all the same, so it is weighed against what the hero could do with it
+  const best = open.filter(o => o.cmd.t === 'ability' || o.cmd.t === 'strike' || o.cmd.t === 'order').map(o => ({ o, v: worth(moveOf(o)!, o.cmd.t === 'order' ? f.beast : undefined) })).sort((a, b) => b.v - a.v)[0];
   return best && best.v >= 0 ? best.o.cmd : { t: 'guard' };
 }
 
