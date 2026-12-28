@@ -1,0 +1,28 @@
+{
+  "base": "claude/spatial-prototype",
+  "_comment": "Who may edit what. First matching lane wins, in this order: qa-tests, art, world, qa. Anything unmatched belongs to the lead. Patterns: ** any depth, * within one folder.",
+  "order": ["qa-tests", "art", "world", "qa"],
+  "lanes": {
+    "qa-tests": { "owner": "qa", "paths": ["**/*.qa.test.ts"] },
+    "art": {
+      "owner": "art",
+      "paths": [
+        "art/**", "src/art/**", "public/**", "tools/assets/**",
+        "src/ui/world/art/**", "src/ui/world/canvasRenderer.ts", "src/ui/world/renderer.ts", "src/ui/world/viewport.ts", "src/ui/world/tiles.ts", "src/ui/world/sprites.ts", "src/ui/world/tint.ts",
+        "src/data/spatial/millbrook_mill.content.ts", "src/systems/spatial/artmap.test.ts",
+        "scripts/art-shots.mjs", "scripts/camera-matrix.mjs", "scripts/terrain-hashes.ts", "scripts/mapkit-shot.mjs",
+        "docs/ART_*", "docs/TERRAIN_ART_SPEC.md", "docs/WHEEL_ART_SPEC.md", "docs/handoff/art.md"
+      ]
+    },
+    "world": {
+      "owner": "world",
+      "paths": [
+        "src/data/spatial/**", "src/data/story/**", "src/data/world/**", "src/data/outings/**",
+        "src/systems/spatial/**", "src/systems/morning/**", "src/systems/outings/**",
+        "src/ui/world/**",
+        "docs/WORLD_*", "docs/handoff/world.md"
+      ]
+    },
+    "qa": { "owner": "qa", "paths": ["scripts/**", "docs/QA_*", "docs/handoff/qa.md"] }
+  }
+}

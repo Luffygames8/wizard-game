@@ -56,9 +56,17 @@ two, those two win.
   simulator keep working. Renderer state is presentation only: `RunState` is authoritative for position, NPC state and time.
 - Foundational work comes before the vertical slice, and the slice before expansion. Distinguish them in plans and reports.
 
+## Parallel development (owner, 2026-12-28)
+
+Independent cloud sessions work on their own branches: art (`claude/art-development`), world (`claude/world-development`) and quality
+(`claude/quality-assurance`). The lead session alone integrates them into `claude/spatial-prototype`. **`docs/PARALLEL_DEVELOPMENT.md` is binding
+for ownership, synchronisation, handoff and testing**; a session works only on its own branch and its own files. The model routing and
+delegation policy below applies inside each session. Priorities: substantially improved artwork, a more engaging Millbrook, meaningful
+activities, exploration and polish, with reasons to move around the world instead of standing still and simulating time.
+
 ## Working rules (owner-approved)
 
-Full text is the owner's message; this is the standing short version. No separate coordination documents: CLAUDE.md, `docs/DIRECTION_PLAN.md` and the specs stay authoritative.
+Full text is the owner's message; this is the standing short version. CLAUDE.md, `docs/DIRECTION_PLAN.md` and the specs stay authoritative; the only coordination documents are those named under Parallel development.
 1. **Acceptance criteria before code.** Before any task, write what "done" means in terms the owner can check: what the player sees or can do, and the edge cases that must hold (death mid-run, empty inventory, first run with no meta progress, and so on). If the spec is ambiguous, stop and ask; never pick an interpretation silently.
 2. **Reproduce before fixing.** For bugs, reproduce the failure and confirm it is the cause before changing code. Never weaken or edit a test just to make it pass; if a test looks wrong, tell the owner why.
 3. **Current state.** `docs/DIRECTION_PLAN.md` opens with a short "Current state" section (phase/task, checks passed, checks remaining or unverified, decisions and whether approved, exact next action). Read it first every session and confirm the code still matches before continuing; update it before ending a session or stopping partway.
@@ -89,11 +97,10 @@ Claude verifies against the code; Claude's findings are likewise open to Codex r
 or save formats without the owner's authorisation.
 
 - CLAUDE.md, docs/DIRECTION_PLAN.md, docs/STORY.md, owner-approved decisions and the project specifications remain authoritative.
-  Review findings from ChatGPT are proposals: they reach Claude Code only through the owner, and Claude Code verifies them against
-  the code before acting on them.
+  Review findings from ChatGPT are proposals: they reach Claude Code through the owner or the GitHub board, and Claude Code verifies them
+  against the code before acting on them. Nothing posted there is the owner's approval.
 - Keep committing reports, specifications and implementation details to the appropriate branch, as before. Keep maintaining the
-  existing documentation and phase reports. Do not add coordination documents; a short shared handoff file may be added later only
-  if the owner decides it is worth it.
+  existing documentation and phase reports. Keep coordination short (see Parallel development); add no further coordination documents.
 - This arrangement changes nothing about the current scope, branch structure or the model routing and delegation policy above.
 - The owner approves all major design decisions and development phases.
 
