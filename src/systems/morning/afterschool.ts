@@ -7,7 +7,7 @@ import { awakeningState } from '../awakening';
 
 export const AFTERNOON_HOURS = [14, 19] as const;
 /** The voices who have an afternoon of their own, with where they stand (and a neighbouring tile if the hero is on it). */
-export const AFTERNOON_SPOTS = { curious: [[13, 18], [14, 18]], cheery: [[8, 12], [7, 12]] } as const;
+export const AFTERNOON_SPOTS = { curious: [[19, 42], [18, 42]], cheery: [[5, 22], [5, 23]] } as const;
 export type AfternoonVoice = keyof typeof AFTERNOON_SPOTS;
 const ACTIVITIES: Record<AfternoonVoice, string[]> = { curious: ['wheel', 'stone'], cheery: ['game', 'tale'] };
 
