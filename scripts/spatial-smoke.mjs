@@ -751,8 +751,11 @@ try {
   // ------------------------------------------------------------------ hidden tab pauses the loop
   {
     const ctx = await browser.newContext({ ...devices['iPhone 13'] }); const page = await ctx.newPage(); await openPrototype(page);
-    await sleep(600); const a = await page.evaluate(() => window.__arcane.fps());
-    check('idle redraw rate is low when nothing animates', a <= 12, `${a} fps idle`);
+    // the rate is frames in the last second, so start-up (baking an art map, the first redraws) has to be out of that second before it means "idle"
+    await page.evaluate(() => window.__arcane.ready); await sleep(2000);
+    const seen = []; for (let i = 0; i < 5; i++) { seen.push(await page.evaluate(() => window.__arcane.fps())); await sleep(400); }
+    const a = [...seen].sort((x, y) => x - y)[2];
+    check('idle redraw rate is low when nothing animates', a <= 12, `${a} fps idle (samples ${seen.join(', ')})`);
     await ctx.close();
   }
   check('no page errors or console errors', errors.length === 0, errors.slice(0, 3).join(' | '));
