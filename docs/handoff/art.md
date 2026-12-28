@@ -17,7 +17,7 @@ so it measures start-up. Sampling later would fix it.
 
 ## Villagers told apart (QA finding)
 Stand-ins now differ in hair, clothes and build (`art/villagers.ts`): the four named people have set looks and grown-ups are taller.
-**Need from world:** `young?: boolean` on `ViewNpc`, set by the providers. Without it a classmate's parent or guardian is drawn child-sized.
+World added `young` to `ViewNpc` (`250ee8a`); integrate it with `4c98a0f` so parents and guardians are drawn grown. Art needs no further change.
 
 ## Waiting
 Villager and interior sheets (briefs 1 and 2 in `docs/ART_BACKLOG.md`).
