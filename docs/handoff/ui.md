@@ -22,3 +22,11 @@
 - World: integrate `systems/outings` (f3be3a2), then `src/ui/rpg/opportunities/source.ts` imports it and the copied type goes.
 - Engine, owner decision already recorded (TECH_BACKLOG 1): equipping should cost no time; `smith_equip` / `smith_unequip` still take 15 minutes. Not changed here.
 - Quality's finding (docs/QA_CHILDHOOD.md), first half done: the unmapped-place list folds away a child's refused grown-up actions into one line (276 UI tests, `spatial-smoke` 220/220, build ok). Still open for the coordinator: whether a child may let a season pass, which the walking menu hides and that list allows.
+
+## Third slice (controls, responsiveness, onboarding)
+- A and B act as the finger lands, also while another finger holds the D-pad (checked with two synthetic touches, both orientations).
+- A quick pad tap inside the walking interval was dropped (reproduced in `quicktap.test.ts`, then fixed). `src/ui/world/driver.ts` is world's file: in its own `shared:` commit.
+- A walking world works out the action list only when a menu shows it (about 10 ms a render on a desktop, timed in node).
+- A hint points at gear that is carried and not worn.
+- Opportunities shows a requirement as written (world writes a full sentence).
+- Checks: typecheck ok, `npm test` 1717 passed in 128 files, `touch-verify` 78/78, `spatial-smoke` 219/220. The failure ("idle redraw rate is low", 14 fps against 12) also happens on claude/spatial-prototype at 440c5d1 without these changes (15 fps).
