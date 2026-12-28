@@ -4,7 +4,7 @@
 - Bag: gear can be equipped or taken off from the item's detail, with the net change shown first. A change that would secure a victory or raise an event asks to confirm.
 - Character: every row in a slot's list shows its net difference from what is worn.
 - Fight: the last command's health change floats on each bar; log lines are marked dealt / taken / healed / warning and older lines dim; prepared abilities are one tap (they were two). Combat rules are untouched.
-- Opportunities page and Start menu entry. The entry appears only when the list is not empty, so a real build shows nothing yet. `?sample=opportunities` shows labelled sample rows.
+- Opportunities page and Start menu entry, listing world's `systems/outings`. The entry appears once the hero has come across something.
 
 ## Taps (counted from the code paths, not a timed playthrough)
 - Equip a piece you are looking at in the Bag: 4 to 5 more taps before (Back, Character, slot, piece, Equip), 1 now.
@@ -19,7 +19,6 @@
 - `scripts/spatial-smoke.mjs` (quality lane), in its own `shared:` commit: the Bag now offers Equip, so the old "no action" check was replaced.
 
 ## Requests / next
-- World: integrate `systems/outings` (f3be3a2), then `src/ui/rpg/opportunities/source.ts` imports it and the copied type goes.
 - Engine, owner decision already recorded (TECH_BACKLOG 1): equipping should cost no time; `smith_equip` / `smith_unequip` still take 15 minutes. Not changed here.
 - Quality's finding (docs/QA_CHILDHOOD.md), first half done: the unmapped-place list folds away a child's refused grown-up actions into one line (276 UI tests, `spatial-smoke` 220/220, build ok). Still open for the coordinator: whether a child may let a season pass, which the walking menu hides and that list allows.
 

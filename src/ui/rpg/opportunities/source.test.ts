@@ -1,16 +1,23 @@
 import { describe, it, expect } from 'vitest';
-import { SAMPLE, currentOpportunities, ordered } from './source';
-import type { RunState } from '../../../core';
+import { boot } from '../../../core/boot';
+import { newOpeningRun } from '../../../systems/awakening';
+import { currentOpportunities, ordered, type Opportunity } from './source';
 
-const s = {} as RunState;
+boot();
+const o = (id: string, state: Opportunity['state'], place = 'millbrook'): Opportunity => ({ id, kind: 'errand', title: id, place, where: '', state });
+
 describe('opportunities', () => {
-  it('a real build lists no made-up work; samples only when asked for', () => {
-    expect(currentOpportunities(s, '')).toEqual([]);
-    expect(currentOpportunities(s, '?sample=opportunities')).toBe(SAMPLE);
+  it('a new life has come across nothing, so no menu entry', () => {
+    expect(currentOpportunities(newOpeningRun({ seed: 1 }))).toEqual([]);
   });
-  it('puts what is under way and open first, and never changes the list given', () => {
-    const before = SAMPLE.map(o => o.id);
-    expect(ordered(SAMPLE, 'millbrook').map(o => o.state)).toEqual(['active', 'open', 'locked', 'waiting']);
-    expect(SAMPLE.map(o => o.id)).toEqual(before);
+  it('lists what the hero has come across', () => {
+    const s = newOpeningRun({ seed: 1 }); s.sys.outings = { stones: ['x'] };
+    expect(currentOpportunities(s).map(x => x.id)).toContain('stones');
+  });
+  it('puts what is under way and open first, here before elsewhere, and never changes the list given', () => {
+    const list = [o('d', 'done'), o('b', 'open', 'away'), o('c', 'locked'), o('e', 'waiting'), o('a', 'open'), o('f', 'active')];
+    const before = list.map(x => x.id);
+    expect(ordered(list, 'millbrook').map(x => x.id)).toEqual(['f', 'a', 'b', 'c', 'e', 'd']);
+    expect(list.map(x => x.id)).toEqual(before);
   });
 });
