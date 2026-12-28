@@ -71,9 +71,9 @@ export function RoundScreen({ view, send }: { view: FightView; send: (c: Command
   const rows: Row[] = menu
     ? [{ id: 'back', label: 'Back', run: () => setMenu(undefined) }, ...of(menu).map(offer)]
     : [
-      { id: 'attack', label: 'Attack', off: !attack, run: () => send(attack.cmd) },
+      { id: 'attack', label: attack?.cmd.t === 'wait' ? 'Recover' : 'Attack', sub: attack?.cmd.t === 'wait' ? 'Staggered' : undefined, off: !attack, run: () => send(attack.cmd) },
       { id: 'abilities', label: 'Abilities', off: !of('ability').length, run: () => setMenu('ability') },
-      { id: 'guard', label: 'Guard', run: () => send(guard.cmd) },
+      { id: 'guard', label: 'Guard', off: !guard, run: () => send(guard.cmd) },
       { id: 'more', label: 'More', run: () => setMenu('more') },
     ];
   const [at, setAt] = usePad(rows, () => setMenu(undefined));

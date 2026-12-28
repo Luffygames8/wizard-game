@@ -953,6 +953,8 @@ export const Ability = z.object({
   cost: z.object({ mana: z.number().int().optional(), vigor: z.number().int().optional(), health: z.number().int().optional() }).strict().default({}),
   /** full protection: blocks eligible attacks on success, priority +5, shares the guard streak */
   protect: z.boolean().default(false), unblockable: z.boolean().default(false), glance: z.boolean().default(false),
+  /** goes straight through defence */
+  pierce: z.boolean().default(false),
   poise: z.number().int().min(0).max(5).default(1),
   /** a round of preparation before it lands; broken poise always stops it, 'contact' also any blow that lands */
   charge: z.object({ interrupt: z.enum(['poise', 'contact']), cue: text }).strict().optional(),

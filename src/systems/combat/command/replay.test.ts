@@ -1,25 +1,10 @@
 /** S19 replay proof: identical state from identical commands, across reloads, exactly once. */
 import { describe, expect, it } from 'vitest';
 import { applyEffects, deserialize, doAction, choose, newCtx, serialize, type RunState } from '../../../core';
-import { registerTrigger, resume, runTrigger, submit, tapeOf, type Command, type TriggerResult } from '../../../core/commands';
-import { newOpeningRun } from '../../awakening/opening';
-import { ensureBoot, metaFor } from '../../../sim/sim';
+import { resume, runTrigger, submit, tapeOf, type Command, type TriggerResult } from '../../../core/commands';
+import { life } from './testkit';
 import type { FightView, PrepareView } from './fight';
 
-ensureBoot();
-registerTrigger('test:fight', (s, [enemies, deadly]) => {
-  for (const enemy of enemies as string[]) applyEffects(s, [{ op: 'combat', enemy, deadly: !!deadly } as never], newCtx({ source: 'test' }));
-  return { ok: true };
-});
-
-export function life(seed = 7, age = 100): RunState {
-  const s = newOpeningRun({ seed, family: 'peasant' }, metaFor('all'));
-  s.flags['combat:command'] = true;
-  s.hero.ageSeasons = age; s.status = 'active'; delete s.pending; s.queue = [];
-  s.res.health = { cur: 100, max: 100 };
-  s.runId = 'replay';   // the only thing about a new life that is not seeded
-  return s;
-}
 const json = (s: RunState) => serialize(s, 1);
 const load = (s: RunState) => deserialize(json(s));
 const bare = (s: RunState) => { const c = load(s); delete c.sys.fight; return json(c); };
@@ -115,7 +100,8 @@ describe('command replay', () => {
     let r = runTrigger(s, { kind: 'test:fight', args: [['barrow_king'], false] });
     let slowest = 0; let i = 0;
     while (r.state === 'paused') {
-      submit(s, tapeOf(s)!.cmds.length, i++ ? { t: 'guard' } : { t: 'prepare', ids: [] });
+      const v = r.view as View;
+      submit(s, tapeOf(s)!.cmds.length, i++ ? (v as FightView).offers.find(o => o.cmd.t === 'guard')?.cmd ?? (v as FightView).offers[0].cmd : { t: 'prepare', ids: [] });
       const t = performance.now(); r = resume(s); slowest = Math.max(slowest, performance.now() - t);
     }
     expect(r.state).toBe('done'); expect(slowest).toBeLessThan(100);

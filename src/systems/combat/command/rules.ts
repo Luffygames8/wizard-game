@@ -13,6 +13,10 @@ export interface Combatant {
   poise: number; maxPoise: number; status: Partial<Record<StatusId, number>>; settling: Partial<Record<StatusId, number>>;
   shield: number; streak: number; stun: number; steady: number; accuracy: number; passives: string[];
   charging?: string;
+  /** the gathered move can be broken by any blow that lands */
+  fragile?: boolean;
+  /** a broken gathering: this round's action is gone and the move cannot be started again until `barred.until` */
+  lost?: boolean; barred?: { id: string; until: number };
   /** this round only */
   guard: number; covered: boolean; counter?: { reduce: number; factor: number }; reacted: boolean;
 }
@@ -23,6 +27,12 @@ export interface Fight {
   field: Partial<Record<'lit' | 'rain', number>>;
   pool: { mana: number; vigor: number }; spent: { mana: number; vigor: number; health: number };
   used: string[]; seen: string[]; revealed: boolean; fails: number;
+  /** the most each pool may hold (what was there at the start) and what guarding has already won back */
+  cap: { mana: number; vigor: number }; recovered: { mana: number; vigor: number };
+  /** how incoming elements bite on the hero's side (gear, blood and wounds) */
+  taken: Record<string, number>;
+  /** what has been felt to bite or not: shown in the log, so anyone may act on it */
+  felt: Record<string, number>;
   log: string[]; over?: 'won' | 'lost' | 'fled' | 'limit';
 }
 export type Action =
@@ -54,6 +64,8 @@ export const protectChance = (streak: number) => Math.pow(3, -streak);
 
 function inflict(f: Fight, to: Combatant, id: StatusId, turns: number) {
   if (to.side === 'foe' && f.immune.includes(id)) { f.log.push(`${to.name} cannot be ${id}.`); return; }
+  // control is never stretched while it holds: it runs out, and then there is a gap
+  if (CONTROL.includes(id) && has(to, id)) return;
   if (to.settling[id]) { f.log.push(`${to.name} shakes it off: too soon to be ${id} again.`); return; }
   const n = id !== 'braced' && id !== 'warded' && id !== 'quickened' && CONTROL.includes(id) && to.passives.includes('still_mind') ? turns - 1 : turns;
   if (n <= 0) return;
@@ -69,12 +81,18 @@ function hurt(f: Fight, to: Combatant, amount: number): number {
   to.hp = Math.max(0, to.hp - a);
   return a;
 }
+function breakCharge(f: Fight, to: Combatant) {
+  if (!to.charging) return;
+  to.barred = { id: to.charging, until: f.round + 2 }; to.lost = true;
+  delete to.charging; delete to.fragile;
+  f.log.push(`${to.name}'s gathering is broken.`);
+}
 function breakPoise(f: Fight, to: Combatant, amount: number) {
   if (amount <= 0 || has(to, 'braced') || to.steady > 0) return;
   to.poise -= amount;
   if (to.poise > 0) return;
   to.poise = to.maxPoise; to.stun = 1; to.steady = 3;
-  if (to.charging) { delete to.charging; f.log.push(`${to.name}'s gathering is broken.`); }
+  breakCharge(f, to);
   f.log.push(`${to.name} is staggered and loses their footing.`);
 }
 
@@ -83,16 +101,21 @@ export function baseDamage(att: Combatant, def: Combatant, move: Move): number {
   if (move.scaling === 'none') return 0;
   const magical = move.scaling === 'magical';
   const attack = (magical ? att.matk : att.atk) * (has(att, 'weakened') ? 0.75 : 1);
-  const guard = (magical ? def.mdef : def.def) * (has(def, 'exposed') ? 0.75 : 1) * (def.passives.includes('thick_skin') ? 1.1 : 1);
+  const guard = (move.pierce ? 0 : magical ? def.mdef : def.def) * (has(def, 'exposed') ? 0.75 : 1) * (def.passives.includes('thick_skin') ? 1.1 : 1);
   const s = Math.max(1, attack + 0.6 * move.power);
   return (s * s) / (s + Math.max(0, guard));
 }
-export function elementOf(f: Fight, target: Combatant, element: string | undefined): number {
-  if (!element) return 1;
-  if (target.side !== 'foe') return 1;
-  if (f.absorb.includes(element)) return -0.5;
-  if (f.immune.includes(element)) return 0;
-  return f.weak.includes(element) ? 1.5 : f.resist.includes(element) ? 0.6 : 1;
+/** Everything about a blow that a resistance or weakness can name: its element, its own tags and the manner of it. */
+export function keysOf(move: Move): string[] {
+  const manner = move.scaling !== 'physical' ? [] : move.delivery === 'contact' ? ['melee'] : ['ranged'];
+  return [...(move.element && move.element !== 'none' ? [move.element] : []), ...move.tags, ...manner, ...(move.poise >= 3 ? ['heavy'] : [])];
+}
+export function elementOf(f: Fight, target: Combatant, move: Move): number {
+  if (target.side !== 'foe') return move.element ? (f.taken[move.element] ?? 1) : 1;
+  const keys = keysOf(move);
+  if (move.element && f.absorb.includes(move.element)) return -0.5;
+  if (move.element && f.immune.includes(move.element)) return 0;
+  return keys.some(k => f.weak.includes(k)) ? 1.5 : keys.some(k => f.resist.includes(k)) ? 0.6 : 1;
 }
 export const accuracyOf = (att: Combatant, def: Combatant, move: Move) => clamp(move.accuracy + att.accuracy - (has(att, 'blinded') ? 25 : 0) - (has(def, 'quickened') ? 8 : 0), 10, 100);
 
@@ -108,7 +131,8 @@ function strike(f: Fight, att: Combatant, def: Combatant, move: Move, r: RngHold
   if (move.scaling !== 'none') {
     let bonus = 1;
     for (const e of move.effects) if (e.t === 'bonus' && has(def, e.status)) { bonus *= e.mult; if (e.consume) delete def.status[e.status]; }
-    const element = elementOf(f, def, move.element);
+    const element = elementOf(f, def, move);
+    if (element !== 1 && def.side === 'foe' && move.element) f.felt[move.element] = element;
     const soaked = move.element === 'lightning' && has(def, 'soaked') ? 1.25 : 1;
     const crit = rand(r) < att.crit ? 1.5 : 1;
     const mult = Math.min(2.5, Math.max(0, element) * bonus * soaked * crit);
@@ -131,26 +155,22 @@ function strike(f: Fight, att: Combatant, def: Combatant, move: Move, r: RngHold
     f.log.push(`${def.name} answers and strikes back for ${back}.`);
   }
   if (dealt > 0) {
-    if (def.charging && move.delivery === 'contact' && chargeBreaksOnContact(def)) { delete def.charging; f.log.push(`${def.name}'s gathering is broken.`); }
+    if (def.fragile && move.delivery === 'contact') breakCharge(f, def);
     breakPoise(f, def, move.poise);
   }
   for (const e of move.effects) {
     if (e.t === 'status' && e.on === 'target' && def.hp > 0 && (e.chance >= 1 || rand(r) < e.chance)) inflict(f, def, e.id, e.turns);
-    if (e.t === 'drain' && dealt > 0) { const back = Math.min(att.max - att.hp, Math.round(dealt * e.factor)); att.hp += back; if (back) f.log.push(`${att.name} takes back ${back}.`); }
+    if (e.t === 'drain' && dealt > 0 && att.hp > 0) { const back = Math.min(att.max - att.hp, Math.round(dealt * e.factor)); att.hp += back; if (back) f.log.push(`${att.name} takes back ${back}.`); }
   }
 }
-/** Set by the engine's caller: whether the move a combatant is gathering can be broken by a blow that lands. */
-let contactBreaks: (moveId: string) => boolean = () => false;
-export const setChargeRule = (fn: (moveId: string) => boolean) => { contactBreaks = fn; };
-const chargeBreaksOnContact = (c: Combatant) => !!c.charging && contactBreaks(c.charging);
-
 function selfEffects(f: Fight, me: Combatant, other: Combatant, move: Move) {
   for (const e of move.effects) {
     if (e.t === 'status' && (e.on === 'self' || move.delivery === 'self')) inflict(f, e.on === 'self' ? me : other, e.id, e.turns);
-    if (e.t === 'heal' && e.factor > 0) { const n = Math.min(me.max - me.hp, Math.round((move.power || 4) * e.factor + me.max * 0.05)); me.hp += n; f.log.push(`${me.name} recovers ${n}.`); }
-    if (e.t === 'shield') { const n = Math.round(e.factor > 0 ? move.power * e.factor + me.matk * 0.3 : me.max * 0.12); me.shield += n; f.log.push(`${me.name} is shielded for ${n}.`); }
+    if (e.t === 'heal' && e.factor > 0 && me.side === 'foe' && has(me, 'burning')) f.log.push(`${me.name} cannot close its wounds while it burns.`);
+    else if (e.t === 'heal' && e.factor > 0) { const n = Math.min(me.max - me.hp, Math.round((move.power || 4) * e.factor + me.max * 0.05)); me.hp += n; f.log.push(`${me.name} recovers ${n}.`); }
+    if (e.t === 'shield') { const n = Math.round(e.factor > 0 ? move.power * e.factor + me.matk * 0.3 : me.max * 0.12); me.shield = Math.max(me.shield, n); f.log.push(`${me.name} is shielded for ${n}.`); }
     if (e.t === 'counter') me.counter = { reduce: e.reduce, factor: e.factor };
-    if (e.t === 'restore' && me.side === 'hero') f.pool[e.pool] += e.amount;
+    if (e.t === 'restore' && me.side === 'hero') f.pool[e.pool] = Math.min(f.cap[e.pool], f.pool[e.pool] + e.amount);
     if (e.t === 'field') f.field[e.id] = e.turns;
     if (e.t === 'cleanse') for (const k of HARMFUL) delete me.status[k];
     if (e.t === 'reveal') { f.revealed = true; f.log.push(`You read ${other.name}: you know now what they favour, and what hurts them.`); }
@@ -159,9 +179,14 @@ function selfEffects(f: Fight, me: Combatant, other: Combatant, move: Move) {
 
 function perform(f: Fight, me: Combatant, other: Combatant, a: Action, r: RngHolder) {
   if (me.hp <= 0 || f.over) return;
-  if (me.stun > 0) { me.stun--; me.streak = 0; f.log.push(`${me.name}: staggered, no action.`); return; }
+  if (me.stun > 0) { me.stun--; f.log.push(`${me.name}: staggered, no action.`); return; }
+  if (me.lost) { f.log.push(`${me.name} is thrown off, and does nothing more.`); return; }
+  // a gathered blow is loosed now or let go: it cannot be carried about
+  if (me.charging && !((a.t === 'move' || a.t === 'order') && a.id === me.charging)) { delete me.charging; delete me.fragile; f.log.push(`${me.name} lets the gathering go.`); }
   const defensive = a.t === 'guard' || ((a.t === 'move' || a.t === 'order') && a.move.protect);
   const k = me.streak; me.streak = defensive ? k + 1 : 0;
+  // an order is the side's action: the one who gave it has not been defending either
+  if (a.t === 'order' && !defensive) f.hero.streak = 0;
   if (a.t === 'wait') return;
   if (a.t === 'guard') {
     const cuts = me.passives.includes('steady_guard') ? STEADY_CUT : GUARD_CUT;
@@ -170,7 +195,10 @@ function perform(f: Fight, me: Combatant, other: Combatant, a: Action, r: RngHol
     if (me.side === 'hero') {
       // guarding wins breath back, never more than half of what this fight has cost
       const n = me.passives.includes('deep_breath') ? 4 : 2;
-      for (const p of ['mana', 'vigor'] as const) { const back = Math.min(n, Math.floor(f.spent[p] / 2)); if (back > 0) { f.pool[p] += back; f.spent[p] -= back; } }
+      for (const p of ['mana', 'vigor'] as const) {
+        const back = Math.min(n, Math.floor(f.spent[p] / 2) - f.recovered[p], f.cap[p] - f.pool[p]);
+        if (back > 0) { f.pool[p] += back; f.recovered[p] += back; }
+      }
     }
     return;
   }
@@ -182,9 +210,10 @@ function perform(f: Fight, me: Combatant, other: Combatant, a: Action, r: RngHol
     return;
   }
   const move = a.move;
-  if (has(me, 'silenced') && move.scaling === 'magical' && me.side !== 'foe') { f.log.push(`${me.name} cannot find the words: ${move.name} fails.`); return; }
-  if (move.charge && me.charging !== a.id) { me.charging = a.id; f.log.push(`${me.name} ${move.charge.cue}`); return; }
-  delete me.charging;
+  if (has(me, 'silenced') && move.scaling === 'magical') { delete me.charging; delete me.fragile; f.log.push(`${me.name} cannot find the words: ${move.name} fails.`); return; }
+  if (me.side === 'foe' && !f.seen.includes(a.id)) f.seen.push(a.id);   // only what is really seen is remembered
+  if (move.charge && me.charging !== a.id) { me.charging = a.id; me.fragile = move.charge.interrupt === 'contact'; f.log.push(`${me.name} ${move.charge.cue}`); return; }
+  delete me.charging; delete me.fragile;
   // whoever acts for the hero's side, the hero pays and the hero's pools are what run out
   if (move.protect) {
     me.covered = rand(r) < protectChance(k);
@@ -194,7 +223,7 @@ function perform(f: Fight, me: Combatant, other: Combatant, a: Action, r: RngHol
   }
   if (move.delivery === 'self') { f.log.push(`${me.name}: ${move.name}.`); selfEffects(f, me, other, move); return; }
   strike(f, me, other, move, r);
-  selfEffects(f, me, other, { ...move, effects: move.effects.filter(e => e.t === 'field' || e.t === 'restore' || (e.t === 'status' && e.on === 'self')) });
+  selfEffects(f, me, other, { ...move, effects: move.effects.filter(e => e.t === 'field' || e.t === 'restore' || e.t === 'shield' || (e.t === 'status' && e.on === 'self')) });
 }
 
 export const exposedOf = (f: Fight) => (f.exposed === 'beast' && f.beast && f.beast.hp > 0 ? f.beast : f.hero);
@@ -208,7 +237,7 @@ export function order(f: Fight, hero: Action, foe: Action): ('hero' | 'foe')[] {
 export function step(f: Fight, hero: Action, foe: Action) {
   f.round++;
   const actor = hero.t === 'order' && f.beast ? f.beast : exposedOf(f);
-  for (const c of [f.hero, f.beast, f.foe]) if (c) { c.guard = 0; c.covered = false; c.reacted = false; delete c.counter; }
+  for (const c of [f.hero, f.beast, f.foe]) if (c) { c.guard = 0; c.covered = false; c.reacted = false; c.lost = false; delete c.counter; }
   for (const who of order(f, hero, foe)) {
     if (f.over || f.foe.hp <= 0 || f.hero.hp <= 0) break;
     if (who === 'hero') perform(f, actor, f.foe, hero, stream(f, 'hero'));

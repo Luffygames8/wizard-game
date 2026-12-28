@@ -9,7 +9,7 @@ import { all, find, get } from '../../core/db';
 import { REG, type Ctx } from '../../core/registry';
 import { applyEffects, canAfford, newCtx } from '../../core/effects';
 import { attr, modded, moddedExact, resMax } from '../../core/mods';
-import { chance, fork, weighted } from '../../core/rng';
+import { chance, fork, seedFromString, weighted } from '../../core/rng';
 import { band } from '../../core/checks';
 import { tracks } from '../../core/progress';
 import { endRun } from '../../core/run';
@@ -20,6 +20,8 @@ import * as B from './balance';
 import { reportSettled } from '../../core/commands';
 import { runFight, type FightOutcome } from './command/fight';
 
+/** what a practice bout can never pay out */
+const REWARDS = ['gold', 'item', 'loot', 'meter', 'xp', 'charXp', 'skill'];
 const BRACKET_LEVEL: Record<string, number> = { bronze: 2, silver: 4, gold: 6, champion: 8 };
 const RARITY_LEVEL: Record<string, number> = { common: 1, uncommon: 2, rare: 4, epic: 6, mythic: 8, legendary: 9, primordial: 10 };
 /**
@@ -317,7 +319,10 @@ export function runCombat(s: RunState, eff: CombatEffect, ctx: Ctx): LastFight {
     options: b.options, training, ambush: eff.context === 'assassination' && !swornAlly, intro: lines,
   }) : undefined;
   const out = fought ?? simulate(s, b.input, { tryUse });
+  // however the fight was played, the life's own stream is where it was: what follows draws from a stream of this fight's own
+  const streamAt = s.rng;
   if (fought) {
+    s.rng = seedFromString(`${s.seed}:settle:${s.stats.fights ?? 0}:${e.id}`);
     lines.length = 0; lines.push(...fought.log);
     for (const id of ['mana', 'vigor'] as const) { const r = s.res[id]; if (r && fought.pool[id]) r.cur = Math.max(0, Math.min(resMax(s, id), r.cur + fought.pool[id])); }
     for (const u of fought.uses) {
@@ -393,7 +398,7 @@ export function runCombat(s: RunState, eff: CombatEffect, ctx: Ctx): LastFight {
   if (outcome === 'won') {
     if (!training && e.loot && REG.effects.has('loot')) applyEffects(s, [{ op: 'loot', table: e.loot }], ctx);
     if (!training && e.named && find('meter', 'fame')) applyEffects(s, [{ op: 'meter', id: 'fame', amount: B.FAME_NAMED_BASE + B.FAME_NAMED_PER_LEVEL * e.level }], ctx);
-    applyEffects(s, eff.onWin, ctx);
+    applyEffects(s, training ? eff.onWin?.filter(x => !REWARDS.includes(x.op)) : eff.onWin, ctx);
     ctx.notes.push(`Defeated ${e.name}`);
     notable(s, 'battle', `Defeated ${e.name}.`, { tone: 'good', imp: 1, attach: true });
   } else if (outcome === 'lost') {
@@ -408,7 +413,7 @@ export function runCombat(s: RunState, eff: CombatEffect, ctx: Ctx): LastFight {
     endRun(s, 'loss', 'death', `${s.hero.name} was slain by ${e.name}${eff.context === 'assassination' ? ' in an assassin\'s ambush' : ''}.`);
   }
   log(s, outcome === 'won' ? `You defeated ${e.name}.` : outcome === 'fled' ? `You escaped from ${e.name}.` : died ? `${e.name} killed you.` : `${e.name} beat you.`, outcome === 'won' ? 'good' : 'bad');
-  if (command) reportSettled(s, last);
+  if (command) { s.rng = streamAt; reportSettled(s, last); }
   return last;
 }
 

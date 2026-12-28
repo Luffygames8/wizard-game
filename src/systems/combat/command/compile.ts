@@ -28,7 +28,7 @@ export interface Prepared {
 
 const move = (p: Pick<Move, 'id' | 'name'> & Partial<Move>): Move => ({
   desc: p.name, discipline: 'general', delivery: 'self', scaling: 'none', power: 0, accuracy: 95, priority: 0, cost: {}, protect: false, unblockable: false,
-  glance: false, poise: 1, effects: [], tags: [], ...p,
+  glance: false, pierce: false, poise: 1, effects: [], tags: [], ...p,
 });
 
 export const strikeMove = (): Move => find('ability', 'strike') ?? move({ id: 'strike', name: 'Basic Strike', delivery: 'contact', scaling: 'physical' });
@@ -58,6 +58,15 @@ function fromOption(o: OptionView): Omit<Prepared, 'source' | 'uses' | 'item'> {
     case 'flee': m = move({ ...base, effects: [{ t: 'flee', bonus: p / 50 }] }); break;
     default: m = move({ ...base, effects: [status('quickened', 3, 'self'), status('exposed', 2)] });
   }
+  // what the advanced and ancient techniques do beyond their blow
+  const mech = tags.find(x => x.startsWith('mech:'))?.slice(5);
+  if (mech === 'pierce') m = { ...m, pierce: true, unblockable: true };
+  if (mech === 'drain') m = { ...m, effects: [...m.effects, { t: 'drain', factor: 0.5 }] };
+  if (mech === 'echo') m = { ...m, power: Math.round(m.power * 1.3) };
+  if (mech === 'bind') m = { ...m, effects: [...m.effects, status('bound', 2)] };
+  if (mech === 'surge') m = { ...m, effects: [...m.effects, status('quickened', 3, 'self')] };
+  if (mech === 'ward') m = { ...m, effects: [...m.effects, { t: 'shield', factor: 0.5 }] };
+  m = { ...m, tags };
   return { id: o.id, move: m, extra, dark: tags.includes('dark'), why: o.eff <= 0 ? 'Your injuries make this impossible' : undefined };
 }
 
@@ -78,7 +87,7 @@ export function knownAbilities(s: RunState, _c: CombatContext, options: OptionVi
   const authored: Prepared[] = all('ability')
     .filter(m => m.id !== 'strike' && m.discipline !== 'enemy' && !m.beast && meets(s, m, hasBeast))
     .sort((a, b) => a.id.localeCompare(b.id))
-    .map(m => ({ id: m.id, move: m, source: 'catalogue', uses: m.tags.includes('once') ? 1 : Infinity, item: false, extra: [] }));
+    .map(m => ({ id: m.id, move: m, source: 'catalogue', uses: m.tags.includes('once') ? 1 : Infinity, item: false, extra: [], dark: m.tags.includes('dark') }));
   const offered: Prepared[] = options.map(o => {
     const f = fromOption(o);
     const item = /^(potion|item|bomb|scroll):/.test(o.id) || o.id.startsWith('alch');

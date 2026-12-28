@@ -35,7 +35,7 @@ const CARRIERS = new Set<(from: RunState, to: RunState) => void>();
 export const registerCarrier = (fn: (from: RunState, to: RunState) => void) => { CARRIERS.add(fn); };
 
 export const tapeOf = (s: RunState) => s.sys.fight as Tape | undefined;
-export const fightOpen = (s: RunState) => !!s.sys.fight;
+export const fightOpen = (s: RunState) => s.sys.fight !== undefined;
 export const commanded = (s: RunState) => SESSIONS.has(s);
 
 /** For the engine: the next recorded command; undefined with no session (decide automatically). Throws CombatPause when the player must choose. */
@@ -85,7 +85,10 @@ function run(s: RunState, trigger: Trigger, cmds: TapeEntry[]): TriggerResult & 
 }
 
 /** Carry out a decision that may lead into a fight. */
-export function runTrigger(s: RunState, trigger: Trigger): TriggerResult {
+export function runTrigger(s: RunState, given: Trigger): TriggerResult {
+  // the record must say exactly what was run: trailing blanks would come back from storage as something else
+  const args = [...given.args]; while (args.length && args[args.length - 1] === undefined) args.pop();
+  const trigger: Trigger = { kind: given.kind, args };
   if (fightOpen(s)) return { state: 'failed', msg: 'A fight is under way.' };
   const r = run(s, trigger, []);
   if (r.state === 'paused') s.sys.fight = { v: 1, trigger: JSON.parse(JSON.stringify(trigger)), cmds: [], digest: digest(r.view) } satisfies Tape;
@@ -102,7 +105,12 @@ export function submit(s: RunState, index: number, cmd: Command): boolean {
 /** Play the recorded commands: after `submit`, and when a saved life with an open fight is loaded. */
 export function resume(s: RunState): TriggerResult {
   const t = tapeOf(s);
-  if (!t) return { state: 'failed', msg: 'There is no fight.' };
+  if (t === undefined) return { state: 'failed', msg: 'There is no fight.' };
+  // a damaged record is dropped: the life is as it was before the fight began
+  if (typeof t !== 'object' || !t || typeof t.trigger?.kind !== 'string' || !Array.isArray(t.trigger.args) || !Array.isArray(t.cmds) || t.cmds.some(c => !c?.cmd)) {
+    delete s.sys.fight;
+    return { state: 'failed', msg: 'This fight could not be restored; nothing has changed.' };
+  }
   const r = run(s, t.trigger, t.cmds);
   if (r.state === 'paused') { t.digest = digest(r.view); return r; }
   if (r.state === 'failed') {

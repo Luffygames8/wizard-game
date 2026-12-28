@@ -4,13 +4,15 @@ import { askCommand, CommandError, type Command } from '../../../core/commands';
 import { all } from '../../../core/db';
 import { rankOf } from '../../../core/progress';
 import { canAfford } from '../../../core/effects';
+import { moddedExact } from '../../../core/mods';
 import { rand } from '../../../core/rng';
 import { sys, type RunState } from '../../../core/state';
 import type { EnemyDef, HeroStats, OptionView } from '../resolve';
-import { combatant, exposedOf, step, stream, setChargeRule, type Action, type Fight, type Move } from './rules';
+import { combatant, exposedOf, step, stream, keysOf, type Action, type Fight, type Move } from './rules';
 import { beastMoves, enemyPlan, heroMagic, knownAbilities, moveById, strikeMove, type Prepared } from './compile';
 
 export const LOADOUT_SIZE = 6;
+const ELEMENTS = ['fire', 'ice', 'lightning', 'water', 'earth', 'air', 'nature', 'light', 'shadow', 'death', 'void', 'mind', 'blood', 'metal', 'spirit', 'arcane', 'sound'];
 export interface CommandSys { loadout?: string[]; known?: Record<string, string[]> }
 export const commandSys = (s: RunState) => sys<CommandSys>(s, 'fight:book', () => ({}));
 
@@ -39,7 +41,6 @@ const costText = (m: Move) => [m.cost.mana && `${m.cost.mana} mana`, m.cost.vigo
 export function runFight(input: FightInput): FightOutcome {
   const { s, enemy, hero, foe, allies, training, context } = input;
   const plan = enemyPlan(enemy);
-  setChargeRule(id => moveById(id).charge?.interrupt === 'contact');
   const magic = heroMagic(s);
   const book = commandSys(s);
   const known = knownAbilities(s, context, input.options, allies);
@@ -54,6 +55,8 @@ export function runFight(input: FightInput): FightOutcome {
     exposed: 'hero', weak: enemy.weak, resist: enemy.resist, immune: plan.immune, absorb: plan.absorb, field: {},
     pool: { ...opening }, spent: { mana: 0, vigor: 0, health: 0 },
     used: [], seen: [], revealed: false, fails: 0, log: [...input.intro],
+    cap: { ...opening }, recovered: { mana: 0, vigor: 0 }, felt: {},
+    taken: Object.fromEntries(ELEMENTS.map(el => [el, Math.max(0, moddedExact(s, `combat:taken:${el}`, 1))])),
   };
   const observed = () => (book.known?.[enemy.id] ?? []).map(id => moveById(id).name);
   let auto = false;
@@ -78,6 +81,7 @@ export function runFight(input: FightInput): FightOutcome {
     }
   } else f.log.push('There is no time to prepare: you fight with what you last carried.');
 
+  if (passives.includes('keen_eye')) f.hero.accuracy += 8;
   const uses: FightOutcome['uses'] = [];
   const count = (id: string) => uses.filter(u => u.p.id === id).length;
   const ready = chosen.map(id => known.find(p => p.id === id)!);
@@ -85,6 +89,7 @@ export function runFight(input: FightInput): FightOutcome {
 
   const whyNot = (p: Prepared): string | undefined => {
     if (p.why) return p.why;
+    if (f.hero.charging === p.id) return undefined;   // already paid for: loosing it costs nothing more
     if (count(p.id) >= p.uses) return 'Already used';
     const c = p.move.cost;
     if ((c.mana ?? 0) > f.pool.mana) return 'Not enough mana';
@@ -99,6 +104,11 @@ export function runFight(input: FightInput): FightOutcome {
   const offers = (): Offer[] => {
     const out: Offer[] = [];
     const add = (o: Offer) => out.push(o);
+    if (exposedOf(f).stun > 0) {
+      add({ key: 'recover', cmd: { t: 'wait' }, name: 'Recover', desc: 'Staggered: nothing else can be done this round.', group: 'attack' });
+      add({ key: 'auto', cmd: { t: 'auto' }, name: 'Finish automatically', desc: 'The same rules and costs, chosen for you.', group: 'more' });
+      return out;
+    }
     if (beastOut()) {
       for (const m of beastMoves(ally!)) add({ key: `order:${m.id}`, cmd: { t: 'order', id: m.id }, name: m.id === 'strike' ? 'Attack' : m.name, desc: m.desc, group: m.id === 'strike' ? 'attack' : 'ability' });
     } else {
@@ -136,6 +146,7 @@ export function runFight(input: FightInput): FightOutcome {
     switch (cmd.t) {
       case 'strike': return { t: 'move', move: strikeMove(), id: 'strike' };
       case 'guard': return { t: 'guard' };
+      case 'wait': return { t: 'wait' };
       case 'switch': return { t: 'switch' };
       case 'flee': return { t: 'flee', bonus: 0 };
       case 'order': return { t: 'order', move: beastMoves(ally!).find(m => m.id === cmd.id)!, id: cmd.id! };
@@ -160,10 +171,12 @@ export function runFight(input: FightInput): FightOutcome {
   // ---- the enemy chooses from its own stream, before and regardless of what the player picks
   const enemyAction = (): Action => {
     if (f.foe.charging) return { t: 'move', move: moveById(f.foe.charging), id: f.foe.charging };
+    const barred = f.foe.barred && f.round + 1 <= f.foe.barred.until ? f.foe.barred.id : undefined;
     const r = stream({ key: f.key, round: f.round + 1 }, 'enemy');
     const share = f.foe.hp / f.foe.max;
     const phase = [...plan.phases].reverse().find(p => share < p.below) ?? plan.phases.find(p => share < p.below);
-    const moves = (phase?.moves ?? plan.moves).map(m => {
+    const open = (phase?.moves ?? plan.moves).filter(m => m.move !== barred && !(f.foe.status.silenced && moveById(m.move).scaling === 'magical'));
+    const moves = (open.length ? open : [{ move: 'e_blow', weight: 1 }]).map(m => {
       const mv = moveById(m.move);
       let w = m.weight;
       if (plan.temperament === 'careful' && share < 0.4 && mv.delivery === 'self') w *= 2;
@@ -177,7 +190,6 @@ export function runFight(input: FightInput): FightOutcome {
   };
 
   let phaseSaid = 0;
-  const acted: string[] = [];
   while (!f.over && f.foe.hp > 0 && f.hero.hp > 0) {
     const share = f.foe.hp / f.foe.max;
     while (phaseSaid < plan.phases.length && share < plan.phases[phaseSaid].below) f.log.push(plan.phases[phaseSaid++].say);
@@ -189,11 +201,10 @@ export function runFight(input: FightInput): FightOutcome {
     }
     const action = toAction(cmd ?? autoCommand(f, offers(), known));
     step(f, action, foeAction);
-    if (foeAction.t === 'move' && !acted.includes(foeAction.id) && !f.hero.status.blinded) acted.push(foeAction.id);
   }
   if (!f.over) f.over = f.foe.hp <= 0 ? 'won' : 'lost';
   // what was seen is remembered
-  if (acted.length) (book.known ??= {})[enemy.id] = [...new Set([...(book.known?.[enemy.id] ?? []), ...acted])];
+  if (f.seen.length) (book.known ??= {})[enemy.id] = [...new Set([...(book.known?.[enemy.id] ?? []), ...f.seen])];
   return {
     won: f.over === 'won', fled: f.over === 'fled' || f.over === 'limit', rounds: f.round, used: uses.map(u => u.p.id),
     alliesDown: f.beast && f.beast.hp <= 0 && ally ? [ally.id] : [], heroHp: f.hero.hp, enemyHp: f.foe.hp, koed: f.hero.hp <= 0,
@@ -204,7 +215,8 @@ export function runFight(input: FightInput): FightOutcome {
 /** A sensible six when the player has not chosen: something to heal with, something to block with, then the strongest blows. */
 export function autoLoadout(known: Prepared[], f: Fight): string[] {
   const usable = known.filter(p => !p.item && !p.why && (p.move.cost.mana ?? 0) <= f.pool.mana && (p.move.cost.vigor ?? 0) <= f.pool.vigor);
-  const worth = (p: Prepared) => (p.move.scaling === 'none' ? 0 : p.move.power * (p.move.element && f.weak.includes(p.move.element) ? 1.5 : p.move.element && (f.resist.includes(p.move.element) || f.immune.includes(p.move.element) || f.absorb.includes(p.move.element)) ? 0.3 : 1));
+  // chosen before anything is known of the enemy, so it may not weigh what hurts them
+  const worth = (p: Prepared) => (p.move.scaling === 'none' ? 0 : p.move.power);
   const first = (pred: (p: Prepared) => boolean) => usable.filter(pred).sort((a, b) => worth(b) - worth(a) || a.id.localeCompare(b.id));
   const picked: string[] = [];
   const take = (list: Prepared[], n: number) => { for (const p of list) { if (n <= 0 || picked.length >= LOADOUT_SIZE) break; if (!picked.includes(p.id)) { picked.push(p.id); n--; } } };
@@ -221,10 +233,12 @@ export function autoCommand(f: Fight, offers: Offer[], known: Prepared[]): Comma
   const moveOf = (o: Offer): Move | undefined => (o.cmd.t === 'strike' ? strikeMove() : o.cmd.t === 'ability' || o.cmd.t === 'item' ? known.find(p => p.id === o.cmd.id)?.move : o.cmd.t === 'order' ? moveById(o.cmd.id!) : undefined);
   const where = (pred: (m: Move) => boolean) => open.find(o => { const m = moveOf(o); return !!m && pred(m); });
   const me = exposedOf(f), share = me.hp / me.max;
+  const wait = open.find(o => o.cmd.t === 'wait'); if (wait) return wait.cmd;
+  if (f.hero.charging && me === f.hero) { const loose = open.find(o => o.cmd.t === 'ability' && o.cmd.id === f.hero.charging); if (loose) return loose.cmd; }
   if (share < 0.45) { const heal = where(m => m.effects.some(e => e.t === 'heal')); if (heal) return heal.cmd; }
   if (!f.deadly && share < 0.2) return { t: 'flee' };
   if (f.foe.charging) {
-    const breaker = where(m => m.poise >= f.foe.poise && m.scaling !== 'none');
+    const breaker = where(m => m.poise >= 2 && m.scaling !== 'none');
     if (breaker) return breaker.cmd;
     const protect = where(m => m.protect);
     if (protect && me.streak === 0) return protect.cmd;
@@ -232,10 +246,11 @@ export function autoCommand(f: Fight, offers: Offer[], known: Prepared[]): Comma
   }
   const worth = (m: Move) => {
     if (m.scaling === 'none' || m.effects.some(e => e.t === 'heal') || m.protect) return -1;
-    const atk = m.scaling === 'magical' ? me.matk : me.atk, def = m.scaling === 'magical' ? f.foe.mdef : f.foe.def;
-    const s = atk + 0.6 * m.power;
-    const el = !m.element ? 1 : f.absorb.includes(m.element) || f.immune.includes(m.element) ? 0 : f.weak.includes(m.element) && f.revealed ? 1.5 : f.resist.includes(m.element) && f.revealed ? 0.6 : 1;
-    return ((s * s) / (s + def)) * el * (m.accuracy / 100) * (m.charge ? 0.55 : 1);
+    const atk = m.scaling === 'magical' ? me.matk : me.atk;
+    // only what has been learned or felt counts
+    const known = f.revealed ? (m.element && (f.absorb.includes(m.element) || f.immune.includes(m.element)) ? 0 : keysOf(m).some(k => f.weak.includes(k)) ? 1.5 : keysOf(m).some(k => f.resist.includes(k)) ? 0.6 : 1) : undefined;
+    const el = known ?? (m.element ? Math.max(0, f.felt[m.element] ?? 1) : 1);
+    return (atk + 0.6 * m.power) * el * (m.accuracy / 100) * (m.charge ? 0.55 : 1);
   };
   const best = open.filter(o => (o.cmd.t === 'ability' || o.cmd.t === 'strike' || (o.cmd.t === 'order' && me === f.beast))).map(o => ({ o, v: worth(moveOf(o)!) })).sort((a, b) => b.v - a.v)[0];
   return best && best.v >= 0 ? best.o.cmd : { t: 'guard' };
