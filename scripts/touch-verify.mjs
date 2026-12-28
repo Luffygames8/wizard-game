@@ -130,7 +130,7 @@ try {
   for (const [orient, vp, screen] of [['portrait', { width: 390, height: 664 }, { width: 390, height: 844 }], ['landscape', { width: 844, height: 340 }, { width: 390, height: 844 }]]) {
     for (const part of ['body', 'head']) {
       const [ctx, p] = await open(/Spatial prototype/, vp, screen); const s0 = await snap(p); const n = [...s0.view.npcs].sort((a, b) => Math.abs(a.x - s0.view.player.x) + Math.abs(a.y - s0.view.player.y) - Math.abs(b.x - s0.view.player.x) - Math.abs(b.y - s0.view.player.y))[0]; const T = await p.evaluate(() => window.__arcane.renderStats().tilePx);
-      const mx = n.x * T + T / 2, my = part === 'head' ? n.y * T - Math.round(T * 0.12) : n.y * T + T * 0.6; await touch(p, mx, my); await sleep(4500); const w = await where(p); const s1 = await snap(p); const still = s1.view.npcs.find(q => q.id === n.id);
+      const mx = n.x * T + T / 2, my = part === 'head' ? n.y * T - Math.round(T * 0.12) : n.y * T + T * 0.6; await settle(p, mx, my, [[n.x + 4, n.y], [n.x - 3, n.y], [n.x, n.y + 3], [n.x + 3, n.y + 2]]); await touch(p, mx, my); await sleep(4500); const w = await where(p); const s1 = await snap(p); const still = s1.view.npcs.find(q => q.id === n.id);
       check(`[${orient}] a person (${n.id}): a touch on the ${part} approaches and starts the conversation`, w.panel === 'interact' && still && adj(w, still.x, still.y), `panel ${w.panel}, hero ${w.x},${w.y}, npc ${still?.x},${still?.y}`); await ctx.close();
     }
   }
