@@ -10,7 +10,13 @@ export interface Hint { id: string; title: string; text: string; when: (s: RunSt
 const child = (s: RunState) => ageYears(s) < 16;
 const awake = (s: RunState) => !!awakeningState(s)?.people.hero;
 const can = (s: RunState, id: string) => { try { return actionView(s, id).why !== 'hidden'; } catch { return false; } };
-const offered = (s: RunState, id: string) => { try { return actionView(s, id).ok; } catch { return false; } };
+const offered = (s: RunState, id: string, params?: unknown) => { try { return actionView(s, id, params).ok; } catch { return false; } };
+/** Gear owned and not worn (read as plain data: the interface never imports the smithing state). */
+const spareGear = (s: RunState): string[] => {
+  const sm = s.sys.smithing as { gear?: { uid: string }[]; equipped?: Record<string, string> } | undefined;
+  const worn = new Set(Object.values(sm?.equipped ?? {}));
+  return (sm?.gear ?? []).map(g => g.uid).filter(uid => !worn.has(uid));
+};
 
 export const HINTS: Hint[] = [
   { id: 'move', title: 'Getting about', text: 'Tap the ground to walk, or use the pad. Face someone or something and press A. Start holds everything else.', when: s => child(s) && !awake(s) },
@@ -19,6 +25,7 @@ export const HINTS: Hint[] = [
   { id: 'home', title: 'Home and money', text: 'Your household feeds and houses you until you are sixteen. The coins in your own pocket are yours, and the market will take them.', when: s => child(s) && awake(s) },
   { id: 'school', title: 'School and afternoons', text: 'Morning lessons are at your seat in the schoolroom. Other things are learned from the people who do them: talk to them, and go back.', when: s => child(s) && awake(s) },
   { id: 'plan', title: 'Planning your time', text: 'Plan your time, in the Start menu, lives a routine for you and stops as soon as something needs you.', when: s => routineOpen(s) },
+  { id: 'gear', title: 'Something to wear', text: 'You carry gear you are not using. Open Start, then Bag: choose it to see what it would change, and equip it there.', when: s => spareGear(s).some(uid => offered(s, 'smith_equip', { uid })) },
   { id: 'assessment', title: 'The Assessment', text: 'When the examiners come you may sit, or not. It is free, you can sit again another year, and a life can be made without it.', when: s => offered(s, 'assessment_sit') || !!s.flags[`assessment:called:${s.clock.turn}`] },
   { id: 'academy', title: 'Academies', text: 'Academies take people on letters, trials and recommendations. Applying and answering an invitation are in the Start menu. No one has to go.', when: s => isOpeningLife(s) && ['academy_send_application', 'academy_set_out', 'academy_trial'].some(a => offered(s, a)) },
   { id: 'grown', title: 'Sixteen', text: 'Your days are your own now. Work is posted on the notice board; a calling can be taken up in the Start menu whenever you like, or never.', when: s => !!s.flags['grown:marked'] && !s.hero.class },

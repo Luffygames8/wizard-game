@@ -119,12 +119,13 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   };
 
   let menuList: ActionMenuEntry[] = [];
-  try { menuList = actionMenu(s); } catch (e) { console.error(e); }
   const loc = find('location', s.location);
   const region = loc ? find('region', loc.region) : undefined;
   const delve = s.sys.dungeons ? safe(() => delveView(s)) : undefined;
   const mapped = hasMap(s.location);
   const inWorld = mapped && !delve;
+  // the action list costs some 10 ms on a desktop and several times that on a phone, so a walking world works it out only when something shows it
+  if (!inWorld || menuOpen || page || picker || debtNotice(s)) { try { menuList = actionMenu(s); } catch (e) { console.error(e); } }
   // arriving somewhere new (travel by any route) returns to the game itself
   useEffect(() => { setPage(null); setMenuOpen(false); }, [s.location]);
   useEffect(() => installKeyRouting(), []);

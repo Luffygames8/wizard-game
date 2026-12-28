@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { boot } from '../../core/boot';
-import { newRun, serialize, type RunState } from '../../core';
+import { applyEffects, newRun, serialize, type RunState } from '../../core';
 import { newOpeningRun } from '../../systems/awakening';
 import { sanitizeSettings } from '../settings';
 import { HINTS, nextHint } from './hints';
@@ -16,6 +16,12 @@ describe('onboarding', () => {
     expect(serialize(s, 1)).toBe(before);
   });
   it('says nothing to an ordinary life', () => { expect(read(newRun({ mode: 'custom', seed: 1, startAge: 30, class: 'wizard', race: 'human' }))).toEqual([]); });
+  it('points at gear that is carried and not worn', () => {
+    const s = newOpeningRun({ seed: 1 }); s.hero.ageSeasons = 64; s.queue = []; delete s.pending;
+    expect(read(s)).not.toContain('gear');
+    applyEffects(s, [{ op: 'weapon', id: 'apprentice_wand' }] as never);
+    expect(read(s)).toContain('gear');
+  });
   it('turns to grown matters at sixteen', () => {
     const s = newOpeningRun({ seed: 1 }); s.hero.ageSeasons = 64; s.flags['grown:marked'] = 1;
     expect(read(s)).toContain('grown'); expect(read(s)).not.toContain('move');
