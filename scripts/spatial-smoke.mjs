@@ -216,7 +216,7 @@ try {
       check('reading a tome asks first and states its length in days', (await page.locator('.rpg-confirm').count()) === 1 && /day/i.test(await page.locator('.rpg-confirm').innerText()));
       await page.getByRole('button', { name: 'Cancel', exact: true }).click(); await sleep(100);
       await page.locator('.rpg-pocket[aria-label^="Equipment"]').click(); await sleep(100);
-      check('equipment is listed individually and offers no action in the Bag (equipping belongs to the Character screen)', (await page.locator('.rpg-bag .rpg-item').count()) >= 1 && (await page.locator('.rpg-detail .rpg-actions').count()) === 0);
+      check('equipment is listed individually and offers Equip or Take off with its time (replaces the old no-action rule)', (await page.locator('.rpg-bag .rpg-item').count()) >= 1 && /^(Equip|Take off)/.test(await page.locator('.rpg-detail .rpg-actions .rpg-btn').first().innerText()));
       await page.setViewportSize({ width: 740, height: 360 }); await sleep(500); await shot(page, 'b3-bag-landscape');
       const cols = await page.evaluate(() => { const q = s => document.querySelector(s).getBoundingClientRect(); const a = q('.rpg-pockets'), b = q('.rpg-bag-list'), c = q('.rpg-bag-detail'); return { sameRow: Math.abs(a.top - b.top) < 6 && Math.abs(b.top - c.top) < 6, order: a.left < b.left && b.left < c.left, fits: c.right <= innerWidth && c.bottom <= innerHeight + 1, names: !!document.querySelector('.rpg-pocket-name') && getComputedStyle(document.querySelector('.rpg-pocket-name')).display !== 'none' }; });
       check('landscape lays pockets, list and detail side by side, pockets with names, all on screen', cols.sameRow && cols.order && cols.fits && cols.names, JSON.stringify(cols));
