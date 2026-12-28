@@ -44,10 +44,13 @@ const tags = (list: string[]) => list.map(t => <span key={t} className="tag">{t}
 export function PrepareScreen({ view, send }: { view: PrepareView; send: (c: Command) => void }) {
   const [chosen, setChosen] = useState<string[]>(view.chosen);
   const toggle = (id: string) => setChosen(c => (c.includes(id) ? c.filter(x => x !== id) : c.length < view.max ? [...c, id] : c));
+  const [passives, setPassives] = useState<string[]>(view.passives.filter(p => p.on).map(p => p.id));
+  const room = (slot: string) => passives.filter(id => view.passives.find(p => p.id === id)!.slot === slot).length < view.slots[slot as 'learned' | 'advanced'];
   const rows: Row[] = [
-    { id: 'go', label: 'Fight', sub: `${chosen.length} of ${view.max} prepared`, run: () => send({ t: 'prepare', ids: chosen }) },
+    { id: 'go', label: 'Fight', sub: `${chosen.length} of ${view.max} prepared`, run: () => send({ t: 'prepare', ids: chosen, passives }) },
     { id: 'auto', label: 'Finish automatically', sub: 'Same rules and costs, chosen for you', run: () => send({ t: 'auto' }) },
     ...view.known.map(k => ({ id: k.id, label: k.name, sub: k.why ?? [k.cost, k.desc].filter(Boolean).join(' · '), off: !!k.why || (!chosen.includes(k.id) && chosen.length >= view.max), on: chosen.includes(k.id), run: () => toggle(k.id) })),
+    ...view.passives.map(p => ({ id: `passive:${p.id}`, label: `Passive: ${p.name}`, sub: p.desc, on: passives.includes(p.id), off: !passives.includes(p.id) && !room(p.slot), run: () => setPassives(c => (c.includes(p.id) ? c.filter(x => x !== p.id) : [...c, p.id])) })),
   ];
   const [at] = usePad(rows, () => {});
   return (
@@ -57,6 +60,7 @@ export function PrepareScreen({ view, send }: { view: PrepareView; send: (c: Com
         <p className="small">{view.enemy.desc}</p>
         {view.enemy.observed.length > 0 && <p className="small">Seen before: {view.enemy.observed.join(', ')}.</p>}
         <p className="small">{view.deadly ? 'This is to the death.' : view.training ? 'A bout under watch: no one dies.' : 'You may lose, but not your life.'} Basic Strike and Guard are always with you.</p>
+        {view.risks.map(r => <p key={r} className="small">{r}</p>)}
       </header>
       <Buttons rows={rows} at={at} cls="fight-scroll" />
     </div>
@@ -114,6 +118,7 @@ export function FightReport({ fights, onClose }: { fights: LastFight[]; onClose:
           <section key={i}>
             <h3>{f.outcome === 'won' ? `You defeated ${f.enemyName}` : f.outcome === 'fled' ? `You got away from ${f.enemyName}` : f.died ? `${f.enemyName} killed you` : `${f.enemyName} beat you`}</h3>
             <p className="small">{f.rounds} round{f.rounds === 1 ? '' : 's'} · health {Math.round(f.healthBefore)} → {Math.round(f.healthAfter)}{f.injury ? ' · you carry a lasting wound' : ''}</p>
+            {f.companions?.map((l, j) => <p key={`c${j}`} className="fight-cue">{l}</p>)}
             {f.log.slice(-10).map((l, j) => <p key={j} className="small">{l}</p>)}
           </section>
         ))}

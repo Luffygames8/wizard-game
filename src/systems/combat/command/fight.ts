@@ -8,16 +8,16 @@ import { moddedExact } from '../../../core/mods';
 import { rand } from '../../../core/rng';
 import { sys, type RunState } from '../../../core/state';
 import type { EnemyDef, HeroStats, OptionView } from '../resolve';
-import { combatant, exposedOf, step, stream, keysOf, type Action, type Fight, type Move } from './rules';
+import { combatant, exposedOf, fleeChance, step, stream, keysOf, type Action, type Fight, type Move } from './rules';
 import { beastMoves, enemyPlan, heroMagic, knownAbilities, moveById, strikeMove, type Prepared } from './compile';
 
 export const LOADOUT_SIZE = 6;
 const ELEMENTS = ['fire', 'ice', 'lightning', 'water', 'earth', 'air', 'nature', 'light', 'shadow', 'death', 'void', 'mind', 'blood', 'metal', 'spirit', 'arcane', 'sound'];
-export interface CommandSys { loadout?: string[]; known?: Record<string, string[]> }
+export interface CommandSys { passives?: string[]; loadout?: string[]; known?: Record<string, string[]> }
 export const commandSys = (s: RunState) => sys<CommandSys>(s, 'fight:book', () => ({}));
 
 export interface Offer { key: string; cmd: Command; name: string; desc: string; cost?: string; why?: string; group: 'attack' | 'ability' | 'guard' | 'more' }
-export interface PrepareView { kind: 'prepare'; enemy: { id: string; name: string; desc: string; level: number; observed: string[] }; known: { id: string; name: string; desc: string; cost: string; why?: string }[]; chosen: string[]; max: number; deadly: boolean; training: boolean }
+export interface PrepareView { kind: 'prepare'; enemy: { id: string; name: string; desc: string; level: number; observed: string[] }; known: { id: string; name: string; desc: string; cost: string; why?: string }[]; chosen: string[]; max: number; deadly: boolean; training: boolean; risks: string[]; passives: { id: string; name: string; desc: string; slot: string; on: boolean }[]; slots: { learned: number; advanced: number } }
 export interface FightView {
   kind: 'fight'; round: number; deadly: boolean; training: boolean;
   hero: { name: string; hp: number; max: number; shield: number; mana: number; vigor: number; status: string[]; exposed: boolean };
@@ -45,7 +45,7 @@ export function runFight(input: FightInput): FightOutcome {
   const book = commandSys(s);
   const known = knownAbilities(s, context, input.options, allies);
   const ally = allies.find(a => a.kind === 'beast') ?? allies[0];
-  const passives = equippedPassives(s);
+  let passives = equippedPassives(s);
   const opening = { mana: s.res.mana?.cur ?? 0, vigor: s.res.vigor?.cur ?? 0 };
   const f: Fight = {
     key: `${s.seed}:fight:${s.stats.fights ?? 0}:${enemy.id}:${context.context ?? ''}`, round: 0, deadly: !!context.deadly,
@@ -65,11 +65,17 @@ export function runFight(input: FightInput): FightOutcome {
   const valid = (ids: string[]) => ids.filter(id => known.some(p => p.id === id && !p.item && !p.why)).slice(0, LOADOUT_SIZE);
   let chosen = valid(book.loadout ?? autoLoadout(known, f));
   if (!chosen.length) chosen = autoLoadout(known, f);
-  if (!input.ambush) {
+  // an animal at your side or a keen eye gives warning: then there is time to prepare
+  const ambush = input.ambush && !passives.includes('keen_eye') && ally?.kind !== 'beast';
+  const risks: string[] = [];
+  if (ally) risks.push(`${ally.name} fights beside you and may be hurt${f.deadly ? ' or killed' : ''} if struck down.`);
+  if (!training && context.context !== 'spar') risks.push(f.deadly ? 'You can die here.' : 'A defeat can leave a lasting wound.');
+  if (!ambush) {
     const cmd = askCommand(s, (): PrepareView => ({
       kind: 'prepare', enemy: { id: enemy.id, name: enemy.name, desc: enemy.desc, level: enemy.level, observed: observed() },
       known: known.filter(p => !p.item).map(p => ({ id: p.id, name: p.move.name, desc: p.move.desc, cost: costText(p.move), why: p.why })),
-      chosen, max: LOADOUT_SIZE, deadly: f.deadly, training,
+      chosen, max: LOADOUT_SIZE, deadly: f.deadly, training, risks,
+      passives: earnedPassives(s).map(p => ({ id: p.id, name: p.name, desc: p.desc, slot: p.slot, on: passives.includes(p.effect) })), slots: passiveSlots(s),
     }));
     if (cmd?.t === 'auto') auto = true;
     else if (cmd) {
@@ -78,6 +84,14 @@ export function runFight(input: FightInput): FightOutcome {
       if (ids.length > LOADOUT_SIZE) throw new CommandError(`You can prepare at most ${LOADOUT_SIZE}.`);
       if (valid(ids).length !== ids.length) throw new CommandError('One of those cannot be prepared.');
       chosen = ids; book.loadout = ids;
+      if (cmd.passives) {
+        const earned = earnedPassives(s), picked = [...new Set(cmd.passives)].map(id => earned.find(p => p.id === id));
+        const max = passiveSlots(s);
+        if (picked.some(p => !p) || picked.filter(p => p!.slot === 'learned').length > max.learned || picked.filter(p => p!.slot !== 'learned').length > max.advanced) throw new CommandError('Those passives cannot be used together.');
+        book.passives = cmd.passives;
+        passives = equippedPassives(s);
+        f.hero.passives = [...passives];
+      }
     }
   } else f.log.push('There is no time to prepare: you fight with what you last carried.');
 
@@ -101,6 +115,10 @@ export function runFight(input: FightInput): FightOutcome {
   };
   const beastOut = () => !!f.beast && exposedOf(f) === f.beast;
   const canSwitch = () => !!f.beast && f.beast.hp > 0;
+  const odds = () => {
+    const p = fleeChance(f, exposedOf(f), 0);
+    return p >= 0.6 ? 'A good chance of getting away.' : p >= 0.35 ? 'About an even chance of getting away.' : 'A poor chance of getting away.';
+  };
   const offers = (): Offer[] => {
     const out: Offer[] = [];
     const add = (o: Offer) => out.push(o);
@@ -120,8 +138,8 @@ export function runFight(input: FightInput): FightOutcome {
       if (canSwitch()) add({ key: 'order:strike', cmd: { t: 'order', id: 'strike' }, name: `${f.beast!.name}: attack`, desc: 'Your companion strikes; you hold back.', group: 'more' });
     }
     add({ key: 'guard', cmd: { t: 'guard' }, name: 'Guard', desc: 'Take less from what comes, and catch your breath. Weaker each time in a row.', group: 'guard' });
-    if (canSwitch()) add({ key: 'switch', cmd: { t: 'switch' }, name: beastOut() ? 'Step forward yourself' : `Send ${f.beast!.name} forward`, desc: 'Takes your turn.', group: 'more' });
-    add({ key: 'flee', cmd: { t: 'flee' }, name: 'Escape', desc: f.deadly ? 'Hard to manage when it is to the death.' : 'Break away.', group: 'more' });
+    if (canSwitch()) add({ key: 'switch', cmd: { t: 'switch' }, name: beastOut() ? 'Step forward yourself' : `Send ${f.beast!.name} forward`, desc: beastOut() || !f.deadly ? 'Takes your turn.' : `Takes your turn. ${f.beast!.name} can be killed if struck down.`, group: 'more' });
+    add({ key: 'flee', cmd: { t: 'flee' }, name: 'Escape', desc: `${odds()}${f.deadly ? ' It is harder when it is to the death.' : ''}`, group: 'more' });
     add({ key: 'auto', cmd: { t: 'auto' }, name: 'Finish automatically', desc: 'The same rules and costs, chosen for you.', group: 'more' });
     return out;
   };
@@ -238,7 +256,7 @@ export function autoCommand(f: Fight, offers: Offer[], known: Prepared[]): Comma
   if (f.foe.steady <= 0 && !f.foe.stun) { const hold = where(m => m.scaling === 'none' && m.poise >= 5); if (hold && f.foe.hp > f.foe.max * 0.3) return hold.cmd; }
   if (share < 0.5) { const heal = where(m => m.effects.some(e => e.t === 'heal')); if (heal) return heal.cmd; }
   // hurt, with a sound companion behind you: send it forward and let it take the blows
-  if (me === f.hero && f.beast && share < 0.55 && f.beast.hp > f.beast.max * 0.5 && !f.foe.charging) { const sw = open.find(o => o.cmd.t === 'switch'); if (sw) return sw.cmd; }
+  if (!f.deadly && me === f.hero && f.beast && share < 0.55 && f.beast.hp > f.beast.max * 0.5 && !f.foe.charging) { const sw = open.find(o => o.cmd.t === 'switch'); if (sw) return sw.cmd; }
   // losing: get out. To the death this matters more, not less, so it is tried sooner
   const behind = share < f.foe.hp / f.foe.max;
   // one try: a second is usually a round given away
@@ -263,16 +281,17 @@ export function autoCommand(f: Fight, offers: Offer[], known: Prepared[]): Comma
 }
 
 export function equippedPassives(s: RunState): string[] {
-  const chosen = (s.sys['fight:book'] as CommandSys & { passives?: string[] } | undefined)?.passives;
+  const chosen = (s.sys['fight:book'] as CommandSys | undefined)?.passives;
   const earned = earnedPassives(s);
   const out: string[] = [];
   let learned = 0, advanced = 0;
-  const slots = stars(s) >= 4 ? 2 : 1;
+  const max = passiveSlots(s);
   for (const p of chosen ? earned.filter(e => chosen.includes(e.id)) : earned) {
-    if (p.slot === 'learned' ? learned++ < slots : advanced++ < 1) out.push(p.effect);
+    if (p.slot === 'learned' ? learned++ < max.learned : advanced++ < max.advanced) out.push(p.effect);
   }
   return out;
 }
+export const passiveSlots = (s: RunState) => ({ learned: stars(s) >= 4 ? 2 : stars(s) >= 2 ? 1 : 0, advanced: stars(s) >= 6 ? 1 : 0 });
 /** Learned slots open at the equal of two and four stars, the advanced slot at six (martial ranks run to a higher number, so seven in ten). */
 export function stars(s: RunState): number {
   const school = Math.max(0, ...all('school').map(x => rankOf(s, `school:${x.id}`)));

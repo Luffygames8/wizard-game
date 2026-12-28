@@ -5,7 +5,7 @@ The Phase XIII and XV design packages the authorisation cites are not in the rep
 
 ## Scope and rules of eligibility
 - A life is **command-combat enabled** only if it carries the flag `combat:command`, set when a new life is created from this version on. Every existing save lacks it and keeps the old resolver; nothing converts a save. A successor keeps the rules of the life it succeeds.
-- Save version 13. All new state is additive: the flag, and optional `fight`, `loadout`, `passives`, `known` under `s.sys.combat`.
+- Save version 13. All new state is additive: the flag, and the open fight's command record under `s.sys.fight` and the loadout, passives and remembered moves under `s.sys['fight:book']`.
 - Stages: (0) replay foundation, audited; (1) ability schema and engine, audited; (2) interface, content, balance, integrated audit. No stage that depends on replay starts until stage 0 passes.
 - Not included: bloodlines, birth generation, custom spell creation, another academy, production art, unrelated expansion.
 
@@ -17,7 +17,7 @@ The Phase XIII and XV design packages the authorisation cites are not in the rep
 3. While a fight is open nothing else can be done with the life; leaving and returning shows the same fight.
 4. The same command submitted twice is applied once.
 5. Rewards, XP, injuries, costs, fame, contracts and death are applied exactly once, including fights inside events, dungeon rooms, tournaments and season changes, and two fights from one trigger.
-6. A fight draws from its own random stream; the run's main stream is not moved by the choice of commands.
+6. A fight draws from its own random streams, including what it settles (injury, loot); the life's main stream is left where the decision that led to the fight put it, however the fight is played.
 7. A replay from the start of a long fight in a long career stays fast enough to feel immediate (measured; budget 100 ms on the test machine).
 8. A replay that cannot be reproduced (content changed, corrupt record) fails safely: the life is kept at its state before the trigger, with a message.
 

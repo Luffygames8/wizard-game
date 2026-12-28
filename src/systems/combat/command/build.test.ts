@@ -6,6 +6,7 @@ import { find } from '../../../core/db';
 import { fighter, simulate, type SimInput } from '../engine';
 import { practiceOnly } from '../resolve';
 import { beastMoves } from './compile';
+import { tracks } from '../../../core/progress';
 import { combatant, step, type Action, type Fight } from './rules';
 import { life } from './testkit';
 
@@ -103,5 +104,42 @@ describe('practice pays nothing that could be farmed', () => {
   });
   it('the sparring partner is never drawn by chance', () => {
     expect(find('enemy', 'spar_partner')!.roaming).toBe(false);
+  });
+});
+
+describe('what a fight may not do quietly', () => {
+  it('a practice bout leaves no mark a feat would read as a real fight', () => {
+    const s = life(3, 12);
+    applyEffects(s, [{ op: 'combat', enemy: 'spar_partner', context: 'spar' } as never], newCtx({ source: 'sim' }));
+    expect(s.flags['combat:last']).toBeUndefined();
+    expect(s.flags['combat:last_enemy']).toBeUndefined();
+  });
+});
+
+describe('companions, ambush and passives', () => {
+  const fighter2 = (hp: number) => ({ side: 'foe' as const, name: 'X', level: 5, hp, max: hp, atk: 60, def: 5, spd: 30 });
+  it('says when a companion falls while guarding you', () => {
+    let said = 0;
+    for (let seed = 0; seed < 60; seed++) {
+      const f: Fight = { key: `c:${seed}`, round: 0, deadly: true, hero: combatant({ side: 'hero', name: 'H', level: 5, hp: 200, max: 200, atk: 10, def: 5, spd: 5 }),
+        beast: combatant({ side: 'beast', name: 'Ash', level: 5, hp: 6, max: 10, atk: 5, def: 0, spd: 5, passives: ['intercept'] }), foe: combatant(fighter2(200)),
+        exposed: 'hero', weak: [], resist: [], immune: [], absorb: [], field: {}, pool: { mana: 0, vigor: 0 }, spent: { mana: 0, vigor: 0, health: 0 },
+        used: [], seen: [], revealed: false, fails: 0, log: [], cap: { mana: 0, vigor: 0 }, recovered: { mana: 0, vigor: 0 }, felt: {}, taken: {} };
+      step(f, { t: 'wait' }, use('e_blow'));
+      if (f.beast!.hp <= 0) { said++; expect(f.log).toContain('Ash goes down.'); }
+    }
+    expect(said).toBeGreaterThan(0);
+  });
+  const ambushed = (s: ReturnType<typeof life>) => {
+    const r = runTrigger(s, { kind: 'test:ambush', args: [] });
+    return r.state === 'paused' ? (r.view as { kind: string; risks?: string[] }) : undefined;
+  };
+  it('an ambush gives no time to prepare unless a keen eye catches it', () => {
+    expect(ambushed(life())!.kind).toBe('fight');
+    const sharp = life(); tracks(sharp).martial = { system: 'martial', rank: 3, xp: 0, mult: 1, capBonus: 0, ready: false };
+    sharp.sys['fight:book'] = { passives: ['keen_eye'] };
+    const view = ambushed(sharp)!;
+    expect(view.kind).toBe('prepare');
+    expect(view.risks!.length).toBeGreaterThan(0);
   });
 });

@@ -10,6 +10,8 @@ registerTrigger('test:fight', (s, [enemies, deadly]) => {
   return { ok: true };
 });
 
+registerTrigger('test:ambush', s => { applyEffects(s, [{ op: 'combat', enemy: 'wolf', context: 'assassination' } as never], newCtx({ source: 'test' })); return { ok: true }; });
+
 export function life(seed = 7, age = 100): RunState {
   const s = newOpeningRun({ seed, family: 'peasant' }, metaFor('all'));
   s.flags['combat:command'] = true;

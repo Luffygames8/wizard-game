@@ -5,7 +5,7 @@
 import type { Effect } from '../../../data/schemas';
 import type { CombatAlly, CombatContext } from '../../../core/combat';
 import { all, find } from '../../../core/db';
-import { attr, modded } from '../../../core/mods';
+import { attr, modded, moddedExact } from '../../../core/mods';
 import { rankOf } from '../../../core/progress';
 import type { RunState } from '../../../core/state';
 import type { EnemyDef, HeroStats, OptionView } from '../resolve';
@@ -102,7 +102,7 @@ export function heroMagic(s: RunState, armour: number): { matk: number; mdef: nu
   const int = attr(s, 'intellect'), wil = attr(s, 'willpower');
   // spells stand on the same scale as blows (2 + might + half agility, and training): otherwise a mage's fist outdoes their craft
   return { matk: modded(s, 'combat:atk', 2 + int + 0.5 * wil + 2 * best), // armour and hardiness still count for half against spells and breath, so a flame is not twice a blade
-    mdef: modded(s, 'combat:def', 1 + 0.4 * wil + 0.3 * int + 2 * trackRank(s, 'school:warding') + 0.5 * armour) };
+    mdef: modded(s, 'combat:def', 1 + 0.4 * wil + 0.3 * int + 2 * trackRank(s, 'school:warding') + 0.5 * Math.max(0, armour - moddedExact(s, 'combat:def', 0))) };
 }
 
 /** A companion's own repertoire: a plain blow and what its species is named for. */

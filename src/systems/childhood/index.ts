@@ -180,9 +180,9 @@ export function install() {
     allows: (s, a) => ((a.id === 'opening_wait_awakening' || a.id === 'opening_go_home') && !isOpeningLife(s) ? 'hidden' : openingAllows(s, a.id) || a.category === 'childhood' || (a.category === 'academy' && ageYears(s) >= 10 && (!s.flags['opening:short_steps'] || academyOpen(s, a.id))) || a.id === 'end_season' || a.id === 'use_item' || a.id === 'allocate_stat' || s.flags[`child_exception:${a.id}`]
       ? true : 'Children cannot do that yet.'),
   });
-  // S19: a supervised bout, for lives that fight by command. It costs time and teaches the hands; it pays nothing that could be farmed.
+  // S19: a supervised bout, for lives that fight by command. It costs time and pays nothing that could be farmed.
   registerAction({
-    id: 'child_spar', name: 'Spar under watch', desc: 'A padded-stick bout with an adult watching. No one is hurt for good.', category: 'childhood', slots: 1, minutes: childStepMinutes, fatigueKey: 'child_spar',
+    id: 'child_spar', name: 'Spar under watch', desc: 'A padded-stick bout with an adult watching: practice at handling a fight. It builds no skill or standing, and losing leaves you sore until you rest.', category: 'childhood', slots: 1, minutes: childStepMinutes, fatigueKey: 'child_spar',
     available: s => (!inChildhood(s) || !s.flags['combat:command'] || ageYears(s) < 12 || s.location !== 'millbrook' ? 'hidden' : s.pending ? 'Finish what is in front of you first.' : true),
     run: (s, _p, ctx) => { applyEffects(s, [{ op: 'combat', enemy: 'spar_partner', context: 'spar' } as never], ctx); return { ok: true, msg: 'The bout is over.' }; },
   });

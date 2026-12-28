@@ -10,7 +10,7 @@ import { hash } from './rng';
 import { doAction } from './actions';
 import { choose } from './events';
 
-export interface Command { t: string; id?: string; ids?: string[] }
+export interface Command { t: string; id?: string; ids?: string[]; passives?: string[] }
 export interface Trigger { kind: string; args: unknown[] }
 /** `digest` fingerprints what the player was shown when the command was given, so a replay that drifts is caught rather than applied. */
 export interface TapeEntry { cmd: Command; digest: number }

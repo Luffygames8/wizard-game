@@ -50,7 +50,7 @@ export function enemyDef(id: string): EnemyDef {
 export interface CombatPlan { enemy: string; context?: string; chosen: string[]; autoFlee: boolean; turn: number }
 export interface LastFight extends CombatResult {
   enemyName: string; turn: number; log: string[]; healthBefore: number; healthAfter: number;
-  injury?: string; died?: boolean; swornAlly?: string; outcome: 'won' | 'lost' | 'fled';
+  injury?: string; died?: boolean; swornAlly?: string; companions?: string[]; outcome: 'won' | 'lost' | 'fled';
 }
 export interface CombatSys { plan?: CombatPlan; last?: LastFight; history: { turn: number; enemy: string; outcome: 'won' | 'lost' | 'fled'; context?: string }[] }
 export const csys = (s: RunState) => sys<CombatSys>(s, 'combat', () => ({ history: [] }));
@@ -391,8 +391,7 @@ export function runCombat(s: RunState, eff: CombatEffect, ctx: Ctx): LastFight {
   else if (outcome === 'fled') bump(s, 'combat_flees');
   else bump(s, 'combat_losses');
   if (deadly) bump(s, 'deadly_fights');
-  s.flags['combat:last'] = outcome;
-  s.flags['combat:last_enemy'] = e.id;
+  if (!training) { s.flags['combat:last'] = outcome; s.flags['combat:last_enemy'] = e.id; }
 
   const damageTaken = Math.max(0, healthBefore - (hRes?.cur ?? 0));
   const result: CombatResult = {
@@ -408,7 +407,13 @@ export function runCombat(s: RunState, eff: CombatEffect, ctx: Ctx): LastFight {
   if (st.history.length > 20) st.history.length = 20;
 
   // ---- provider hooks, rewards, consequences
+  const before = ctx.notes.length;
   if (!training) for (const p of COMBAT) p.after?.(s, result, ctx);
+  // what became of a companion is part of the result the player reads
+  if (command && result.alliesDown.length) {
+    const said = ctx.notes.slice(before).filter(n => / fell| is hurt| died/.test(n));
+    last.companions = said.length ? said : ['Your companion went down, and will recover.'];
+  }
   if (outcome === 'won') {
     if (!training && e.loot && REG.effects.has('loot')) applyEffects(s, [{ op: 'loot', table: e.loot }], ctx);
     if (!training && e.named && find('meter', 'fame')) applyEffects(s, [{ op: 'meter', id: 'fame', amount: B.FAME_NAMED_BASE + B.FAME_NAMED_PER_LEVEL * e.level }], ctx);

@@ -59,6 +59,7 @@ export const combatant = (p: Partial<Combatant> & Pick<Combatant, 'side' | 'name
 
 const has = (c: Combatant, id: StatusId) => (c.status[id] ?? 0) > 0;
 export const speedOf = (c: Combatant) => c.spd * (has(c, 'chilled') ? 0.7 : 1) * (has(c, 'bound') ? 0.5 : 1) * (has(c, 'quickened') ? 1.3 : 1) * (c.passives.includes('quick_feet') ? 1.1 : 1);
+export const fleeChance = (f: Fight, me: Combatant, bonus: number) => clamp(0.5 + (speedOf(me) - speedOf(f.foe)) / 40 + bonus + 0.15 * f.fails, 0.1, 0.95) * (f.deadly ? 0.6 : 1);
 export const priorityOf = (a: Action) => (a.t === 'guard' ? 5 : a.t === 'flee' || a.t === 'switch' ? 4 : a.t === 'move' || a.t === 'order' ? (a.move.protect ? 5 : a.move.priority) : 0);
 export const protectChance = (streak: number) => Math.pow(3, -streak);
 
@@ -207,7 +208,7 @@ function perform(f: Fight, me: Combatant, other: Combatant, a: Action, r: RngHol
   if (a.t === 'switch') { f.exposed = f.exposed === 'hero' ? 'beast' : 'hero'; f.log.push(f.exposed === 'beast' ? `${f.beast!.name} steps forward.` : 'You step forward.'); return; }
   if (a.t === 'flee') {
     if (has(me, 'bound') || has(me, 'braced')) { f.log.push('You cannot get away.'); return; }
-    const p = clamp(0.5 + (speedOf(me) - speedOf(f.foe)) / 40 + a.bonus + 0.15 * f.fails, 0.1, 0.95) * (f.deadly ? 0.6 : 1);
+    const p = fleeChance(f, me, a.bonus);
     if (rand(r) < p) { f.over = 'fled'; f.log.push('You break away and escape.'); } else { f.fails++; f.log.push(`${f.foe.name} cuts you off.`); }
     return;
   }
@@ -239,6 +240,7 @@ export function order(f: Fight, hero: Action, foe: Action): ('hero' | 'foe')[] {
 export function step(f: Fight, hero: Action, foe: Action) {
   f.round++;
   const actor = hero.t === 'order' && f.beast ? f.beast : exposedOf(f);
+  const stood = !!f.beast && f.beast.hp > 0;
   for (const c of [f.hero, f.beast, f.foe]) if (c) { c.guard = 0; c.covered = false; c.reacted = false; c.lost = false; delete c.counter; }
   for (const who of order(f, hero, foe)) {
     if (f.over || f.foe.hp <= 0 || f.hero.hp <= 0) break;
@@ -247,12 +249,13 @@ export function step(f: Fight, hero: Action, foe: Action) {
       let target = exposedOf(f);
       const r = stream(f, 'foe');
       // a guarding animal may throw itself in the way, once a round, and that is its whole part in it
-      if (target === f.hero && f.beast && f.beast.hp > 0 && f.beast.passives.includes('intercept') && foe.t === 'move' && foe.move.scaling !== 'none' && foe.move.delivery !== 'area' && rand(stream(f, 'guard')) < 0.4) { target = f.beast; f.log.push(`${f.beast.name} throws itself in the way.`); }
+      if (target === f.hero && f.beast && f.beast.hp > f.beast.max * 0.5 && f.beast.passives.includes('intercept') && foe.t === 'move' && foe.move.scaling !== 'none' && foe.move.delivery !== 'area' && rand(stream(f, 'guard')) < 0.4) { target = f.beast; f.log.push(`${f.beast.name} throws itself in the way.`); }
       perform(f, f.foe, target, foe, r);
     }
-    if (f.beast && f.beast.hp <= 0 && f.exposed === 'beast') { f.exposed = 'hero'; f.log.push(`${f.beast.name} goes down.`); }
+    if (f.beast && f.beast.hp <= 0 && f.exposed === 'beast') f.exposed = 'hero';
   }
   endRound(f);
+  if (stood && f.beast!.hp <= 0) { f.exposed = 'hero'; f.log.push(`${f.beast!.name} goes down.`); }
 }
 function endRound(f: Fight) {
   for (const c of [f.hero, f.beast, f.foe]) {
