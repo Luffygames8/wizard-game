@@ -111,7 +111,7 @@ export function choose(s: RunState, index: number) {
   if (!view || !view.enabled) throw new Error(`choice ${index} is not available: ${view?.why ?? 'hidden'}`);
   const ctx = newCtx({ npc: s.pending.npc, source: `event:${ev.id}` });
   const src: FrameSource = { kind: 'event', id: ev.id, eventKind: ev.kind, once: ev.once, title: ev.title };
-  const authored = ev.decks.includes('opening:story') ? soleOutcome(s, ev.id, c, ctx) : undefined;
+  const authored = ev.decks.some(d => d === 'opening:story' || d === 'outing:scene') ? soleOutcome(s, ev.id, c, ctx) : undefined;
   withActivity(s, src, () => {
     if (c.fatigue) ctx.scale = noteActivity(s, c.fatigue);
     applyEffects(s, c.cost, ctx);
