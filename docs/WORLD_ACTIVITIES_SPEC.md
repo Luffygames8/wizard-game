@@ -1,0 +1,28 @@
+# Millbrook on foot: activities and discoveries (world thread)
+
+Authorised by the owner on 2026-12-28 (parallel development, gameplay quality). Code: `src/systems/outings`, scenes: `src/data/outings`.
+
+## Acceptance criteria
+1. At ten and at sixteen or older there are several different things to do by walking: carry, gather, follow tracks, solve, watch.
+2. Each gives something that matters later: friendship, a keepsake scene, money, herbs, or a lasting record of a choice.
+3. Nothing expires. Being late never removes content. There are no countdowns and no daily chores.
+4. Nothing can be farmed: a repeatable job pays at most once a season and only after being walked; one-off finds pay once per life.
+5. Some places hold something different at another hour or after something has changed.
+6. Old saves load, never start inside a wall or shut in, and gain nothing retroactively. Save version stays 13.
+
+## The set
+| Outing | How it is found | Repeats | Gives |
+|---|---|---|---|
+| Odo's rounds | ask Odo | once a season, three recipients in turn | 1 gold (child) or 4; first time: friendship with Odo and a clue to the stones |
+| Wren's basket | ask Wren | once a season, three herbs in three places | friendship; silverleaf when grown; first time a healing draught |
+| The kid with one white ear | ask Bramble, or follow the tracks | once; a visit per season if she was coaxed | friendship; how she was brought home is remembered |
+| The millers' stones | four stones and a tree, any order | once | a hidden tally box: give to Odo or the Reeve, or (grown) keep the silver |
+| Who else lives here | heron at dawn, frogs at dusk, fireflies at night | once | something to tell Bramble |
+
+Experience comes only from one-off moments. Repeatable goodwill stops at 60, like other routine friendship.
+
+## Interface
+`opportunities(s)` in `src/systems/outings` lists only what the hero has come across (`types.ts`).
+
+## Not done yet
+No new indoor places. Practice in a childhood interest is not tied to these (it would need the childhood system). Sightings and stones have no drawn markers until art provides them.

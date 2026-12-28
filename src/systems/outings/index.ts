@@ -1,10 +1,37 @@
-/** Things to do on foot around Millbrook. Private state lives in `s.sys.outings` (additive, lazily created: no save bump). */
-import type { RunState } from '../../core';
-import type { Opportunity } from './types';
+/**
+ * Things to do on foot around Millbrook (docs/WORLD_ACTIVITIES_SPEC.md). Private state is `s.sys.outings`; scenes are content (src/data/outings).
+ * Asking a person is one engine action, offered only while standing beside them on the map; looking at a thing goes through `spatial_look`.
+ * Outcomes are fixed (no chance in any scene), and neither the menu nor the simulator ever sees these without a map position.
+ */
+import { z } from 'zod';
+import { registerAction, registerActionOptions, registerEffect, registerLookProvider, startEvent, type RunState } from '../../core';
+import { npcsOnMap } from '../spatial';
+import { apply, asks, lookScene } from './rules';
 
 export type { Opportunity, OpportunityState } from './types';
+export { opportunities } from './list';
 
-/** Everything the hero knows of. Pure: never changes the run. */
-export function opportunities(_s: RunState): Opportunity[] { return []; }
+/** The person asked must be on the hero's map, on a tile beside them. */
+function beside(s: RunState, npc: string): boolean {
+  const st = s.sys.spatial as { map?: string; x?: number; y?: number } | undefined;
+  if (!st?.map || typeof st.x !== 'number' || typeof st.y !== 'number') return false;
+  return npcsOnMap(s, st.map).some(n => n.id === npc && Math.abs(n.x - st.x!) + Math.abs(n.y - st.y!) === 1);
+}
 
-export function install() {}
+export function install() {
+  registerEffect('outing', (s, e, c) => apply(s, (e as { step: string }).step, c), { owner: 'outings', schema: z.object({ op: z.literal('outing'), step: z.string() }).strict() });
+  registerLookProvider('outings', (s, spot) => (s.location === 'millbrook' ? lookScene(s, spot) : undefined));
+  registerAction<{ npc: string; what: string }>({
+    id: 'outing_ask', name: 'Ask about', category: 'social', slots: 0, minutes: 0, modes: ['childhood'],
+    desc: 'Something this person could use a hand with, or would like to hear.',
+    available: (s, p) => {
+      if (!p?.npc || !beside(s, p.npc) || !asks(s, p.npc).some(a => a.id === p.what)) return 'hidden';
+      return s.pending ? 'Finish what is in front of you first.' : true;
+    },
+    run: (s, p) => { startEvent(s, asks(s, p!.npc).find(a => a.id === p!.what)!.scene, p!.npc); return { ok: true }; },
+  });
+  registerActionOptions<{ npc: string; what: string }>('outing_ask', s => {
+    const st = s.sys.spatial as { map?: string } | undefined;
+    return st?.map ? npcsOnMap(s, st.map).filter(n => beside(s, n.id)).flatMap(n => asks(s, n.id).map(a => ({ label: a.label, params: { npc: n.id, what: a.id } }))) : [];
+  });
+}

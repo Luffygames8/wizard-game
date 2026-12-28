@@ -1,0 +1,54 @@
+/** The list the interface shows: only what the hero has come across, with the next thing to do. Pure. */
+import { find, type RunState } from '../../core';
+import { BRAMBLE, ODO, paidThisSeason, ROUND_PAY, roundFor, SIGHTINGS, STONES, WREN, isChild } from './rules';
+import { read } from './state';
+import type { Opportunity } from './types';
+
+const HERB_PLACE: Record<string, string> = { sage: 'Sage: the clearing behind the inn', yarrow: 'Yarrow: the south meadow', willow: 'Willow bark: the far bank, over the bridge' };
+const HOURS: Record<string, string> = { heron: 'early morning, on the far bank', frogs: 'evening, under the bridge', fireflies: 'night, below the orchard' };
+
+export function opportunities(s: RunState): Opportunity[] {
+  if (s.location !== 'millbrook' && !s.sys.outings) return [];
+  const o = read(s); const out: Opportunity[] = [];
+  const person = (id: string) => ({ id, name: s.npcs[id]?.name ?? find('npc', id)?.name ?? id });
+  const add = (x: Omit<Opportunity, 'place' | 'person'>, npc?: string) => {
+    const n = npc ? s.npcs[npc] : undefined;
+    const gone = npc && (!n || !n.alive || n.location !== 'millbrook');
+    out.push({ place: 'millbrook', ...(npc ? { person: person(npc) } : {}), ...x, ...(gone && x.state !== 'done' ? { state: 'locked' as const, requirement: `${person(npc).name} is no longer in Millbrook` } : {}) });
+  };
+  const { round, basket, wander } = o;
+  if (round.n || round.to) {
+    const to = round.to ?? roundFor(o);
+    add({ id: 'round', kind: 'job', title: 'Odo’s rounds', reward: `${isChild(s) ? ROUND_PAY.child : ROUND_PAY.grown} gold and goodwill, once a season`,
+      where: round.to && !round.given ? `Take the parcel to ${person(to).name}` : 'Odo, at his stall',
+      state: round.to ? 'active' : paidThisSeason(s, round.paid) ? 'waiting' : 'open',
+      hint: round.to ? (round.given ? 'Tell Odo it arrived' : `Carry it to ${person(to).name}`) : paidThisSeason(s, round.paid) ? 'Nothing more to carry this season' : 'Ask Odo for something to carry' }, ODO);
+  }
+  if (basket.n || basket.want) {
+    add({ id: 'basket', kind: 'gathering', title: 'Wren’s basket', reward: isChild(s) ? 'Wren’s goodwill, once a season' : 'Silverleaf and goodwill, once a season',
+      where: basket.want && !basket.got ? HERB_PLACE[basket.want] : 'Wren, in her garden',
+      state: basket.want ? 'active' : paidThisSeason(s, basket.paid) ? 'waiting' : 'open',
+      hint: basket.want ? (basket.got ? 'Take the herbs to Wren' : 'Find the herb and cut it') : paidThisSeason(s, basket.paid) ? 'Her basket is full for this season' : 'Offer to gather for her' }, WREN);
+  }
+  if (wander.stage > 0) {
+    add({ id: 'wanderer', kind: 'errand', title: 'The kid with one white ear', reward: 'Bramble’s trust',
+      where: wander.stage === 1 ? (wander.bank ? 'The trees behind the inn' : wander.green ? 'The near bank of the river' : 'The edge of the green') : 'Bramble, in the south meadow',
+      state: wander.stage === 3 ? 'done' : 'active',
+      hint: wander.stage === 1 ? 'Follow her tracks' : wander.stage === 2 ? 'Tell Bramble she is home' : wander.how === 'coaxed' ? 'She likes a visit at the hollow log' : 'Burdock is home' }, BRAMBLE);
+  }
+  if (o.stones.length || o.box) {
+    const left = STONES.length - o.stones.length;
+    add({ id: 'stones', kind: 'mystery', title: 'The millers’ stones', reward: 'Whatever the millers hid',
+      where: o.box ? 'The mill wall' : left ? 'Old stones beside the roads and across the river, and an old tree' : 'The back of the mill, by the water',
+      state: o.box ? 'done' : 'active',
+      hint: o.box ? (o.box === 'odo' ? 'Odo has the tally box' : o.box === 'hollis' ? 'The tallies are in the town book' : 'You kept the silver') : left ? `${o.stones.length} of ${STONES.length} lines read` : 'The wall remembers: look behind the mill' });
+  }
+  if (o.seen.length || o.hints.length) {
+    const next = SIGHTINGS.find(x => !o.seen.includes(x[0]) && o.hints.includes(x[0]));
+    add({ id: 'sightings', kind: 'sighting', title: 'Who else lives here', reward: 'Something to tell Bramble',
+      where: next ? `Try ${HOURS[next[0]]}` : o.seen.length === SIGHTINGS.length ? 'Bramble, in the south meadow' : 'Quiet places, at different hours',
+      state: o.told ? 'done' : 'active',
+      hint: o.told ? 'You know this town’s other residents' : `${o.seen.length} of ${SIGHTINGS.length} seen` }, o.seen.length === SIGHTINGS.length ? BRAMBLE : undefined);
+  }
+  return out;
+}
