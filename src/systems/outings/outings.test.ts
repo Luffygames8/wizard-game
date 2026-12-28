@@ -300,6 +300,15 @@ describe('Millbrook at sixteen and older', () => {
     }
     expect(new Set(seen).size).toBe(WORK.length);
   });
+  it('the Opportunities list points to town work and later chapters before either is accepted', () => {
+    const s = hero(16); s.sys.outings = { v: 1, story: { odo: 3 } };
+    const list = opportunities(s);
+    expect(list.find(o => o.id === 'work')!.state).toBe('open'); expect(list.find(o => o.id === 'chapter_odo')!.state).toBe('open');
+  });
+  it('the townspeople are out when a grown day starts at six', () => {
+    const s = hero(16); until(s, 6); finish(s);
+    const who = npcsOnMap(s, 'millbrook').map(n => n.id); for (const id of [ODO, HOLLIS, WREN, BRAMBLE]) expect(who).toContain(id);
+  });
   it('with no Reeve to give work, the find still opens', () => {
     const s = hero(16); s.npcs[HOLLIS].alive = false;
     expect(lookScene(s, FINDS.find(f => f.key === 'wizard')!.first)).toBe('ou_find_wizard_1');

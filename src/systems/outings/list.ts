@@ -60,13 +60,18 @@ export function opportunities(s: RunState): Opportunity[] {
       hint: at === 1 ? t.there : at === 2 ? `Tell ${person(t.npc).name} what you found` : 'You have their keepsake' }, t.npc);
   }
   for (const c of CHAPTERS) {
-    const at = chapterStage(o, c.key); if (!at) continue;
-    const npc = npcOf(c.key);
+    const at = chapterStage(o, c.key), npc = npcOf(c.key);
+    if (!at) {   // a finished childhood story points the grown hero back to its person
+      if (isGrown(s) && o.story[c.key] === 3) add({ id: `chapter_${c.key}`, kind: 'errand', title: c.title, reward: 'Friendship, and something for your trouble',
+        where: person(npc).name, state: 'open', hint: `Call on ${person(npc).name}` }, npc);
+      continue;
+    }
     add({ id: `chapter_${c.key}`, kind: 'errand', title: c.title, reward: 'Friendship, and something for your trouble',
       where: at === 1 ? c.place : at === 2 ? person(npc).name : 'Done', state: at === 3 ? 'done' : 'active',
       hint: at === 1 ? c.there : at === 2 ? `Tell ${person(npc).name} what you found` : 'Settled between you' }, npc);
   }
-  if (isGrown(s) && (o.grown.work.stage || o.grown.work.n || o.grown.find)) {
+  // the Reeve's work is posted openly to anyone grown who has walked the town
+  if (isGrown(s) && (s.sys.spatial || s.sys.outings)) {
     const w = o.grown.work, job = workNow(o), hollis = 'hl_reeve_hollis';
     add({ id: 'work', kind: 'job', title: 'Town work', reward: `${WORK_PAY} gold or more, once a season`,
       where: w.stage === 1 ? job.place : 'The Reeve, on the square',
