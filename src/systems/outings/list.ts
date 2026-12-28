@@ -55,7 +55,7 @@ export function opportunities(s: RunState): Opportunity[] {
   for (const t of STORIES) {
     const at = stage(o, t.key); if (!at) continue;
     add({ id: `story_${t.key}`, kind: 'errand', title: t.title, reward: 'Something of theirs to keep',
-      where: at === 1 ? t.there : at === 2 ? `${person(t.npc).name}` : 'Done', state: at === 3 ? 'done' : 'active',
+      where: at === 1 ? t.place : at === 2 ? person(t.npc).name : 'Done', state: at === 3 ? 'done' : 'active',
       hint: at === 1 ? t.there : at === 2 ? `Tell ${person(t.npc).name} what you found` : 'You have their keepsake' }, t.npc);
   }
   return out;
