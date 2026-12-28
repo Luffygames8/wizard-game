@@ -34,7 +34,8 @@ function childhood(p: Plan, seed: number, n: Count): RunState {
     }
     for (const l of openLetters(s)) { if (p.academy) { if (doAction(s, 'academy_set_out', { academy: l.academy }).ok) n.actions++; } else doAction(s, 'academy_decline', { academy: l.academy }); }
     if (p.academy) for (const a of ['academy_send_application', 'academy_trial']) { const e = actionMenu(s).find(x => x.id === a); const o = e?.options?.find(x => x.ok); if (o && doAction(s, a, o.params).ok) n.actions++; }
-    if (s.gameMode !== 'childhood' && s.location !== 'millbrook') { doAction(s, 'end_season'); n.actions++; continue; }
+    // away at an academy there is no walking map: the player gets the action list, and lets the season pass (by-hand lives included)
+    if (s.location !== 'millbrook') { doAction(s, 'end_season'); n.actions++; continue; }
     if (p.manual) { liveOneWeek(s, p.interest, true); n.starts++; continue; }
     const o = weekOptions(s); const can = typeof o === 'string' ? undefined : o;
     const interest = can?.interests.find(x => x.id === p.interest)?.id;
