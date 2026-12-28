@@ -18,6 +18,15 @@ type Canvas = HTMLCanvasElement | OffscreenCanvas;
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 const make = (w: number, h: number): Canvas => { if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h); const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 
+/** Repaint the green pixels (the tunic) in `dye`, keeping each pixel's light and shade. */
+export function dyeTunic(d: Uint8ClampedArray, dye: string): Uint8ClampedArray {
+  const out = new Uint8ClampedArray(d); const n = parseInt(dye.slice(1), 16), rgb = [n >> 16, (n >> 8) & 255, n & 255];
+  for (let i = 0; i < out.length; i += 4) {
+    const [r, g, b] = [d[i], d[i + 1], d[i + 2]]; if (!d[i + 3] || !(g >= r && g > b * 1.15 && g > 45)) continue;
+    const l = (r + g + b) / 3 / 95; for (let k = 0; k < 3; k++) out[i + k] = rgb[k] * l;
+  }
+  return out;
+}
 export const WHEEL_MS = 170, GLINT_MS = 380, SURF_MS = 260, CHUNK = 8;
 export interface Actor { sortY: number; draw: (c: Ctx) => void }
 interface Drawable { f: Frame; id: string; x: number; y: number; sortY: number; layer: string; atlas?: Atlas; wheel?: { f: Frame; splash: Frame[]; x: number; y: number; sx: number; sy: number } }
@@ -343,5 +352,14 @@ export class ArtScene {
     this.drawActorShadow(c, cx, cy, px, py);
     c.drawImage(this.pack.hero.img, f.x, f.y, f.w, f.h, Math.round(px - f.ax - cx), Math.round(py - f.ay - cy), f.w, f.h);
   }
+  /** A villager. There is no villager artwork yet (docs/ART_BACKLOG.md, brief 1), so this is the hero's sprite with the tunic dyed to the role's colour. */
+  drawVillager(c: Ctx, cx: number, cy: number, px: number, py: number, facing: string, dye: string) {
+    const id = heroFrameId(facing, null); const f = this.pack.hero.doc.frames[id]; if (!f) return;
+    const key = `${id}:${dye}`; let cv = this.villagers.get(key);
+    if (!cv) { const src = this.pack.hero.pixels(id); cv = make(src.w, src.h); (cv.getContext('2d') as Ctx).putImageData(new ImageData(dyeTunic(src.d, dye) as Uint8ClampedArray<ArrayBuffer>, src.w, src.h), 0, 0); this.villagers.set(key, cv); }
+    this.drawActorShadow(c, cx, cy, px, py);
+    c.drawImage(cv as CanvasImageSource, Math.round(px - f.ax - cx), Math.round(py - f.ay - cy));
+  }
+  private villagers = new Map<string, Canvas>();
   static hash = hash;
 }
