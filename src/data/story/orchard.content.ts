@@ -83,7 +83,7 @@ export default content('event', [
   look('o_look_rock_copy', 'A forked rock', 'You hold the copy up. Two prongs, the left one taller: it is the rock in the painting.',
     'Compare the rest', 'In the painting, wavy blue lines run all round its foot. Where you stand there is only grass. The water is what the painter showed, not something you can see.', 'orchard:seen:rock', 'orchard:match'),
   // ---------------------------------------------------------------- the teacher
-  scene('o_nothing', 'The orchard road', '"Go and look first. The gate is west of the inn path. There is no hurry at all."', [
+  scene('o_nothing', 'The orchard road', '"Go and look first. The gate is in the far south-west of town. There is no hurry at all."', [
     { text: 'What was in the copy again?', reply: '"A tall rock split in two, and wavy blue lines around its foot. Take it with you and see what you see."' },
     { text: 'I will go and look', reply: '"Good."' }, tellTeacher, talkTeacher,
   ]),

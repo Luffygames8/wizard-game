@@ -144,8 +144,19 @@ describe('audit: rewards arrive, and nobody leaving can lock a job', () => {
     const s = hero(16);
     for (const spot of ['stone_north', 'stone_east', 'stone_west', 'carved_tree']) { look(s, spot); pick(s, 'Remember'); }
     look(s, 'mill_wall'); pick(s, 'Keep'); const gold = s.gold, odo = rel(s, ODO);
-    ask(s, ODO, 'silver'); pick(s, 'Give him');
+    s.gold = KEPT_SILVER - 1; ask(s, ODO, 'silver'); expect(choiceViews(s).map(c => c.text)).not.toContain('Give him the silver'); pick(s, 'Say you have not');
+    s.gold = gold; ask(s, ODO, 'silver'); pick(s, 'Give him');
     expect(gold - s.gold).toBe(KEPT_SILVER); expect(rel(s, ODO)).toBeGreaterThan(odo); expect(asks(s, ODO).some(a => a.id === 'silver')).toBe(false);
+  });
+});
+
+describe('outing scenes never move the random stream', () => {
+  it('turning a job down, taking it, looking and reporting leave s.rng alone', () => {
+    const s = hero(16); const rng = s.rng;
+    ask(s, ODO, 'round'); pick(s, 'Not now'); ask(s, ODO, 'round'); pick(s, 'Take');
+    ask(s, WREN, 'round_give'); pick(s, 'Hand it over'); ask(s, ODO, 'round_report'); pick(s, 'Take the coins');
+    look(s, 'stone_north'); pick(s, 'Remember');
+    expect(s.rng).toBe(rng);
   });
 });
 

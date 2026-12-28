@@ -3,13 +3,13 @@
  * starts each one from saved state. Every reward and state change is the `outing` effect, so the rules live in one place (src/systems/outings).
  */
 import { content } from '../schemas';
-import type { Effect } from '../schemas';
+import type { Cond, Effect } from '../schemas';
 
-type Choice = [say: string, reply: string, step?: string];
+type Choice = [say: string, reply: string, step?: string, show?: Cond];
 const out = (step: string): Effect => ({ op: 'outing', step } as unknown as Effect);
 const scene = (id: string, title: string, text: string, choices: Choice[], kind: 'npc' | 'mystery' = 'npc') => ({
   id, title, text, decks: ['outing:scene'], kind,
-  choices: choices.map(([say, reply, step]) => ({ text: say, outcomes: [{ text: reply, effects: step ? [out(step)] : [] }] })),
+  choices: choices.map(([say, reply, step, show]) => ({ text: say, ...(show ? { show } : {}), outcomes: [{ text: reply, effects: step ? [out(step)] : [] }] })),
 });
 
 export default content('event', [
@@ -75,8 +75,8 @@ export default content('event', [
   scene('ou_tally_hollis', 'The town book', 'Hollis opens the town book to a page with your name on it. "I have had two families settle a quarrel over that wall since. Sticks do not lie."', [['Read the page', 'It says who found them, and on whose word the town keeps them.', 'box.talk']]),
 
   scene('ou_silver', 'The silver', 'Odo listens to all of it, the wall and the box and the silver in your pocket, without once interrupting. Then he waits.',
-    [['Give him the silver', 'He counts it, puts it back in the tin with the sticks, and is quiet a while. "Took something to say that," he says.', 'box.own'],
-      ['Say you have not got it all', '"Then come back when you have. It waited a hundred years."'], ['Say nothing more', '"Aye," says Odo, and goes back to his scales.']]),
+    [['Give him the silver', 'He counts it, puts it back in the tin with the sticks, and is quiet a while. "Took something to say that," he says.', 'box.own', { gold: { min: 25 } }],
+      ['Say you have not got it all', '"Then come back when you have. It waited a hundred years."', undefined, { gold: { max: 24 } }], ['Say nothing more', '"Aye," says Odo, and goes back to his scales.']]),
 
   // ---- sightings: the same places hold something else at another hour
   scene('ou_see_heron', 'The heron', 'Through the gap in the reeds, a grey heron stands in the shallows with the early light on it. It does not move for a very long time, and neither do you.', [['Watch until it goes', 'It strikes once, lifts off, and is gone over the mill.', 'see.heron']]),
