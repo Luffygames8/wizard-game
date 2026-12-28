@@ -3,8 +3,8 @@
  * actually visited is listed, so finding things stays a matter of exploring. The walk itself is the ordinary tap walk, one map at a time,
  * through the same doors: no time or rule is skipped. Which places are known is a device preference, never part of a save.
  */
-import type { RunState } from '../../core';
-import { mapById, npcsOnMap, type WorldView } from '../../systems/spatial';
+import type { RunState } from '../../../core';
+import { mapById, npcsOnMap, type WorldView } from '../../../systems/spatial';
 
 export type Place = { kind: 'npc'; id: string } | { kind: 'mark'; map: string; id: string };
 export interface Listed { key: string; label: string; where: string; place: Place }

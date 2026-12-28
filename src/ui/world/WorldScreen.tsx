@@ -15,7 +15,7 @@ import { MoveDriver, type DriverFeedback } from './driver';
 import { resolveTap } from './tapResolve';
 import { livePanel, safeInteractAt, type Panel } from './panelState';
 import { InteractPanel, NoMapPanel, onlyTalk, PlacesPanel, TravelPanel } from './Panels';
-import { knownPlaces, listPlaces, nextLeg, placeAt, remember, type Place } from './goTo';
+import { knownPlaces, listPlaces, nextLeg, placeAt, remember, type Place } from '../rpg/places/goTo';
 import { installTestHooks } from './testHooks';
 import type { UiSettings } from '../settings';
 import { hasInputHandler, routeInput } from '../rpg/input';

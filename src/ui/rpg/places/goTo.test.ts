@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { newOpeningRun } from '../../systems/awakening';
-import { ensureSpatial, mapById, planTap, spatial, step } from '../../systems/spatial';
-import { ensureBoot, metaFor } from '../../sim/sim';
+import { newOpeningRun } from '../../../systems/awakening';
+import { ensureSpatial, mapById, planTap, spatial, step } from '../../../systems/spatial';
+import { ensureBoot, metaFor } from '../../../sim/sim';
 import { knownPlaces, listPlaces, nextLeg, remember, type Place } from './goTo';
 
 const store = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) }; };

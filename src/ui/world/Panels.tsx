@@ -8,7 +8,7 @@ import { actionView, calendar, find, formatDuration, listActionOptions, type Act
 import type { Interaction } from '../../systems/spatial';
 import { buyPriceOf, lineName, merchantsAt, offerFrom, stockLeft } from '../../systems/trade';
 import { allItems, canSellItem } from '../../core';
-import type { Listed, Place } from './goTo';
+import type { Listed, Place } from '../rpg/places/goTo';
 import { CHILD_REFUSAL } from '../game/childActions';
 import { BottomPanel, ChoiceRows, Gold, useDismissInput, type MenuEntry } from '../rpg/components';
 
