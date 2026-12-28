@@ -15,6 +15,7 @@ one walking hero (4 directions).
 | Wooden bridge | arched side view; reference deck is flat and seen from above | brief 4 |
 | Fountain | narrow and frontal for a round plaza | brief 4 |
 | Inn, cottage, mill | tall front walls; the approved direction is roof-dominant | replace progressively, after brief 3 is approved |
+| Pebble decals `sd_*`, `pd_*` | read as pink or purple stones in game; left out of Millbrook | pipeline colour fix or new art |
 | Tree sheet crops | stray fragments beside two trees | pipeline fix, no new art |
 
 ## Missing, in priority order
@@ -27,6 +28,11 @@ one walking hero (4 directions).
 | 5 | Adult and teenage hero, clothing variants | no: the present hero reads as a child, which fits the start of a life | later |
 | 6 | Activity props for new errands and secrets | no: waits for the world design | later |
 | 7 | Item icons and interface frames | no | later, with the interface thread |
+
+## Stand-ins now in the game (to be replaced)
+Villagers are the hero's sprite with the tunic dyed by role. The schoolhouse and cottages share one cottage sprite; thatched houses use it too.
+The big house on the old layout uses the mill body. Stones and finds use a tablet, log, rocks or a low wall; reeds at a look point use a bush.
+Interiors are still placeholder squares.
 
 ## Technical requirements (all briefs)
 - True transparency; no background colour, no drop shadows, no text, no labels, no grid lines.
