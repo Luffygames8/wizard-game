@@ -6,6 +6,7 @@ import type { CompiledMap } from '../../../systems/spatial';
 import type { Layer } from './atlas';
 import type { GroundShape } from './ground';
 import type { ArtTarget } from './targets';
+import { villageArt } from './village';
 
 export type Ground = 'grass' | 'soil' | 'path' | 'stone' | 'water';
 export interface ArtProp {
@@ -42,11 +43,11 @@ export { hash } from './hash';
 import { hash } from './hash';
 
 /** Clustered noise in [0,1]: meadow patches rather than uniform scatter. */
-const cluster = (x: number, y: number, n: number) => { const g = (a: number, b: number) => hash(a, b, n); const fx = x / 4, fy = y / 4, ix = Math.floor(fx), iy = Math.floor(fy), u = fx - ix, v = fy - iy; return (g(ix, iy) * (1 - u) + g(ix + 1, iy) * u) * (1 - v) + (g(ix, iy + 1) * (1 - u) + g(ix + 1, iy + 1) * u) * v; };
-const EDGE_TREES = ['tree_conifer', 'tree_oak', 'tree_birch', 'tree_medium', 'tree_apple', 'tree_yellow', 'tree_conifer', 'tree_oak'];
-const INNER_TREES = ['tree_oak', 'tree_medium', 'tree_birch', 'tree_apple', 'tree_yellow', 'tree_sapling'];
-const BUSHES = ['hedge', 'bush_large', 'bush_yellow', 'bush_flowering_white', 'bush_flowering_pink', 'bush_flowering_red', 'bush_medium'];
-const FLOWERS = ['flowers_white', 'flowers_yellow', 'flowers_blue', 'flowers_lavender'];
+export const cluster = (x: number, y: number, n: number) => { const g = (a: number, b: number) => hash(a, b, n); const fx = x / 4, fy = y / 4, ix = Math.floor(fx), iy = Math.floor(fy), u = fx - ix, v = fy - iy; return (g(ix, iy) * (1 - u) + g(ix + 1, iy) * u) * (1 - v) + (g(ix, iy + 1) * (1 - u) + g(ix + 1, iy + 1) * u) * v; };
+export const EDGE_TREES = ['tree_conifer', 'tree_oak', 'tree_birch', 'tree_medium', 'tree_apple', 'tree_yellow', 'tree_conifer', 'tree_oak'];
+export const INNER_TREES = ['tree_oak', 'tree_medium', 'tree_birch', 'tree_apple', 'tree_yellow', 'tree_sapling'];
+export const BUSHES = ['hedge', 'bush_large', 'bush_yellow', 'bush_flowering_white', 'bush_flowering_pink', 'bush_flowering_red', 'bush_medium'];
+export const FLOWERS = ['flowers_white', 'flowers_yellow', 'flowers_blue', 'flowers_lavender'];
 /** crops by garden tile: two small plants per tile, one crop type per tile, so the plot reads as rows */
 const GARDEN = [[18, 15, 'crop_wheat'], [19, 15, 'crop_carrot'], [20, 15, 'crop_cabbage'], [18, 16, 'crop_tomato'], [20, 16, 'crop_pumpkin']] as const;
 /** furnishings and working objects on the blocked 'o' tiles of this map (the map's characters decide collision; this only says what stands there) */
@@ -113,6 +114,8 @@ function millProps(m: CompiledMap): ArtProp[] {
 }
 
 export const ART_MAPS: Record<string, ArtMap> = {
+  millbrook: villageArt('millbrook'),
+  millbrook_orchard: villageArt('millbrook_orchard', { orchard: true }),
   millbrook_mill: {
     mapId: 'millbrook_mill', tilePx: 32,
     ground: { g: 'grass', p: 'path', s: 'stone', w: 'water', b: 'water', c: 'soil', D: 'path', P: 'path', M: 'stone', J: 'stone', N: 'grass' },   // o, W, f, h, t take the ground around them
