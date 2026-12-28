@@ -197,6 +197,7 @@ export function borrow(s: RunState, amount: number): string {
   const owed = Math.ceil(amount * SHARK_RATE);
   s.gold += amount;
   s.debt.amount += owed;
+  delete s.flags['debt:seen'];   // new borrowing is put in front of the player again
   ast(s).sharkLent += amount;
   bump(s, 'arenaLoans', amount);
   log(s, `A smiling man lends you ${amount} gold. You owe ${owed}.`, 'info');
