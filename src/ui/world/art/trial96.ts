@@ -1,7 +1,7 @@
 /**
  * TRIAL, off unless the address has ?hd=1: the 96x144 south-facing idle sprites (src/art/trial96), three source pixels per logical pixel. The renderer
  * draws the characters on a second canvas at device resolution (the world stays as it is) and places each in the usual 32x48 logical cell, so tiles, camera, input, collision and depth are
- * untouched. Walking and the other three facings keep the normal art: no frames exist for them yet. Not approved for permanent use.
+ * untouched. The hero also has test walk frames in all four directions; villagers facing any other way, or walking, keep the normal art. Not approved for permanent use.
  */
 import heroUrl from '../../../art/trial96/Hero.png';
 import marthaUrl from '../../../art/trial96/Martha.png';
@@ -17,13 +17,19 @@ import leftB from '../../../art/trial96/walk/left_stepB.png';
 import rightA from '../../../art/trial96/walk/right_stepA.png';
 import rightS from '../../../art/trial96/walk/right_stand.png';
 import rightB from '../../../art/trial96/walk/right_stepB.png';
+import backS from '../../../art/trial96/walk/back_stand.png';
 import type { Villager } from './villagers';
 import { hash } from './hash';
+
+type EightKey = `${'front' | 'back'}_${0 | 1 | 2 | 3 | 4 | 5 | 6 | 7}`;
+/** the eight-frame front and back walks, one file each: front_0..7 and back_0..7 */
+const WALKS = import.meta.glob('../../../art/trial96/walk/{front,back}_[0-7].png', { eager: true, import: 'default' }) as Record<string, string>;
+const eight = (Object.fromEntries(Object.entries(WALKS).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -4), url]))) as Record<EightKey, string>;
 
 /** the logical cell and feet anchor every trial sprite is drawn into */
 export const CELL = { w: 32, h: 48, ax: 16, ay: 46 } as const;
 const URLS = { hero: heroUrl, martha: marthaUrl, odo: odoUrl, bramble: brambleUrl, wren: wrenUrl, teacher: teacherUrl, curious: curiousUrl, cheerful: cheerfulUrl,
-  heroLeftA: leftA, heroLeft: leftS, heroLeftB: leftB, heroRightA: rightA, heroRight: rightS, heroRightB: rightB };
+  heroLeftA: leftA, heroLeft: leftS, heroLeftB: leftB, heroRightA: rightA, heroRight: rightS, heroRightB: rightB, heroBack: backS, ...eight };
 export type TrialKey = keyof typeof URLS;
 export type TrialArt = Record<TrialKey, CanvasImageSource>;
 
@@ -41,12 +47,14 @@ export function trialKey(n: Villager): TrialKey | null {
   return n.role === 'scholar' ? 'teacher' : null;
 }
 
-/** Which trial sprite the hero takes, or null for the normal art. Only front standing and the two side walks have frames; the step rhythm is the
- * normal hero's: a step frame for the first half of each tile, alternating feet, then standing. */
+/** Which trial sprite the hero takes, or null for the normal art. The stride rate is the normal hero's: one step a tile, alternating feet. The side
+ * walks have a step frame and a standing frame for each tile; the front and back walks have four frames for each tile, eight for the two steps. */
 export function heroTrialKey(facing: string, walk: { f: number; step: number } | null): TrialKey | null {
-  if (facing === 's') return walk ? null : 'hero';
-  const side = facing === 'w' ? 'heroLeft' : facing === 'e' ? 'heroRight' : null; if (!side) return null;
-  return !walk || walk.f >= 0.5 ? side : `${side}${walk.step % 2 ? 'B' : 'A'}`;
+  const side = facing === 'w' ? 'heroLeft' : facing === 'e' ? 'heroRight' : null;
+  if (side) return !walk || walk.f >= 0.5 ? side : `${side}${walk.step % 2 ? 'B' : 'A'}`;
+  if (facing !== 's' && facing !== 'n') return null;
+  if (!walk) return facing === 's' ? 'hero' : 'heroBack';
+  return `${facing === 's' ? 'front' : 'back'}_${(walk.step % 2) * 4 + Math.min(3, Math.floor(walk.f * 4))}` as EightKey;
 }
 
 export async function loadTrial(): Promise<TrialArt | null> {

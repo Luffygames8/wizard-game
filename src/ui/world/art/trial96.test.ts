@@ -15,9 +15,12 @@ describe('the 96x144 sprite trial', () => {
     expect(['curious', 'cheerful']).toContain(trialKey(npc('n8', 'farmer', true)));
     expect(trialKey(npc('n9', 'farmer', false))).toBeNull();
   });
-  it('gives the hero side walk frames in the normal step rhythm, and leaves the directions without frames to the normal art', () => {
+  it('gives the hero side walk frames in the normal step rhythm, and steps the front and back walks through all eight frames over two tiles', () => {
     expect(heroTrialKey('w', null)).toBe('heroLeft'); expect(heroTrialKey('e', { f: 0.2, step: 1 })).toBe('heroRightB');
     expect(heroTrialKey('e', { f: 0.2, step: 2 })).toBe('heroRightA'); expect(heroTrialKey('w', { f: 0.8, step: 2 })).toBe('heroLeft');
-    expect(heroTrialKey('n', null)).toBeNull(); expect(heroTrialKey('s', { f: 0.1, step: 1 })).toBeNull(); expect(heroTrialKey('s', null)).toBe('hero');
+    expect(heroTrialKey('n', null)).toBe('heroBack'); expect(heroTrialKey('s', null)).toBe('hero');
+    const cycle = [0, 1].flatMap(step => [0, 0.25, 0.5, 0.99].map(f => heroTrialKey('s', { f, step })));
+    expect(cycle).toEqual(['front_0', 'front_1', 'front_2', 'front_3', 'front_4', 'front_5', 'front_6', 'front_7']);
+    expect(heroTrialKey('n', { f: 0.75, step: 3 })).toBe('back_7');
   });
 });
