@@ -25,7 +25,7 @@ import EventModal, { VictoryCard } from './EventModal';
 import { DialogueBox } from '../rpg/dialogue/DialogueBox';
 import { canReach, knownPlaces, type Place } from '../rpg/places/goTo';
 import { passedNotice } from './passed';
-import { leadLine, planChanges, planLead, planSnapshot } from '../onboarding/afterPlan';
+import { changes, finished, laterLine, leadAt, leadLine, noteOffered, offeredLeads, planLead, snapshot, type Snapshot } from '../onboarding/afterPlan';
 import { rowPerson } from '../rpg/opportunities/source';
 import { firstDaysGoal } from '../onboarding/firstDays';
 import { talentLine } from '../rpg/talentLine';
@@ -41,7 +41,7 @@ import { MapPage } from '../rpg/map/MapPage';
 import { JournalPage } from '../rpg/journal/JournalPage';
 import RecordsPage from '../rpg/RecordsPage';
 import OpportunitiesPage from '../rpg/opportunities/OpportunitiesPage';
-import { currentOpportunities } from '../rpg/opportunities/source';
+import { currentOpportunities, type Opportunity } from '../rpg/opportunities/source';
 import { installKeyRouting } from '../rpg/input';
 import { BottomPanel, ChoiceRows, type MenuEntry } from '../rpg/components';
 import { useToast } from './App';
@@ -88,8 +88,8 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   const looking = useRef(false);
   const [walkTo, setWalkTo] = useState<Place | null>(null);
   const walked = useCallback(() => setWalkTo(null), []);
-  /** set by planned time: what it changed. It goes with the next action or a tap */
-  const [planned, setPlanned] = useState<string[]>();
+  /** the card after planned time or a finished outing: what changed, and the lead offered. It goes with the next action or a tap */
+  const [planned, setPlanned] = useState<{ title?: string; lines: string[]; leadId?: string }>();
   const [summary, setSummary] = useState<{ title: string; lines: string[] } | null>(null);
 
   /** Run an engine call safely, then save and re-render. */
@@ -131,7 +131,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
     setPlanned(undefined);
     // learnt by doing: the hint about getting about has nothing left to say once someone or something has been walked up to
     if ((id === 'spatial_talk' || id === 'spatial_look') && !settings.seenHints.includes('move')) changeSettings({ ...settings, seenHints: [...settings.seenHints, 'move'] });
-    const before = activitySeq(s); const from = { minutes: totalMinutes(s), season: calendar(s).season };
+    const before = activitySeq(s); const earlier = id === 'end_season' ? snapshot(s) : undefined; const from = { minutes: totalMinutes(s), season: calendar(s).season };
     const r = drive({ kind: 'action', args: [id, params] });
     if (!r) { setPicker(null); return; }
     if (!r.ok) { toast(r.msg ?? 'You cannot do that now.', 'bad'); return; }
@@ -147,6 +147,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
       const said = passedNotice({ msg: r.msg, stored: r.stored || !!s.pending, minutes: totalMinutes(s) - from.minutes, seasonBefore: from.season, season: calendar(s).season });
       if (said) toast(said, 'info');
     }
+    if (earlier) afterTime(earlier);
     setPicker(null);
   });
   const onAction = (a: ActionMenuEntry) => {
@@ -220,18 +221,40 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
     told_goal.current = goal;
     if (goal) toast(`Next: ${goal}`, 'info');
   }, [goal, s.pending, covered, menuOpen, page, picker, s, toast]);
+  // an outing is finished inside its scenes: compare the list before the first of them with the list once they are all closed
+  const scene = useRef<{ before: Snapshot; rows: Opportunity[] }>();
+  useEffect(() => {
+    if (s.pending) { scene.current ??= { before: snapshot(s), rows: safe(() => currentOpportunities(s)) ?? [] }; return; }
+    const was = scene.current; scene.current = undefined;
+    const done = was && finished(was.rows, safe(() => currentOpportunities(s)) ?? [])[0];
+    if (was && done) { const after = laterLine(done); setPlanned({ title: `${done.state === 'done' ? 'Finished' : 'Done for now'}: ${done.title}`, lines: [...changes(was.before, s), ...(after ? [after] : [])] }); }
+  }, [s.pending, s]);
   const hint = settings.hints && !covered && !s.pending && !s.queue.length && !menuOpen && !page && !picker ? safe(() => nextHint(s, settings.seenHints)) : undefined;
   // one tap to go on with the routine last chosen; it stops for the same things and answers nothing
   const carry = !covered && !s.pending && !s.queue.length && !menuOpen && !page && !picker && !s.flags['plan:held'] && safe(() => routineOpen(s)) ? safe(() => lastRoutine(s)) : undefined;
+  /** the card after time has been let pass: a child's plan, or a grown character's season */
+  const afterTime = (before: Snapshot) => {
+    const lead = planLead(safe(() => currentOpportunities(s)) ?? [], s.location, offeredLeads(s.runId));
+    if (lead) noteOffered(s.runId, lead.id);
+    setPlanned({ lines: changes(before, s), leadId: lead?.id });
+  };
   const live = (id: 'child_week' | 'child_routine', p: WeekPlan | RoutinePlan) => act(() => {
-    const before = planSnapshot(s); setPlanned(undefined);
+    const before = snapshot(s); setPlanned(undefined);
     const r = drive({ kind: 'action', args: [id, p] }); if (r) toast(r.msg ?? 'You cannot do that now.', r.ok ? 'good' : 'bad');
-    if (r?.ok) setPlanned(planChanges(before, s));
+    if (r?.ok) afterTime(before);
   });
   // looked up afresh each time, so it never points at something that has since closed
-  const lead = planned ? planLead(opportunities, s.location) : undefined;
-  const person = lead ? rowPerson(s, lead) : undefined;
-  const walker = inWorld && person && (isOpeningLife(s) || knownPlaces(s.runId).some(k => k.kind === 'npc' && k.id === person.id)) && canReach(s, person.id) ? person : undefined;
+  const lead = planned ? opportunities.find(o => o.id === planned.leadId && (o.state === 'open' || o.state === 'active')) : undefined;
+  const target = lead ? walkTarget(lead) : undefined;
+  /** where one tap takes them: the spot the world names, or else the person the row means, if they can be found now */
+  function walkTarget(row: Opportunity): { place: Place; label: string } | undefined {
+    if (!inWorld) return undefined;
+    const at = leadAt(row);
+    if (at && 'mark' in at) return { place: { kind: 'mark', map: at.map, id: at.mark }, label: 'Walk there' };
+    const who = at ? s.npcs[at.npc] : rowPerson(s, row);
+    const known = who && (isOpeningLife(s) || knownPlaces(s.runId).some(k => k.kind === 'npc' && k.id === who.id));
+    return who && known && canReach(s, who.id) ? { place: { kind: 'npc', id: who.id }, label: `Walk to ${who.name}` } : undefined;
+  }
   const closeAll = () => { setMenuOpen(false); setPage(null); };
   const backToMenu = () => { setPage(null); setMenuOpen(true); };
 
@@ -288,13 +311,14 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
       )}
       <div className="left-chips">
         {carry && <button className="carry-chip" onClick={() => live('child_routine', carry)}>Carry on as before</button>}
-        {planned && (planned.length > 0 || lead) && !covered && !s.pending && !s.queue.length && !menuOpen && !page && !picker && (
+        {planned && (planned.lines.length > 0 || planned.title || lead) && !covered && !summary && !s.pending && !s.queue.length && !menuOpen && !page && !picker && (
           <aside className="lead-card" aria-label="After your time">
             <button className="lead-close" aria-label="Dismiss" onClick={() => setPlanned(undefined)}>×</button>
-            {planned.map(line => <p key={line}>{line}</p>)}
+            {planned.title && <p><b>{planned.title}</b></p>}
+            {planned.lines.map(line => <p key={line}>{line}</p>)}
             {lead && <>
               <p><b>{lead.title}</b>{leadLine(lead) ?? lead.hint ? `: ${leadLine(lead) ?? lead.hint}` : ''}</p>
-              <button className="btn small" onClick={() => { setPlanned(undefined); if (walker) setWalkTo({ kind: 'npc', id: walker.id }); else setPage('opportunities'); }}>{walker ? `Walk to ${walker.name}` : 'See where'}</button>
+              <button className="btn small" onClick={() => { setPlanned(undefined); if (target) setWalkTo(target.place); else setPage('opportunities'); }}>{target ? target.label : 'See where'}</button>
             </>}
           </aside>
         )}
