@@ -49,3 +49,16 @@ Build and 1864 tests pass. All eight situations by touch (patched saves and clas
 Waystation situations need a second look after the old hearth scene. Tobin labelled "Classmate". `verify.mjs` and WebKit not run.
 Rules-level run of 24 seasons (not touch; den chapters, ties, wheel and grown stories left out): three builds stop meeting anything new
 after season 7, 3 and 4. Going out is not yet a habit past the first two years.
+
+## Recurring matters (world ebb8bfd on 1859639), checked 2026-12-29
+Build passes, 1877 tests pass. Emulated phone Chromium plus rules-level multi-year runs. No physical device, no WebKit, verify.mjs not run.
+**Verdict: fix the first item, then clear to merge.**
+1. Successor keeps `outing:sit:*` flags (succession/index.ts removes only `outing:(story|chapter|helped):`), so townspeople credit the successor
+   with the mentor's choices (D21). Confirmed by a scratch test. Add `sit` to that pattern and a test. Successors also get all twelve matters afresh.
+2. One thing left unanswered stops every matter: a player who never takes the road held `joss3` for 35 of 60 seasons; a pending "what comes of
+   things" scene blocked matters for 16 of 16 seasons.
+3. The diary has no walk button for matter rows (only people rows get one), and the after-time card shows the matter only about every other
+   season when the mill race is also waiting. Pre-existing UI behaviour (systems lane).
+Passed by touch: a save with no outings gets nothing; reload keeps the matter; "Not today" keeps it; cures played start to finish across seasons,
+plus several first and second parts for child and grown; "Walk there" reaches the waystation for both. Runs out after about 12 years of play
+(36 matters child, 33 grown). Gold choices are free with an empty purse (by design). Nothing on the map shows that a matter is waiting.
