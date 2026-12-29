@@ -19,6 +19,8 @@ export const PRACTICE = {
   den: ['exploration', 40],
   /** the wheel mystery, by the way it was come at */
   wheel: { arcane: 'magic', arms: 'martial', beast: 'bond', town: 'research', amount: 80 },
+  /** a season's job */
+  town: 10,
   chapter: 50,
   find: 80,
   calling: { wizard: 'magic', alchemist: 'alchemy', beast_tamer: 'bond', swordsman: 'martial', blacksmith: 'smithing', none: 'exploration' },

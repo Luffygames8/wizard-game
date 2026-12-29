@@ -10,6 +10,7 @@ import { PRACTICE, practise } from './practice';
 import { MILES, ROAD_KEEPSAKE, roadLook } from './road';
 import { classmate, DEN_AGES, DEN_KEEPSAKE, denAsk, denLook } from './den';
 import { DEN_KINDS, type DenKind } from './state';
+import { ALMANAC, ALMANAC_AT, TOWN_JOBS, TOWN_PAY, townAsk, townJob, townLook } from './town';
 import { canTake, WHEEL_KEEPSAKE, wheelAsk, wheelLook, wheelOpen } from './wheel';
 import { WHEEL_PATHS, type WheelPath } from './state';
 import { EARNED, holds, OWN_NEEDS, PERKS, PERK_FROM, regardAsks, TOWN_KEEPSAKE, type Perk } from './regard';
@@ -63,6 +64,7 @@ export function asks(s: RunState, npc: string): Ask[] {
   if (npc === HOLLIS && o.box === 'hollis') add('tally', 'Ask about the town book', 'ou_tally_hollis');
   const sack = denAsk(s, o, npc); if (sack) add(sack.id, sack.label, sack.scene);
   const wheel = wheelAsk(s, o, npc); if (wheel) add(wheel.id, wheel.label, wheel.scene);
+  const job = townAsk(s, o, npc); if (job) add(job.id, job.label, job.scene);
   const own = storyAsk(o, npc); if (own) add(own.id, own.label, own.scene);
   for (const g of grownAsks(s, o, npc)) add(g.id, g.label, g.scene);
   for (const g of regardAsks(s, o, npc)) add(g.id, g.label, g.scene);
@@ -75,6 +77,7 @@ export function lookScene(s: RunState, spot: string): string | undefined {
   const den = denLook(s, read(s), spot); if (den) return den;
   const errand = errandLook(s, read(s), spot); if (errand) return errand;   // what the hero set out to do comes first
   const wheel = wheelLook(s, read(s), spot); if (wheel) return wheel;
+  const town = townLook(s, read(s), spot); if (town) return town;
   const job = jobScene(s, spot), own = storyLook(s, spot) ?? findLook(s, read(s), spot);
   // a story or a find beats a passing sighting; a find (grown only) also beats reading a stone, which waits for the next look
   return own && (!job || /^ou_(see|hint)_/.test(job) || (own.startsWith('ou_find_') && job.startsWith('ou_stone_'))) ? own : job;
@@ -229,6 +232,28 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
     }
     if (what === 'visit' && w.step === 6 && w.end === 'freed' && w.gift !== s.clock.turn) { fx({ op: 'gold', amount: 6 }); update(s, u => { u.wheel.gift = s.clock.turn; }); }
   };
+  /** the season's job: taken from whoever has it, seen to at its spot, for coin or for goodwill */
+  const townStep = (what: string, id?: string) => {
+    if (what === 'take') {
+      const j = townJob(s, o);
+      if (!o.town.cur && o.town.done !== s.clock.turn && j.id === id && here(s, j.giver)) update(s, u => { u.town.cur = j.id; });
+      return;
+    }
+    const j = TOWN_JOBS.find(x => x.id === o.town.cur); if (!j || (what !== 'pay' && what !== 'give')) return;
+    wait(HOUR);
+    const who = SHORT[j.giver] ?? 'odo';
+    if (what === 'pay') fx({ op: 'gold', amount: Math.round((child ? TOWN_PAY.child : TOWN_PAY.grown) * (holds(s, who as Perk) ? 1.5 : 1)) });   // a friend of the town is paid like one
+    else if (here(s, j.giver)) { warm(j.giver); warm(j.giver); }
+    if (here(s, j.giver)) helped(j.giver);
+    learn([j.system, PRACTICE.town]);
+    const first = !o.town.seen.includes(j.id), seen = first ? [...o.town.seen, j.id] : o.town.seen;
+    if (first) xp(15);
+    if (first && seen.length === ALMANAC_AT) {
+      fx({ op: 'weapon', id: ALMANAC });
+      if (child) s.flags['child_exception:smith_equip'] = s.flags['child_exception:smith_unequip'] = true;
+    }
+    update(s, u => { u.town = { seen, done: s.clock.turn }; });
+  };
   switch (step) {
     case 'draught':
       if (holds(s, 'wren') && o.regard.draught !== s.clock.turn) { fx({ op: 'potion', id: 'healing_draught', qty: 1 }); warm(WREN); update(s, u => { u.regard.draught = s.clock.turn; }); }
@@ -308,6 +333,7 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
       if (verb === 'road') roadStep(what, ending);
       if (verb === 'regard') regardStep(what);
       if (verb === 'wheel') wheelStep(what, ending);
+      if (verb === 'town') townStep(what, ending);
       if (verb === 'den') denStep(what, ending);
       if (verb === 'story') storyStep(what as StoryKey, ending);
       if (verb === 'chapter' || verb === 'find' || verb === 'work') grownStep(verb, what, ending);
