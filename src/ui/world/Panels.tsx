@@ -136,7 +136,7 @@ function SignPanel({ text, onClose }: { text: string; onClose: () => void }) {
 }
 
 export function InteractPanel({ s, inter, onClose, perform, onTalk }: { s: RunState; inter: Interaction; onClose: () => void; perform: Perform; onTalk: (npc: string) => void }) {
-  if (inter.kind === 'talk') return <TalkPanel tag={s.flags['opening:life'] && s.npcs[inter.npc.id]?.young ? 'classmate' : inter.npc.role} inter={inter} onClose={onClose} onTalk={onTalk} perform={perform} />;
+  if (inter.kind === 'talk') return <TalkPanel tag={s.flags['opening:life'] && s.npcs[inter.npc.id]?.young && inter.npc.role !== 'child' ? 'classmate' : inter.npc.role} inter={inter} onClose={onClose} onTalk={onTalk} perform={perform} />;
   if (inter.kind === 'sign') return <SignPanel text={inter.text} onClose={onClose} />;
   if (inter.kind === 'facility') {
     const acts = find('facility', inter.facility.id)?.actions ?? [];
