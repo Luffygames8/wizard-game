@@ -24,12 +24,13 @@ const clickTitle = async (p, re) => { await p.getByRole('button', { name: re }).
 const openMenu = async p => { await p.getByRole('button', { name: 'Start menu' }).click(); await sleep(250); };
 const menu = async (p, label) => { await openMenu(p); await p.getByRole('menuitem', { name: label }).click(); await sleep(700); };
 const hasEntry = async (p, label) => { await openMenu(p); const n = await p.getByRole('menuitem', { name: label }).count(); await p.getByRole('button', { name: 'Close menu' }).click(); await sleep(250); return n > 0; };
-/** face the person from the neighbouring tile with the D-pad, press A, choose Talk; returns the pending scene id */
+/** face the person from the neighbouring tile with the D-pad, press A (and choose Talk where there is also something else to choose); returns the pending scene id */
 const talk = async (p, standAt, towards, via = []) => {
   if (!(await walk(p, ...via, standAt))) { const v = (await snap(p)).view; return `could not walk to ${standAt}: at ${v.player.x},${v.player.y} npcs ${JSON.stringify(v.npcs.map(n => [n.x, n.y]))}`; }
   await hold(p, p.getByRole('button', { name: towards }), 120); await p.getByRole('button', { name: 'Interact (A)' }).click(); await sleep(400);
-  if ((await p.getByRole('menuitem', { name: 'Talk' }).count()) === 0) { const v = await snap(p); await p.screenshot({ path: `${OUT}/debug_talk.png` }); return `no Talk entry: hero ${JSON.stringify(v.view.player)} npcs ${JSON.stringify(v.view.npcs.map(n => [n.x, n.y, n.id]))}`; }
-  await p.getByRole('menuitem', { name: 'Talk' }).click(); await sleep(600);
+  { const at = (await snap(p)).scene; if (at) return at; }   // nothing to choose but talking: it starts at once
+  if ((await p.getByRole('menuitem', { name: 'Talk', exact: true }).count()) === 0) { const v = await snap(p); await p.screenshot({ path: `${OUT}/debug_talk.png` }); return `no Talk entry: hero ${JSON.stringify(v.view.player)} npcs ${JSON.stringify(v.view.npcs.map(n => [n.x, n.y, n.id]))}`; }
+  await p.getByRole('menuitem', { name: 'Talk', exact: true }).click(); await sleep(600);
   const v = await snap(p); return v.scene ?? `no scene after Talk: ${JSON.stringify(v.view.player)} ${v.panel}`;
 };
 const fits = async p => p.evaluate(() => { const bad = [...document.querySelectorAll('[role=menuitem],[role=dialog] button')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.left < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.top < -1); }); return bad.map(e => e.textContent).join(' | '); });
@@ -85,8 +86,8 @@ try {
     await seat(page); check(`${T} no second lesson today`, /had your lesson today/.test(await page.locator('body').innerText())); await closePanel(page);
     { const got = await teacher(page); check(`${T} returning to the teacher, they remember`, got === 'm_teach_accepted', got); } await choose(page, /I am ready/);
     await walk(page, [5, 6], [3, 6]); await hold(page, page.getByRole('button', { name: 'Move up' }), 120);
-    { s = await snap(page); const mate = s.view.npcs.find(n => n.x === 7 && n.y === 4); check(`${T} a tap on a classmate approaches them`, !!mate && (await tapTile(page, 7, 4)) && (await page.getByRole('menuitem', { name: 'Talk' }).count()) === 1);
-      await page.getByRole('menuitem', { name: 'Talk' }).click(); await sleep(600); s = await snap(page); check(`${T} the classmate has a line of their own`, /^m_mate_/.test(s.scene ?? ''), s.scene); await page.screenshot({ path: `${OUT}/${orient}_8_classmate.png` }); await choose(page, /Nod/); }
+    { s = await snap(page); const mate = s.view.npcs.find(n => n.x === 7 && n.y === 4); check(`${T} a tap on a classmate approaches them`, !!mate && (await tapTile(page, 7, 4)) && (!!(await snap(page)).scene || (await page.getByRole('menuitem', { name: 'Talk', exact: true }).count()) === 1));
+      if (!(await snap(page)).scene) await page.getByRole('menuitem', { name: 'Talk', exact: true }).click(); await sleep(600); s = await snap(page); check(`${T} the classmate has a line of their own`, /^m_mate_/.test(s.scene ?? ''), s.scene); await page.screenshot({ path: `${OUT}/${orient}_8_classmate.png` }); await choose(page, /Nod/); }
     await walk(page, [5, 5], [5, 7], [4, 7]); await hold(page, page.getByRole('button', { name: 'Move down' }), 120); await sleep(600); check(`${T} the door leads back out`, (await mapOf(page)) === 'millbrook', await mapOf(page));
     // ---------------- private path, same character
     await page.reload(); await sleep(600); await clickTitle(page, /REPLAY the same character/); await ready(page);

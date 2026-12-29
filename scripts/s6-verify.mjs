@@ -3,12 +3,13 @@
  * S6 "News of the Assessment" browser verification through VISIBLE controls only (touch emulation, portrait and landscape).
  *      node scripts/s6-verify.mjs [--no-build]
  */
+import { readOn } from './lib/read-on.mjs';
 import { open, ORIENTATIONS } from './lib/play.mjs';
 const OUT = 'art/screens/s6';
 const t = await open(OUT, 4202);
 const { check, walk, choose, menu, enterByPad, teacher, seat, takeLesson, leaveSchool, scene, reload, settle, offerChoices, flags } = t;
 const G = { stand: [7, 19], face: 'Move up', via: [] };
-const first = async p => { await p.locator('.rpg-sheet-body [role=menuitem]').first().click(); await t.sleep(400); await p.getByRole('menuitem', { name: 'Continue' }).or(p.getByRole('button', { name: 'Continue' })).first().click(); await t.sleep(500); };
+const first = async p => { await p.locator('.rpg-sheet-body [role=menuitem]').first().click(); await readOn(p); };
 try {
   for (const [orient, vp] of ORIENTATIONS) {
     const T = `[${orient}]`; const { ctx, page } = await t.start(vp);

@@ -1,0 +1,18 @@
+import { describe, it, expect } from 'vitest';
+import { replyMemory } from './seenReplies';
+
+const store = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) }; };
+
+describe('replies already read', () => {
+  it('a first reading has its page; the same reply to the same scene later passes, also after a reload', () => {
+    const s = store(); const a = replyMemory(s); const r = { text: '"Good."', notes: [] };
+    expect(a.passes('m_teach_wait', r)).toBe(false);
+    expect(a.passes('m_teach_wait', r)).toBe(true);
+    expect(a.passes('other_scene', r)).toBe(false);
+    expect(replyMemory(s).passes('m_teach_wait', r)).toBe(true);
+  });
+  it('anything with a change to report or a success or failure always has its page', () => {
+    const a = replyMemory(store());
+    for (const r of [{ text: 'x', notes: ['+1 gold'] }, { text: 'y', notes: [], tier: 'success' }]) { expect(a.passes('e', r)).toBe(false); expect(a.passes('e', r)).toBe(false); }
+  });
+});

@@ -38,3 +38,12 @@
 - Not done here: #5, #8, and #4/#7's missing content (world); QA_ACTIVE_VS_PASSIVE finding 8 (no drill or brewing place in Millbrook: world's facility lists).
 - `shared:` commit: `scripts/opening-verify.mjs` no longer expects the provisional and not-implemented notes.
 - Checks: opening 48/48, s18 47/47, touch 78/78, smoke 219/220 (same idle redraw failure as base). `morning-verify` fails identically with and without these changes (school door tap, teacher at six): for quality and world.
+
+## Fifth slice (taps for a childhood on foot)
+- Same scripted childhood as docs/QA_ACTIVE_VS_PASSIVE.md (seed 1, weekly plan, one throwaway copy of `scripts/active-vs-passive.ts` with the new rules applied): 66,344 taps before, about 38,400 after. Walking 31,980 to about 19,000, "Continue" 12,040 to 510, "Talk" rows 5,128 to 756; choices unchanged at 12,040. This is a script model, not a recording in a browser. The routine is not touched.
+- A reply read before, with no change and no success or failure, passes as a line (Settings, Conversations: on by default; device preference).
+- A person with nothing to choose but talking is talked to at once; their passing remark shows as a line.
+- "Go to" under Start lists people and things already used in this life and walks there through doors, by the ordinary tap walk. Device preference (`arcane.ui.places.<runId>`), never in a save.
+- `shared:` commit: `morning-verify` accepts talk opening at once; `spatial-smoke` counts the new sixth switch.
+- QA: the tap model in `active-vs-passive.ts` does not know these rules yet; to re-measure, apply `onlyTalk`, `replyMemory` and the two-tap "Go to".
+- Follow-up: five walkthroughs failed after integration because their steps were outdated, not the interface. `name: 'Talk'` also matched "Just talk" once talk opened at once, and a reply read before has no Continue. `scripts/lib/read-on.mjs` accepts the reply page or the passing line and fails if neither appears. orchard, s1-s6 and morning pass.
