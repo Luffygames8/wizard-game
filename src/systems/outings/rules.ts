@@ -79,8 +79,8 @@ export const ventureReady = (s: RunState, o: OutingState) => ageYears(s) >= VENT
 /** The scene looking at this spot opens now, if any. Pure. */
 export function lookScene(s: RunState, spot: string): string | undefined {
   const road = roadLook(s, read(s), spot); if (road) return road;
-  const den = denLook(s, read(s), spot); if (den) return den;
   const tied = tieLook(read(s), spot, isChild(s), ventureReady(s, read(s)), s.clock.turn); if (tied) return tied;
+  const den = denLook(s, read(s), spot); if (den) return den;
   const errand = errandLook(s, read(s), spot); if (errand) return errand;   // what the hero set out to do comes first
   const wheel = wheelLook(s, read(s), spot); if (wheel) return wheel;
   const town = townLook(s, read(s), spot); if (town) return town;
