@@ -112,7 +112,7 @@ def page(sets, cell):
     data = [{"label": label, "dirs": {d: [uri(found[d][k][1]) for k in cycle(found[d])] for d in "swen"}} for label, found in sets]
     return PAGE.replace("__DATA__", json.dumps(data)).replace("__W__", str(cell[0])).replace("__H__", str(cell[1]))
 
-PAGE = """<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Walk preview (experiment)</title>
+PAGE = """<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Walk preview (experiment)</title><meta name="claude:search" content="Animated side by side preview of walking pixel sprites. Pick a direction with arrows or buttons and change speed and zoom.">
 <style>body{background:#1d241d;color:#f3dec0;font:14px sans-serif;margin:8px;text-align:center}canvas{image-rendering:pixelated;background:#5a785a;max-width:100%;touch-action:none}
 button{font-size:20px;min-width:52px;min-height:44px;margin:2px}label{margin:0 6px}</style>
 <p>Experimental walk frames. Arrow keys or the buttons pick a direction. Every set walks at the same speed.</p>
@@ -123,13 +123,13 @@ button{font-size:20px;min-width:52px;min-height:44px;margin:2px}label{margin:0 6
 for(const s of sets)for(const k in s.dirs)s.dirs[k]=s.dirs[k].map(u=>{const i=new Image();i.src=u;return i});
 document.querySelectorAll('button').forEach(b=>b.onclick=()=>d=b.dataset.d);
 addEventListener('keydown',e=>{const k={ArrowLeft:'w',ArrowRight:'e',ArrowUp:'n',ArrowDown:'s'}[e.key];if(k){d=k;e.preventDefault()}});
-function draw(now){const sp=document.getElementById('sp').value/100,z=+document.getElementById('z').value,T=Math.round(W),cw=W*3*z,dt=Math.min(100,now-last||0);last=now;t+=dt*sp;
+function draw(now){const sp=document.getElementById('sp').value/100,z=+document.getElementById('z').value,T=Math.round(W),cw=W*2*z,dt=Math.min(100,now-last||0);last=now;t+=dt*sp;
 if(document.getElementById('mv').checked)off=(off+dt*sp*32/140)%64;
 c.width=cw*sets.length;c.height=(H+14)*z+18;x.imageSmoothingEnabled=false;
 sets.forEach((s,i)=>{const ox=i*cw;x.save();x.beginPath();x.rect(ox,0,cw-2,c.height);x.clip();
 const vx=d=='e'?-1:d=='w'?1:0,vy=d=='s'?-1:d=='n'?1:0;x.fillStyle='#4e6a4e';
 for(let a=-3;a<8;a++)for(let b=-3;b<9;b++)if((a+b)&1)x.fillRect(ox+(a*32+vx*off)*z,(b*32+vy*off-18)*z+18,32*z,32*z);
-const f=s.dirs[d],n=f.length,k=Math.floor(t/280*n)%n;x.drawImage(f[k],ox+W*z,18,W*z,H*z);x.restore();x.fillStyle='#fff';x.fillText(s.label+'  frame '+(k+1)+'/'+n,ox+4,12)});
+const f=s.dirs[d],n=f.length,k=Math.floor(t/280*n)%n;x.drawImage(f[k],ox+W*z/2,18,W*z,H*z);x.restore();x.fillStyle='#fff';x.fillText(s.label+'  frame '+(k+1)+'/'+n,ox+4,12)});
 requestAnimationFrame(draw)}requestAnimationFrame(draw);</script>"""
 
 def main():
