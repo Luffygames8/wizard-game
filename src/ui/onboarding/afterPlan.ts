@@ -28,6 +28,10 @@ export function changes(before: Snapshot, s: RunState): string[] {
     .map(([id, r]) => ({ name: s.npcs[id]?.name, rose: r.value - (before.near[id] ?? 0) }))
     .filter(x => x.name && x.rose > 0).sort((a, b) => b.rose - a.rose).slice(0, 3).map(x => x.name);
   if (closer.length) out.push(`Closer to ${closer.join(', ')}.`);
+  const further = Object.entries(s.relations)
+    .map(([id, r]) => ({ name: s.npcs[id]?.name, fell: (before.near[id] ?? r.value) - r.value }))
+    .filter(x => x.name && x.fell > 0).sort((a, b) => b.fell - a.fell).slice(0, 3).map(x => x.name);
+  if (further.length) out.push(`Further from ${further.join(', ')}.`);
   return out;
 }
 

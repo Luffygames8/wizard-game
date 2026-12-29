@@ -131,7 +131,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
     setPlanned(undefined);
     // learnt by doing: the hint about getting about has nothing left to say once someone or something has been walked up to
     if ((id === 'spatial_talk' || id === 'spatial_look') && !settings.seenHints.includes('move')) changeSettings({ ...settings, seenHints: [...settings.seenHints, 'move'] });
-    const before = activitySeq(s); const from = { minutes: totalMinutes(s), season: calendar(s).season };
+    const before = activitySeq(s); const earlier = id === 'end_season' ? snapshot(s) : undefined; const from = { minutes: totalMinutes(s), season: calendar(s).season };
     const r = drive({ kind: 'action', args: [id, params] });
     if (!r) { setPicker(null); return; }
     if (!r.ok) { toast(r.msg ?? 'You cannot do that now.', 'bad'); return; }
@@ -147,6 +147,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
       const said = passedNotice({ msg: r.msg, stored: r.stored || !!s.pending, minutes: totalMinutes(s) - from.minutes, seasonBefore: from.season, season: calendar(s).season });
       if (said) toast(said, 'info');
     }
+    if (earlier) afterTime(earlier);
     setPicker(null);
   });
   const onAction = (a: ActionMenuEntry) => {
@@ -231,14 +232,16 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   const hint = settings.hints && !covered && !s.pending && !s.queue.length && !menuOpen && !page && !picker ? safe(() => nextHint(s, settings.seenHints)) : undefined;
   // one tap to go on with the routine last chosen; it stops for the same things and answers nothing
   const carry = !covered && !s.pending && !s.queue.length && !menuOpen && !page && !picker && !s.flags['plan:held'] && safe(() => routineOpen(s)) ? safe(() => lastRoutine(s)) : undefined;
+  /** the card after time has been let pass: a child's plan, or a grown character's season */
+  const afterTime = (before: Snapshot) => {
+    const lead = planLead(safe(() => currentOpportunities(s)) ?? [], s.location, offeredLeads(s.runId));
+    if (lead) noteOffered(s.runId, lead.id);
+    setPlanned({ lines: changes(before, s), leadId: lead?.id });
+  };
   const live = (id: 'child_week' | 'child_routine', p: WeekPlan | RoutinePlan) => act(() => {
     const before = snapshot(s); setPlanned(undefined);
     const r = drive({ kind: 'action', args: [id, p] }); if (r) toast(r.msg ?? 'You cannot do that now.', r.ok ? 'good' : 'bad');
-    if (r?.ok) {
-      const lead = planLead(safe(() => currentOpportunities(s)) ?? [], s.location, offeredLeads(s.runId));
-      if (lead) noteOffered(s.runId, lead.id);
-      setPlanned({ lines: changes(before, s), leadId: lead?.id });
-    }
+    if (r?.ok) afterTime(before);
   });
   // looked up afresh each time, so it never points at something that has since closed
   const lead = planned ? opportunities.find(o => o.id === planned.leadId && (o.state === 'open' || o.state === 'active')) : undefined;
@@ -308,7 +311,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
       )}
       <div className="left-chips">
         {carry && <button className="carry-chip" onClick={() => live('child_routine', carry)}>Carry on as before</button>}
-        {planned && (planned.lines.length > 0 || planned.title || lead) && !covered && !s.pending && !s.queue.length && !menuOpen && !page && !picker && (
+        {planned && (planned.lines.length > 0 || planned.title || lead) && !covered && !summary && !s.pending && !s.queue.length && !menuOpen && !page && !picker && (
           <aside className="lead-card" aria-label="After your time">
             <button className="lead-close" aria-label="Dismiss" onClick={() => setPlanned(undefined)}>×</button>
             {planned.title && <p><b>{planned.title}</b></p>}

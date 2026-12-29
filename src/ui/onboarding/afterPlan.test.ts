@@ -14,6 +14,7 @@ describe('after planned time or an outing', () => {
     const before = snapshot(life(10));
     expect(changes(before, life(14, 5))).toEqual(['Gold +5.', 'Closer to Wren.']);
     expect(changes(before, life(10))).toEqual([]);
+    expect(changes(before, life(7))).toEqual(['Further from Wren.']);
   });
   it('offers only what can be done here now, and a marked lead first', () => {
     expect(planLead([row('later', 'waiting'), row('away', 'open', { place: 'elsewhere' }), row('done', 'done')], 'millbrook')).toBeUndefined();
