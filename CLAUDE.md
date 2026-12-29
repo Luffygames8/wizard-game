@@ -10,6 +10,13 @@ two, those two win.
 - `npm run typecheck` · `npm test` (or `npx vitest run <path>`) · `npm run build` (typecheck + production build)
 - Simulator: `npx vite-node src/sim/cli.ts -- --bot sensible_wizard --meta all --runs 12`, then delete the `sim-out/` folder it creates.
 - Content validation is part of `npx vitest run src/core/__tests__/boot.test.ts`.
+- **Review kit** (development only, its own lockfile): `npm ci --prefix tools/review`, `npm test --prefix tools/review` (seeded property and
+  image checks) and, after `npm run build`, `CHROME_PATH=/opt/pw-browsers/chromium node tools/review/phone.mjs`. It adds to
+  `node scripts/verify.mjs` and never replaces it; run both at an integration checkpoint. `.github/workflows/game-review.yml` also runs it, with
+  WebKit, on pushes to `claude/spatial-prototype`; check that run after pushing. It opens the art test map only, so it says nothing about play.
+  Benchmark or screenshot differences alone never justify a gameplay or balance change.
+- **Sprite Forge** (development only, pinned upstream): `bash tools/sprite-forge/setup.sh --test`; see `tools/sprite-forge/README.md`.
+  `review.py` checks folders of walk frames; `tools/review/forge.mjs` imports an `eight_ways.py` join export. Neither promotes art to production.
 
 ## Architecture rules
 - Systems live in `src/systems/<name>/index.ts` and export `install()`; they plug in only through `src/core/registry.ts`.
