@@ -30,7 +30,10 @@ export interface OutingState {
   /** the wheel mystery: 0 not heard, 1 watch, 2-3 the trail, 4 the choice, 5 to tell, 6 done; how it was come at, how it ended, last season visited */
   wheel: { step: number; path?: WheelPath; end?: 'bound' | 'freed'; gift?: number };
   /** the season's job: the one in hand, the season the last was finished, and which have ever been done */
-  town: { cur?: string; done?: number; seen: string[] };
+  town: { cur?: string; done?: number; seen: string[]; mended?: string[] };
+  /** what was done before sixteen (ties.ts), which of the old ties have been taken up, and the season the venture's share was last collected */
+  young?: string[];
+  tie?: { done: string[]; share?: number };
   grown: { ch: Partial<Record<StoryKey, 1 | 2 | 3>>; find?: { key: string; done?: boolean }; work: { n: number; stage?: 1 | 2; paid?: number } };
 }
 
@@ -69,7 +72,10 @@ export function read(s: RunState): OutingState {
   let ws = Math.min(count(wh.step), 6); if (ws >= 2 && !wp) ws = 1; if (ws >= 5 && !we) ws = 4;
   d.wheel = { step: ws, ...(wp ? { path: wp } : {}), ...(we ? { end: we } : {}), ...(typeof wh.gift === 'number' ? { gift: wh.gift } : {}) };
   const tw = obj(b.town);
-  d.town = { seen: list(tw.seen), ...(typeof tw.cur === 'string' ? { cur: tw.cur } : {}), ...(typeof tw.done === 'number' ? { done: tw.done } : {}) };
+  d.town = { seen: list(tw.seen), ...(list(tw.mended).length ? { mended: list(tw.mended) } : {}), ...(typeof tw.cur === 'string' ? { cur: tw.cur } : {}), ...(typeof tw.done === 'number' ? { done: tw.done } : {}) };
+  if (list(b.young).length) d.young = list(b.young);
+  const ti = obj(b.tie);
+  if (b.tie) d.tie = { done: list(ti.done), ...(typeof ti.share === 'number' ? { share: ti.share } : {}) };
   const g = obj(b.grown), f = obj(g.find), j = obj(g.work);
   for (const k of ['odo', 'wren', 'bramble', 'hollis'] as const) {
     const v = obj(b.story)[k]; if (v === 1 || v === 2 || v === 3) d.story[k] = v;

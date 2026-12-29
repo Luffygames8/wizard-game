@@ -21,6 +21,8 @@ export const TOWN_JOBS: readonly TownJob[] = [
   { id: "woodpile", season: "winter", giver: "hl_reeve_hollis", spot: "stone_north", system: "martial", title: "Cold houses", ask: "Ask who is short of wood" },
   { id: "icewheel", season: "winter", giver: "hl_miller_odo", spot: "bridge_shallows", system: "smithing", title: "Ice on the wheel", ask: "Ask why the wheel groans" },
 ];
+/** the jobs whose third choice mends something for good: unpaid then, paid double every time after */
+export const MENDS = ['drywell', 'icewheel'];
 /** how many different ones make an almanac */
 export const ALMANAC_AT = 8;
 export const ALMANAC = 'keepsake_almanac';
@@ -39,14 +41,14 @@ const free = (s: RunState, o: OutingState) => !o.town.cur && o.town.done !== s.c
 export function townAsk(s: RunState, o: OutingState, npc: string) {
   if (!known(s) || !free(s, o)) return undefined;
   const j = townJob(s, o);
-  return j.giver === npc ? { id: 'town', label: j.ask, scene: `ou_town_${j.id}` } : undefined;
+  return j.giver === npc ? { id: 'town', label: j.ask, scene: `ou_town_${j.id}${o.town.seen.includes(j.id) ? '_again' : ''}` } : undefined;   // the year comes round; the words need not
 }
 export const townLook = (s: RunState, o: OutingState, spot: string) => (o.town.cur && townJob(s, o).spot === spot ? `ou_town_${o.town.cur}_do` : undefined);
 
 export function townRow(s: RunState, o: OutingState, where: (spot: string) => string): { row: Omit<Opportunity, 'place'>; npc: string } | undefined {
   if (!known(s)) return undefined;
   const j = townJob(s, o), held = !!o.town.cur, done = !held && o.town.done === s.clock.turn;
-  return { npc: j.giver, row: { id: 'town_job', kind: 'job', title: held || done ? j.title : 'This season in Millbrook', reward: `Coin or goodwill; ${o.town.seen.length} of ${ALMANAC_AT} for the almanac`,
+  return { npc: j.giver, row: { id: 'town_job', kind: 'job', title: held || done ? j.title : 'This season in Millbrook', reward: o.town.seen.length < ALMANAC_AT ? `Coin or goodwill; ${o.town.seen.length} of ${ALMANAC_AT} for the almanac` : 'Coin or goodwill; almanac complete',
     where: held ? where(j.spot) : 'Ask around the town', state: held ? 'active' : done ? 'waiting' : 'open',
     hint: held ? 'Go and see to it' : done ? 'Something else will come up next season' : j.ask } };
 }
