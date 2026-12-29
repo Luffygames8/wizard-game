@@ -1,6 +1,6 @@
 /** The hero's tile: the only thing this system saves. It lives in `s.sys.spatial`, created lazily (no save bump: see CLAUDE.md). */
 import type { RunState } from '../../core';
-import { arrivalAt, compileMap, entryMapFor, inBounds, isSolid, mapDef, nearestWalkable, spawnOf } from './maps';
+import { arrivalAt, compileMap, entryMapFor, inBounds, isSolid, mapDef, mapsOf, nearestWalkable, spawnOf } from './maps';
 import type { CompiledMap, Placement, SpatialState } from './types';
 
 export const SYS = 'spatial';
@@ -39,8 +39,13 @@ export function reconcile(s: RunState) {
   const prev = st.loc; st.loc = s.location;
   const entry = entryMapFor(s.location);
   if (!entry) return; // this place has no map yet: the menu is the fallback and worldView() reports no view
-  const gate = prev ? entry.marks.find(k => k.def.type === 'exit' && (k.def as { travel: string }).travel === prev) : undefined;
-  place(st, entry, gate ? arrivalAt(entry, gate) : spawnOf(entry));
+  // the road back may end on any map of this place (the east road is its own), so look through them all, the entry map first
+  const maps = [entry, ...mapsOf(s.location).filter(m => m.id !== entry.id)];
+  for (const m of prev ? maps : []) {
+    const gate = m.marks.find(k => k.def.type === 'exit' && (k.def as { travel: string }).travel === prev);
+    if (gate) { place(st, m, arrivalAt(m, gate)); return; }
+  }
+  place(st, entry, spawnOf(entry));
 }
 
 /**

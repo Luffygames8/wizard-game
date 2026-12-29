@@ -31,6 +31,27 @@ Experience comes only from one-off moments. Repeatable goodwill stops at 60, lik
 - **Town work:** the Reeve has six errands, one a season in turn, 8 gold each. An errand taken on never expires.
 - **A find for the calling:** after one piece of town work, each calling (and none) has one two-place discovery with something to wear. Once a life.
 
+## Skills from town
+Grown New Life characters only. Numbers are in `src/systems/outings/practice.ts`.
+Rounds train exploration, Wren's basket alchemy, Burdock visits bond, and each town errand its own craft (martial, bond, smithing, alchemy, exploration),
+with their own limit of 30 a discipline a season on top of study. Stories, the box, the sightings, later chapters and the calling's find teach once;
+chapters and finds count as a deed only for an early rank. A lesson that cannot be taken in because a rank is waiting on proof is kept and paid later.
+
+## The east road
+The town's east gate now leads onto a walked stretch of the Aldermere road; the road on to Aldermere starts at its far end.
+Three milestones lead to a box at the waystation (once, with boots to wear); a broken cart can be mended (once), after which something is left
+at the waystation each season; a stone can be added at the lookout. Open at both ages, nothing expires. Missing artwork: milestones, a handcart,
+a ruined waystation and hearth, a cairn (they are drawn as plain rocks, walls or ground today).
+
+## The den under the willow
+New Life only. A childhood friendship in six chapters at a hollow over the bridge, opening at ages 10, 11, 12, 13, 14 and 16, each only by going there
+(one needs sacking from Odo, one is at the old beech). Choices: what the den is for, whether a smaller child is let in, what is saved from the flood
+(which becomes the keepsake) and what happens to the den at sixteen. An age opens a chapter and never closes one. Missing artwork: the den and willow roots.
+
+## Grown-up pursuits have places
+From sixteen, the actions that had nowhere to happen are offered in town: the old practice post (martial), Wren's drying table (alchemy), the telling
+log by the inn (local tales) the millwright's bench (smithing trade) and Wren's stores (buying and selling goods). Costs, odds and pay are the engine's, unchanged; a child only reads a line there.
+
 ## Interface
 `opportunities(s)` in `src/systems/outings` lists only what the hero has come across (`types.ts`).
 

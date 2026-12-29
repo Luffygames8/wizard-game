@@ -1,0 +1,15 @@
+{
+  "name": "game-review",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "cd ../.. && node tools/review/check.mjs",
+    "phone": "cd ../.. && node tools/review/phone.mjs"
+  },
+  "dependencies": {
+    "fast-check": "5.0.1",
+    "pixelmatch": "8.0.0",
+    "playwright": "1.66.1",
+    "pngjs": "7.0.0"
+  },
+  "private": true
+}

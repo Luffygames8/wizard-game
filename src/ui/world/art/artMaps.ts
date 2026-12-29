@@ -116,6 +116,7 @@ function millProps(m: CompiledMap): ArtProp[] {
 export const ART_MAPS: Record<string, ArtMap> = {
   millbrook: villageArt('millbrook'),
   millbrook_orchard: villageArt('millbrook_orchard', { orchard: true }),
+  millbrook_road: villageArt('millbrook_road'),
   millbrook_mill: {
     mapId: 'millbrook_mill', tilePx: 32,
     ground: { g: 'grass', p: 'path', s: 'stone', w: 'water', b: 'water', c: 'soil', D: 'path', P: 'path', M: 'stone', J: 'stone', N: 'grass' },   // o, W, f, h, t take the ground around them

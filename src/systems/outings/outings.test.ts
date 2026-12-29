@@ -1,6 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { actionMenu, doAction } from '../../core/actions';
+import { allItems, applyEffects, canSellItem } from '../../core';
 import { boot } from '../../core/boot';
+import { ageYears } from '../../core';
 import { calendar, advanceMinutes, HOUR } from '../../core/clock';
 import { choiceViews, choose, closeEvent } from '../../core/events';
 import { newRun } from '../../core/run';
@@ -14,8 +16,13 @@ import { ENDINGS, STORIES } from './stories';
 import { CHAPTERS, FINDS, npcOf, WORK, WORK_PAY } from './grown';
 import { DIRS, ensureSpatial, interact, mapById, npcsOnMap, planTap, spatial, step, type Facing } from '../spatial';
 import { opportunities } from './index';
+import { classmate } from './den';
 import { asks, ODO, WREN, BRAMBLE, HOLLIS, ROUND_PAY, KEPT_SILVER, lookScene } from './rules';
 import { read } from './state';
+import { apply } from './rules';
+import { FIELD_SEASON_CAP, PRACTICE } from './practice';
+import { tracks } from '../../core/progress';
+import { newCtx } from '../../core/effects';
 
 beforeAll(() => { expect(boot()).toEqual([]); });
 type S = RunState;
@@ -30,10 +37,10 @@ function hero(age: 10 | 16, seed = 7): S {
   return s;
 }
 /** walk (never teleport) to the tile beside a person or thing and face it */
-function walkTo(s: S, x: number, y: number) {
-  if (spatial(s)!.map !== 'millbrook') throw new Error(`not outdoors: ${spatial(s)!.map}`);
+function walkTo(s: S, x: number, y: number, on = 'millbrook') {
+  if (spatial(s)!.map !== on) throw new Error(`not on ${on}: ${spatial(s)!.map}`);
   const p = planTap(s, x, y); expect(p, `a way to ${x},${y}`).not.toBeNull();
-  for (const d of p!.path) expect(step(s, d).kind).toBe('moved');
+  p!.path.forEach((d, i) => expect(i === p!.path.length - 1 ? ['moved', 'warped'] : ['moved']).toContain(step(s, d).kind));
   if (p!.then) step(s, p!.then);
 }
 function goTo(s: S, npc: string) { const n = npcsOnMap(s, 'millbrook').find(v => v.id === npc)!; expect(n, `${npc} is out`).toBeTruthy(); walkTo(s, n.x, n.y); }
@@ -300,6 +307,15 @@ describe('Millbrook at sixteen and older', () => {
     }
     expect(new Set(seen).size).toBe(WORK.length);
   });
+  it('the Opportunities list points to town work and later chapters before either is accepted', () => {
+    const s = hero(16); s.sys.outings = { v: 1, story: { odo: 3 } };
+    const list = opportunities(s);
+    expect(list.find(o => o.id === 'work')!.state).toBe('open'); expect(list.find(o => o.id === 'chapter_odo')!.state).toBe('open');
+  });
+  it('the townspeople are out when a grown day starts at six', () => {
+    const s = hero(16); until(s, 6); finish(s);
+    const who = npcsOnMap(s, 'millbrook').map(n => n.id); for (const id of [ODO, HOLLIS, WREN, BRAMBLE]) expect(who).toContain(id);
+  });
   it('with no Reeve to give work, the find still opens', () => {
     const s = hero(16); s.npcs[HOLLIS].alive = false;
     expect(lookScene(s, FINDS.find(f => f.key === 'wizard')!.first)).toBe('ou_find_wizard_1');
@@ -310,4 +326,121 @@ describe('Millbrook at sixteen and older', () => {
     for (const f of FINDS) expect(lookScene(s, f.first) ?? '').not.toMatch(/^ou_(find|work|ch)_/);
     expect(opportunities(s).some(o => o.id === 'work' || o.id === 'find')).toBe(false);
   });
+});
+
+describe('doing things in town teaches a grown hero', () => {
+  const xpOf = (s: S, key: string) => { const t = tracks(s)[key]; return t ? t.xp + t.rank * 10000 + (t.ready ? 1 : 0) : 0; };
+  const step = (s: S, what: string) => apply(s, what, newCtx({ source: 'test' }));
+  const grownHero = () => { const s = hero(16); s.flags['opening:life'] = true; return s; };
+  const work = (s: S, n: number) => { s.sys.outings = { v: 1, grown: { work: { n, stage: 2 } } }; step(s, 'work.report'); };
+  it.each(WORK.map((w, i) => [w.id, i] as const))('town work %s trains its own discipline', (id, i) => {
+    const s = grownHero(); const [system] = PRACTICE.work[id as keyof typeof PRACTICE.work]; const key = system === 'bond' ? 'tamer' : system;
+    const before = xpOf(s, key); work(s, i); expect(xpOf(s, key)).toBeGreaterThan(before);
+  });
+  it('the season limit holds however often a job is repeated, and study keeps its own', () => {
+    const s = grownHero(); for (let i = 0; i < 20; i++) work(s, 4);   // twenty sage errands in one season
+    expect(xpOf(s, 'alchemy')).toBeLessThanOrEqual(FIELD_SEASON_CAP * 2);
+    const studied = xpOf(s, 'alchemy'); expect(doAction(s, 'study', { key: 'alchemy', span: 'week' }).ok).toBe(true); expect(xpOf(s, 'alchemy')).toBeGreaterThan(studied);
+  });
+  it('a calling find trains that calling; a child is taught by the childhood system, not here', () => {
+    const s = grownHero(); s.hero.class = 'blacksmith'; s.sys.outings = { v: 1, grown: { work: { n: 1 }, find: { key: 'blacksmith' } } };
+    const before = xpOf(s, 'smithing'); step(s, 'find.blacksmith.2'); expect(xpOf(s, 'smithing')).toBeGreaterThan(before);
+    const c = hero(10); c.sys.outings = { v: 1, basket: { n: 0, want: 'sage', got: true } }; step(c, 'basket.give'); expect(tracks(c)).toEqual({});
+  });
+  it('practice survives a reload and is the same on a replay', () => {
+    const run = () => { const s = grownHero(); work(s, 2); return deserialize(serialize(s)); };
+    expect(tracks(run())).toEqual(tracks(run()));
+  });
+  it('an ordinary older life gains no practice from town', () => {
+    const s = hero(16); const before = JSON.stringify(tracks(s)); work(s, 4); expect(JSON.stringify(tracks(s))).toBe(before);
+  });
+  it('a once-a-life lesson is not cut by the season’s routine work, and is kept when a rank is waiting on proof', () => {
+    const s = grownHero(); work(s, 4); work(s, 4); work(s, 4); const before = xpOf(s, 'alchemy');
+    s.sys.outings = { v: 1, story: { wren: 2 } }; step(s, 'story.wren.walk'); expect(xpOf(s, 'alchemy') - before).toBeGreaterThanOrEqual(30);
+    const t = tracks(s).alchemy; t.ready = true; t.gate = 'trial';
+    s.sys.outings = { v: 1, box: undefined, stones: [], seen: [], grown: { work: { n: 4, stage: 2 } }, owed: { alchemy: 30 } };
+    step(s, 'work.report'); expect(read(s).owed).toEqual({ alchemy: 30 });
+    t.ready = false; const held = xpOf(s, 'alchemy'); s.sys.outings = { v: 1, grown: { work: { n: 0, stage: 2 } }, owed: { alchemy: 30 } };
+    step(s, 'work.report'); expect(xpOf(s, 'alchemy')).toBeGreaterThan(held); expect(read(s).owed?.alchemy).toBeUndefined();
+  });
+});
+
+describe.each([10, 16] as const)('the east road at age %i', age => {
+  const step = (s: S, spot: string) => { const k = mapById('millbrook_road')!.byId.get(spot)!; walkTo(s, k.x, k.y, 'millbrook_road'); const i = interact(s); if (i.kind === 'look') { expect(doAction(s, 'spatial_look', { spot }).ok).toBe(true); choose(s, 0); closeEvent(s); } return i.kind; };
+  const onRoad = () => { const s = hero(age); walkTo(s, mapById('millbrook')!.byId.get('east_road')!.x, mapById('millbrook')!.byId.get('east_road')!.y); expect(spatial(s)!.map).toBe('millbrook_road'); return s; };
+  it('is walked, not jumped: the town gate leads onto it and no time passes', () => {
+    const s = hero(age); const t = s.clock.minute; const g = mapById('millbrook')!.byId.get('east_road')!; walkTo(s, g.x, g.y);
+    expect(spatial(s)!.map).toBe('millbrook_road'); expect(s.location).toBe('millbrook'); expect(s.clock.minute).toBe(t);
+    expect(mapById('millbrook_road')!.byId.get('to_aldermere')!.def).toMatchObject({ type: 'exit', travel: 'aldermere' });
+  });
+  it('every find is reachable; the milestones give up the cache once, and it can be worn', () => {
+    const s = onRoad(); expect(step(s, 'waystation')).toBe('sign');
+    for (const m of ['mile_one', 'mile_two', 'mile_three']) expect(step(s, m)).toBe('look');
+    const gold = s.gold; expect(step(s, 'waystation')).toBe('look'); expect(s.gold).toBeGreaterThan(gold);
+    expect(JSON.stringify(s)).toContain('keepsake_road_boots'); expect(step(s, 'waystation')).toBe('sign');
+    expect(step(s, 'road_lookout')).toBe('look'); expect(step(s, 'road_lookout')).toBe('sign');
+  });
+  it('mending the cart leaves something each season, once', () => {
+    const s = onRoad(); expect(step(s, 'stream_ford')).toBe('sign');
+    step(s, 'broken_cart'); expect(read(s).road.cart).toBe(1); step(s, 'stream_ford'); step(s, 'broken_cart'); expect(read(s).road.cart).toBe(3);
+    const gold = s.gold; expect(step(s, 'waystation')).toBe('look'); expect(s.gold).toBeGreaterThan(gold); expect(step(s, 'waystation')).toBe('sign');
+    const back = deserialize(serialize(s)); expect(read(back).road).toEqual(read(s).road);
+    const turn = s.clock.turn; while (s.clock.turn === turn) advanceMinutes(s, 24 * HOUR); finish(s); expect(step(s, 'waystation')).toBe('look');
+  });
+});
+
+describe('the den under the willow', () => {
+  const den = (s: S) => read(s).den;
+  /** look at a spot and choose, if a chapter opens there */
+  const at = (s: S, spot: string, say?: string) => { const got = look(s, spot); if (say) { expect(got, `${spot}: ${say}`).toBe('look'); pick(s, say); } return got; };
+  const older = (s: S, age: number) => { while (ageYears(s) < age) nextSeason(s); finish(s); };
+  it('opens one chapter a year, only by going there, and ends in the thing you saved', () => {
+    const s = hero(10); const friend = classmate(s)!; const before = rel(s, friend);
+    at(s, 'den', '"For keeping'); expect(den(s)).toMatchObject({ step: 1, kind: 'keep' }); expect(rel(s, friend)).toBeGreaterThan(before);
+    expect(at(s, 'den')).toBe('sign'); expect(asks(s, ODO).map(a => a.id)).not.toContain('den_sack');   // not before eleven
+    expect(opportunities(s).find(o => o.id === 'den')).toMatchObject({ state: 'locked', where: 'Under the willow, over the bridge' });
+    expect(den(s).friend).toBe(friend);
+    older(s, 11); at(s, 'den', '"He does'); ask(s, ODO, 'den_sack'); pick(s, 'Take it'); at(s, 'den', 'Peg it'); expect(den(s).step).toBe(2);
+    older(s, 12); at(s, 'den', '"They can come'); older(s, 13); at(s, 'den', 'The awl'); expect(den(s)).toMatchObject({ step: 4, let: true, took: 'make' });
+    older(s, 14); at(s, 'carved_tree', 'Cut them'); older(s, 16); const then = rel(s, friend); at(s, 'den', 'Give it'); expect(rel(s, friend)).toBeGreaterThan(then);
+    expect(den(s).step).toBe(6); expect(den(s).friend).toBe(friend); expect(JSON.stringify(s)).toContain('keepsake_den_awl'); expect(s.flags['outing:den']).toBe('give');
+    const back = deserialize(serialize(s)); expect(read(back).den).toEqual(den(s));
+    nextSeason(s); finish(s); const gold = s.gold; at(s, 'den', 'Take the coin'); expect(s.gold).toBe(gold + 1); expect(at(s, 'den')).toBe('sign');
+  });
+  it('nothing is lost by coming late: every chapter is still there, and each can be done at once', () => {
+    const s = hero(10); older(s, 14);
+    at(s, 'den', '"For watching'); at(s, 'den', '"He does'); ask(s, ODO, 'den_sack'); pick(s, 'Take it'); at(s, 'den', 'Peg it');
+    at(s, 'den', '"It is ours'); at(s, 'den', 'The watching'); at(s, 'carved_tree', 'Cut them'); expect(at(s, 'den')).toBe('sign');
+    expect(den(s)).toMatchObject({ step: 5, let: false });
+  });
+  it('a grown hero who never found it can still clear it for others', () => {
+    const s = hero(10); older(s, 16); at(s, 'den', 'Clear it out'); expect(den(s).step).toBe(6);
+  });
+  it('a damaged block reads as not found', () => {
+    const s = hero(10); s.sys.outings = { den: { step: 99, kind: 'x', took: 4 } } as never; expect(den(s)).toEqual({ step: 6 });
+  });
+});
+
+describe('grown-up pursuits have places in town', () => {
+  const at = (s: S, id: string) => { const k = mapById('millbrook')!.byId.get(id)!; walkTo(s, k.x, k.y); const i = interact(s); return i.kind === 'facility' ? i.entries.map(e => e.id) : i.kind; };
+  it('drill, herbs, tales and smithing are offered where a grown hero stands, and a child only reads the sign', () => {
+    const s = hero(16);
+    expect(at(s, 'practice_post')).toContain('martial_drill'); expect(at(s, 'herb_table')).toEqual(expect.arrayContaining(['alchemy_gather', 'alchemy_brew']));
+    expect(at(s, 'telling_log')).toEqual(['hear_folktales']); expect(at(s, 'millwright_bench')).toContain('smith_buy_material');
+    // the stall's screen is buy and sell only, and the long list of goods is apart from the table's work
+    expect(at(s, 'stall')).toEqual(expect.not.arrayContaining(['smith_buy_material'])); expect(at(s, 'wren_stores')).toContain('alchemy_buy'); expect(at(s, 'herb_table')).not.toContain('alchemy_buy');
+    const c = hero(10);
+    expect([at(c, 'practice_post'), at(c, 'herb_table'), at(c, 'telling_log')]).toEqual(['sign', 'sign', 'sign']);
+    expect([at(c, 'millwright_bench'), at(c, 'wren_stores')]).toEqual(['sign', 'sign']);
+  });
+});
+
+it('a keepsake can be worn but never sold or given away', () => {
+  const s = hero(16); const gold = s.gold;
+  applyEffects(s, [{ op: 'weapon', id: 'keepsake_den_tin' }] as never, newCtx({ source: 'test' }));
+  const item = allItems(s).find(v => v.name === 'The Den Tin')!; expect(item.uses).toEqual(['equip']);
+  expect(canSellItem(s, item.ref)).not.toBe(true);
+  for (const [id, params] of [['smith_sell', { uid: item.id }], ['sell_item', { ref: item.ref }], ['donate_item', { ref: item.ref }]] as const) expect(doAction(s, id, params).ok, id).toBe(false);
+  expect(actionMenu(s).filter(a => ['smith_sell', 'sell_to_merchant', 'donate_item'].includes(a.id)).flatMap(a => a.options ?? []).map(o => o.label).join()).not.toContain('Den Tin');
+  expect([s.gold, allItems(s).some(v => v.ref === item.ref)]).toEqual([gold, true]);
 });

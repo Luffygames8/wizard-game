@@ -1,0 +1,275 @@
+{
+ "current": {
+  "failures": [],
+  "directions": {
+   "s": {
+    "frames": 3,
+    "heightRange": [
+     36,
+     36
+    ],
+    "colours": 96
+   },
+   "w": {
+    "frames": 3,
+    "heightRange": [
+     36,
+     37
+    ],
+    "colours": 94
+   },
+   "e": {
+    "frames": 3,
+    "heightRange": [
+     36,
+     37
+    ],
+    "colours": 95
+   },
+   "n": {
+    "frames": 3,
+    "heightRange": [
+     36,
+     36
+    ],
+    "colours": 88
+   }
+  },
+  "spriteForgeQc": {
+   "s": {
+    "status": "warn",
+    "checks": {
+     "identity_head_ratio": "pass",
+     "identity_residual": "pass",
+     "near_duplicates": "warn",
+     "phase_coverage": "pass",
+     "leg_alternation": "pass",
+     "torso_drift": "pass",
+     "row_baseline": "pass",
+     "seam": "pass"
+    }
+   },
+   "w": {
+    "status": "fail",
+    "checks": {
+     "identity_head_ratio": "pass",
+     "identity_residual": "pass",
+     "near_duplicates": "warn",
+     "phase_coverage": "pass",
+     "leg_alternation": "fail",
+     "torso_drift": "pass",
+     "row_baseline": "pass",
+     "seam": "pass"
+    }
+   },
+   "e": {
+    "status": "fail",
+    "checks": {
+     "identity_head_ratio": "pass",
+     "identity_residual": "pass",
+     "near_duplicates": "warn",
+     "phase_coverage": "pass",
+     "leg_alternation": "fail",
+     "torso_drift": "pass",
+     "row_baseline": "pass",
+     "seam": "pass"
+    }
+   },
+   "n": {
+    "status": "fail",
+    "checks": {
+     "identity_head_ratio": "pass",
+     "identity_residual": "pass",
+     "near_duplicates": "warn",
+     "phase_coverage": "pass",
+     "leg_alternation": "fail",
+     "torso_drift": "pass",
+     "row_baseline": "pass",
+     "seam": "pass"
+    }
+   }
+  }
+ },
+ "rebuilt-3": {
+  "failures": [],
+  "directions": {
+   "s": {
+    "frames": 3,
+    "heightRange": [
+     36,
+     36
+    ],
+    "colours": 96
+   },
+   "w": {
+    "frames": 3,
+    "heightRange": [
+     36,
+     37
+    ],
+    "colours": 85
+   },
+   "e": {
+    "frames": 3,
+    "heightRange": [
+     36,
+     37
+    ],
+    "colours": 84
+   },
+   "n": {
+    "frames": 3,
+    "heightRange": [
+     36,
+     36
+    ],
+    "colours": 88
+   }
+  },
+  "spriteForgeQc": {
+   "s": {
+    "status": "warn",
+    "checks": {
+     "identity_head_ratio": "pass",
+     "identity_residual": "pass",
+     "near_duplicates": "warn",
+     "phase_coverage": "pass",
+     "leg_alternation": "pass",
+     "torso_drift": "pass",
+     "row_baseline": "pass",
+     "seam": "pass"
+    }
+   },
+   "w": {
+    "status": "fail",
+    "checks": {
+     "identity_head_ratio": "pass",
+     "identity_residual": "pass",
+     "near_duplicates": "warn",
+     "phase_coverage": "pass",
+     "leg_alternation": "fail",
+     "torso_drift": "pass",
+     "row_baseline": "pass",
+     "seam": "pass"
+    }
+   },
+   "e": {
+    "status": "warn",
+    "checks": {
+     "identity_head_ratio": "pass",
+     "identity_residual": "pass",
+     "near_duplicates": "warn",
+     "phase_coverage": "pass",
+     "leg_alternation": "warn",
+     "torso_drift": "pass",
+     "row_baseline": "pass",
+     "seam": "pass"
+    }
+   },
+   "n": {
+    "status": "fail",
+    "checks": {
+     "identity_head_ratio": "pass",
+     "identity_residual": "pass",
+     "near_duplicates": "warn",
+     "phase_coverage": "pass",
+     "leg_alternation": "fail",
+     "torso_drift": "pass",
+     "row_baseline": "pass",
+     "seam": "pass"
+    }
+   }
+  }
+ },
+ "rebuilt-8": {
+  "failures": [],
+  "directions": {
+   "s": {
+    "frames": 8,
+    "heightRange": [
+     36,
+     37
+    ],
+    "colours": 96
+   },
+   "w": {
+    "frames": 8,
+    "heightRange": [
+     36,
+     37
+    ],
+    "colours": 75
+   },
+   "e": {
+    "frames": 8,
+    "heightRange": [
+     36,
+     37
+    ],
+    "colours": 75
+   },
+   "n": {
+    "frames": 8,
+    "heightRange": [
+     36,
+     37
+    ],
+    "colours": 88
+   }
+  },
+  "spriteForgeQc": {
+   "s": {
+    "status": "warn",
+    "checks": {
+     "identity_head_ratio": "pass",
+     "identity_residual": "pass",
+     "near_duplicates": "warn",
+     "phase_coverage": "pass",
+     "leg_alternation": "pass",
+     "torso_drift": "pass",
+     "row_baseline": "pass",
+     "seam": "warn"
+    }
+   },
+   "w": {
+    "status": "warn",
+    "checks": {
+     "identity_head_ratio": "pass",
+     "identity_residual": "pass",
+     "near_duplicates": "warn",
+     "phase_coverage": "pass",
+     "leg_alternation": "warn",
+     "torso_drift": "pass",
+     "row_baseline": "pass",
+     "seam": "pass"
+    }
+   },
+   "e": {
+    "status": "warn",
+    "checks": {
+     "identity_head_ratio": "pass",
+     "identity_residual": "pass",
+     "near_duplicates": "warn",
+     "phase_coverage": "pass",
+     "leg_alternation": "pass",
+     "torso_drift": "pass",
+     "row_baseline": "pass",
+     "seam": "pass"
+    }
+   },
+   "n": {
+    "status": "warn",
+    "checks": {
+     "identity_head_ratio": "pass",
+     "identity_residual": "pass",
+     "near_duplicates": "warn",
+     "phase_coverage": "pass",
+     "leg_alternation": "warn",
+     "torso_drift": "pass",
+     "row_baseline": "pass",
+     "seam": "warn"
+    }
+   }
+  }
+ }
+}

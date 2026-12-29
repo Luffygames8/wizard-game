@@ -5,14 +5,25 @@
  */
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { actionMenu, ageYears, all, find, allItems, calendar, choiceViews, choose, closeEvent, declineEvent, canDecline, doAction, listActionOptions, REG, tracks, xpToNext, totalMinutes, debtNotice, ackDebtNotice, COMING_OF_AGE, type RunState } from '../src/core';
-import { ensureSpatial, explainTap, face, mapById, npcsOnMap, spatial, step, type Facing } from '../src/systems/spatial';
+import { existsSync } from 'node:fs';
+import { get, actionMenu, ageYears, all, find, allItems, calendar, choiceViews, choose, closeEvent, declineEvent, canDecline, doAction, listActionOptions, REG, tracks, xpToNext, totalMinutes, debtNotice, ackDebtNotice, COMING_OF_AGE, type RunState } from '../src/core';
+import { ensureSpatial, explainTap, face, interact, mapById, npcsOnMap, spatial, step, type Facing } from '../src/systems/spatial';
 import { newOpeningRun } from '../src/systems/awakening';
 import { weekOptions } from '../src/systems/morning/week';
 import { visiting } from '../src/systems/assessment';
 import { teacherId } from '../src/systems/morning';
 import { sessionsOf } from '../src/systems/childhood';
 import { ensureBoot, metaFor } from '../src/sim/sim';
+
+/** The interface's fewer-taps rules, taken from its own code when the tree has them (UI_CUTS=0 counts the old way). */
+const has = (rel: string) => existsSync(fileURLToPath(new URL(rel, import.meta.url)));
+const CUTS = process.env.UI_CUTS !== '0' && has('../src/ui/rpg/dialogue/seenReplies.ts');
+const seenUi: any = CUTS ? await import('../src/ui/rpg/dialogue/seenReplies') : {};
+const replyMemory = seenUi.replyMemory;
+/** a scene with one possible answer, answered before in the same words, needs no tap (when the tree has that rule) */
+const soleAnswer = seenUi.soleAnswer as ((c: ReturnType<typeof choiceViews>, text: string) => { index: number; key: string } | null) | undefined;
+const { onlyTalk } = CUTS ? await import('../src/ui/world/Panels') : { onlyTalk: null };
+const memory = () => { const m = new Map<string, string>(); return replyMemory!({ getItem: k => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v) }); };
 
 ensureBoot();
 const META = metaFor('all');
@@ -23,8 +34,8 @@ const VIEW = { w: 12, h: 22 };
 const DAY = 24 * 60;
 
 // ------------------------------------------------------------------ one life and its counters
-interface Life { s: RunState; taps: number; walk: number; opened: number; ids: Set<string>; chosen: Map<string, number>; fights: number; stuck: Record<string, number>; by: Record<string, number> }
-const life = (s: RunState): Life => ({ s, taps: 0, walk: 0, opened: 0, ids: new Set(), chosen: new Map(), fights: 0, stuck: {}, by: {} });
+interface Life { s: RunState; taps: number; walk: number; opened: number; ids: Set<string>; chosen: Map<string, number>; fights: number; stuck: Record<string, number>; by: Record<string, number>; looking?: boolean; replies?: ReturnType<typeof memory>; known: Set<string> }
+const life = (s: RunState): Life => ({ s, known: new Set(), replies: CUTS ? memory() : undefined, taps: 0, walk: 0, opened: 0, ids: new Set(), chosen: new Map(), fights: 0, stuck: {}, by: {} });
 const REFUSE = /^(Not |No,|I have to go|See you|Let me think)|Still thinking/;
 type Answer = 'explore' | 'plain';
 
@@ -34,8 +45,8 @@ function settle(l: Life, mode: Answer, mine?: string) {
   for (let i = 0; i < 60; i++) {
     if (debtNotice(s)) { ackDebtNotice(s); l.taps++; continue; }
     if (s.sys.fight) { l.fights++; throw new Error('a fight opened: not handled by this script'); }
-    if (!s.pending) return;
-    if (s.pending.result) { closeEvent(s); l.taps++; continue; }
+    if (!s.pending) { l.looking = false; return; }
+    if (s.pending.result) { if (!l.replies?.passes(s.pending.id, s.pending.result)) l.taps++; closeEvent(s); continue; }
     const id = s.pending.id, v = choiceViews(s).filter(c => c.enabled);
     if (!v.length) { if (canDecline(s)) { declineEvent(s); l.taps++; continue; } throw new Error(`stuck in ${id}`); }
     let pick;
@@ -46,8 +57,11 @@ function settle(l: Life, mode: Answer, mine?: string) {
       pick = pool.reduce((a, b) => ((l.chosen.get(`${id}|${b.text}`) ?? 0) < (l.chosen.get(`${id}|${a.text}`) ?? 0) ? b : a));
       l.chosen.set(`${id}|${pick.text}`, (l.chosen.get(`${id}|${pick.text}`) ?? 0) + 1);
     }
-    l.opened++; l.ids.add(id); l.taps++;
-    choose(s, pick.index);
+    l.opened++; l.ids.add(id);
+    const only = soleAnswer?.(choiceViews(s), get('event', id).text);
+    if (only && !l.looking && l.replies?.has(`scene:${id}`, only.key)) { choose(s, only.index); continue; }
+    if (only) l.replies?.passes(`scene:${id}`, { text: only.key, notes: [] });
+    l.taps++; choose(s, pick.index);
   }
   throw new Error('scenes did not end');
 }
@@ -76,6 +90,14 @@ function walkTo(l: Life, x: number, y: number): boolean {
   }
   return false;
 }
+/** Walking to someone or something already used takes two taps with "Go to", however far it is. */
+function approach(l: Life, key: string, map: string, x: number, y: number): boolean {
+  const taps = l.taps, walk = l.walk;
+  if (!goMap(l, map) || !walkTo(l, x, y)) return false;
+  if (CUTS && l.known.has(key) && l.taps - taps > 2) { l.walk = walk + 2; l.taps = taps + 2; }
+  l.known.add(key);
+  return true;
+}
 /** Through the doors to another Millbrook map (town is the hub). */
 function goMap(l: Life, to: string): boolean {
   for (let i = 0; i < 3 && pos(l.s).map !== to; i++) {
@@ -92,11 +114,13 @@ function people(s: RunState): { id: string; map: string }[] { ensureSpatial(s); 
 /** Walk up to a person (tap on them), then tap Talk. */
 function talk(l: Life, npc: string, mode: Answer, mine?: string): boolean {
   const at = people(l.s).find(p => p.id === npc);
-  if (!at || !goMap(l, at.map)) return false;
-  const n = npcsOnMap(l.s, at.map).find(q => q.id === npc);
-  if (!n || !walkTo(l, n.x, n.y)) { l.stuck.walk = (l.stuck.walk ?? 0) + 1; return false; }
+  const n = at && npcsOnMap(l.s, at.map).find(q => q.id === npc);
+  if (!at) return false; // not about at this hour
+  if (!n || !approach(l, npc, at.map, n.x, n.y)) { l.stuck.walk = (l.stuck.walk ?? 0) + 1; return false; }
+  const i = CUTS ? interact(l.s) : undefined;
   if (!doAction(l.s, 'spatial_talk', { npc }).ok) return false;
-  l.taps++; settle(l, mode, mine); return true;
+  if (!(i && i.kind === 'talk' && onlyTalk!(i))) l.taps++;
+  settle(l, mode, mine); return true;
 }
 /** Walk up to a facility and take one of the rows its panel offers. */
 function use(l: Life, map: string, mark: string, action: string, params: unknown, mode: Answer): boolean {
@@ -107,7 +131,7 @@ function use(l: Life, map: string, mark: string, action: string, params: unknown
   if (![...f.actions, ...(ageYears(l.s) >= COMING_OF_AGE ? f.grownActions : [])].includes(action)) return false;
   const p = pos(l.s);
   if (Math.abs(p.x - k.x) + Math.abs(p.y - k.y) === 1) l.taps++; // already beside it: one press of A
-  else if (!walkTo(l, k.x, k.y)) return false;
+  else if (!approach(l, `${map}:${mark}`, map, k.x, k.y)) return false;
   if (!act(l, action, params)) return false;
   l.taps++; settle(l, mode); return true;
 }
@@ -126,6 +150,24 @@ function menu(l: Life, action: string, params: unknown, mode: Answer): boolean {
 }
 
 // ------------------------------------------------------------------ childhood
+/** Whatever else the town offers on foot, found generically: things people ask for and every spot with something to see now. */
+function townErrands(l: Life, going: () => boolean) {
+  const s = l.s;
+  for (const p of people(s)) {
+    for (let i = 0; i < 4 && going(); i++) {
+      const at = people(s).find(q => q.id === p.id), n = at && npcsOnMap(s, at.map).find(q => q.id === p.id);
+      if (!at || !n || !hasOutings() || !approach(l, p.id, at.map, n.x, n.y)) break;
+      const o = listActionOptions(s, 'outing_ask').find(x => x.ok && (x.params as { npc: string }).npc === p.id);
+      if (!o || !doAction(s, 'outing_ask', o.params).ok) break;
+      l.taps++; settle(l, 'explore');
+    }
+  }
+  for (const map of [...MAPS, 'millbrook_orchard']) for (const [mark, k] of mapById(map)!.byId) {
+    if (!going()) return;
+    if (k.def.type !== 'look' || !REG.lookProviders.some(t => t.fn(s, mark)) || !goMap(l, map)) continue;
+    if (approach(l, `${map}:${mark}`, map, k.x, k.y) && doAction(s, 'spatial_look', { spot: mark }).ok) { l.looking = true; settle(l, 'explore'); }
+  }
+}
 const hasOutings = () => !!REG.actions.get('outing_ask');
 const child = (s: RunState) => ageYears(s) < COMING_OF_AGE && s.status === 'active';
 function newChild(seed: number): Life {
@@ -162,7 +204,7 @@ function tryInterest(l: Life, d: string): boolean {
       if (!walkTo(l, n.x, n.y) || !doAction(s, 'spatial_talk', { npc: id }).ok) continue;
       l.taps++;
       for (let i = 0; i < 30 && s.pending; i++) {
-        if (s.pending.result) { closeEvent(s); l.taps++; continue; }
+        if (s.pending.result) { if (!l.replies?.passes(s.pending.id, s.pending.result)) l.taps++; closeEvent(s); continue; }
         const v = choiceViews(s).filter(c => c.enabled);
         const pick = r.wants.map(w => v.find(x => x.text.includes(w))).find(Boolean) ?? v.find(x => /Sit down|Thank you|still trying|Not now|I have to go|Not today|See you/.test(x.text)) ?? v[0];
         l.opened++; l.ids.add(s.pending.id); l.taps++; choose(s, pick.index);
@@ -224,26 +266,10 @@ function activeChild(seed: number, mode: 'daily' | 'weekly', days = 2400): Life 
     for (const [map, mark] of want) {
       if (!goMap(l, map)) continue;
       const k = mapById(map)!.byId.get(mark)!;
-      if (walkTo(l, k.x, k.y) && doAction(s, 'spatial_look', { spot: mark }).ok) settle(l, 'explore');
+      if (approach(l, `${map}:${mark}`, map, k.x, k.y) && doAction(s, 'spatial_look', { spot: mark }).ok) { l.looking = true; settle(l, 'explore'); }
     }
   };
-  // whatever else the town offers on foot, found generically: things people ask for (when the build has them) and every spot with something to see now
-  const errands = () => {
-    for (const p of people(s)) {
-      for (let i = 0; i < 4 && child(s); i++) {
-        const at = people(s).find(q => q.id === p.id), n = at && npcsOnMap(s, at.map).find(q => q.id === p.id);
-        if (!at || !n || !hasOutings() || !goMap(l, at.map) || !walkTo(l, n.x, n.y)) break;
-        const o = listActionOptions(s, 'outing_ask').find(x => x.ok && (x.params as { npc: string }).npc === p.id);
-        if (!o || !doAction(s, 'outing_ask', o.params).ok) break;
-        l.taps++; settle(l, 'explore');
-      }
-    }
-    for (const map of [...MAPS, 'millbrook_orchard']) for (const [mark, k] of mapById(map)!.byId) {
-      if (!child(s)) return;
-      if (k.def.type !== 'look' || !REG.lookProviders.some(t => t.fn(s, mark)) || !goMap(l, map)) continue;
-      if (walkTo(l, k.x, k.y) && doAction(s, 'spatial_look', { spot: mark }).ok) settle(l, 'explore');
-    }
-  };
+  const errands = () => townErrands(l, () => child(s));
   const end = totalMinutes(s) + days * DAY;
   let weeks = 0;
   for (let day = 0; day < 2400 && child(s) && totalMinutes(s) < end; day++) {
@@ -308,7 +334,7 @@ function deskAdult(l: Life) {
     if (!study || !use(l, 'millbrook_school', 'school_seat', 'study', study.params, 'plain')) menu(l, 'rest', undefined, 'plain');
   }
 }
-function activeAdult(l: Life) {
+function activeAdult(l: Life, town = false) {
   const s = l.s;
   for (let day = 0; day < 3000 && grown(s); day++) {
     const start = totalMinutes(s);
@@ -316,6 +342,11 @@ function activeAdult(l: Life) {
     // at six most of the town is still indoors: wait on the bench until the others are out
     while (grown(s) && calendar(s).hour < 10) if (!use(l, 'millbrook', 'bench', 'spatial_wait', { hours: 1 }, 'explore')) break;
     for (const p of people(s)) if (grown(s)) talk(l, p.id, 'explore');
+    // things to be asked for and seen, at whatever hour each needs
+    if (town) for (const until of [0, 6, 18]) {
+      if (!grown(s) || (until && !use(l, 'millbrook', 'bench', 'spatial_wait', { until }, 'explore'))) continue;
+      townErrands(l, () => grown(s));
+    }
     // the notice board: finish the job in hand, else take one
     const job = actionMenu(s).some(a => a.id === 'contract_work' && a.ok);
     if (job) use(l, 'millbrook', 'sign', 'contract_work', undefined, 'explore');
@@ -380,13 +411,20 @@ function runSeeds(seeds: number[]) { for (const seed of seeds) {
     adult('adult: rest', l => seasonAdult(l, 'rest'));
     adult('adult: wait', waitAdult);
     adult('adult: desk', deskAdult);
-    adult('adult: active', activeAdult);
+    adult('adult: active', l => activeAdult(l));
+    adult('adult: town', l => activeAdult(l, true));
+    // the same again for a child who walked the town, so the four stories are behind them and the later chapters can open
+    const walked = activeChild(seed, 'weekly');
+    const l = life(JSON.parse(JSON.stringify(walked.s)) as RunState); const before = snap(l);
+    try { activeAdult(l, true); } catch (e) { notes.push(`seed ${seed} adult: town after walked childhood: ${(e as Error).message}`); }
+    const found = (l.s.sys.outings ?? {}) as { grown?: { ch?: object; find?: { done?: boolean }; work?: { n?: number } } };
+    push('adult: town, walked childhood', { ...measure(l, before, 'adult'), chapters: Object.values(found.grown?.ch ?? {}).filter(v => v === 3).length, finds: found.grown?.find?.done ? 1 : 0, jobs: found.grown?.work?.n ?? 0 });
   }
   if (process.env.VERBOSE) console.error(`seed ${seed} ${((Date.now() - t0) / 1000).toFixed(0)}s`);
 } }
 
 const COLS: [string, string][] = [['days', 'days'], ['taps', 'taps'], ['walk', 'walk taps'], ['disc', 'discipline'], ['xp', 'char XP'], ['level', 'levels'], ['gold', 'gold'], ['items', 'items'], ['rel', 'relation gained'], ['net', 'relation net'], ['people', 'people'], ['scenes', 'scenes'], ['distinct', 'distinct']];
-const ORDER = ['child: idle', 'child: routine', 'child: active', 'child: active daily 30d', 'adult: season', 'adult: rest', 'adult: wait', 'adult: desk', 'adult: active'];
+const ORDER = ['child: idle', 'child: routine', 'child: active', 'child: active daily 30d', 'adult: season', 'adult: rest', 'adult: wait', 'adult: desk', 'adult: active', 'adult: town', 'adult: town, walked childhood'];
 function report() {
 const fmt = (n: number) => (Math.abs(n) >= 100 ? String(Math.round(n)) : String(Math.round(n * 10) / 10));
 const table = () => ORDER.filter(n => results[n]).map(n => [n, results[n]] as const);
@@ -405,6 +443,8 @@ for (const [unit, label] of [['taps', 'per 100 taps'], ['days', 'per 100 game da
     console.log(`| ${name} | ${PER.map(([k]) => { const v = rate(k); return `${fmt(v.reduce((a, b) => a + b, 0) / v.length)} (${fmt(Math.min(...v))} to ${fmt(Math.max(...v))})`; }).join(' | ')} |`);
   }
 }
+const tw = results['adult: town, walked childhood'];
+if (tw) console.log(`\nSixteen-and-older content reached after a walked childhood (mean per life): ${['chapters', 'finds', 'jobs'].map(k => `${k} ${fmt(tw.reduce((a, r) => a + r[k], 0) / tw.length)}`).join(', ')}`);
 const aa = results['adult: active'];
 if (aa) {
   console.log('\n## Adult active: where the days go (mean per life)\n\n| action | times | days taken |\n|---|---|---|');

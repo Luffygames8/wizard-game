@@ -22,3 +22,6 @@ description: Use when producing, normalising or checking Arcane Life sprites and
 
 ## Do not
 Generate or commission artwork, upload sprites to any service, stretch sprites non-uniformly (`stretchReport` flags unequal block sizes), or change collision to match art (collision comes from the map; art is presentation).
+
+## Sprite Forge (development tooling)
+For walk and action animation also follow `tools/sprite-forge/README.md`: pinned upstream tools, the frame review (`tools/sprite-forge/review.py`), one-frame repair and the image handoff. The standards and limits above stay authoritative.

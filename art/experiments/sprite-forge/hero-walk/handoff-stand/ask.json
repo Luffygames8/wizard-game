@@ -1,0 +1,114 @@
+{
+  "schema": "generate2dsprite.eight_ways_ask.v1",
+  "tool": {
+    "name": "eight_ways",
+    "version": "1.1.3"
+  },
+  "name": "arcane_hero",
+  "move": "stand",
+  "sides": [
+    "s",
+    "se",
+    "e",
+    "ne",
+    "n",
+    "nw",
+    "w",
+    "sw"
+  ],
+  "each": 1,
+  "key": "blue",
+  "size": [
+    1536,
+    1024
+  ],
+  "cell": 10,
+  "ground": 0.36,
+  "frame": [
+    22,
+    42
+  ],
+  "foot": [
+    11,
+    38
+  ],
+  "places": [
+    [
+      8,
+      4
+    ],
+    [
+      46,
+      4
+    ],
+    [
+      84,
+      4
+    ],
+    [
+      122,
+      4
+    ],
+    [
+      8,
+      55
+    ],
+    [
+      46,
+      55
+    ],
+    [
+      84,
+      55
+    ],
+    [
+      122,
+      55
+    ]
+  ],
+  "references": [
+    "plan.png",
+    "look.png"
+  ],
+  "limbs": [
+    "body",
+    "head",
+    "left arm",
+    "right arm",
+    "left leg thigh",
+    "right leg thigh",
+    "left leg shin",
+    "right leg shin",
+    "left leg foot",
+    "right leg foot"
+  ],
+  "parts": [
+    "",
+    "tunic",
+    "belt",
+    "skin",
+    "hair",
+    "eye",
+    "shirt",
+    "trousers",
+    "boot"
+  ],
+  "head": [
+    "head"
+  ],
+  "still": [],
+  "body": {
+    "path": "body.json",
+    "sha256": "0e483a85591a13df16154eeb61e6860ecd68ae5b69d950665e5be43018d42318",
+    "bytes": 1587
+  },
+  "facts": {
+    "loop": true,
+    "breath": true
+  },
+  "next": "generate2dmedia/scripts/route_media.py image --prompt-file <this folder>/prompt.txt --reference <this folder>/plan.png --reference <this folder>/look.png --size 1536x1024 --out-dir NEW, then eight_ways.py read --ask <this folder> --painting NEW/generated.png --output-dir <a new folder>",
+  "qa": {
+    "status": "pass",
+    "warnings": []
+  }
+}

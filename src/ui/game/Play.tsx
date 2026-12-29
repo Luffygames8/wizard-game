@@ -3,9 +3,9 @@
  * (Character, Bag, Map, Journal, Records, Save, Settings); each entry is a themed page with its own Back. The general Actions page is only the
  * temporary compatibility screen for places that have no map yet (and dungeon delves); it is not reachable from a mapped place.
  */
-import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 import {
-  actionMenu, doAction, activitySeq, activitySince, formatDuration, closeEvent, declineEvent, afterChange, find, all, get, getMeter, resMax, seasonName, year, formatTime, ageYears, COMING_OF_AGE, log, calendar, isOpeningLife,
+  choiceViews, actionMenu, doAction, activitySeq, activitySince, formatDuration, closeEvent, declineEvent, afterChange, find, all, get, getMeter, resMax, seasonName, year, totalMinutes, formatTime, ageYears, COMING_OF_AGE, log, calendar, isOpeningLife,
   SLOTS_PER_SEASON, type RunState, type ActionMenuEntry, type ActionOptionView, ackDebtNotice, debtNotice,
 } from '../../core';
 import { closeRoom, dismissReport, delveView } from '../../systems/dungeons';
@@ -23,6 +23,9 @@ import { loadSettings, saveSettings, type UiSettings } from '../settings';
 import { autosave, ACTION_TABS, CATEGORY_NAMES, slotText, nice } from './engine';
 import EventModal, { VictoryCard } from './EventModal';
 import { DialogueBox } from '../rpg/dialogue/DialogueBox';
+import { knownPlaces, type Place } from '../rpg/places/goTo';
+import { passedNotice } from './passed';
+import { replyMemory, soleAnswer } from '../rpg/dialogue/seenReplies';
 import Sheet, { Bar } from './Sheet';
 import { foldChildRefusals } from './childActions';
 import StartMenu, { type StartPage } from '../rpg/StartMenu';
@@ -74,6 +77,11 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   const [settings, setSettings] = useState<UiSettings>(() => loadSettings());
   const [actTab, setActTab] = useState('main');
   const [picker, setPicker] = useState<ActionMenuEntry | null>(null);
+  const [replies] = useState(() => replyMemory());
+  // the player asked to look at something: its words are what they came for, so they are never passed over
+  const looking = useRef(false);
+  const [walkTo, setWalkTo] = useState<Place | null>(null);
+  const walked = useCallback(() => setWalkTo(null), []);
   const [summary, setSummary] = useState<{ title: string; lines: string[] } | null>(null);
 
   /** Run an engine call safely, then save and re-render. */
@@ -111,7 +119,8 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   });
   const told = (r: Driven | undefined) => { if (r && !r.ok) toast(r.msg ?? 'That cannot be done now.', 'bad'); };
   const perform = (id: string, params?: unknown) => act(() => {
-    const before = activitySeq(s);
+    looking.current = id === 'spatial_look';
+    const before = activitySeq(s); const from = { minutes: totalMinutes(s), season: calendar(s).season };
     const r = drive({ kind: 'action', args: [id, params] });
     if (!r) { setPicker(null); return; }
     if (!r.ok) { toast(r.msg ?? 'You cannot do that now.', 'bad'); return; }
@@ -121,6 +130,10 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
     if (SUMMED_UP.includes(id)) {
       const lines = activitySince(s, before).map(e => e.x);
       if (lines.length) { setSummary({ title: id === 'end_season' ? 'The season passed' : 'Your calling', lines }); announced.current = activitySeq(s); }
+    } else {
+      // days can go by inside one action (tales, drill, a week of study): say what came of it and how long it took
+      const said = passedNotice({ msg: r.msg, stored: r.stored || !!s.pending, minutes: totalMinutes(s) - from.minutes, seasonBefore: from.season, season: calendar(s).season });
+      if (said) toast(said, 'info');
     }
     setPicker(null);
   });
@@ -163,6 +176,27 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   const owing = fight ? undefined : debtNotice(s);   // the notice waits for the fight to end
   const pausedWorld = !!summary || menuOpen || !!page || !!picker || !!owing || !!fight;
   const covered = !!owing || !!fight;   // nothing else is on screen to be reached by a tap or a key
+  const sole = () => {
+    if (!s.pending || s.pending.result || s.sys.fight) return null;
+    const only = soleAnswer(choiceViews(s), get('event', s.pending.id).text);
+    return only && { ...only, event: `scene:${s.pending.id}` };
+  };
+  const answer = (i: number) => act(() => {
+    const scene = s.pending?.id; const npc = s.pending?.npc ? s.npcs[s.pending.npc] : undefined;
+    told(drive({ kind: 'choice', args: [i] }));
+    const r = s.pending?.result;
+    // a reply already read, with nothing to report, does not need its page again
+    if (scene && r && s.pending?.id === scene && replies.passes(scene, r) && settings.quickReplies) {
+      closeEvent(s); toast(`${npc?.name ?? get('event', scene).title}: ${r.text}`, 'info'); resumeTerm();
+    }
+  });
+  // a scene with one possible answer, read and answered before in the same words, answers itself
+  useEffect(() => {
+    if (!s.pending) looking.current = false;
+    if (!settings.quickReplies || covered || looking.current) return;
+    const only = sole();
+    if (only && replies.has(only.event, only.key)) answer(only.index);
+  });
   const hint = settings.hints && !covered && !s.pending && !s.queue.length && !menuOpen && !page && !picker ? safe(() => nextHint(s, settings.seenHints)) : undefined;
   // one tap to go on with the routine last chosen; it stops for the same things and answers nothing
   const carry = !covered && !s.pending && !s.queue.length && !menuOpen && !page && !picker && !s.flags['plan:held'] && safe(() => routineOpen(s)) ? safe(() => lastRoutine(s)) : undefined;
@@ -173,7 +207,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   return (
     <div className={`app play${inWorld ? ' is-world' : ''}`} data-text={settings.textSize}>
       {covered && !inWorld ? null : inWorld
-        ? <WorldScreen s={s} perform={perform} onAction={onAction} act={act} paused={pausedWorld} settings={settings} onStart={() => setMenuOpen(true)} onShowActions={() => setMenuOpen(true)} />
+        ? <WorldScreen walkTo={walkTo} onWalked={walked} s={s} perform={perform} onAction={onAction} act={act} paused={pausedWorld} settings={settings} onStart={() => setMenuOpen(true)} onShowActions={() => setMenuOpen(true)} />
         : (
           <div className="fullpage transitional">
             <div className="fullpage-bar"><b className="grow">{delve ? delve.dungeon.name : loc?.name ?? s.location}</b><button className="btn small" onClick={() => setMenuOpen(true)}>Start</button></div>
@@ -237,7 +271,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
       {!covered && page === 'character' && <CharacterPage s={s} onBack={backToMenu} perform={perform} />}
       {!covered && page === 'bag' && <BagPage s={s} onBack={backToMenu} perform={perform} view={settings.bagView} onView={v => { const next = { ...settings, bagView: v }; setSettings(next); saveSettings(next); }} />}
       {!covered && page === 'map' && <MapPage s={s} menu={menuList} mapped={inWorld} onTravel={(id, p) => perform(id, p)} onBack={backToMenu} />}
-      {!covered && page === 'opportunities' && <OpportunitiesPage s={s} list={opportunities} onBack={backToMenu} />}
+      {!covered && page === 'opportunities' && <OpportunitiesPage s={s} list={opportunities} onBack={backToMenu} met={new Set(knownPlaces(s.runId).flatMap(k => (k.kind === 'npc' ? [k.id] : [])))} onWalk={inWorld ? id => { closeAll(); setWalkTo({ kind: 'npc', id }); } : undefined} />}
       {!covered && page === 'journal' && <JournalPage s={s} onBack={backToMenu} />}
       {!covered && page === 'records' && <RecordsPage s={s} onBack={backToMenu} />}
       {!covered && page === 'save' && <SavePage s={s} onBack={backToMenu}
@@ -249,7 +283,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
       {!covered && picker && <Picker entry={picker} onPick={o => perform(picker.id, o.params)} onBare={() => perform(picker.id)} onClose={() => setPicker(null)} />}
       {!covered && s.victoryChoice && !s.pending && s.victory && <VictoryCard text={s.victory.text} onEnd={() => perform('victory_end')} onContinue={() => perform('victory_continue')} />}
       {!covered && <EventModal s={s}
-        onChoose={i => act(() => { told(drive({ kind: 'choice', args: [i] })); })}
+        onChoose={i => { const only = sole(); if (only) replies.passes(only.event, { text: only.key, notes: [] }); answer(i); }}
         onClose={() => act(() => { closeEvent(s); resumeTerm(); })}
         onDecline={() => act(() => declineEvent(s))}
         onRoom={k => act(() => { told(drive({ kind: 'room', args: [k] })); })}

@@ -78,6 +78,7 @@ export function entryMapFor(location: string): CompiledMap | undefined {
   const d = all('map').find(m => m.location === location && m.entry);
   return d ? compileMap(d) : undefined;
 }
+export const mapsOf = (location: string): CompiledMap[] => all('map').filter(m => m.location === location).map(m => compileMap(m));
 export function hasMap(location: string): boolean { return all('map').some(m => m.location === location && m.entry); }
 
 export const inBounds = (m: CompiledMap, x: number, y: number) => x >= 0 && y >= 0 && x < m.width && y < m.height;
