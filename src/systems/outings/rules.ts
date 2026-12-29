@@ -274,7 +274,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
     wait(HOUR);
     const who = SHORT[j.giver] ?? 'odo';
     if (what === 'pay') fx({ op: 'gold', amount: Math.round((child ? TOWN_PAY.child : TOWN_PAY.grown) * (holds(s, who as Perk) ? 1.5 : 1)) });   // a friend of the town is paid like one
-    else if (here(s, j.giver)) { warm(j.giver); warm(j.giver); }
+    else if (here(s, j.giver)) { warm(j.giver); warm(j.giver); fx({ op: 'potion', id: 'healing_draught', qty: 1 }); }   // kindness comes home: the reply says who sent it
     if (here(s, j.giver)) helped(j.giver);
     learn([j.system, PRACTICE.town]);
     const first = !o.town.seen.includes(j.id), seen = first ? [...o.town.seen, j.id] : o.town.seen;

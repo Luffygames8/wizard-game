@@ -20,7 +20,8 @@ import { holds } from './regard';
 import { sleepFacilityAhead } from '../spatial/sleep';
 import { modded } from '../../core';
 import { canTake, WHEEL_KEEPSAKE } from './wheel';
-import { townJob } from './town';
+import { TOWN_JOBS, townJob } from './town';
+import { potionQty } from '../alchemy/state';
 import { classmate } from './den';
 import { asks, ODO, WREN, BRAMBLE, HOLLIS, ROUND_PAY, KEPT_SILVER, lookScene } from './rules';
 import { read } from './state';
@@ -595,5 +596,16 @@ describe('old ties: a childhood about town is remembered after sixteen', () => {
     const s = newOpeningRun({ seed: 7 }, metaFor('all')); s.location = 'millbrook'; advanceMinutes(s, 7 * 365 * 24 * HOUR); finish(s);
     s.sys.outings = { v: 1, story: { odo: 3 }, box: 'odo' }; step(s, 'road.view');
     expect(read(s).young).toBeUndefined(); expect(opportunities(s).some(r => r.id.startsWith('tie_'))).toBe(false);
+  });
+});
+
+describe('this season in Millbrook comes round again', () => {
+  it('counts no further than the almanac, sends something home for kindness, and speaks differently the second time', () => {
+    const s = hero(16); s.sys.outings = { v: 1, town: { seen: TOWN_JOBS.slice(0, 9).map(j => j.id) } } as never;
+    expect(opportunities(s).find(r => r.id === 'town_job')!.reward).toBe('Coin or goodwill; almanac complete');
+    const j = townJob(s, read(s)); s.sys.outings = { v: 1, town: { seen: [j.id] } } as never;
+    expect(asks(s, j.giver).find(a => a.id === 'town')!.scene).toBe(`ou_town_${j.id}_again`);
+    apply(s, `town.take.${j.id}`, newCtx({ source: 'test' })); const had = potionQty(s, 'healing_draught'); apply(s, 'town.give', newCtx({ source: 'test' }));
+    expect(potionQty(s, 'healing_draught')).toBe(had + 1);
   });
 });
