@@ -17,3 +17,9 @@ Compatible with [Agent Sprite Forge eight_ways.py](https://github.com/0x0funky/a
 4. Compare against an approved sheet using diff.mjs. Verify identity, foot contact and motion by eye. Never promote candidates automatically.
 
 Generated tests exercise the game's seeded shuffles, weighted choices, replay and preview stream restoration on cancellation. Existing asset and touch tests remain authoritative.
+
+## Known limits (quality review, 2026-12-29)
+
+A passing run does not cover these. The property checks miss a weighted pick that chooses a zero weight and a derived stream that ignores
+its key. The importer's crop, alpha, empty-frame and warning rules have no failing-input test. `phone.mjs` opens the art test screen only
+(not New Life) and still passes with the Start button invisible or the world not drawn.
