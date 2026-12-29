@@ -4,9 +4,11 @@
  * Outcomes are fixed (no chance in any scene), and neither the menu nor the simulator ever sees these without a map position.
  */
 import { z } from 'zod';
-import { registerAction, registerActionOptions, registerEffect, registerLookProvider, registerModProvider, startEvent, type RunState } from '../../core';
+import { registerAction, registerActionOptions, registerCondition, registerEffect, registerLookProvider, registerModProvider, startEvent, type RunState } from '../../core';
 import { npcsOnMap } from '../spatial';
 import { apply, asks, lookScene } from './rules';
+import { canTake } from './wheel';
+import type { WheelPath } from './state';
 import { holds, odoWary } from './regard';
 import { read } from './state';
 
@@ -22,6 +24,7 @@ function beside(s: RunState, npc: string): boolean {
 
 export function install() {
   registerEffect('outing', (s, e, c) => apply(s, (e as { step: string }).step, c), { owner: 'outings', schema: z.object({ op: z.literal('outing'), step: z.string() }).strict() });
+  registerCondition('outingPath', (s, path: string) => canTake(s, path as WheelPath), { owner: 'outings', schema: z.string() });
   // what the town has agreed to: Millbrook prices only
   registerModProvider('outings:regard', s => (s.location !== 'millbrook' ? [] : [
     ...(holds(s, 'odo') && !odoWary(read(s)) ? [{ target: 'price:buy', mul: 0.9 }] : []),

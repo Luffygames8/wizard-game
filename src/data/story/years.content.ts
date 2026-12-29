@@ -20,7 +20,7 @@ const PLAIN: M[] = [
   // ---------------------------------------------------------------- ten and up
   { id: 'yr_wall', title: 'The garden wall', key: 'wall', text: 'A stretch of the garden wall has come down. Your guardian hands you a stone and waits to see where you put it.', ways: [
     ['Biggest at the bottom', '"Who taught you that?" It was them.', true, 'careful'], ['Make it pretty', 'You set the white ones along the top. It holds, mostly.', true, 'pretty'], ['Ask why it fell', '"Frost, and a fool who built it." They built it.', false, 'asking']] },
-  { id: 'yr_den', title: 'A place nobody knows', key: 'den', text: 'Your classmate shows you a hollow under the willow and makes you swear.', ways: [
+  { id: 'yr_den', title: 'A place nobody knows', key: 'den', text: 'Your classmate shows you a gap behind the hay in the old loft and makes you swear.', ways: [
     ['Swear, and mean it', 'You shake on it with great solemnity and muddy hands.', true, 'sworn'], ['Ask who else knows', '"Nobody. A frog." The frog is let off.', true, 'sworn'], ['Say you cannot promise', 'They think about it. "That is better than a bad swear," they decide.', false, 'honest']] },
   { id: 'yr_river', title: 'The river in flood', key: 'river', text: 'The river is up and brown. Odo is counting what it carries past the mill.', ways: [
     ['Count with him', 'Three hurdles, one door. "Someone upstream is cold tonight."', true, 'count'], ['Ask where it all goes', 'He tells you about the weirs, one by one, for longer than you meant.', true, 'where'], ['Stand well back', '"Good," he says, without looking round.']] },
@@ -78,10 +78,10 @@ const LATER = [
     asking: '"You asked why it fell," says your guardian, looking at a new gap. "Frost again. And the same fool."',
     none: 'The frost has had the garden wall again, and your guardian is looking from the stones to you.' }),
   // fifteen
-  ...recall('yr_den_back', 'Under the willow', [['Sit there a while', 'You both fit less well than you did. You stay until your legs sleep.', true], ['Ask what they think comes next', 'They talk until the light goes. So do you.', true], ['Say it is a bit small now', '"Speak for yourself," they say, wedged.']], {
-    sworn: '"You never told," says your classmate, by the willow. "I would have known. Come on, before we are too big for it."',
-    honest: '"You would not swear," says your classmate, by the willow, "and then you never told anyone anyway."',
-    none: 'Your classmate takes you to a hollow under the willow that they have kept for years.' }),
+  ...recall('yr_den_back', 'Up in the loft', [['Sit there a while', 'You both fit less well than you did. You stay until your legs sleep.', true], ['Ask what they think comes next', 'They talk until the light goes. So do you.', true], ['Say it is a bit small now', '"Speak for yourself," they say, wedged.']], {
+    sworn: '"You never told," says your classmate, up in the loft. "I would have known. Come on, before we are too big for it."',
+    honest: '"You would not swear," says your classmate, up in the loft, "and then you never told anyone anyway."',
+    none: 'Your classmate takes you to a gap behind the hay that they have kept for years.' }),
   ...recall('yr_slip_back', 'The cutting, grown', [['Take a cutting from it', 'Wren watches you choose the place, and does not correct you.', true], ['Tell her how it nearly died', 'She has nearly killed better. She lists them.', true], ['Say it mostly looked after itself', '"The good ones do. You still had to not kill it."']], {
     window: 'The plant in the window has outgrown its third cup. Wren has come to look. "You turned it," she says. "You can see."',
     door: 'What you planted by the door now has to be ducked under. "Brave after all," says Wren.',
