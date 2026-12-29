@@ -3,6 +3,8 @@
  * did before. All words are written whole; nothing is filled into a sentence. `if` hides a choice or a telling from a hero it does not fit.
  */
 export interface Gate {
+  /** this townsperson is in Millbrook */
+  here?: string;
   child?: true; grown?: true; path?: 'arcane' | 'arms' | 'beast' | 'town';
   season?: readonly string[];
   /** beat id -> any of these earlier picks */
@@ -175,7 +177,7 @@ export const THREADS: readonly Thread[] = [
         c('baby', 'The house with the baby first, then draw lots', 'You hold the straws. The family that loses does not blame you aloud.', { rel: { [W]: 3 } }),
         c('strip', 'Go and strip more bark yourself', 'Young trees, in the dark. Enough for all three, and Wren will not forgive the trees\' shape for a year.', { rel: { [W]: 6, [H]: 4 } }),
         c('aldous', 'Let Aldous help with the boiling', 'He works two nights without once mentioning a price.', { rel: { [H]: 2 } }),
-        c('beasts', 'Have the goats moved off the upstream water', 'Bramble moves them grumbling. By the week\'s end no new house has it.', { if: BEAST, rel: { [B]: 4, [W]: 6 } }),
+        c('beasts', 'Have the goats moved off the upstream water', 'Bramble moves them grumbling. By the week\'s end no new house has it.', { if: { ...BEAST, here: B }, rel: { [B]: 4, [W]: 6 } }),
       ] },
     { id: 'cures3', title: 'Aldous again', lead: 'The cure-seller is lying under the west stone', mark: 'stone_west',
       text: 'No cart. Aldous is grey and shaking, propped against the stone. "Do not give me one of mine," he says.',
@@ -226,7 +228,8 @@ export const THREADS: readonly Thread[] = [
       choices: [
         c('dress', 'Dress the foot and leave them there', 'It takes a long, careful while. She allows it as far as the knot.', { rel: { [W]: 3, [B]: 4 } }),
         c('homes', 'Find five houses for the pups', 'Pell takes one, and Odo two, saying he wanted none.', { rel: { [O]: 4, [H]: 3 } }),
-        c('bramble', 'Carry the lot to Bramble', 'He sighs for a full minute and makes room.', { rel: { [B]: 6 } }),
+        c('bramble', 'Carry the lot to Bramble', 'He sighs for a full minute and makes room.', { if: { here: B }, rel: { [B]: 6 } }),
+        c('leave', 'Leave food and let her raise them her own way', 'The bowl is empty every morning. By midsummer five thin shapes watch you from the bank and come no nearer.', { gold: -2, rel: { [H]: 2 } }),
         c('pack', 'Win the mother first and let the rest follow', 'She walks to the green at your knee, pups straggling. Nobody had to carry anyone.', { if: BEAST, rel: { [B]: 8 } }),
       ] },
     { id: 'dog3', title: 'The night she barks', lead: 'A dog is barking at the mill and will not stop', mark: 'mill_wall',

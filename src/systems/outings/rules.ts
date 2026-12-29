@@ -13,7 +13,7 @@ import { DEN_KINDS, type DenKind } from './state';
 import { ALMANAC, ALMANAC_AT, MENDS, TOWN_JOBS, TOWN_PAY, townAsk, townJob, townLook } from './town';
 import { AFTERS, type AfterKey } from '../../data/outings/after.table';
 import { afterLook, current } from './after';
-import { beatById, gate, sitLook } from './sit';
+import { beatById, gate, showSit, sitLook } from './sit';
 import { generateNpc } from '../social/npcs';
 import { hennaLook } from './henna';
 import { littleLook, littleOpen } from './little';
@@ -365,6 +365,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
     for (const [npc, amount] of Object.entries(c.rel ?? {})) if (here(s, npc)) bond(npc, amount);
     if (found.n === 2) s.flags[`outing:sit:${found.thread.key}`] = c.id;
     update(s, u => { u.sit = { done: { ...u.sit?.done, [id]: { pick: c.id, at: s.clock.turn } }, last: s.clock.turn }; });
+    showSit(s);
   };
   const townStep = (what: string, id?: string) => {
     if (what === 'take') {
