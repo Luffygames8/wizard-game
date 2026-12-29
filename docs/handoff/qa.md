@@ -83,3 +83,10 @@ a child in the morning gets plain "Walk there". Waiting changes the clock only (
 action count and the usual season board refresh). The floating card hides behind a notice (notice injected to test). Not exercised: a night-only
 walk, because no diary row I could build offers one; the fireflies sighting row ("Try night, below the orchard") has no walk button at all.
 No landscape, WebKit or verify.mjs.
+
+## Schoolroom and story markers (4c9045f + fce4ef1 + art patch), checked 2026-12-29: clear to merge
+Build and 1886 tests pass. By touch, emulated phone, portrait and landscape: every person, the seat and the door in the schoolroom are reachable
+and the room reads well. All 15 town marks draw the pennant (flags set in the save); one real cycle at the bridge: appears after a season,
+settles, clears, stays cleared after reload. The waystation marker was not looked at.
+Minor (art): the pennant is the same banner that hangs permanently on the square's lamp, and it is small, so it can read as decoration.
+**Ready for DJ: yes, once integrated and the full checks pass.** No physical device, WebKit or verify.mjs here.
