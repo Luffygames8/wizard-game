@@ -119,4 +119,11 @@ describe('succession (Phase 11)', () => {
     expect(h.sys.outings).toEqual({ v: 1, wheel: { step: 6, end: 'bound' } });
     expect(h.flags['outing:wheel']).toBe('bound');
   });
+  it('inherits where the otters went, settled, so the mentor\'s return visit cannot be collected again', () => {
+    const s = founder(); const n = grownApprentice(s);
+    s.sys.outings = { v: 1, otter: { step: 2, pick: 'holt', at: 3 } };
+    endRun(s, 'loss', 'death');
+    const h = succeed(s, n.id);
+    expect(h.sys.outings).toEqual({ v: 1, otter: { step: 3, pick: 'holt' } });
+  });
 });
