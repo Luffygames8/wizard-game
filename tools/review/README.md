@@ -11,7 +11,7 @@ Run from the repository root with Node 24. Install the game's locked dependencie
 
 Compatible with [Agent Sprite Forge eight_ways.py](https://github.com/0x0funky/agent-sprite-forge/blob/76e432ef1901038731ef4404508fe63ab9468342/skills/generate2dsprite/scripts/eight_ways.py). The painter runs separately. No credentials, generation calls or external plugins are required to import a finished set.
 
-1. Use an eight_ways.py join export with set.json, stand.png and walk.png. Keep the originals outside production folders.
+1. Use an eight_ways.py join export with set.json, stand.png and walk.png. A breathing stand (four columns) is accepted; only its first, standing column is imported. Keep the originals outside production folders.
 2. Run `node tools/review/forge.mjs /path/to/set 0`. The last argument selects the first contact frame (0–7). The opposite contact is four steps later. Check the leading foot visually.
 3. Inspect candidate-3.png (contact, idle, opposite contact), candidate-8.png (walk only) and forge.json for timing and upstream QA. Rows face down, left, right and up. The importer aligns anchors using tools/assets/standards.json and rejects clipping, empty cells and partial transparency. A warning from Forge fails review even if previews were written. Check exit status before using any output.
 4. Compare against an approved sheet using diff.mjs. Verify identity, foot contact and motion by eye. Never promote candidates automatically.
