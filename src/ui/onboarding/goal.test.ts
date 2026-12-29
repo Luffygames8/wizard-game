@@ -1,0 +1,26 @@
+import { describe, it, expect, beforeAll } from 'vitest';
+import { newOpeningRun } from '../../systems/awakening';
+import { doAction, closeEvent, choose, choiceViews, type RunState } from '../../core';
+import { ensureBoot, metaFor } from '../../sim/sim';
+import { currentGoal } from './goal';
+import { pursuitGroups } from '../rpg/journal/pursuits';
+
+const settle = (s: RunState) => { for (let i = 0; i < 40 && s.pending; i++) { if (s.pending.result) closeEvent(s); else choose(s, choiceViews(s).find(c => c.enabled)!.index); } };
+beforeAll(() => ensureBoot());
+
+describe('what to do next', () => {
+  it('leads through the first night and morning, in order, and the Journal shows the same', () => {
+    const s = newOpeningRun({ seed: 3 }, metaFor('none'));
+    expect(currentGoal(s, [])).toMatch(/awaken at midnight/);
+    doAction(s, 'opening_wait_awakening'); settle(s);
+    expect(currentGoal(s, [])).toMatch(/Go home/);
+    doAction(s, 'opening_go_home'); settle(s);
+    expect(currentGoal(s, [])).toMatch(/Meet your teacher/);
+    expect(pursuitGroups(s)[0]).toMatchObject({ id: 'now', active: [{ lines: [currentGoal(s, [])] }] });
+    s.flags['morning:met'] = true;
+    expect(currentGoal(s, [])).toMatch(/Take a lesson/);
+    s.flags['morning:lesson'] = true;
+    expect(currentGoal(s, [])).toBeUndefined();
+    expect(currentGoal(s, [{ id: 'x', title: 'Odo’s rounds', hint: 'Tell Odo it arrived', state: 'active' } as never])).toBe('Odo’s rounds: Tell Odo it arrived');
+  });
+});

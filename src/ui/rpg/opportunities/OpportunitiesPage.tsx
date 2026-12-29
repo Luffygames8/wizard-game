@@ -1,7 +1,7 @@
 /** What there is to do, as far as the hero knows. Read-only: things are started in the world, never from this list. */
 import type { RunState } from '../../../core';
 import { PageFrame, Panel } from '../components';
-import { STATE_WORD, ordered, placeName, type Opportunity } from './source';
+import { STATE_WORD, ordered, placeName, rowPerson, type Opportunity } from './source';
 
 /** `met` are the people the hero has already walked up to; for them a row offers the walk. */
 export default function OpportunitiesPage({ s, list, onBack, met, onWalk }: { s: RunState; list: Opportunity[]; onBack: () => void; met?: ReadonlySet<string>; onWalk?: (npc: string) => void }) {
@@ -17,9 +17,11 @@ export default function OpportunitiesPage({ s, list, onBack, met, onWalk }: { s:
                 {o.hint && <div className="small">{o.hint}</div>}
                 {o.state === 'locked' && o.requirement && <div className="small rpg-why">{o.requirement}</div>}
                 {o.reward && <div className="small muted">For: {o.reward}</div>}
-                {onWalk && o.person && met?.has(o.person.id) && o.place === s.location && (o.state === 'open' || o.state === 'active') && (
-                  <button className="btn rpg-walk" onClick={() => onWalk(o.person!.id)}>Walk to {o.person.name}</button>
-                )}
+                {(() => {
+                  const who = rowPerson(s, o);
+                  return onWalk && who && met?.has(who.id) && o.place === s.location && (o.state === 'open' || o.state === 'active')
+                    ? <button className="btn rpg-walk" onClick={() => onWalk(who.id)}>Walk to {who.name}</button> : null;
+                })()}
               </li>
             ))}
           </ul>

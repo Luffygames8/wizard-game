@@ -25,6 +25,9 @@ import EventModal, { VictoryCard } from './EventModal';
 import { DialogueBox } from '../rpg/dialogue/DialogueBox';
 import { knownPlaces, type Place } from '../rpg/places/goTo';
 import { passedNotice } from './passed';
+import { firstDaysGoal } from '../onboarding/firstDays';
+import { talentLine } from '../rpg/talentLine';
+import { currentGoal } from '../onboarding/goal';
 import { replyMemory, soleAnswer } from '../rpg/dialogue/seenReplies';
 import Sheet, { Bar } from './Sheet';
 import { foldChildRefusals } from './childActions';
@@ -120,6 +123,8 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   const told = (r: Driven | undefined) => { if (r && !r.ok) toast(r.msg ?? 'That cannot be done now.', 'bad'); };
   const perform = (id: string, params?: unknown) => act(() => {
     looking.current = id === 'spatial_look';
+    // learnt by doing: the hint about getting about has nothing left to say once someone or something has been walked up to
+    if ((id === 'spatial_talk' || id === 'spatial_look') && !settings.seenHints.includes('move')) changeSettings({ ...settings, seenHints: [...settings.seenHints, 'move'] });
     const before = activitySeq(s); const from = { minutes: totalMinutes(s), season: calendar(s).season };
     const r = drive({ kind: 'action', args: [id, params] });
     if (!r) { setPicker(null); return; }
@@ -130,6 +135,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
     if (SUMMED_UP.includes(id)) {
       const lines = activitySince(s, before).map(e => e.x);
       if (lines.length) { setSummary({ title: id === 'end_season' ? 'The season passed' : 'Your calling', lines }); announced.current = activitySeq(s); }
+      else { const said = passedNotice({ msg: r.msg, stored: false, minutes: totalMinutes(s) - from.minutes, seasonBefore: from.season, season: calendar(s).season }); if (said) toast(said, 'info'); }
     } else {
       // days can go by inside one action (tales, drill, a week of study): say what came of it and how long it took
       const said = passedNotice({ msg: r.msg, stored: r.stored || !!s.pending, minutes: totalMinutes(s) - from.minutes, seasonBefore: from.season, season: calendar(s).season });
@@ -197,6 +203,16 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
     const only = sole();
     if (only && replies.has(only.event, only.key)) answer(only.index);
   });
+  // while the first days are still being found, skipping time and leaving for an academy are not the first things offered
+  const later = (id: string) => (id === 'week' || id === 'apply') && !!safe(() => firstDaysGoal(s));
+  // a new goal is announced once, when the screen is free; the Start menu keeps it in view
+  const goal = safe(() => currentGoal(s, opportunities));
+  const told_goal = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (s.pending || covered || goal === told_goal.current) return;
+    told_goal.current = goal;
+    if (goal) toast(`Next: ${goal}`, 'info');
+  }, [goal, s.pending, covered, s, toast]);
   const hint = settings.hints && !covered && !s.pending && !s.queue.length && !menuOpen && !page && !picker ? safe(() => nextHint(s, settings.seenHints)) : undefined;
   // one tap to go on with the routine last chosen; it stops for the same things and answers nothing
   const carry = !covered && !s.pending && !s.queue.length && !menuOpen && !page && !picker && !s.flags['plan:held'] && safe(() => routineOpen(s)) ? safe(() => lastRoutine(s)) : undefined;
@@ -264,7 +280,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
         ackDebtNotice(s);
       })} onSeen={() => act(() => ackDebtNotice(s))} />}
 
-      {!covered && menuOpen && !page && <StartMenu onClose={closeAll} extra={startEntries} onPage={p => { setMenuOpen(false); if (p === 'wait_awakening') { perform('opening_wait_awakening'); return; } if (p === 'go_home') { perform('opening_go_home'); return; } if (p in FROM_MENU) { const a = menuList.find(x => x.id === FROM_MENU[p as keyof typeof FROM_MENU]); if (a) onAction(a); return; } setPage(p); }} />}
+      {!covered && menuOpen && !page && <StartMenu goal={goal} onClose={closeAll} extra={startEntries.filter(e => !later(e.id))} later={startEntries.filter(e => later(e.id))} onPage={p => { setMenuOpen(false); if (p === 'wait_awakening') { perform('opening_wait_awakening'); return; } if (p === 'go_home') { perform('opening_go_home'); return; } if (p in FROM_MENU) { const a = menuList.find(x => x.id === FROM_MENU[p as keyof typeof FROM_MENU]); if (a) onAction(a); return; } setPage(p); }} />}
       {!covered && page === 'campus' && <CampusPage s={s} onBack={backToMenu} onAct={(id, p) => { closeAll(); perform(id, p); }} />}
       {!covered && page === 'week' && <WeekPage s={s} onBack={backToMenu} onLive={(id, p) => { closeAll(); live(id, p); }} />}
       {!covered && page === 'awakening' && <AwakeningPage s={s} onBack={backToMenu} />}
@@ -280,7 +296,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
         onGiveUp={() => { closeAll(); act(() => { s.res.health && (s.res.health.cur = 0); afterChange(s); }); }} />}
       {!covered && page === 'settings' && <SettingsPage settings={settings} onChange={changeSettings} onBack={backToMenu} />}
 
-      {!covered && picker && <Picker entry={picker} onPick={o => perform(picker.id, o.params)} onBare={() => perform(picker.id)} onClose={() => setPicker(null)} />}
+      {!covered && picker && <Picker entry={picker.id === 'come_of_age' ? { ...picker, desc: [picker.desc, talentLine(s)].filter(Boolean).join(' ') } : picker} onPick={o => perform(picker.id, o.params)} onBare={() => perform(picker.id)} onClose={() => setPicker(null)} />}
       {!covered && s.victoryChoice && !s.pending && s.victory && <VictoryCard text={s.victory.text} onEnd={() => perform('victory_end')} onContinue={() => perform('victory_continue')} />}
       {!covered && <EventModal s={s}
         onChoose={i => { const only = sole(); if (only) replies.passes(only.event, { text: only.key, notes: [] }); answer(i); }}
