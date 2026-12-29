@@ -384,6 +384,8 @@
 .rpg-localmap { width: 100%; height: auto; image-rendering: pixelated; border: 2px solid var(--gold1); border-radius: 3px; background: #222; display: block; }
 .rpg-legend { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .rpg-dot { display: inline-block; width: 10px; height: 10px; border: 1px solid #5a3a1a; margin-right: 4px; vertical-align: -1px; }
+.rpg-num { display: inline-block; min-width: 18px; margin-right: 4px; border: 1px solid #5a3a1a; border-radius: 9px; background: #e7c46a; color: #2a1a08; font: 700 12px/16px var(--font-body); text-align: center; }
+.rpg-num.door { background: #fff3b0; }
 .rpg-dot.you { background: #c0392b; } .rpg-dot.fac { background: #e7c46a; } .rpg-dot.door { background: #fff3b0; }
 .rpg-schematic { width: 100%; height: auto; display: block; background: #f1e3b6; border: 2px solid #c9a95c88; border-radius: 3px; }
 .rpg-sch-cap { font: 700 9px var(--font-display); fill: #7a6a40; }

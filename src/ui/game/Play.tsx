@@ -66,10 +66,11 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   const [, force] = useReducer((x: number) => x + 1, 0);
   const { toast } = useToast();
   // the year-end awakening (opening-test lives): say what happened, once, when it happens during play (not again when a saved life is loaded after it)
-  const [freshlyAwake, setFreshlyAwake] = useState(false);
+  /** the season the awakening was noticed in: the chip is news for that season only */
+  const [freshlyAwake, setFreshlyAwake] = useState<number>();
   const awakened = awakeningState(s)?.people.hero; const awakenedSeen = useRef(!!awakened);
   useEffect(() => {
-    if (!awakened || awakenedSeen.current) return; awakenedSeen.current = true; setFreshlyAwake(true);
+    if (!awakened || awakenedSeen.current) return; awakenedSeen.current = true; setFreshlyAwake(s.clock.turn);
     const how = awakened.ceremony === 'attended' ? 'in the square' : awakened.ceremony === 'transit' ? 'on the road' : 'away from the square';
     const who = awakened.witnesses.length ? `${awakened.witnesses.length} with you` : 'no one with you';
     toast(`You awaken ${how}, ${who}. Your gifts are now known to you (see Character). Open Start to go home and sleep.`, 'good');
@@ -268,7 +269,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
         setFight(null);
         if (s.status === 'ended') onEnd(s); else act(() => resumeTerm());
       }} />}
-      {freshlyAwake && !covered && !s.pending && !menuOpen && !page && <button className="carry-chip awake-chip" onClick={() => { setFreshlyAwake(false); setPage('awakening'); }}>You have awakened. See what woke</button>}
+      {freshlyAwake === s.clock.turn && !covered && !s.pending && !menuOpen && !page && <button className="carry-chip awake-chip" onClick={() => { setFreshlyAwake(undefined); setPage('awakening'); }}>You have awakened. See what woke</button>}
       {!covered && summary && !s.pending && !s.queue.length && (
         <DialogueBox kind="report" title={summary.title} text={[]} aside={summary.lines} rows={[{ id: 'continue', label: 'Continue' }]} onPick={() => setSummary(null)} onCancel={() => setSummary(null)} />
       )}
