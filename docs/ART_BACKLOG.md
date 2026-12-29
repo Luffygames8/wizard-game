@@ -28,6 +28,7 @@ one walking hero (4 directions).
 | 5 | Adult and teenage hero, clothing variants | no: the present hero reads as a child, which fits the start of a life | later |
 | 6 | Activity props for new errands and secrets | no: waits for the world design | later |
 | 7 | Item icons and interface frames | no | later, with the interface thread |
+| 8 | Road props for `millbrook_road`: milestone, broken handcart, ruined waystation with a hearth, cairn | no: rocks, walls or bare ground stand in | to be written |
 
 ## Stand-ins now in the game (to be replaced)
 Villagers are the hero's sprite with the tunic dyed by role. The schoolhouse and cottages share one cottage sprite; thatched houses use it too.
