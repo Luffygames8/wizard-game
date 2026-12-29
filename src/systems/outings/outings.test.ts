@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { actionMenu, doAction } from '../../core/actions';
 import { all, allItems, applyEffects, canSellItem } from '../../core';
 import { boot } from '../../core/boot';
+import { current } from './after';
 import { REG } from '../../core/registry';
 import { ageYears } from '../../core';
 import { calendar, advanceMinutes, HOUR } from '../../core/clock';
@@ -707,3 +708,29 @@ describe('the little one at the den', () => {
   });
 });
 function sceneForTalk(s: S, npc: string) { for (const t of REG.talkProviders) { const scene = t.fn(s, npc); if (scene) return scene; } return undefined; }
+
+describe('what comes of things', () => {
+  const step = (s: S, n: string) => apply(s, n, newCtx({ source: 'test' }));
+  const all = { v: 1, otter: { step: 3, pick: 'holt', at: -1 }, carter: { pick: 'stop', at: 0, done: true }, den: { step: 6, let: true, little: 'help' }, town: { seen: ['lambing', 'fair', 'frost'] } };
+  const open = (s: S) => opportunities(s).find(r => r.id === 'after');
+  it('arises one a season from earlier choices, each once, to the end of the chain', () => {
+    let s = hero(16); s.sys.outings = structuredClone(all) as never;
+    const seen: string[] = [];
+    for (let i = 0; i < 9; i++) {
+      const row = open(s); if (!row) break;
+      expect(row.lead).toBeTruthy(); expect(row.at).toBeTruthy();
+      const at = row.at as { map: string; mark: string }; const id = lookScene(s, at.mark)!; expect(id).toMatch(/^ou_after_/); const key = id.slice(9);
+      step(s, `after.${key}.${key === 'apprentice' ? 0 : 1}`); seen.push(key);
+      expect(open(s), 'one new one a season').toBeUndefined();
+      s = deserialize(serialize(s, 0)); nextSeason(s); finish(s);
+    }
+    expect(seen).toEqual(['river_holt', 'flood', 'buyer', 'apprentice', 'letter', 'quarrel']);
+  });
+  it('depends on the choice made and the character: no chain without the outing, a strength choice only for those who have it', () => {
+    expect(open(hero(16))).toBeUndefined();
+    for (const pick of ['holt', 'move', 'flush']) { const s = hero(16); s.sys.outings = { v: 1, otter: { step: 3, pick, at: -1 } } as never; expect(open(s)).toBeTruthy(); expect(current(s, read(s))).toBe(`river_${pick}`); }
+    const s = hero(16); s.sys.outings = { v: 1, otter: { step: 3, pick: 'move', at: -1 } } as never;   // a wizard with no way with beasts
+    const before = JSON.stringify(read(s).after); step(s, 'after.river_move.2'); expect(JSON.stringify(read(s).after)).toBe(before);   // a beast handler's choice
+    step(s, 'after.river_move.0'); expect(read(s).after!.done.river_move).toBe('0');
+  });
+});
