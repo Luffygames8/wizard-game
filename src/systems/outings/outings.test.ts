@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { actionMenu, doAction } from '../../core/actions';
-import { allItems, applyEffects, canSellItem } from '../../core';
+import { all, allItems, applyEffects, canSellItem } from '../../core';
 import { boot } from '../../core/boot';
 import { ageYears } from '../../core';
 import { calendar, advanceMinutes, HOUR } from '../../core/clock';
@@ -485,4 +485,9 @@ it('the Reeve’s word makes the inn bed free', () => {
   const [facing, d] = Object.entries(DIRS).find(([, v]) => mapById('millbrook_inn')!.solid[(inn.y - v.dy) * mapById('millbrook_inn')!.width + inn.x - v.dx] === 0)!;
   Object.assign(st, { map: 'millbrook_inn', x: inn.x - d.dx, y: inn.y - d.dy, facing });
   expect(sleepFacilityAhead(s)!.fee).toBeGreaterThan(0); s.flags['town:hollis'] = true; expect(sleepFacilityAhead(s)!.fee).toBe(0);
+});
+
+it('no town spot offers anything that gives something up for good', () => {
+  const offered = all('facility').flatMap(f => [...f.actions, ...f.grownActions]);
+  for (const id of ['release_beast', 'beast_refuse', 'alchemy_close_shop', 'smith_abandon_unique', 'donate_item']) expect(offered.some(p => (p.endsWith('*') ? id.startsWith(p.slice(0, -1)) : p === id)), id).toBe(false);
 });
