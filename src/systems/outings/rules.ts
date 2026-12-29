@@ -279,7 +279,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
   const otterStep = (what: string, help?: string) => {
     const at = o.otter?.step ?? 0, pick = o.otter?.pick;
     if (what === 'look') { if (!at) update(s, u => { u.otter = { step: 1 }; }); return; }
-    if (at === 1 && (what === 'holt' || what === 'move' || what === 'flush')) {
+    if (at <= 1 && (what === 'holt' || what === 'move' || what === 'flush')) {
       wait(what === 'holt' ? 3 * HOUR : what === 'move' ? 2 * HOUR : HOUR / 2); xp(10);
       if (what === 'holt' && here(s, WREN)) bond(WREN, 6);
       if (what === 'move' && here(s, WREN)) bond(WREN, 10);
