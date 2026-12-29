@@ -7,10 +7,11 @@ import type { Layer } from './atlas';
 import type { GroundShape } from './ground';
 import type { ArtTarget } from './targets';
 import { villageArt } from './village';
+import { SCHOOL } from './school';
 
 export type Ground = 'grass' | 'soil' | 'path' | 'stone' | 'water';
 export interface ArtProp {
-  frame: string; tx: number; ty: number; ox?: number; oy?: number; layer?: Layer | 'deck'; atlas?: 'terrain';
+  frame: string; tx: number; ty: number; ox?: number; oy?: number; layer?: Layer | 'deck'; atlas?: 'terrain' | 'interior';
   /** the collision footprint this sprite is meant to stand on, in tiles, bottom row at `ty` and centred on `tx` (checked against the map by tests) */
   solid?: { w: number; h: number };
   /** a waterwheel drawn over this sprite (static rim and hub) with a splash animation at its foot, offset from the sprite's anchor */
@@ -119,6 +120,7 @@ export const ART_MAPS: Record<string, ArtMap> = {
   millbrook: villageArt('millbrook'),
   millbrook_orchard: villageArt('millbrook_orchard', { orchard: true }),
   millbrook_road: villageArt('millbrook_road'),
+  millbrook_school: SCHOOL,
   millbrook_mill: {
     mapId: 'millbrook_mill', tilePx: 32,
     ground: { g: 'grass', p: 'path', s: 'stone', w: 'water', b: 'water', c: 'soil', D: 'path', P: 'path', M: 'stone', J: 'stone', N: 'grass' },   // o, W, f, h, t take the ground around them

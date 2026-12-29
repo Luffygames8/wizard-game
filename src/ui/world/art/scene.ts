@@ -278,9 +278,9 @@ export class ArtScene {
     this.objects.sort((a, b) => a.sortY - b.sortY || a.x - b.x);
   }
   private drawable(p: ArtProp): Drawable | null {
-    const T = this.art.tilePx; const atl = p.atlas === 'terrain' ? this.pack.terrain : this.pack.env; const f = atl.doc.frames[p.frame]; if (!f) return null;
+    const T = this.art.tilePx; const atl = p.atlas ? this.pack[p.atlas] : this.pack.env; const f = atl.doc.frames[p.frame]; if (!f) return null;
     const ax = p.tx * T + T / 2 + (p.ox ?? 0), ay = p.ty * T + T + (p.oy ?? 0);
-    return { f, id: p.frame, x: ax - f.ax, y: ay - f.ay, sortY: rowKey(p.ty, T), layer: p.layer ?? f.layer ?? 'object', atlas: p.atlas === 'terrain' ? this.pack.terrain : undefined };
+    return { f, id: p.frame, x: ax - f.ax, y: ay - f.ay, sortY: rowKey(p.ty, T), layer: p.layer ?? f.layer ?? 'object', atlas: p.atlas ? this.pack[p.atlas] : undefined };
   }
   /** pieces added by what has happened in this life (scenery.ts): drawn live with the standing objects, never baked, not solid */
   private extra: Drawable[] = []; private extraKey = '';
@@ -298,7 +298,7 @@ export class ArtScene {
   }
   private maskFor(d: Drawable, kind: ShadowKind): ShadowMask {
     let m = this.maskCache.get(d.id); if (m) return m; const T = this.art.tilePx;
-    const foot = d.f.footprint ? d.f.footprint[0] * T : Math.min(d.f.w, T * 2); const px = this.pack.env.pixels(d.id);
+    const foot = d.f.footprint ? d.f.footprint[0] * T : Math.min(d.f.w, T * 2); const px = (d.atlas ?? this.pack.env).pixels(d.id);
     m = shadowMask(px, d.f.ax, d.f.ay, kind, this.lighting, kind === 'building' ? Math.min(d.f.w * 0.9, foot) : Math.min(d.f.w * 0.8, foot)); this.maskCache.set(d.id, m); return m;
   }
   /** The static shadows that fall inside one chunk, painted in the same order as the old whole-map layer (chunk origins are even, so the half-tone rim parity is unchanged). */
