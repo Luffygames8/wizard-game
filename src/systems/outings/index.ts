@@ -4,7 +4,7 @@
  * Outcomes are fixed (no chance in any scene), and neither the menu nor the simulator ever sees these without a map position.
  */
 import { z } from 'zod';
-import { registerAction, registerActionOptions, registerCondition, registerEffect, registerLookProvider, registerModProvider, registerPresenceProvider, startEvent, type RunState } from '../../core';
+import { registerAction, registerActionOptions, registerCondition, registerEffect, registerLookProvider, registerModProvider, registerPresenceProvider, registerTalkProvider, seasonName, startEvent, type RunState } from '../../core';
 import { npcsOnMap, spatial } from '../spatial';
 import { otterWatcher } from './otter';
 import { hennaStanding } from './henna';
@@ -34,6 +34,12 @@ export function install() {
     ...(holds(s, 'henna') ? [{ target: 'price:sell', mul: 1.1 }] : []),
   ]));
   registerLookProvider('outings', (s, spot) => (s.location === 'millbrook' ? lookScene(s, spot) : undefined));
+  // the people the outings put on the map have something of their own to say
+  registerTalkProvider('outings', (s, npc) => {
+    const o = read(s);
+    if (npc === o.carter?.id) return `ou_talk_henna_${seasonName(s)}`;
+    return npc === o.den.littleId ? `ou_talk_little_${o.den.little ?? seasonName(s)}` : undefined;
+  });
   // the outings' visible results: someone where there was nobody before
   registerPresenceProvider('outings', (s, mapId) => {
     if (s.location !== 'millbrook' || (mapId !== 'millbrook' && mapId !== 'millbrook_road')) return [];
