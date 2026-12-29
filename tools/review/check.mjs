@@ -28,3 +28,4 @@ try {
   console.log('Properties passed',options)
   writeFileSync(out+'/properties.json',JSON.stringify(options))
 } finally {await vite.close()}
+await import('./images.mjs')
