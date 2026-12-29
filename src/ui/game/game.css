@@ -196,3 +196,5 @@ body:has(.toasts .toast) :is(.hint-card, .hint-chip) { visibility: hidden; }
 /* bottom-of-screen controls and Start keep their places: the chip sits at the top left, clear of both */
 .carry-chip { position: fixed; z-index: 24; left: calc(env(safe-area-inset-left, 0px) + .4rem); top: calc(env(safe-area-inset-top, 0px) + 3.6rem); min-height: 2.75rem; padding: .3rem .6rem; border: 1px solid var(--line); border-radius: .5rem; background: rgba(20, 18, 28, .92); color: #f2ecdc; font-size: .8rem; }
 .hint-chip { position: fixed; z-index: 30; left: calc(env(safe-area-inset-left, 0px) + .4rem); top: calc(env(safe-area-inset-top, 0px) + .4rem); max-width: 40vw; min-height: 2.75rem; padding: .3rem .6rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border: 1px solid var(--accent); border-radius: .5rem; background: rgba(20, 18, 28, .92); color: #f2ecdc; font-size: .8rem; }
+
+.rpg-walk { margin-top: 6px; min-height: 44px; }
