@@ -11,6 +11,8 @@ import { tieRows } from './ties';
 import { otterRow } from './otter';
 import { hennaRow } from './henna';
 import { littleOpen } from './little';
+import { beatById, sitScene } from './sit';
+import { lookScene } from './rules';
 import { afterRow } from './after';
 import { EARNED, holds, PERKS, PERK_FROM, PERK_GIVES, regardAsks } from './regard';
 import { CHAPTERS, chapterStage, findOf, findOpen, isGrown, npcOf, WORK_PAY, workNow } from './grown';
@@ -20,7 +22,7 @@ import type { Opportunity } from './types';
 const HERB_PLACE: Record<string, string> = { sage: 'Sage: the clearing behind the inn', yarrow: 'Yarrow: the south meadow', willow: 'Willow bark: the far bank, over the bridge' };
 /** where each person is usually found; the row already shows their name */
 const SPOT_OF: Record<string, string> = { hl_miller_odo: 'At his stall', hl_reeve_hollis: 'On the square', hl_herbalist_wren: 'In her garden', hl_tamer_bramble: 'On the green' };
-const SPOT_NAMES: Record<string, string> = { tracks_green: 'The green', bridge_shallows: 'The bridge', sage_clearing: 'Behind the inn', orchard_wall: 'Below the orchard',
+const SPOT_NAMES: Record<string, string> = { marked_stone: 'The old ward ring', tracks_bank: 'The near bank of the river', stone_east: 'The far bank', yarrow_meadow: 'The south meadow', tracks_green: 'The green', bridge_shallows: 'The bridge', sage_clearing: 'Behind the inn', orchard_wall: 'Below the orchard',
   willow_bank: 'Over the bridge', hollow_log: 'The south meadow', mill_wall: 'Behind the mill', carved_tree: 'The old beech', stone_west: 'The west road', heron_reeds: 'The far bank', stone_north: 'The north road' };
 const HOURS: Record<string, string> = { heron: 'early morning, on the far bank', frogs: 'evening, under the bridge', fireflies: 'night, below the orchard' };
 
@@ -118,6 +120,13 @@ export function opportunities(s: RunState): Opportunity[] {
   const wheel = wheelRow(s, o); if (wheel) add(wheel, wheel.where === 'At his stall' ? 'hl_miller_odo' : undefined);
   const job = townRow(s, o, spot => SPOT_NAMES[spot] ?? 'Around town'); if (job) add(job.row, job.npc);
   const pool = otterRow(s, o); if (pool) add(pool.row, pool.npc);
+  // a matter of the town's: led to only when going there would really open it (something in hand at the same spot comes first)
+  const matter = o.sit?.cur ? beatById(o.sit.cur)?.beat : undefined;
+  if (matter && sitScene(s, o)) {
+    const opens = lookScene(s, matter.mark) === sitScene(s, o), map = matter.map ?? 'millbrook';
+    out.unshift({ place: 'millbrook', id: 'sit', kind: 'mystery', title: matter.title, reward: 'Your say in it', where: SPOT_NAMES[matter.mark] ?? (map === 'millbrook_road' ? 'The waystation on the east road' : 'Around town'), state: 'open', hint: matter.lead,
+      ...(opens && s.location === 'millbrook' ? { lead: matter.lead, at: { map, mark: matter.mark } } : {}) });
+  }
   const follows = afterRow(s, o); if (follows) out.unshift({ place: 'millbrook', ...follows });   // what follows from the hero's own choices leads the list
   for (const t of tieRows(o, isChild(s), ventureReady(s, o), s.clock.turn, npc => SPOT_OF[npc])) add(t.row, t.npc);
   const road = o.road;

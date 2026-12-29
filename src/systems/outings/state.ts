@@ -40,6 +40,8 @@ export interface OutingState {
   carter?: { pick: CarterPick; at: number; done?: boolean; id?: string; back?: boolean };
   /** what came of things (after.ts): the choice made in each, and the season of the last one */
   after?: { done: Record<string, string>; last?: number };
+  /** matters that come back (sit.ts): the one in front, the season the last was settled, and what was chosen in each */
+  sit?: { cur?: string; since?: number; last?: number; done: Record<string, { pick: string; at: number }> };
   grown: { ch: Partial<Record<StoryKey, 1 | 2 | 3>>; find?: { key: string; done?: boolean }; work: { n: number; stage?: 1 | 2; paid?: number } };
 }
 
@@ -90,6 +92,10 @@ export function read(s: RunState): OutingState {
   const cr = obj(b.carter);
   if (['stop', 'town', 'fee'].includes(cr.pick as string) && typeof cr.at === 'number') d.carter = { pick: cr.pick as CarterPick, at: cr.at, ...(cr.done === true ? { done: true } : {}), ...(cr.back === true ? { back: true } : {}), ...(typeof cr.id === 'string' ? { id: cr.id } : {}) };
   if (b.after) { const af = obj(b.after); d.after = { done: Object.fromEntries(Object.entries(obj(af.done)).filter((e): e is [string, string] => typeof e[1] === 'string')), ...(typeof af.last === 'number' ? { last: af.last } : {}) }; }
+  if (b.sit) {
+    const st = obj(b.sit), done = Object.entries(obj(st.done)).filter(([, v]) => typeof obj(v).pick === 'string' && typeof obj(v).at === 'number') as [string, { pick: string; at: number }][];
+    d.sit = { done: Object.fromEntries(done.map(([k, v]) => [k, { pick: v.pick, at: v.at }])), ...(typeof st.cur === 'string' ? { cur: st.cur } : {}), ...(typeof st.since === 'number' ? { since: st.since } : {}), ...(typeof st.last === 'number' ? { last: st.last } : {}) };
+  }
   const g = obj(b.grown), f = obj(g.find), j = obj(g.work);
   for (const k of ['odo', 'wren', 'bramble', 'hollis'] as const) {
     const v = obj(b.story)[k]; if (v === 1 || v === 2 || v === 3) d.story[k] = v;
