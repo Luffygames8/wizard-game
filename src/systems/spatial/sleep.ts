@@ -29,7 +29,8 @@ export function sleepFacilityAhead(s: RunState) {
   const d = DIRS[st.facing]; const mk = markAt(m, st.x + d.dx, st.y + d.dy);
   if (mk?.def.type !== 'facility') return undefined;
   const f = find('facility', mk.def.facility);
-  return f && f.actions.includes('sleep') ? f : undefined;
+  // the Reeve may have put this hero's bed on the town (flag set by the townspeople's regard)
+  return f && f.actions.includes('sleep') ? (s.flags['town:hollis'] && m.location === 'millbrook' ? { ...f, fee: 0 } : f) : undefined;
 }
 
 export const sleepMinutes = (s: RunState) => Math.max(minutesUntilHour(s, SLEEP.wakeHour), SLEEP.minHours * HOUR);

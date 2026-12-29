@@ -31,5 +31,8 @@ export default content('event', [
   last('in', 'You have both outgrown it. The little one you let in is not so little, and has brought a littler one, who is looking at your den with naked greed.'),
   last('out', 'You have both outgrown it. You stand looking at a hole under a tree that was once the size of the world. A small child is watching you from the bridge.'),
   scene('ou_den_left', 'Left on the root', 'On the seat root, weighted with a pebble: one coin, and a drawing of two very tall people with enormous hands.', [['Take the coin and leave the drawing', 'It would be rude not to take it.', 'den.left']]),
-  scene('ou_den_old', 'Somebody\'s den', 'Under the willow roots is a den somebody made and left: a rotted bit of sacking, a tin lid, a flat stone for a bench. You would not fit.', [['Clear it out for whoever comes next', 'A quarter of an hour\'s work. Going back over the bridge you see two children who have been waiting for you to leave.', 'den.old']]),
+  scene('ou_den_found_grown', 'Under the willow', 'You walked past the hollow under the roots for years. Your classmate, far too big for it, is wedged in it anyway. "I kept meaning to show you. Do not laugh. What is it for?"', [
+    ['"For watching"', 'There is still a fine view of everyone who thinks they are alone.', 'den.found.watch'],
+    ['"For keeping things"', 'A tin goes into the back wall, where it should have gone years ago.', 'den.found.keep'],
+    ['"For making things"', 'A flat stone becomes the bench. You are both better at boats now. This one also sinks.', 'den.found.make']]),
 ]);

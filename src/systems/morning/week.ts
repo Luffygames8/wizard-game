@@ -3,7 +3,7 @@
  * what was done, the moment something needs the child. No random draws and no saved state of its own.
  */
 import { z } from 'zod';
-import { advanceMinutes, applyEffects, calendar, DAY, isOpeningLife, log, COMING_OF_AGE, minutesUntilHour, newCtx, registerAction, SEASON_MINUTES, SLOT_MINUTES, startEvent, type RunState } from '../../core';
+import { advanceMinutes, applyEffects, calendar, DAY, isOpeningLife, log, COMING_OF_AGE, minutesUntilHour, newCtx, evalCond, registerAction, SEASON_MINUTES, SLOT_MINUTES, startEvent, type RunState } from '../../core';
 import { interestsView, type Discipline } from '../childhood';
 import { awakeningState, CEREMONY_SITE } from '../awakening';
 import { isChildTime } from './afterschool';
@@ -49,6 +49,14 @@ function halt(s: RunState, season: number): string | undefined {
   return undefined;
 }
 
+/** The Assessment is not to be slept through by accident: a routine hands the child back once more while the examiners are still in town. */
+function examiners(s: RunState): string | undefined {
+  const key = `plan:examiners:${s.clock.turn}`;
+  if (s.flags[key] || !evalCond(s, { assessmentOpen: true } as never)) return undefined;
+  s.flags[key] = true; s.flags['plan:held'] = true;
+  return 'The examiners are still in town. Your seat is in the schoolroom, mornings until two.';
+}
+
 export function liveWeek(s: RunState, plan: WeekPlan): string {
   const r = week(s, plan); log(s, r.msg, 'info'); return r.msg;
 }
@@ -62,6 +70,7 @@ function week(s: RunState, plan: WeekPlan): { msg: string; why?: string } {
   for (let day = 0; day < PLAN_DAYS && !why; day++) {
     to(s, 6); why = halt(s, season); if (why) break;
     applyEffects(s, [{ op: 'assessmentDay' }, { op: 'newsDay' }, { op: 'smallDay' }], newCtx({ source: 'week' })); why = halt(s, season); if (why) break;
+    why = examiners(s); if (why) break;
     if (plan.lesson && calendar(s).hour <= LESSON_HOUR && sys(s)?.lessonDay !== dayNumber(s)) {
       if (!teacherIsHere(s)) { why = 'There is no teacher this week.'; break; }
       to(s, LESSON_HOUR);

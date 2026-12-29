@@ -10,6 +10,11 @@ import { PRACTICE, practise } from './practice';
 import { MILES, ROAD_KEEPSAKE, roadLook } from './road';
 import { classmate, DEN_AGES, DEN_KEEPSAKE, denAsk, denLook } from './den';
 import { DEN_KINDS, type DenKind } from './state';
+import { ALMANAC, ALMANAC_AT, MENDS, TOWN_JOBS, TOWN_PAY, townAsk, townJob, townLook } from './town';
+import { deeds, SHARE_PAY, VENTURE_AGE, tieAsks, tieLook, tieOpen } from './ties';
+import { canTake, WHEEL_KEEPSAKE, wheelAsk, wheelLook, wheelOpen } from './wheel';
+import { WHEEL_PATHS, type WheelPath } from './state';
+import { EARNED, holds, OWN_NEEDS, PERKS, PERK_FROM, regardAsks, TOWN_KEEPSAKE, type Perk } from './regard';
 import { ENDINGS, stage, STORIES, storyAsk, storyLook, within } from './stories';
 
 export const ODO = 'hl_miller_odo', HOLLIS = 'hl_reeve_hollis', WREN = 'hl_herbalist_wren', BRAMBLE = 'hl_tamer_bramble';
@@ -58,17 +63,27 @@ export function asks(s: RunState, npc: string): Ask[] {
   }
   if (npc === ODO && o.box === 'odo') add('tally', 'Ask about the tally box', 'ou_tally_odo');
   if (npc === HOLLIS && o.box === 'hollis') add('tally', 'Ask about the town book', 'ou_tally_hollis');
+  for (const g of tieAsks(o, npc, isChild(s))) add(g.id, g.label, g.scene);
   const sack = denAsk(s, o, npc); if (sack) add(sack.id, sack.label, sack.scene);
+  const wheel = wheelAsk(s, o, npc); if (wheel) add(wheel.id, wheel.label, wheel.scene);
+  const job = townAsk(s, o, npc); if (job) add(job.id, job.label, job.scene);
   const own = storyAsk(o, npc); if (own) add(own.id, own.label, own.scene);
   for (const g of grownAsks(s, o, npc)) add(g.id, g.label, g.scene);
+  for (const g of regardAsks(s, o, npc)) add(g.id, g.label, g.scene);
   return out;
 }
+
+/** The den friend, still about, and both old enough to mean a business by it. */
+export const ventureReady = (s: RunState, o: OutingState) => ageYears(s) >= VENTURE_AGE && !!o.den.friend && here(s, o.den.friend);
 
 /** The scene looking at this spot opens now, if any. Pure. */
 export function lookScene(s: RunState, spot: string): string | undefined {
   const road = roadLook(s, read(s), spot); if (road) return road;
+  const tied = tieLook(read(s), spot, isChild(s), ventureReady(s, read(s)), s.clock.turn); if (tied) return tied;
   const den = denLook(s, read(s), spot); if (den) return den;
   const errand = errandLook(s, read(s), spot); if (errand) return errand;   // what the hero set out to do comes first
+  const wheel = wheelLook(s, read(s), spot); if (wheel) return wheel;
+  const town = townLook(s, read(s), spot); if (town) return town;
   const job = jobScene(s, spot), own = storyLook(s, spot) ?? findLook(s, read(s), spot);
   // a story or a find beats a passing sighting; a find (grown only) also beats reading a stone, which waits for the next look
   return own && (!job || /^ou_(see|hint)_/.test(job) || (own.startsWith('ou_find_') && job.startsWith('ou_stone_'))) ? own : job;
@@ -94,6 +109,11 @@ function jobScene(s: RunState, spot: string): string | undefined {
 
 /** One step of one outing, taken by choosing in its scene. A step that does not fit the saved state does nothing, so nothing can be collected twice. */
 export function apply(s: RunState, step: string, ctx: Ctx) {
+  take(s, step, ctx);
+  // a child's deeds are noted as they stand, so an older save picks up what was done before at its next outing
+  if (isChild(s)) { const done = deeds(read(s)); if (done.length) update(s, u => { u.young = [...new Set([...(u.young ?? []), ...done])]; }); }
+}
+function take(s: RunState, step: string, ctx: Ctx) {
   const o = read(s); const child = isChild(s);
   const fx = (...e: object[]) => applyEffects(s, e as Effect[], ctx);
   const bond = (npc: string, amount: number) => fx({ op: 'rel', npc, amount });                 // an authored, one-time gain
@@ -174,6 +194,26 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
     }
     if (what === 'view' && !r.view) { xp(10); update(s, u => { u.road.view = true; }); }
   };
+  /** old ties: once each, and only for what a child did; `share` is the den venture's seasonal half */
+  const tieStep = (key: string, pick?: string) => {
+    if (key === 'share') {
+      if (!child && o.tie?.share !== undefined && o.tie.share !== s.clock.turn) { fx({ op: 'gold', amount: SHARE_PAY }); update(s, u => { u.tie!.share = s.clock.turn; }); }
+      return;
+    }
+    if (!tieOpen(o, key, child) || (pick !== 'a' && pick !== 'b')) return;
+    const a = pick === 'a', friend = o.den.friend;
+    if (key === 'odo') { if (a) fx({ op: 'gold', amount: 45 }); else { learn(PRACTICE.story.odo, 'once'); bond(ODO, 5); } }
+    if (key === 'wren') { if (a) fx({ op: 'potion', id: 'healing_draught', qty: 3 }); else { learn(PRACTICE.story.wren, 'once'); fx({ op: 'ingredient', id: 'silverleaf', qty: 2 }); } }
+    if (key === 'hollis') { if (a) fx({ op: 'gold', amount: 50 }); else { learn(PRACTICE.story.hollis, 'once'); bond(HOLLIS, 5); } }
+    if (key === 'kid') { if (a) fx({ op: 'gold', amount: 40 }); else { learn(PRACTICE.story.bramble, 'once'); bond(BRAMBLE, 8); } }
+    if (key === 'box') { if (a) fx({ op: 'gold', amount: 40 }); else { bond(HOLLIS, 10); bond(ODO, 10); } }
+    if (key === 'den') {
+      if (!ventureReady(s, o)) return;
+      if (!a) { bond(friend!, 15); fx({ op: 'potion', id: 'healing_draught', qty: 2 }); }
+    }
+    xp(30);
+    update(s, u => { u.tie = { ...u.tie, done: [...(u.tie?.done ?? []), key], ...(key === 'den' && a ? { share: s.clock.turn } : {}) }; });
+  };
   /** the den: one chapter at a time, each only at its age, each checked against the saved state */
   const denStep = (what: string, pick?: string) => {
     const d = o.den, age = ageYears(s), k = DEN_KINDS.includes(pick as DenKind) ? pick as DenKind : undefined;
@@ -182,7 +222,6 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
     const friend = () => { if (id && s.npcs[id]?.alive) bond(id, 3); };
     const next = (n: number, extra: Partial<OutingState['den']> = {}) => { xp(15); friend(); update(s, u => { u.den = { ...u.den, ...extra, ...(id ? { friend: id } : {}), step: n }; }); };
     if (what === 'left') { if (d.step === 6 && d.let && d.gift !== s.clock.turn) { fx({ op: 'gold', amount: 1 }); update(s, u => { u.den.gift = s.clock.turn; }); } return; }
-    if (what === 'old') { if (d.step === 0 && !child) { xp(20); update(s, u => { u.den = { step: 6, let: true, gift: s.clock.turn }; }); } return; }
     if (what === 'sack') { if (d.step === 1 && age >= DEN_AGES[1]) update(s, u => { u.den.sack = true; }); return; }
     if (age < DEN_AGES[d.step]) return;
     if (what === 'found' && d.step === 0 && k) next(1, { kind: k });
@@ -196,7 +235,75 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
       if (child) s.flags['child_exception:smith_equip'] = s.flags['child_exception:smith_unequip'] = true;
     }
   };
+  /** a word from the town: earned from what has been done, said once; the favours after it come once a season */
+  const regardStep = (who: string) => {
+    if (who === 'own') {
+      if (holds(s, 'own') || PERKS.filter(k => holds(s, k)).length < OWN_NEEDS) return;
+      s.flags['town:own'] = true; xp(30);
+      for (const npc of [ODO, HOLLIS, WREN, BRAMBLE]) if (here(s, npc)) bond(npc, 5);
+      fx({ op: 'weapon', id: TOWN_KEEPSAKE });
+      if (child) s.flags['child_exception:smith_equip'] = s.flags['child_exception:smith_unequip'] = true;
+      return;
+    }
+    const k = who as Perk;
+    if (PERKS.includes(k) && !holds(s, k) && EARNED[k](o) && here(s, PERK_FROM[k])) s.flags[`town:${k}`] = true;
+  };
+  /** the wheel mystery: one step at a time, each checked against the saved state */
+  const wheelStep = (what: string, pick?: string) => {
+    const w = o.wheel; if (!wheelOpen(s)) return;
+    if (what === 'start' && w.step === 0) update(s, u => { u.wheel = { step: 1 }; });
+    if (what === 'path' && w.step === 1 && WHEEL_PATHS.includes(pick as WheelPath) && canTake(s, pick as WheelPath)) { xp(10); update(s, u => { u.wheel = { step: 2, path: pick as WheelPath }; }); }
+    if (what === 'trail' && w.path && w.step === Number(pick) + 1) { wait(30); xp(10); update(s, u => { u.wheel.step = w.step + 1; }); }
+    if (what === 'end' && w.step === 4 && (pick === 'bound' || pick === 'freed')) { wait(HOUR); update(s, u => { u.wheel.step = 5; u.wheel.end = pick; }); }
+    if (what === 'report' && w.step === 5 && w.path) {
+      bond(ODO, 8); xp(40); fx({ op: 'weapon', id: WHEEL_KEEPSAKE[w.path] });
+      learn([PRACTICE.wheel[w.path], PRACTICE.wheel.amount], 'discovery');
+      s.flags['outing:wheel'] = w.end!;
+      update(s, u => { u.wheel.step = 6; });
+    }
+    if (what === 'visit' && w.step === 6 && w.end === 'freed' && w.gift !== s.clock.turn) { fx({ op: 'gold', amount: 6 }); update(s, u => { u.wheel.gift = s.clock.turn; }); }
+  };
+  /** the season's job: taken from whoever has it, seen to at its spot, for coin or for goodwill */
+  /** the third choices: each its own gain, and two of them at a price */
+  const soured = (npc: string, by: number) => { if (here(s, npc)) bond(npc, -by); };
+  const THIRD: Record<string, ((giver: string) => void) | undefined> = {
+    seedbeds: () => fx({ op: 'ingredient', id: 'silverleaf', qty: 2 }),
+    fair: g => { fx({ op: 'gold', amount: child ? 5 : 20 }); soured(g, 5); },
+    woodpile: g => { fx({ op: 'gold', amount: child ? 6 : 24 }); soured(g, 4); },
+    shearing: g => { if (here(s, g)) bond(g, 8); },
+  };
+  const townStep = (what: string, id?: string) => {
+    if (what === 'take') {
+      const j = townJob(s, o);
+      if (!o.town.cur && o.town.done !== s.clock.turn && j.id === id && here(s, j.giver)) update(s, u => { u.town.cur = j.id; });
+      return;
+    }
+    const j = TOWN_JOBS.find(x => x.id === o.town.cur); if (!j || (what !== 'pay' && what !== 'give' && what !== 'third')) return;
+    if (what === 'third' && !THIRD[j.id] && (!MENDS.includes(j.id) || o.town.mended?.includes(j.id))) return;
+    wait(what === 'third' && MENDS.includes(j.id) ? 6 * HOUR : HOUR);
+    const who = SHORT[j.giver] ?? 'odo';
+    if (what === 'pay') fx({ op: 'gold', amount: Math.round((child ? TOWN_PAY.child : TOWN_PAY.grown) * (holds(s, who as Perk) ? 1.5 : 1) * (o.town.mended?.includes(j.id) ? 2 : 1)) });   // a friend of the town is paid like one
+    else if (what === 'third') {
+      if (MENDS.includes(j.id)) { if (here(s, j.giver)) bond(j.giver, 4); update(s, u => { u.town.mended = [...new Set([...(u.town.mended ?? []), j.id])]; }); }
+      else THIRD[j.id]!(j.giver);
+    } else if (here(s, j.giver)) { warm(j.giver); warm(j.giver); fx({ op: 'potion', id: 'healing_draught', qty: 1 }); }   // kindness comes home: the reply says who sent it
+    if (here(s, j.giver)) helped(j.giver);
+    learn([j.system, PRACTICE.town * (what === 'third' && j.id === 'shearing' ? 2 : 1)]);
+    const first = !o.town.seen.includes(j.id), seen = first ? [...o.town.seen, j.id] : o.town.seen;
+    if (first) xp(15);
+    if (first && seen.length === ALMANAC_AT) {
+      fx({ op: 'weapon', id: ALMANAC });
+      if (child) s.flags['child_exception:smith_equip'] = s.flags['child_exception:smith_unequip'] = true;
+    }
+    update(s, u => { u.town = { seen, done: s.clock.turn, ...(u.town.mended ? { mended: u.town.mended } : {}) }; });
+  };
   switch (step) {
+    case 'draught':
+      if (holds(s, 'wren') && o.regard.draught !== s.clock.turn) { fx({ op: 'potion', id: 'healing_draught', qty: 1 }); warm(WREN); update(s, u => { u.regard.draught = s.clock.turn; }); }
+      return;
+    case 'goats':
+      if (holds(s, 'bramble') && o.regard.goats !== s.clock.turn) { wait(HOUR); warm(BRAMBLE); learn(PRACTICE.visit); update(s, u => { u.regard.goats = s.clock.turn; }); }
+      return;
     case 'round.take':
       { const next = roundFor(s, o); if (next && !carrying(s, o) && !paidThisSeason(s, o.round.paid)) update(s, u => { u.round.to = next; u.round.given = false; }); }
       return;
@@ -205,7 +312,7 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
       return;
     case 'round.pay': {
       if (!o.round.to || !o.round.given) return;
-      fx({ op: 'gold', amount: (child ? ROUND_PAY.child : ROUND_PAY.grown) + (o.grown.ch.odo === 3 ? 1 : 0) });   // the second wheel pays
+      fx({ op: 'gold', amount: (child ? ROUND_PAY.child : ROUND_PAY.grown) + (o.grown.ch.odo === 3 ? 1 : 0) + (o.wheel.end === 'bound' && o.wheel.step === 6 ? 2 : 0) });   // the second wheel pays, and so does one that runs true
       helped(ODO);
       if (o.round.n === 0) { bond(ODO, 3); xp(15); } else warm(ODO);
       learn(PRACTICE.round);
@@ -267,7 +374,11 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
     default: {
       const [verb, what, ending] = step.split('.');
       if (verb === 'road') roadStep(what, ending);
+      if (verb === 'regard') regardStep(what);
+      if (verb === 'wheel') wheelStep(what, ending);
+      if (verb === 'town') townStep(what, ending);
       if (verb === 'den') denStep(what, ending);
+      if (verb === 'tie') tieStep(what, ending);
       if (verb === 'story') storyStep(what as StoryKey, ending);
       if (verb === 'chapter' || verb === 'find' || verb === 'work') grownStep(verb, what, ending);
       if (verb === 'stone' && STONES.some(x => x[0] === what) && !o.stones.includes(what)) { xp(5); update(s, u => { u.stones.push(what); }); }

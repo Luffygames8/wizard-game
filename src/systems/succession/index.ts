@@ -68,7 +68,8 @@ export function succeed(prev: RunState, npcId: string, meta?: MetaState): RunSta
   for (const k of Object.keys(s.flags)) if (PERSONAL_SCHOOLING.test(k)) { s.flags[`family:${k}`] = s.flags[k]; delete s.flags[k]; }
   for (const k of Object.keys(s.flags)) if (PERSONAL_DEEDS.test(k)) delete s.flags[k];
   // local help and stories (systems/outings) were given to the mentor; townspeople must not thank or tease the successor for them
-  for (const k of Object.keys(s.flags)) if (/^outing:(story|chapter|helped):/.test(k)) delete s.flags[k];
+  // the same holds for the lasting perks the town gave the mentor (`town:`): prices, a bed and a place among its own are not inherited (D21)
+  for (const k of Object.keys(s.flags)) if (/^(outing:(story|chapter|helped)|town):/.test(k)) delete s.flags[k];
   s.flags.life_from = old.clock.turn;
   s.flags.successor_of = prev.hero.name;
   s.flags.succession = Number(old.flags.succession ?? 0) + 1;
@@ -77,9 +78,12 @@ export function succeed(prev: RunState, npcId: string, meta?: MetaState): RunSta
   s.chains = old.chains; s.seen = old.seen; s.scheduled = old.scheduled;
   s.ascension = old.ascension; s.nextId = old.nextId;
   for (const k of WORLD_SYS) if (old.sys[k] !== undefined) s.sys[k] = old.sys[k];
-  // local finds (systems/outings): only what was done with the millers' box is part of the world; errands and sightings are the mentor's own
-  const found = old.sys.outings as { box?: string; owned?: boolean } | undefined;
-  if (found?.box) s.sys.outings = { v: 1, box: found.box, ...(found.owned ? { owned: true } : {}) };
+  // local finds (systems/outings): what was done with the millers' box and how the mill wheel was settled are part of the world; errands, sightings
+  // and trails still being followed are the mentor's own
+  const found = old.sys.outings as { box?: string; owned?: boolean; wheel?: { step?: number; end?: string } } | undefined;
+  const wheel = (found?.wheel?.step ?? 0) >= 5 ? found?.wheel?.end : undefined;
+  if (found?.box || wheel) s.sys.outings = { v: 1, ...(found?.box ? { box: found.box, ...(found.owned ? { owned: true } : {}) } : {}), ...(wheel ? { wheel: { step: 6, end: wheel } } : {}) };
+  if (wheel) s.flags['outing:wheel'] = wheel;
   const dun = s.sys.dungeons as { delve?: unknown } | undefined;
   if (dun) delete dun.delve;
 

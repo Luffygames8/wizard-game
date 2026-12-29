@@ -52,9 +52,27 @@ New Life only. A childhood friendship in six chapters at a hollow over the bridg
 From sixteen, the actions that had nowhere to happen are offered in town: the old practice post (martial), Wren's drying table (alchemy), the telling
 log by the inn (local tales) the millwright's bench (smithing trade) and Wren's stores (buying and selling goods). Costs, odds and pay are the engine's, unchanged; a child only reads a line there.
 
+## Millbrook remembers
+What has been done for the town earns a word from someone, and each word changes something that lasts: Odo's price (lost if the millers' silver was
+quietly kept), better selling through Henna once the cart is mended, a free bed at the inn from the Reeve, a draught from Wren and work with Bramble's
+goats each season. Four of the five earn a place among the town's own and a token. Magic and beasts also have grown-up spots (ward stones, back pen).
+
+## The night the wheel ran backwards
+From sixteen. Odo's wheel turns backwards at night; watching it after dark opens a way in by what the hero can do (magic, arms, beasts, or asking
+around), two outings on that trail, a choice at the sill (shut the keeper in, or let it have the deep pool), and a report to Odo. It ends with a
+keepsake for the way taken, an early deed in that discipline, and either better pay on Odo's rounds or a pearl in the shallows each season.
+
+## This season in Millbrook
+Once the town knows the hero, one person each season has a small job (twelve in all, three to a season, turning over three years). Seen to at a spot,
+for coin (half as much again from someone whose regard you hold) or for goodwill; grown characters also get a little practice. One a season at most,
+one taken on waits, and eight different ones make the Millbrook Almanac.
+
 ## Interface
 `opportunities(s)` in `src/systems/outings` lists only what the hero has come across (`types.ts`).
 
 ## Not done yet
 Repeat jobs rotate recipient and herb but reuse their lines. A successor can find the box again: carrying it over needs a change in the succession system (coordinator's file).
 No new indoor places. Practice in a childhood interest is not tied to these (it would need the childhood system). Sightings and stones have no drawn markers until art provides them.
+
+## Old ties (childhood remembered after sixteen)
+What is done about town before sixteen is noted (`s.sys.outings.young`, additive; older child saves pick it up at their next outing step). After sixteen each noted deed opens one return, once: Odo (wheel story), Wren (night flower), Hollis (boundary story; millers' tallies), Bramble (the lost kid), and at eighteen the den classmate's crate venture, which can pay a share each season. Each offers a choice between two rewards. A childhood that was planned loses nothing; it simply has no such returns.

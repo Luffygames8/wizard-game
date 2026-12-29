@@ -105,10 +105,18 @@ describe('succession (Phase 11)', () => {
   it("keeps what was done with the millers' box, so it cannot be found again, and none of the mentor's errands", () => {
     const s = founder(); const n = grownApprentice(s);
     s.sys.outings = { v: 1, box: 'kept', owned: true, seen: ['heron_reeds'], round: { n: 3 } };
-    for (const k of ['outing:story:wren', 'outing:chapter:wren', 'outing:helped:wren']) s.flags[k] = true;
+    for (const k of ['outing:story:wren', 'outing:chapter:wren', 'outing:helped:wren', 'town:odo', 'town:hollis', 'town:own']) s.flags[k] = true;
     endRun(s, 'loss', 'death');
     const h = succeed(s, n.id);
     expect(h.sys.outings).toEqual({ v: 1, box: 'kept', owned: true });
-    expect(Object.keys(h.flags).filter(k => k.startsWith('outing:'))).toEqual([]);
+    expect(Object.keys(h.flags).filter(k => k.startsWith('outing:') || k.startsWith('town:'))).toEqual([]);
+  });
+  it('inherits how the mill wheel was settled, so it cannot be solved or rewarded a second time', () => {
+    const s = founder(); const n = grownApprentice(s);
+    s.sys.outings = { v: 1, wheel: { step: 5, path: 'arms', end: 'bound' } };
+    endRun(s, 'loss', 'death');
+    const h = succeed(s, n.id);
+    expect(h.sys.outings).toEqual({ v: 1, wheel: { step: 6, end: 'bound' } });
+    expect(h.flags['outing:wheel']).toBe('bound');
   });
 });

@@ -111,9 +111,14 @@
 .end-banner.loss { background: radial-gradient(ellipse at top, #a0204033, transparent 70%); }
 
 /* toasts */
-.toasts { top: max(8px, env(safe-area-inset-top)); bottom: auto; }
-.toast { color: var(--text); background: var(--panel2); box-shadow: 0 4px 16px var(--shadow); }
-.toast-bad { border-color: var(--bad); } .toast-good { border-color: var(--good); }
+.toasts { top: max(8px, env(safe-area-inset-top)); bottom: auto; pointer-events: none; }
+.toast { pointer-events: none; }
+.toast { color: #3a2a1a; background: #f6ecd0; border: 2px solid #d4a843; border-radius: 3px; box-shadow: 0 0 0 2px #4a3318, 0 4px 14px #0007; }
+.toast-bad { border-color: #a02a2a; } .toast-good { border-color: #2a7a3a; }
+/* a notice never sits on Back, Close or the menu: with a page or the menu open it speaks from the foot of the screen */
+body:has(.rpg-page) .toasts { top: auto; bottom: calc(12px + env(safe-area-inset-bottom)); }
+/* the open menu says the next step itself; a passing notice would only sit on its rows */
+body:has(.rpg-start) .toasts { visibility: hidden; }
 
 .log li { color: var(--text); }
 
@@ -198,3 +203,6 @@ body:has(.toasts .toast) :is(.hint-card, .hint-chip) { visibility: hidden; }
 .hint-chip { position: fixed; z-index: 30; left: calc(env(safe-area-inset-left, 0px) + .4rem); top: calc(env(safe-area-inset-top, 0px) + .4rem); max-width: 40vw; min-height: 2.75rem; padding: .3rem .6rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border: 1px solid var(--accent); border-radius: .5rem; background: rgba(20, 18, 28, .92); color: #f2ecdc; font-size: .8rem; }
 
 .rpg-walk { margin-top: 6px; min-height: 44px; }
+.rpg-goal { margin: 0 0 6px; padding: 6px 8px; font-size: 14px; line-height: 1.3; border-left: 3px solid #c9a64a; }
+.hint-chip { white-space: normal; text-align: left; line-height: 1.25; }
+.hint-chip::after { content: " \25B8"; }

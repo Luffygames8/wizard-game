@@ -62,3 +62,19 @@
 ## Eighth slice (time passing inside an action)
 - An action taken from the map that lasts a day or more now says what came of it, how many days passed and a new season, as a passing line (`game/passed.ts`, used by `perform` in `Play.tsx`). Reported for `hear_folktales` and `martial_drill` (23 days in silence). No extra tap; rules unchanged.
 - Full `verify.mjs`: 30 of 30. Phone-size check of drill and folktales in portrait and landscape through the test hook (the map spots themselves are on world's branch).
+
+## Ninth slice (onboarding, goals, new-player findings)
+- "Next": `onboarding/goal.ts` (first days from `firstDays.ts`, then an open investigation, then an opportunity under way). Shown in the Start menu and, for the first days, in the Journal; announced once when it changes and on loading. No persistent line over the world.
+- The "Getting about" hint clears itself after a talk or a look. The hint chip wraps and carries an arrow. Notices no longer block taps.
+- Testing thread's findings 1-6: walk to the person the row means; Plan your time starts with something chosen; planning and academies are listed last during the first days; a quiet season says it passed; the calling picker shows the revealed talents; hint readable.
+- Checks: `verify.mjs` 29/30, the one failure (hint chip wider than the small-chip limit) fixed and s18 re-run. No save change.
+- Not changed, for world or coordinator: academy names at ten are jargon (content).
+- Follow-up: with no lesson and no interests (first morning at ten), Plan your time now offers only the longer stretches, says why, and can let the time pass at once. The Next notice waits until menus and pages are closed. Checked: typecheck, unit tests, build, a touch check of that morning, and the s4, s5, s6, s18 and opening walkthroughs.
+
+## Tenth slice (how screens and fights read)
+- Fights use the shared green, parchment and gold theme (fight.css only). Notices: themed, at the foot of the screen on full pages, hidden under the open menu. The dialogue portrait rule was squashing the Character portrait; now scoped. Resource names no longer clip.
+- Checked: typecheck, unit tests, build, and the opening, morning, s18, s19 and smoke walkthroughs; screenshots both orientations. Full verify not run. Combat rules untouched, no save change.
+
+## Eleventh slice (quality ranked findings on 3178b30)
+- "Go to" offers the schoolroom door before the first lesson; local map places are numbered to match the key; "Next" drops the orchard line at 16 and over; the awakening chip lasts one season.
+- Checked: typecheck, unit tests, touch walk to the schoolroom, opening, morning, s1, s18 and smoke walkthroughs. Full verify not run. No save change. For world: the orchard investigation cannot be finished after 16.

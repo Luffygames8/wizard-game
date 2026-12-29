@@ -1,10 +1,14 @@
 /** The list the interface shows: only what the hero has come across, with the next thing to do. Pure. */
 import { find, isOpeningLife, type RunState } from '../../core';
-import { BRAMBLE, ODO, paidThisSeason, ROUND_PAY, roundFor, carrying, SIGHTINGS, STONES, WREN, isChild } from './rules';
+import { ventureReady, BRAMBLE, ODO, paidThisSeason, ROUND_PAY, roundFor, carrying, SIGHTINGS, STONES, WREN, isChild } from './rules';
 import { read } from './state';
 import { MILES } from './road';
 import { PRACTICE } from './practice';
 import { denRow } from './den';
+import { wheelRow } from './wheel';
+import { townRow } from './town';
+import { tieRows } from './ties';
+import { EARNED, holds, PERKS, PERK_FROM, PERK_GIVES, regardAsks } from './regard';
 import { CHAPTERS, chapterStage, findOf, findOpen, isGrown, npcOf, WORK_PAY, workNow } from './grown';
 import { stage, STORIES } from './stories';
 import type { Opportunity } from './types';
@@ -12,6 +16,8 @@ import type { Opportunity } from './types';
 const HERB_PLACE: Record<string, string> = { sage: 'Sage: the clearing behind the inn', yarrow: 'Yarrow: the south meadow', willow: 'Willow bark: the far bank, over the bridge' };
 /** where each person is usually found; the row already shows their name */
 const SPOT_OF: Record<string, string> = { hl_miller_odo: 'At his stall', hl_reeve_hollis: 'On the square', hl_herbalist_wren: 'In her garden', hl_tamer_bramble: 'On the green' };
+const SPOT_NAMES: Record<string, string> = { tracks_green: 'The green', bridge_shallows: 'The bridge', sage_clearing: 'Behind the inn', orchard_wall: 'Below the orchard',
+  willow_bank: 'Over the bridge', hollow_log: 'The south meadow', mill_wall: 'Behind the mill', carved_tree: 'The old beech', stone_west: 'The west road', heron_reeds: 'The far bank', stone_north: 'The north road' };
 const HOURS: Record<string, string> = { heron: 'early morning, on the far bank', frogs: 'evening, under the bridge', fireflies: 'night, below the orchard' };
 
 export function opportunities(s: RunState): Opportunity[] {
@@ -24,20 +30,23 @@ export function opportunities(s: RunState): Opportunity[] {
     out.push({ place: 'millbrook', ...(npc ? { person: person(npc) } : {}), ...x, ...(gone && x.state !== 'done' ? { state: 'locked' as const, requirement: `${person(npc).name} is no longer in Millbrook` } : {}) });
   };
   const { round, basket, wander } = o;
+  // a grown New Life character is told who has work, taken before or not: a planned childhood can pass without meeting any of it
+  const openly = isGrown(s) && isOpeningLife(s);
   const next = carrying(s, o) ?? roundFor(s, o);
-  if ((round.n || round.to) && next) {
+  if ((round.n || round.to || openly) && next) {
     const to = next, held = !!carrying(s, o);
     add({ id: 'round', kind: 'job', title: 'Odo’s rounds', reward: `${isChild(s) ? `${ROUND_PAY.child} gold and goodwill` : `${ROUND_PAY.grown} gold, goodwill${isOpeningLife(s) ? ' and exploration practice' : ''}`}, once a season`,
       where: held && !round.given ? `Take the parcel to ${person(to).name}` : 'At his stall',
       state: held ? 'active' : paidThisSeason(s, round.paid) ? 'waiting' : 'open',
       hint: held ? (round.given ? 'Tell Odo it arrived' : `Carry it to ${person(to).name}`) : paidThisSeason(s, round.paid) ? 'Nothing more to carry this season' : 'Ask Odo for something to carry' }, ODO);
   }
-  if (basket.n || basket.want) {
+  if (basket.n || basket.want || openly) {
     add({ id: 'basket', kind: 'gathering', title: 'Wren’s basket', reward: isChild(s) ? 'Wren’s goodwill, once a season' : `Silverleaf${isOpeningLife(s) ? ', alchemy practice' : ''} and goodwill, once a season`,
       where: basket.want && !basket.got ? HERB_PLACE[basket.want] : 'In her garden',
       state: basket.want ? 'active' : paidThisSeason(s, basket.paid) ? 'waiting' : 'open',
       hint: basket.want ? (basket.got ? 'Take the herbs to Wren' : 'Find the herb and cut it') : paidThisSeason(s, basket.paid) ? 'Her basket is full for this season' : 'Offer to gather for her' }, WREN);
   }
+  if (openly && !wander.stage) add({ id: 'wanderer', kind: 'errand', title: 'Bramble is looking for someone', reward: 'Bramble’s trust', where: SPOT_OF[BRAMBLE], state: 'open', hint: 'Ask him who' }, BRAMBLE);
   if (wander.stage > 0) {
     add({ id: 'wanderer', kind: 'errand', title: 'The kid with one white ear', reward: 'Bramble’s trust',
       where: wander.stage === 1 ? (wander.bank ? 'The trees behind the inn' : wander.green ? 'The near bank of the river' : 'The edge of the green') : 'The south meadow',
@@ -91,6 +100,15 @@ export function opportunities(s: RunState): Opportunity[] {
     }
   }
   const den = denRow(s, o); if (den) add(den);
+  if (PERKS.some(k => holds(s, k) || EARNED[k](o))) {
+    const held = PERKS.filter(k => holds(s, k)), waiting = Object.values(PERK_FROM).find(npc => regardAsks(s, o, npc).some(a => a.id.startsWith('regard_')));
+    add({ id: 'regard', kind: 'errand', title: 'How Millbrook sees you', reward: held.length ? held.map(k => PERK_GIVES[k]).join(', ') : 'Something from the people you helped',
+      where: waiting ? SPOT_OF[waiting] : 'Around town', state: holds(s, 'own') ? 'done' : waiting ? 'open' : 'active',
+      hint: waiting ? `${person(waiting).name} wants a word` : holds(s, 'own') ? 'You are one of the town’s own' : 'They are still making up their minds' });
+  }
+  const wheel = wheelRow(s, o); if (wheel) add(wheel, wheel.where === 'At his stall' ? 'hl_miller_odo' : undefined);
+  const job = townRow(s, o, spot => SPOT_NAMES[spot] ?? 'Around town'); if (job) add(job.row, job.npc);
+  for (const t of tieRows(o, isChild(s), ventureReady(s, o), s.clock.turn, npc => SPOT_OF[npc])) add(t.row, t.npc);
   const road = o.road;
   if (road.miles.length) add({ id: 'road_miles', kind: 'mystery', title: 'What the milestones say', reward: 'Whatever was left behind',
     where: road.cache ? 'Done' : road.miles.length === MILES.length ? 'The waystation on the east road' : 'Along the east road',

@@ -10,6 +10,7 @@
 import { find, type RunState } from '../../../core';
 import { LEGEND_CHAINS } from '../../../core/save';
 import { all } from '../../../core';
+import { firstDaysGoal } from '../../onboarding/firstDays';
 import { SEASONS } from '../../../data/schemas';
 import type { InstState } from '../../../systems/institutions/state';
 import type { SmithState } from '../../../systems/smithing/state';
@@ -42,6 +43,10 @@ function chainEntries(s: RunState, legendary: boolean): Pursuit[] {
   return out;
 }
 
+registerPursuitCategory({
+  id: 'now', label: 'Now', icon: 'journal', order: 1,
+  collect: s => guarded(() => { const next = firstDaysGoal(s); return next ? [{ id: 'first_days', title: 'The first days', status: 'active', lines: [next] }] : []; }),
+});
 registerPursuitCategory({ id: 'stories', label: 'Stories', icon: 'journal', order: 10, collect: s => guarded(() => chainEntries(s, false)) });
 registerPursuitCategory({ id: 'legends', label: 'Legendary quests', icon: 'journal', order: 20, collect: s => guarded(() => chainEntries(s, true)) });
 
@@ -103,7 +108,7 @@ registerPursuitCategory({
     if (s.flags['morning:orchard'] !== 'accepted') return [];
     const report = s.flags['orchard:report'];
     const seen = Object.keys(SEEN_WORD).filter(k => s.flags[`orchard:seen:${k}`]).map(k => SEEN_WORD[k]);
-    const next = !s.flags['orchard:materials'] ? 'Go to a morning lesson and sit at your seat; your teacher will give you what you need.'
+    const next = !s.flags['orchard:materials'] ? 'Talk to your teacher in the schoolroom; they have what you need.'
       : report ? 'You told your teacher what you found.' : seen.length ? 'Tell your teacher what you saw.' : 'Look for yourself. The orchard gate is west of the inn path.';
     const lines = ['Why does the orchard road stop among the trees?', next, ...(seen.length ? [`Seen: ${seen.join(', ')}.`] : [])];
     return [{ id: 'orchard_road', title: 'The orchard road', status: report && report !== 'more' ? 'done' : 'active', lines }];
