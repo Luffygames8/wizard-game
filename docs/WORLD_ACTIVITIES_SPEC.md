@@ -62,6 +62,11 @@ From sixteen. Odo's wheel turns backwards at night; watching it after dark opens
 around), two outings on that trail, a choice at the sill (shut the keeper in, or let it have the deep pool), and a report to Odo. It ends with a
 keepsake for the way taken, an early deed in that discipline, and either better pay on Odo's rounds or a pearl in the shallows each season.
 
+## This season in Millbrook
+Once the town knows the hero, one person each season has a small job (twelve in all, three to a season, turning over three years). Seen to at a spot,
+for coin (half as much again from someone whose regard you hold) or for goodwill; grown characters also get a little practice. One a season at most,
+one taken on waits, and eight different ones make the Millbrook Almanac.
+
 ## Interface
 `opportunities(s)` in `src/systems/outings` lists only what the hero has come across (`types.ts`).
 

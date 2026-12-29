@@ -38,6 +38,8 @@ export default content('armor', [
     desc: 'A grey-green scale as wide as your palm, pierced for a cord. Animals take their time over it.' },
   { id: 'keepsake_town_page', name: 'Copied Page', slot: 'accessory', grade: 'fine', defense: 0, value: 4, mods: [{ target: 'xp:research', mul: 1.05 }],
     desc: 'The mason’s bill for the sill, copied out fair and folded small, with Hollis’s note that you may keep it.' },
+  { id: 'keepsake_almanac', name: 'Millbrook Almanac', slot: 'accessory', grade: 'fine', defense: 0, value: 4, mods: [{ target: 'res:health:max', add: 3 }, { target: 'xp:research', mul: 1.03 }],
+    desc: 'A little sewn book of what this town needs and when, in four people’s handwriting and yours.' },
   { id: 'keepsake_road_boots', name: 'Carter’s Road Boots', slot: 'feet', grade: 'fine', defense: 1, value: 10, mods: [{ target: 'res:stamina:max', add: 5 }],
     desc: 'Resoled four times, each by a different town. Whoever wore them last kept count of the miles inside the left one.' },
 ]);

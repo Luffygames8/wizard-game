@@ -20,6 +20,7 @@ import { holds } from './regard';
 import { sleepFacilityAhead } from '../spatial/sleep';
 import { modded } from '../../core';
 import { canTake, WHEEL_KEEPSAKE } from './wheel';
+import { townJob } from './town';
 import { classmate } from './den';
 import { asks, ODO, WREN, BRAMBLE, HOLLIS, ROUND_PAY, KEPT_SILVER, lookScene } from './rules';
 import { read } from './state';
@@ -57,7 +58,7 @@ function look(s: S, spot: string) {
 }
 const rel = (s: S, id: string) => s.relations[id]?.value ?? 0;
 /** the job asks, without the person's own story, a word from the town or the grown-up mystery (all tested below) */
-const jobs = (s: S, npc: string) => asks(s, npc).filter(a => !a.id.startsWith('story_') && !a.id.startsWith('regard_') && a.id !== 'wheel');
+const jobs = (s: S, npc: string) => asks(s, npc).filter(a => !a.id.startsWith('story_') && !a.id.startsWith('regard_') && a.id !== 'wheel' && a.id !== 'town');
 /** move to the next season, still in Millbrook at ten in the morning */
 function nextSeason(s: S) { const turn = s.clock.turn; while (s.clock.turn === turn) advanceMinutes(s, 24 * HOUR); finish(s); until(s, 10); finish(s); }
 
@@ -522,5 +523,31 @@ describe('the night the wheel ran backwards', () => {
   it('a damaged block does not strand it', () => {
     const s = hero(16); s.sys.outings = { wheel: { step: 3 } } as never; expect(read(s).wheel.step).toBe(1);
     s.sys.outings = { wheel: { step: 6, path: 'town' } } as never; expect(read(s).wheel.step).toBe(4);
+  });
+});
+
+describe.each([10, 16] as const)('the season’s job, at age %i', age => {
+  /** take this season's job from its giver and see to it */
+  const run = (s: S, choice: 0 | 1) => {
+    const j = townJob(s, read(s)); ask(s, j.giver, 'town'); choose(s, 0); closeEvent(s);
+    expect(read(s).town.cur).toBe(j.id); expect(look(s, j.spot), j.id).toBe('look'); expect(s.pending!.id).toBe(`ou_town_${j.id}_do`); choose(s, choice); closeEvent(s); until(s, 10); finish(s);
+    return j;
+  };
+  it('is offered once the town knows you, once a season, and differs from season to season', () => {
+    const s = hero(age); expect(asks(s, townJob(s, read(s)).giver).map(a => a.id)).not.toContain('town');
+    s.sys.outings = { round: { n: 1 } } as never;
+    const gold = s.gold; const first = run(s, 0); expect(s.gold).toBeGreaterThan(gold);
+    for (const npc of [ODO, HOLLIS, WREN, BRAMBLE]) expect(asks(s, npc).map(a => a.id)).not.toContain('town');
+    nextSeason(s); const g2 = s.gold, rels = () => [ODO, HOLLIS, WREN, BRAMBLE].reduce((n, id) => n + rel(s, id), 0), was = rels();
+    const second = run(s, 1); expect(second.id).not.toBe(first.id); expect(s.gold).toBeLessThanOrEqual(g2); expect(rels()).toBeGreaterThanOrEqual(was);
+  });
+  it('one taken on waits, and eight different ones make the almanac, once', () => {
+    const s = hero(age); s.sys.outings = { round: { n: 1 } } as never;
+    const j = townJob(s, read(s)); ask(s, j.giver, 'town'); choose(s, 0); closeEvent(s);
+    nextSeason(s); expect(townJob(s, read(s)).id).toBe(j.id);
+    expect(look(s, j.spot)).toBe('look'); choose(s, 0); closeEvent(s);
+    for (let i = 0; i < 9; i++) { nextSeason(s); run(s, 0); }
+    expect(read(s).town.seen.length).toBeGreaterThanOrEqual(8); expect(JSON.stringify(s).match(/keepsake_almanac/g)).toHaveLength(1);
+    expect(read(deserialize(serialize(s))).town).toEqual(read(s).town);
   });
 });
