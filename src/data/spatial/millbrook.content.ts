@@ -257,6 +257,7 @@ export default [
   ]),
 
   // Facilities only NARROW the existing action menu; the engine still decides what is allowed.
+  // a tap on a spot acts at once, so nothing that gives something up for good (releasing or refusing a beast, closing a shop) is offered at one
   content('facility', [
     { id: 'inn', name: 'The inn', actions: ['sleep'], fee: 3 },
     { id: 'bench', name: 'A bench', actions: ['spatial_wait'] },
@@ -267,9 +268,9 @@ export default [
     { id: 'millwright_bench', name: 'The millwright’s bench', grownActions: ['smith_buy_material', 'smith_sell', 'smith_commission', 'smith_upgrade_forge'], plain: 'A scarred bench behind the mill, with tools hung by size. Somebody has counted them.' },
     { id: 'practice_post', name: 'The practice post', grownActions: ['martial_*'], plain: 'A straw man on a post, much hit. Hollis says the old guard drilled here, and that it is not for children’s sticks.' },
     { id: 'ward_stones', name: 'The ward stones', grownActions: ['magic_*'], plain: 'A ring of low stones, scorched on the inside. Nothing grows in the middle. Hollis has put up no sign, which is a kind of sign.' },
-    { id: 'beast_pen', name: 'Bramble’s back pen', grownActions: ['train_beast', 'beast_season', 'beast_attune', 'beast_ritual', 'beast_commune', 'tame_beast', 'incubate_eggs', 'tamer_trial', 'breed_beasts', 'release_beast', 'beast_accept', 'beast_refuse'], plain: 'A small pen with a high gate and a water trough. Something in the straw watches you until you go.' },
+    { id: 'beast_pen', name: 'Bramble’s back pen', grownActions: ['train_beast', 'beast_season', 'beast_attune', 'beast_ritual', 'beast_commune', 'tame_beast', 'incubate_eggs', 'tamer_trial', 'breed_beasts', 'beast_accept'], plain: 'A small pen with a high gate and a water trough. Something in the straw watches you until you go.' },
     { id: 'wren_stores', name: 'Wren’s stores', grownActions: ['alchemy_buy', 'alchemy_sell'], plain: 'Labelled jars in crates. Most of the labels say NO.' },
-    { id: 'herb_table', name: 'Wren’s drying table', grownActions: ['alchemy_gather', 'alchemy_brew', 'alchemy_experiment', 'alchemy_drink', 'alchemy_transmute', 'alchemy_open_shop', 'alchemy_stock_shop', 'alchemy_close_shop', 'alchemy_breakthrough'], plain: 'Bunches of something drying on a board. A chalk line across it says: LOOK, DO NOT MIX. W.' },
+    { id: 'herb_table', name: 'Wren’s drying table', grownActions: ['alchemy_gather', 'alchemy_brew', 'alchemy_experiment', 'alchemy_drink', 'alchemy_transmute', 'alchemy_open_shop', 'alchemy_stock_shop', 'alchemy_breakthrough'], plain: 'Bunches of something drying on a board. A chalk line across it says: LOOK, DO NOT MIX. W.' },
   ]),
 
   content('presence', [
