@@ -34,10 +34,10 @@ function hero(age: 10 | 16, seed = 7): S {
   return s;
 }
 /** walk (never teleport) to the tile beside a person or thing and face it */
-function walkTo(s: S, x: number, y: number) {
-  if (spatial(s)!.map !== 'millbrook') throw new Error(`not outdoors: ${spatial(s)!.map}`);
+function walkTo(s: S, x: number, y: number, on = 'millbrook') {
+  if (spatial(s)!.map !== on) throw new Error(`not on ${on}: ${spatial(s)!.map}`);
   const p = planTap(s, x, y); expect(p, `a way to ${x},${y}`).not.toBeNull();
-  for (const d of p!.path) expect(step(s, d).kind).toBe('moved');
+  p!.path.forEach((d, i) => expect(i === p!.path.length - 1 ? ['moved', 'warped'] : ['moved']).toContain(step(s, d).kind));
   if (p!.then) step(s, p!.then);
 }
 function goTo(s: S, npc: string) { const n = npcsOnMap(s, 'millbrook').find(v => v.id === npc)!; expect(n, `${npc} is out`).toBeTruthy(); walkTo(s, n.x, n.y); }
@@ -359,5 +359,29 @@ describe('doing things in town teaches a grown hero', () => {
     step(s, 'work.report'); expect(read(s).owed).toEqual({ alchemy: 30 });
     t.ready = false; const held = xpOf(s, 'alchemy'); s.sys.outings = { v: 1, grown: { work: { n: 0, stage: 2 } }, owed: { alchemy: 30 } };
     step(s, 'work.report'); expect(xpOf(s, 'alchemy')).toBeGreaterThan(held); expect(read(s).owed?.alchemy).toBeUndefined();
+  });
+});
+
+describe.each([10, 16] as const)('the east road at age %i', age => {
+  const step = (s: S, spot: string) => { const k = mapById('millbrook_road')!.byId.get(spot)!; walkTo(s, k.x, k.y, 'millbrook_road'); const i = interact(s); if (i.kind === 'look') { expect(doAction(s, 'spatial_look', { spot }).ok).toBe(true); choose(s, 0); closeEvent(s); } return i.kind; };
+  const onRoad = () => { const s = hero(age); walkTo(s, mapById('millbrook')!.byId.get('east_road')!.x, mapById('millbrook')!.byId.get('east_road')!.y); expect(spatial(s)!.map).toBe('millbrook_road'); return s; };
+  it('is walked, not jumped: the town gate leads onto it and no time passes', () => {
+    const s = hero(age); const t = s.clock.minute; const g = mapById('millbrook')!.byId.get('east_road')!; walkTo(s, g.x, g.y);
+    expect(spatial(s)!.map).toBe('millbrook_road'); expect(s.location).toBe('millbrook'); expect(s.clock.minute).toBe(t);
+    expect(mapById('millbrook_road')!.byId.get('to_aldermere')!.def).toMatchObject({ type: 'exit', travel: 'aldermere' });
+  });
+  it('every find is reachable; the milestones give up the cache once, and it can be worn', () => {
+    const s = onRoad(); expect(step(s, 'waystation')).toBe('sign');
+    for (const m of ['mile_one', 'mile_two', 'mile_three']) expect(step(s, m)).toBe('look');
+    const gold = s.gold; expect(step(s, 'waystation')).toBe('look'); expect(s.gold).toBeGreaterThan(gold);
+    expect(JSON.stringify(s)).toContain('keepsake_road_boots'); expect(step(s, 'waystation')).toBe('sign');
+    expect(step(s, 'road_lookout')).toBe('look'); expect(step(s, 'road_lookout')).toBe('sign');
+  });
+  it('mending the cart leaves something each season, once', () => {
+    const s = onRoad(); expect(step(s, 'stream_ford')).toBe('sign');
+    step(s, 'broken_cart'); expect(read(s).road.cart).toBe(1); step(s, 'stream_ford'); step(s, 'broken_cart'); expect(read(s).road.cart).toBe(3);
+    const gold = s.gold; expect(step(s, 'waystation')).toBe('look'); expect(s.gold).toBeGreaterThan(gold); expect(step(s, 'waystation')).toBe('sign');
+    const back = deserialize(serialize(s)); expect(read(back).road).toEqual(read(s).road);
+    const turn = s.clock.turn; while (s.clock.turn === turn) advanceMinutes(s, 24 * HOUR); finish(s); expect(step(s, 'waystation')).toBe('look');
   });
 });

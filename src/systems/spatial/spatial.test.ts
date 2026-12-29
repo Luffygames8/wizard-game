@@ -82,7 +82,7 @@ describe('doors and gates', () => {
     expect(s.location).toBe('millbrook');                                 // interiors are the same place: no travel, no time
   });
   it('a route gate offers the existing travel action, and does not travel by itself', () => {
-    const s = hero(); at(s, 30, 21, 'e');
+    const s = hero(); at(s, 38, 9, 'e', 'millbrook_road');
     const r = step(s, 'e');
     expect(r).toEqual({ kind: 'gate', to: 'aldermere' });
     expect(s.location).toBe('millbrook');
@@ -90,13 +90,13 @@ describe('doors and gates', () => {
     expect(i.kind).toBe('gate'); if (i.kind === 'gate') expect(i.view.id).toBe('travel');
   });
   it('travelling through the engine hands the hero to the destination, and back again to the gate they left by', () => {
-    const s = hero(); at(s, 31, 21, 'e');
+    const s = hero(); at(s, 39, 9, 'e', 'millbrook_road');
     expect(doAction(s, 'travel', { to: 'aldermere' }).ok).toBe(true);
     expect(s.location).toBe('aldermere');
     expect(worldView(s)).toBeNull();                                      // Aldermere has no map yet: the menu is the fallback
     expect(doAction(s, 'travel', { to: 'millbrook' }).ok).toBe(true);
-    expect(pos(s)).toEqual({ map: 'millbrook', x: 30, y: 21, facing: 'w' }); // the east gate's arrival tile
-    expect(worldView(s)!.map.id).toBe('millbrook');
+    expect(pos(s)).toEqual({ map: 'millbrook_road', x: 38, y: 9, facing: 'w' }); // the far end of the east road
+    expect(worldView(s)!.map.id).toBe('millbrook_road');
   });
 });
 

@@ -13,6 +13,8 @@ export const PRACTICE = {
   /** once a life */
   story: { odo: ['smithing', 30], wren: ['alchemy', 30], bramble: ['bond', 30], hollis: ['research', 30] },
   box: ['research', 40], sightings: ['bond', 30],
+  /** the east road */
+  cart: ['smithing', 20], cache: ['exploration', 40], left: ['exploration', 6],
   chapter: 50,
   find: 80,
   calling: { wizard: 'magic', alchemist: 'alchemy', beast_tamer: 'bond', swordsman: 'martial', blacksmith: 'smithing', none: 'exploration' },
