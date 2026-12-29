@@ -22,6 +22,12 @@ export default content('armor', [
     desc: 'Heavy hide with a pocket for a gauge that someone filed by hand, very exactly.' },
   { id: 'keepsake_walking_cord', name: 'Walker’s Cord', slot: 'accessory', grade: 'fine', defense: 0, value: 6, mods: [{ target: 'res:stamina:max', add: 4 }],
     desc: 'A knotted cord, one knot for each road someone meant to take.' },
+  { id: 'keepsake_den_glass', name: 'Lookout’s Glass Bead', slot: 'accessory', grade: 'fine', defense: 0, value: 4, mods: [{ target: 'res:stamina:max', add: 4 }],
+    desc: 'A green bead you used to hold to one eye to watch the far bank. Everything still looks slightly underwater through it.' },
+  { id: 'keepsake_den_tin', name: 'The Den Tin', slot: 'accessory', grade: 'fine', defense: 0, value: 4, mods: [{ target: 'res:health:max', add: 4 }],
+    desc: 'A dented tin with a frog scratched on the lid. It rattles with two buttons, a tooth and an oath.' },
+  { id: 'keepsake_den_awl', name: 'The Den Awl', slot: 'hands', grade: 'fine', defense: 0, value: 4, mods: [{ target: 'xp:smithing', mul: 1.05 }],
+    desc: 'A blunt awl with a handle you both bound with string. It made every hole in that roof.' },
   { id: 'keepsake_road_boots', name: 'Carter’s Road Boots', slot: 'feet', grade: 'fine', defense: 1, value: 10, mods: [{ target: 'res:stamina:max', add: 5 }],
     desc: 'Resoled four times, each by a different town. Whoever wore them last kept count of the miles inside the left one.' },
 ]);

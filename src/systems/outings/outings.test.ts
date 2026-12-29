@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { actionMenu, doAction } from '../../core/actions';
 import { boot } from '../../core/boot';
+import { ageYears } from '../../core';
 import { calendar, advanceMinutes, HOUR } from '../../core/clock';
 import { choiceViews, choose, closeEvent } from '../../core/events';
 import { newRun } from '../../core/run';
@@ -14,6 +15,7 @@ import { ENDINGS, STORIES } from './stories';
 import { CHAPTERS, FINDS, npcOf, WORK, WORK_PAY } from './grown';
 import { DIRS, ensureSpatial, interact, mapById, npcsOnMap, planTap, spatial, step, type Facing } from '../spatial';
 import { opportunities } from './index';
+import { classmate } from './den';
 import { asks, ODO, WREN, BRAMBLE, HOLLIS, ROUND_PAY, KEPT_SILVER, lookScene } from './rules';
 import { read } from './state';
 import { apply } from './rules';
@@ -383,5 +385,36 @@ describe.each([10, 16] as const)('the east road at age %i', age => {
     const gold = s.gold; expect(step(s, 'waystation')).toBe('look'); expect(s.gold).toBeGreaterThan(gold); expect(step(s, 'waystation')).toBe('sign');
     const back = deserialize(serialize(s)); expect(read(back).road).toEqual(read(s).road);
     const turn = s.clock.turn; while (s.clock.turn === turn) advanceMinutes(s, 24 * HOUR); finish(s); expect(step(s, 'waystation')).toBe('look');
+  });
+});
+
+describe('the den under the willow', () => {
+  const den = (s: S) => read(s).den;
+  /** look at a spot and choose, if a chapter opens there */
+  const at = (s: S, spot: string, say?: string) => { const got = look(s, spot); if (say) { expect(got, `${spot}: ${say}`).toBe('look'); pick(s, say); } return got; };
+  const older = (s: S, age: number) => { while (ageYears(s) < age) nextSeason(s); finish(s); };
+  it('opens one chapter a year, only by going there, and ends in the thing you saved', () => {
+    const s = hero(10); const friend = classmate(s)!; const before = rel(s, friend);
+    at(s, 'den', '"For keeping'); expect(den(s)).toMatchObject({ step: 1, kind: 'keep' }); expect(rel(s, friend)).toBeGreaterThan(before);
+    expect(at(s, 'den')).toBe('sign'); expect(asks(s, ODO).map(a => a.id)).not.toContain('den_sack');   // not before eleven
+    expect(opportunities(s).find(o => o.id === 'den')!.state).toBe('locked');
+    older(s, 11); at(s, 'den', '"He does'); ask(s, ODO, 'den_sack'); pick(s, 'Take it'); at(s, 'den', 'Peg it'); expect(den(s).step).toBe(2);
+    older(s, 12); at(s, 'den', '"They can come'); older(s, 13); at(s, 'den', 'The awl'); expect(den(s)).toMatchObject({ step: 4, let: true, took: 'make' });
+    older(s, 14); at(s, 'carved_tree', 'Cut them'); older(s, 16); at(s, 'den', 'Give it');
+    expect(den(s).step).toBe(6); expect(JSON.stringify(s)).toContain('keepsake_den_awl'); expect(s.flags['outing:den']).toBe('give');
+    const back = deserialize(serialize(s)); expect(read(back).den).toEqual(den(s));
+    nextSeason(s); finish(s); const gold = s.gold; at(s, 'den', 'Take the coin'); expect(s.gold).toBe(gold + 1); expect(at(s, 'den')).toBe('sign');
+  });
+  it('nothing is lost by coming late: every chapter is still there, and each can be done at once', () => {
+    const s = hero(10); older(s, 14);
+    at(s, 'den', '"For watching'); at(s, 'den', '"He does'); ask(s, ODO, 'den_sack'); pick(s, 'Take it'); at(s, 'den', 'Peg it');
+    at(s, 'den', '"It is ours'); at(s, 'den', 'The watching'); at(s, 'carved_tree', 'Cut them'); expect(at(s, 'den')).toBe('sign');
+    expect(den(s)).toMatchObject({ step: 5, let: false });
+  });
+  it('a grown hero who never found it can still clear it for others', () => {
+    const s = hero(10); older(s, 16); at(s, 'den', 'Clear it out'); expect(den(s).step).toBe(6);
+  });
+  it('a damaged block reads as not found', () => {
+    const s = hero(10); s.sys.outings = { den: { step: 99, kind: 'x', took: 4 } } as never; expect(den(s)).toEqual({ step: 6 });
   });
 });

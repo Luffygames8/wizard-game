@@ -43,6 +43,11 @@ Three milestones lead to a box at the waystation (once, with boots to wear); a b
 at the waystation each season; a stone can be added at the lookout. Open at both ages, nothing expires. Missing artwork: milestones, a handcart,
 a ruined waystation and hearth, a cairn (they are drawn as plain rocks, walls or ground today).
 
+## The den under the willow
+New Life only. A childhood friendship in six chapters at a hollow over the bridge, opening at ages 10, 11, 12, 13, 14 and 16, each only by going there
+(one needs sacking from Odo, one is at the old beech). Choices: what the den is for, whether a smaller child is let in, what is saved from the flood
+(which becomes the keepsake) and what happens to the den at sixteen. An age opens a chapter and never closes one. Missing artwork: the den and willow roots.
+
 ## Interface
 `opportunities(s)` in `src/systems/outings` lists only what the hero has come across (`types.ts`).
 
