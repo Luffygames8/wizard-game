@@ -62,3 +62,10 @@
 ## Eighth slice (time passing inside an action)
 - An action taken from the map that lasts a day or more now says what came of it, how many days passed and a new season, as a passing line (`game/passed.ts`, used by `perform` in `Play.tsx`). Reported for `hear_folktales` and `martial_drill` (23 days in silence). No extra tap; rules unchanged.
 - Full `verify.mjs`: 30 of 30. Phone-size check of drill and folktales in portrait and landscape through the test hook (the map spots themselves are on world's branch).
+
+## Ninth slice (onboarding, goals, new-player findings)
+- "Next": `onboarding/goal.ts` (first days from `firstDays.ts`, then an open investigation, then an opportunity under way). Shown in the Start menu and, for the first days, in the Journal; announced once when it changes and on loading. No persistent line over the world.
+- The "Getting about" hint clears itself after a talk or a look. The hint chip wraps and carries an arrow. Notices no longer block taps.
+- Testing thread's findings 1-6: walk to the person the row means; Plan your time starts with something chosen; planning and academies are listed last during the first days; a quiet season says it passed; the calling picker shows the revealed talents; hint readable.
+- Checks: `verify.mjs` 29/30, the one failure (hint chip wider than the small-chip limit) fixed and s18 re-run. No save change.
+- Not changed, for world or coordinator: academy names at ten are jargon (content).

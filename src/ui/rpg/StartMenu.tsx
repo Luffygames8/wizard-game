@@ -13,9 +13,9 @@ export const START_ENTRIES: (MenuEntry & { id: StartPage })[] = [
   { id: 'settings', label: 'Settings', icon: 'settings' },
 ];
 
-export default function StartMenu({ onClose, onPage, extra = [] }: { onClose: () => void; onPage: (p: StartPage) => void; extra?: (MenuEntry & { id: StartPage })[] }) {
+export default function StartMenu({ onClose, onPage, extra = [], later = [], goal }: { onClose: () => void; onPage: (p: StartPage) => void; extra?: (MenuEntry & { id: StartPage })[]; /** things that skip or leave the town, listed last */ later?: (MenuEntry & { id: StartPage })[]; /** what to do next, shown above the entries */ goal?: string }) {
   const [index, setIndex] = useState(0);
-  const entries = [...extra, ...START_ENTRIES];
+  const entries = [...extra, ...START_ENTRIES, ...later];
   const choose = (i: number) => onPage(entries[i].id);
   useListInput({ count: entries.length, index, setIndex, onChoose: () => choose(index), onCancel: onClose });
   return (
@@ -27,6 +27,7 @@ export default function StartMenu({ onClose, onPage, extra = [] }: { onClose: ()
           <button className="rpg-start-close" aria-label="Close menu" onClick={onClose}>✕</button>
         </div>
         <div className="rpg-body">
+          {goal && <p className="rpg-goal"><b>Next</b> {goal}</p>}
           <MenuList items={entries} index={index} onIndex={setIndex} onChoose={e => choose(entries.findIndex(x => x.id === e.id))} iconPx={24} />
         </div>
       </nav>

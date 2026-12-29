@@ -11,7 +11,8 @@ export default function WeekPage({ s, onBack, onLive }: { s: RunState; onBack: (
   const options = typeof o === 'string' ? { lessonOffered: false, interests: [] } : o;
   const last = lastRoutine(s);
   const [lesson, setLesson] = useState(options.lessonOffered && (last?.lesson ?? true));
-  const [interest, setInterest] = useState(() => options.interests.findIndex(i => i.id === last?.interest));
+  // without a lesson to take, start on something to do, so the first press is never a dead end
+  const [interest, setInterest] = useState(() => { const was = options.interests.findIndex(i => i.id === last?.interest); return was < 0 && !last && !options.lessonOffered && options.interests.length ? 0 : was; });
   const [span, setSpan] = useState(() => Math.max(0, SPANS.findIndex(x => x.id === last?.until)));
   const [index, setIndex] = useState(0);
   const chosen = options.interests[interest];

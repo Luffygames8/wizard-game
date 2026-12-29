@@ -10,6 +10,7 @@
 import { find, type RunState } from '../../../core';
 import { LEGEND_CHAINS } from '../../../core/save';
 import { all } from '../../../core';
+import { firstDaysGoal } from '../../onboarding/firstDays';
 import { SEASONS } from '../../../data/schemas';
 import type { InstState } from '../../../systems/institutions/state';
 import type { SmithState } from '../../../systems/smithing/state';
@@ -42,6 +43,10 @@ function chainEntries(s: RunState, legendary: boolean): Pursuit[] {
   return out;
 }
 
+registerPursuitCategory({
+  id: 'now', label: 'Now', icon: 'journal', order: 1,
+  collect: s => guarded(() => { const next = firstDaysGoal(s); return next ? [{ id: 'first_days', title: 'The first days', status: 'active', lines: [next] }] : []; }),
+});
 registerPursuitCategory({ id: 'stories', label: 'Stories', icon: 'journal', order: 10, collect: s => guarded(() => chainEntries(s, false)) });
 registerPursuitCategory({ id: 'legends', label: 'Legendary quests', icon: 'journal', order: 20, collect: s => guarded(() => chainEntries(s, true)) });
 
