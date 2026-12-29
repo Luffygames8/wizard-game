@@ -76,3 +76,10 @@ Top three: (1) after "Let the season pass", "Walk there" arrives at 00:00, dark,
 (2) the schoolroom interior is crude placeholder art, seen in the first minutes; (3) places cannot be found or seen: diary rows for spots have no
 walk button, and nothing stands where a story waits.
 Smaller: stacked notices cover the after-time card at sixteen; "Bramble is looking for someone" row stays after Bramble has left Millbrook.
+
+## Daylight arrival (systems 4c9045f on 4c720af), checked 2026-12-29: clear to merge
+Build and 1884 tests pass. By touch (emulated phone): grown after a season 00:00 -> 07:00 and the scene opens; a child from midnight the same;
+a child in the morning gets plain "Walk there". Waiting changes the clock only (20 night waits in one season, by rules; touch diff shows clock,
+action count and the usual season board refresh). The floating card hides behind a notice (notice injected to test). Not exercised: a night-only
+walk, because no diary row I could build offers one; the fireflies sighting row ("Try night, below the orchard") has no walk button at all.
+No landscape, WebKit or verify.mjs.
