@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { all, advanceMinutes, calendar, choiceViews, choose, closeEvent, HOUR, newCtx, newRun, type RunState } from '../../core';
+import { all, advanceMinutes, calendar, evalCond, choiceViews, choose, closeEvent, HOUR, newCtx, newRun, type RunState } from '../../core';
 import { boot } from '../../core/boot';
 import { deserialize, serialize } from '../../core/save';
 import { metaFor } from '../../sim/sim';
@@ -9,7 +9,7 @@ import { THREADS } from '../../data/outings/sit.table';
 import { opportunities } from './list';
 import { apply, lookScene } from './rules';
 import { read } from './state';
-import { beatById, gate, sitScene } from './sit';
+import { beatById, gate, pool, sitScene } from './sit';
 
 beforeAll(() => { expect(boot()).toEqual([]); });
 type S = RunState;
@@ -80,5 +80,27 @@ describe('ten years in Millbrook', () => {
   }, 60000);
   it('a hero the town does not know gets nothing made for them', () => {
     const s = adult(7, 'wizard'); season(s); expect(s.sys.outings).toBeUndefined();
+  });
+});
+
+describe('leaving a matter, and coming after someone', () => {
+  it('an ignored matter steps back so others come forward, and is still there later', () => {
+    const s = adult(7, 'wizard'); s.location = 'millbrook'; s.sys.outings = { v: 1 } as never;
+    const front: string[] = []; for (let i = 0; i < 40; i++) { season(s); s.location = 'millbrook'; front.push(read(s).sit!.cur!); }
+    expect(new Set(front).size).toBeGreaterThan(6);
+    expect(front.every(Boolean)).toBe(true);
+    expect(read(s).sit!.done).toEqual({});
+    expect(front.slice(3).includes(front[0])).toBe(true);   // set aside, not dropped
+  }, 60000);
+  it('an apprentice hears it as the predecessor’s deed and is not told the story again', () => {
+    const r = live(adult(7, 'wizard'), 40, 0), over = THREADS.find(t => read(r.s).sit!.done[t.beats[2].id])!, pick = read(r.s).sit!.done[over.beats[2].id].pick;
+    const ev = (k: string) => all('event').find(e => e.id === `sp_sit_${k}${over.key}_${pick}`)!;
+    expect(evalCond(r.s, ev('').cond)).toBe(true); expect(evalCond(r.s, ev('before_').cond)).toBe(false);
+    r.s.sys.outings = { v: 1 } as never;   // what succession carries: the flag, none of the mentor's record
+    expect(evalCond(r.s, ev('').cond)).toBe(false); expect(evalCond(r.s, ev('before_').cond)).toBe(true);
+    expect(pool(r.s, read(r.s)).some(p => beatById(p.beat.id)!.thread.key === over.key)).toBe(false);
+  }, 60000);
+  it('every ending has both tellings', () => {
+    for (const t of THREADS) for (const c of t.beats[2].choices) expect(c.before, `${t.key}.${c.id}`).toBeTruthy();
   });
 });

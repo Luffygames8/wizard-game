@@ -12,7 +12,7 @@ export interface Gate {
   /** at least this much standing with a townsperson */
   rel?: readonly [string, number];
 }
-export interface SitChoice { id: string; say: string; reply: string; if?: Gate; gold?: number; leaves?: number; pearl?: true; rel?: Record<string, number>; trace?: string }
+export interface SitChoice { id: string; say: string; reply: string; if?: Gate; gold?: number; leaves?: number; pearl?: true; rel?: Record<string, number>; trace?: string; /** the same ending, told to an apprentice who took over: the deed was the predecessor's (D21) */ before?: string }
 export interface Beat { id: string; title: string; lead: string; mark: string; map?: string; when?: Gate; text: string; alt?: readonly (readonly [Gate, string])[]; choices: readonly SitChoice[] }
 export interface Thread { key: string; teller: string; beats: readonly [Beat, Beat, Beat] }
 
@@ -47,9 +47,9 @@ export const THREADS: readonly Thread[] = [
       text: 'New timber, smelling sweet. Hollis holds a ribbon she is clearly embarrassed by. Before she cuts it, someone has to settle what kind of bridge this is.',
       alt: [[{ did: { bridge2: ['beech', 'names'] } }, 'The new planks are pale beech. An old man stands at one end and will not step on them. Hollis holds a ribbon and waits to hear what kind of bridge this is.']],
       choices: [
-        c('toll', 'A small toll, kept for repairs', 'It will outlive all of you. That is the point, says Hollis.', { rel: { [H]: 5 }, trace: '"The toll box has nails money in it for the first time since my mother. Do not tell anyone how much."' }),
-        c('free', 'Free to all who cross', 'Odo\'s flour goes out cheaper and the boards begin, quietly, to wear.', { rel: { [O]: 6 }, trace: '"Free bridge. Lovely. I walk it every week with a hammer, also free."' }),
-        c('name', 'Name it for someone who never got thanked', 'You say the name. There is a silence, then an old woman has to sit down.', { rel: { [H]: 3, [W]: 3 }, trace: '"She still crosses it twice to hear it called by his name. Good choosing."' }),
+        c('toll', 'A small toll, kept for repairs', 'It will outlive all of you. That is the point, says Hollis.', { rel: { [H]: 5 }, before: '"The toll box still pays for the nails. That was the doing of the one before you. I only empty it."', trace: '"The toll box has nails money in it for the first time since my mother. Do not tell anyone how much."' }),
+        c('free', 'Free to all who cross', 'Odo\'s flour goes out cheaper and the boards begin, quietly, to wear.', { rel: { [O]: 6 }, before: '"Free to cross, as the one before you had it. I still walk it with a hammer."', trace: '"Free bridge. Lovely. I walk it every week with a hammer, also free."' }),
+        c('name', 'Name it for someone who never got thanked', 'You say the name. There is a silence, then an old woman has to sit down.', { rel: { [H]: 3, [W]: 3 }, before: '"She crosses it to hear it called by his name. Somebody said that name out loud, before your time."', trace: '"She still crosses it twice to hear it called by his name. Good choosing."' }),
       ] },
   ] },
   { key: 'marget', teller: O, beats: [
@@ -73,9 +73,9 @@ export const THREADS: readonly Thread[] = [
     { id: 'marget3', title: 'Who runs the wheel', lead: 'Odo cannot manage the stairs any more', mark: 'mill_wall',
       text: 'Odo is sitting on the bottom step, not the way a person sits when they mean to get up soon. "Knees," he says. Marget stands above with the sluice key, waiting to be given it and too proud to ask.',
       choices: [
-        c('key', 'Tell him to give her the key', 'He holds it a long time. When he lets go he looks ten years lighter and very annoyed about it.', { rel: { [O]: 4 }, trace: '"She runs it better than me. You will never hear that again, so enjoy it."' }),
-        c('rig', 'Rig a rope hoist so he can stay at it', 'Ugly, creaking, excellent. He rides to the loft like a sack of his own flour.', { gold: -5, rel: { [O]: 8 }, trace: '"Up I go. Children pay to watch. I am considering charging."' }),
-        c('boy', 'Say the town needs a third miller, learning now', 'Hollis takes it up. Brother and sister agree on one thing at last, which is that whoever it is will be hopeless.', { rel: { [H]: 6 }, trace: '"The new lad put a sack in the race. We both shouted. It was the nicest afternoon in years."' }),
+        c('key', 'Tell him to give her the key', 'He holds it a long time. When he lets go he looks ten years lighter and very annoyed about it.', { rel: { [O]: 4 }, before: '"She runs it well. It took somebody before you to tell me to hand over the key."', trace: '"She runs it better than me. You will never hear that again, so enjoy it."' }),
+        c('rig', 'Rig a rope hoist so he can stay at it', 'Ugly, creaking, excellent. He rides to the loft like a sack of his own flour.', { gold: -5, rel: { [O]: 8 }, before: '"Still riding that hoist. Your teacher strung it, so do not frown at the knots."', trace: '"Up I go. Children pay to watch. I am considering charging."' }),
+        c('boy', 'Say the town needs a third miller, learning now', 'Hollis takes it up. Brother and sister agree on one thing at last, which is that whoever it is will be hopeless.', { rel: { [H]: 6 }, before: '"We have a third miller because the one before you said we should. We still shout at him."', trace: '"The new lad put a sack in the race. We both shouted. It was the nicest afternoon in years."' }),
       ] },
   ] },
   { key: 'joss', teller: H, beats: [
@@ -101,9 +101,9 @@ export const THREADS: readonly Thread[] = [
       text: 'A lean young carter is warming their hands. It takes you a moment. "They have offered me the toll on the second hill," says Joss. "Somebody there asked who taught me to be straight. I did not know what to tell them."',
       alt: [[{ did: { joss2: ['stay'] } }, 'Joss is at the hearth, not going anywhere, only looking at the road. "You asked for one year and I have given more. Odo says the mill could be mine after Marget. Would you take it?"']],
       choices: [
-        c('take', 'Tell Joss to take it', 'A nod. Some things only needed saying by someone else.', { rel: { [H]: 4 }, trace: '"The Joss boy sends the toll accounts for me to check. They never need checking. He sends them anyway."' }),
-        c('home', 'Tell Joss there is a place at home', 'Joss looks down the road a long time, and then picks up the bag from the home side.', { rel: { [O]: 8 }, trace: '"Flour boy, they still call him. He owns the flour now. He answers to it."' }),
-        c('own', 'Say the choosing is the whole point, and it is not yours', 'It is the first time, Joss says, that anyone has left it there.', { pearl: true, rel: { [W]: 3 }, trace: '"Came through at midsummer. Asked after you, and pretended not to."' }),
+        c('take', 'Tell Joss to take it', 'A nod. Some things only needed saying by someone else.', { rel: { [H]: 4 }, before: '"The Joss boy still sends me his toll accounts. He took the post on the word of the one before you."', trace: '"The Joss boy sends the toll accounts for me to check. They never need checking. He sends them anyway."' }),
+        c('home', 'Tell Joss there is a place at home', 'Joss looks down the road a long time, and then picks up the bag from the home side.', { rel: { [O]: 8 }, before: '"He owns the flour now. The one before you told him there was a place here."', trace: '"Flour boy, they still call him. He owns the flour now. He answers to it."' }),
+        c('own', 'Say the choosing is the whole point, and it is not yours', 'It is the first time, Joss says, that anyone has left it there.', { pearl: true, rel: { [W]: 3 }, before: '"He came through again. Said someone before you once left a choice with him and never took it back."', trace: '"Came through at midsummer. Asked after you, and pretended not to."' }),
       ] },
   ] },
   { key: 'pies', teller: H, beats: [
@@ -127,9 +127,9 @@ export const THREADS: readonly Thread[] = [
     { id: 'pies3', title: 'The lean winter', lead: 'The inn has stopped serving suppers', mark: 'hollow_log',
       text: 'Poor harvest. The inn kitchen is shut, and people who never needed a pie are counting coppers for one. Pell has flour for perhaps a month.',
       choices: [
-        c('feed', 'Ask her to bake for whoever comes, and find the flour', 'You go door to door. Odo gives more than he can, swearing throughout.', { gold: -8, rel: { [O]: 6, [H]: 6 }, trace: '"Nobody went hungry that winter. I have written that down, because people will not believe it."' }),
-        c('sell', 'Sell at cost and keep the oven alive', 'Sensible. There will be pies next year, and everyone knows whose doing that is.', { rel: { [H]: 5 }, trace: '"Pell is still trading. Not every good thing from that winter was heroic."' }),
-        c('both', 'Bring the cook and the widow to one table', 'They argue about salt until midnight and then run one kitchen until spring.', { rel: { [H]: 4, [W]: 4 }, trace: '"They own the oven together now. They have not agreed about salt."' }),
+        c('feed', 'Ask her to bake for whoever comes, and find the flour', 'You go door to door. Odo gives more than he can, swearing throughout.', { gold: -8, rel: { [O]: 6, [H]: 6 }, before: '"Nobody went hungry that winter. It was before your time, and it was not my doing alone."', trace: '"Nobody went hungry that winter. I have written that down, because people will not believe it."' }),
+        c('sell', 'Sell at cost and keep the oven alive', 'Sensible. There will be pies next year, and everyone knows whose doing that is.', { rel: { [H]: 5 }, before: '"Pell is still trading, because the one before you kept her oven alive."', trace: '"Pell is still trading. Not every good thing from that winter was heroic."' }),
+        c('both', 'Bring the cook and the widow to one table', 'They argue about salt until midnight and then run one kitchen until spring.', { rel: { [H]: 4, [W]: 4 }, before: '"They still share that oven. Somebody before you sat them at one table and did not let them up."', trace: '"They own the oven together now. They have not agreed about salt."' }),
       ] },
   ] },
   { key: 'friend', teller: W, beats: [
@@ -154,9 +154,9 @@ export const THREADS: readonly Thread[] = [
       text: 'Nan is on the willow bank with stained hands, a way of standing that is new, and a bundle of cloth the colour of evening. "I could set up here," she says. "If the town will have something that stinks."',
       alt: [[{ did: { friend2: ['stay'] } }, 'Nan never went. She is on the willow bank boiling onion skins in her mother\'s only pot. "I taught myself. Badly. If I did it properly, here, would the town put up with the stink?"']],
       choices: [
-        c('here', 'Find her a spot downwind', 'By the bridge, where the river takes the colour. The fish are briefly yellow.', { rel: { [H]: 4 }, trace: '"The dyer by the bridge pays her dues on time. Purple coins, but on time."' }),
-        c('buy', 'Buy the first bolt', 'She will not take what it is worth, and you will not pay less.', { gold: -6, rel: { [W]: 6 }, trace: '"She says you were her first customer. She says it to the other customers, to shame them."' }),
-        c('wren', 'Send her to learn the plants from Wren', 'Two stubborn people and a cauldron. Something remarkable and something unwearable come out.', { rel: { [W]: 7 }, trace: '"Your Nan has found a green I did not know. I am pleased and it is very hard for me."' }),
+        c('here', 'Find her a spot downwind', 'By the bridge, where the river takes the colour. The fish are briefly yellow.', { rel: { [H]: 4 }, before: '"The dyer by the bridge pays her dues. The one before you found her the spot."', trace: '"The dyer by the bridge pays her dues on time. Purple coins, but on time."' }),
+        c('buy', 'Buy the first bolt', 'She will not take what it is worth, and you will not pay less.', { gold: -6, rel: { [W]: 6 }, before: '"She still tells customers about her first one. That was before you, so do not look pleased."', trace: '"She says you were her first customer. She says it to the other customers, to shame them."' }),
+        c('wren', 'Send her to learn the plants from Wren', 'Two stubborn people and a cauldron. Something remarkable and something unwearable come out.', { rel: { [W]: 7 }, before: '"Nan found me another new green. It was your teacher who sent her to me, and I have not recovered."', trace: '"Your Nan has found a green I did not know. I am pleased and it is very hard for me."' }),
       ] },
   ] },
   { key: 'cures', teller: W, beats: [
@@ -181,9 +181,9 @@ export const THREADS: readonly Thread[] = [
       text: 'No cart. Aldous is grey and shaking, propped against the stone. "Do not give me one of mine," he says.',
       alt: [[{ did: { cures2: ['aldous'] } }, 'Aldous has come back without the cart. "Those two nights," he says. "I have been no good at lying since. Is there anyone here who needs a person who can boil things?"']],
       choices: [
-        c('nurse', 'Get him to Wren', 'She scolds him for eight days without stopping. He recovers out of self-defence.', { rel: { [W]: 6 }, trace: '"He labels my jars now. Truthfully. It pains him."' }),
-        c('work', 'Put it to the town that he stays and works', 'Hollis lets it through with conditions that fill a page.', { rel: { [H]: 6 }, trace: '"Aldous has sold nothing false in a year. I check. He likes that I check."' }),
-        c('coin', 'Give him the road fare and no lecture', 'He looks at the coins longer than they deserve.', { gold: -6, rel: { [O]: 3 }, trace: '"That quack sent flour money from downriver. No name on it. Bad handwriting."' }),
+        c('nurse', 'Get him to Wren', 'She scolds him for eight days without stopping. He recovers out of self-defence.', { rel: { [W]: 6 }, before: '"He still labels my jars. The one before you carried him to my door."', trace: '"He labels my jars now. Truthfully. It pains him."' }),
+        c('work', 'Put it to the town that he stays and works', 'Hollis lets it through with conditions that fill a page.', { rel: { [H]: 6 }, before: '"Aldous has sold nothing false. The one before you spoke for him, and I still check."', trace: '"Aldous has sold nothing false in a year. I check. He likes that I check."' }),
+        c('coin', 'Give him the road fare and no lecture', 'He looks at the coins longer than they deserve.', { gold: -6, rel: { [O]: 3 }, before: '"That quack sent flour money again. Someone before you gave him his road fare."', trace: '"That quack sent flour money from downriver. No name on it. Bad handwriting."' }),
       ] },
   ] },
   { key: 'eyes', teller: B, beats: [
@@ -206,9 +206,9 @@ export const THREADS: readonly Thread[] = [
     { id: 'eyes3', title: 'The far bank', lead: 'Bramble wants to be taken to the far bank', mark: 'heron_reeds',
       text: '"Take me to the reeds," says Bramble. "I want to be told what is there while I can still argue about it."',
       choices: [
-        c('tell', 'Tell him exactly what you see', 'A grey bird on one leg, weed, a broken basket. He disputes the basket.', { rel: { [B]: 8 }, trace: '"Heron still there? Do not improve it. Left leg or right?"' }),
-        c('better', 'Make it a little better than it is', 'Two herons. He lets a moment go by. "Good," he says, to you or to the lie.', { rel: { [B]: 5 }, trace: '"Two herons, you told me. I have been enjoying the second one very much."' }),
-        c('quiet', 'Sit and let him listen instead', 'He names five birds you had not noticed and does not need you for any of it. He seems glad to find that out.', { rel: { [B]: 6, [W]: 3 }, trace: '"I hear more than I saw. Do not tell the others, they will want to close their eyes."' }),
+        c('tell', 'Tell him exactly what you see', 'A grey bird on one leg, weed, a broken basket. He disputes the basket.', { rel: { [B]: 8 }, before: '"The one before you told me what was there and nothing extra. Is the heron still on its left leg?"', trace: '"Heron still there? Do not improve it. Left leg or right?"' }),
+        c('better', 'Make it a little better than it is', 'Two herons. He lets a moment go by. "Good," he says, to you or to the lie.', { rel: { [B]: 5 }, before: '"Your teacher told me there were two herons. I have kept the second one. Do not spoil it."', trace: '"Two herons, you told me. I have been enjoying the second one very much."' }),
+        c('quiet', 'Sit and let him listen instead', 'He names five birds you had not noticed and does not need you for any of it. He seems glad to find that out.', { rel: { [B]: 6, [W]: 3 }, before: '"Somebody before you sat me down and shut up. Best thing anyone did that year."', trace: '"I hear more than I saw. Do not tell the others, they will want to close their eyes."' }),
       ] },
   ] },
   { key: 'dog', teller: O, beats: [
@@ -232,9 +232,9 @@ export const THREADS: readonly Thread[] = [
     { id: 'dog3', title: 'The night she barks', lead: 'A dog is barking at the mill and will not stop', mark: 'mill_wall',
       text: 'It is the yellow dog, hoarse, at the foot of the mill stairs. There is a smell of hot meal and something ticking in the dark above.',
       choices: [
-        c('up', 'Go up and smother it', 'A lamp knocked into the bran. You beat it out with a sack and your own coat.', { gold: -3, rel: { [O]: 8 }, trace: '"That yellow animal sleeps on the best sacks now. I have stopped arguing."' }),
-        c('wake', 'Wake the street', 'Buckets hand to hand in nightshirts. The mill stands, and everyone has seen everyone\'s feet.', { rel: { [O]: 5, [H]: 5 }, trace: '"The bucket line is on the town roll now. So is the dog, as a ratepayer."' }),
-        c('drown', 'Open the sluice into the floor channel', 'A clever old trough you only half remembered. The floor floods, the fire dies, the flour suffers.', { rel: { [O]: 3, [H]: 6 }, trace: '"Wet flour for a week and a mill still over it. I call that cheap."' }),
+        c('up', 'Go up and smother it', 'A lamp knocked into the bran. You beat it out with a sack and your own coat.', { gold: -3, rel: { [O]: 8 }, before: '"That yellow dog still has the best sacks. Ask who went up the stairs after her. Before your time."', trace: '"That yellow animal sleeps on the best sacks now. I have stopped arguing."' }),
+        c('wake', 'Wake the street', 'Buckets hand to hand in nightshirts. The mill stands, and everyone has seen everyone\'s feet.', { rel: { [O]: 5, [H]: 5 }, before: '"The bucket line is on the roll yet. The one before you got us all out in our nightshirts."', trace: '"The bucket line is on the town roll now. So is the dog, as a ratepayer."' }),
+        c('drown', 'Open the sluice into the floor channel', 'A clever old trough you only half remembered. The floor floods, the fire dies, the flour suffers.', { rel: { [O]: 3, [H]: 6 }, before: '"Still a mill over our heads. The one before you opened the sluice, and I swept for a week."', trace: '"Wet flour for a week and a mill still over it. I call that cheap."' }),
       ] },
   ] },
   { key: 'field', teller: H, beats: [
@@ -258,9 +258,9 @@ export const THREADS: readonly Thread[] = [
     { id: 'field3', title: 'Crake sells', lead: 'Crake is selling his field', mark: 'stone_west',
       text: 'He is giving up. A buyer from the city offers most. Ilse offers what she has. He asks you, which surprises you both.',
       choices: [
-        c('ilse', 'Sell to Ilse and take payments', 'He will be owed money by her for eight years, and visit about it often.', { rel: { [H]: 6 }, trace: '"She paid him early. He was quite put out."' }),
-        c('city', 'Take the high price', 'He leaves comfortably. The field grows a fence with a locked gate.', { gold: 5, rel: { [H]: -3 }, trace: '"A locked gate on a path we used for a hundred years. I am reading very old documents at night."' }),
-        c('common', 'Ask the town to buy it as common', 'A meeting of record length. It passes by two hands.', { gold: -10, rel: { [H]: 8 }, trace: '"Common field. My name is on the deed with the others, and yours should be."' }),
+        c('ilse', 'Sell to Ilse and take payments', 'He will be owed money by her for eight years, and visit about it often.', { rel: { [H]: 6 }, before: '"Ilse paid off that field. The one before you told Crake who to sell to."', trace: '"She paid him early. He was quite put out."' }),
+        c('city', 'Take the high price', 'He leaves comfortably. The field grows a fence with a locked gate.', { gold: 5, rel: { [H]: -3 }, before: '"The locked gate is still there. Crake sold high on the advice of the one before you."', trace: '"A locked gate on a path we used for a hundred years. I am reading very old documents at night."' }),
+        c('common', 'Ask the town to buy it as common', 'A meeting of record length. It passes by two hands.', { gold: -10, rel: { [H]: 8 }, before: '"Common field. My name is on the deed beside the name of the one before you."', trace: '"Common field. My name is on the deed with the others, and yours should be."' }),
       ] },
   ] },
   { key: 'water', teller: H, beats: [
@@ -284,9 +284,9 @@ export const THREADS: readonly Thread[] = [
     { id: 'water3', title: 'Sowerby ruined', lead: 'Sowerby is back on foot', mark: 'heron_reeds',
       text: 'No cord, one boot bad. His backers have dropped him. He is standing where he first measured, and he asks you, before anyone, whether there is any work.',
       choices: [
-        c('mill', 'Send him to carry sacks', 'He is terrible at it and does not stop.', { rel: { [O]: 6 }, trace: '"The gentleman can lift one sack now. We had a small ceremony."' }),
-        c('maps', 'Have him draw the town its water, properly', 'Best map Millbrook has had. Nobody will cheat it of the river while that hangs on the wall.', { gold: -5, rel: { [H]: 7 }, trace: '"His map is on my wall. When the next pleasant man comes, I shall simply point."' }),
-        c('road', 'Wish him well and point to the road', 'He thanks you for the directions, and seems to mean it.', { rel: { [W]: 2 }, trace: '"Somebody saw Sowerby two towns on, measuring very little, for wages."' }),
+        c('mill', 'Send him to carry sacks', 'He is terrible at it and does not stop.', { rel: { [O]: 6 }, before: '"The gentleman lifts two sacks now. It was your teacher who sent him to me."', trace: '"The gentleman can lift one sack now. We had a small ceremony."' }),
+        c('maps', 'Have him draw the town its water, properly', 'Best map Millbrook has had. Nobody will cheat it of the river while that hangs on the wall.', { gold: -5, rel: { [H]: 7 }, before: '"His map is still on my wall. The one before you had him draw it."', trace: '"His map is on my wall. When the next pleasant man comes, I shall simply point."' }),
+        c('road', 'Wish him well and point to the road', 'He thanks you for the directions, and seems to mean it.', { rel: { [W]: 2 }, before: '"Sowerby was seen again, earning wages. The one before you pointed him down the road."', trace: '"Somebody saw Sowerby two towns on, measuring very little, for wages."' }),
       ] },
   ] },
   { key: 'school', teller: H, beats: [
@@ -310,9 +310,9 @@ export const THREADS: readonly Thread[] = [
       text: 'It is the custom that someone reads the year\'s roll. This year it is Hazel, who is shaking. She asks whether you will stand where she can see you.',
       alt: [[{ did: { school2: ['leave'] } }, 'Someone else is reading the roll. At the back, hay in her hair, Hazel is mouthing the names and getting some wrong. She sees you see her.']],
       choices: [
-        c('stand', 'Stand where she can see', 'She loses her place once, finds you, finds it.', { rel: { [H]: 5 }, trace: '"Hazel keeps my second book now. She corrects me. In ink."' }),
-        c('name', 'Ask for your own name to be left to the end', 'Something to read toward. She gets there with a flourish.', { rel: { [H]: 4, [W]: 4 }, trace: '"She still says your name more loudly than the others. I have mentioned it."' }),
-        c('send', 'Put by something toward more schooling for her', 'You do not tell her whose it is. She works it out inside a week.', { gold: -12, rel: { [H]: 8 }, trace: '"Letters from the city school. Long ones. Mostly complaints about the food, beautifully spelled."' }),
+        c('stand', 'Stand where she can see', 'She loses her place once, finds you, finds it.', { rel: { [H]: 5 }, before: '"Hazel corrects my book. She says someone before you stood where she could see."', trace: '"Hazel keeps my second book now. She corrects me. In ink."' }),
+        c('name', 'Ask for your own name to be left to the end', 'Something to read toward. She gets there with a flourish.', { rel: { [H]: 4, [W]: 4 }, before: '"Hazel still reads one name louder than the rest. It is not yours, and do not mind that."', trace: '"She still says your name more loudly than the others. I have mentioned it."' }),
+        c('send', 'Put by something toward more schooling for her', 'You do not tell her whose it is. She works it out inside a week.', { gold: -12, rel: { [H]: 8 }, before: '"Letters still come from the city school. The one before you paid toward it, quietly."', trace: '"Letters from the city school. Long ones. Mostly complaints about the food, beautifully spelled."' }),
       ] },
   ] },
   { key: 'ring', teller: W, beats: [
@@ -337,9 +337,9 @@ export const THREADS: readonly Thread[] = [
       alt: [[{ past: 'wheel_freed' }, '"Since your keeper of the wheel went free," says Wren, "the lights go all the way round again. I think the ring is how this town used to say thank you to it, before somebody thought they were too sensible."'],
         [{ past: 'wheel_bound' }, '"The lights stop at one stone," says Wren quietly, "the one that faces the mill. I think the ring was how this town asked things of the river instead of taking them. You may want to think about that wheel."']],
       choices: [
-        c('bread', 'Begin leaving the bread again', 'A heel of loaf in the middle. By morning, crumbs and a wet print.', { rel: { [W]: 8 }, trace: '"Pell bakes a little one for it now. She says it is for the birds, loudly, so it knows she is not fussed."' }),
-        c('write', 'Have it written into the town book', 'So that the next sensible person has to argue with ink.', { rel: { [H]: 7 }, trace: '"Page forty. The Longest Night. I added a penalty for forgetting, then took it out."' }),
-        c('secret', 'Let it stay something only you two know', 'Wren looks very pleased and says nothing whatever, at length.', { pearl: true, rel: { [W]: 6 }, trace: '"Longest night soon," says Wren, to the air, exactly as you pass.' }),
+        c('bread', 'Begin leaving the bread again', 'A heel of loaf in the middle. By morning, crumbs and a wet print.', { rel: { [W]: 8 }, before: '"The bread still goes out on the longest night. The one before you started it again."', trace: '"Pell bakes a little one for it now. She says it is for the birds, loudly, so it knows she is not fussed."' }),
+        c('write', 'Have it written into the town book', 'So that the next sensible person has to argue with ink.', { rel: { [H]: 7 }, before: '"It is on page forty of the town book, because the one before you would not let it be forgotten."', trace: '"Page forty. The Longest Night. I added a penalty for forgetting, then took it out."' }),
+        c('secret', 'Let it stay something only you two know', 'Wren looks very pleased and says nothing whatever, at length.', { pearl: true, rel: { [W]: 6 }, before: '"Somebody before you and I had a thing we did not say. I am still not saying it."', trace: '"Longest night soon," says Wren, to the air, exactly as you pass.' }),
       ] },
   ] },
 ];

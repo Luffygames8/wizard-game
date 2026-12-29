@@ -1,7 +1,8 @@
 /**
  * Matters that come back. At most one of the threads in src/data/outings/sit.table.ts is in front of the hero; a new one is chosen as seasons turn,
  * from a stream of its own, so a reload never changes it. Each of a thread's three times comes seasons after the last and reads what was done before.
- * Nothing is timed out: what waits, waits (a seasonal one that misses its season returns with it).
+ * Nothing is timed out or lost: a matter left alone for a few seasons steps back so another can come forward, and returns later as it was.
+ * A matter settled before this hero took over (its flag without their own record) is not told again.
  */
 import { rint, seasonName, withDerivedRng, type RunState } from '../../core';
 import { THREADS, type Beat, type Gate, type Thread } from '../../data/outings/sit.table';
@@ -12,6 +13,8 @@ import { canTake } from './wheel';
 const CHILD_UNTIL = (s: RunState) => s.hero.ageSeasons < 16 * 4;
 /** no more than this many threads under way at once, so returns are not crowded out */
 const UNDER_WAY = 4;
+/** seasons a matter stays in front unanswered, or waits behind an after-time scene, before others move */
+const PATIENCE = 3;
 
 export function gate(s: RunState, o: OutingState, g: Gate | undefined): boolean {
   if (!g) return true;
@@ -42,6 +45,7 @@ export function pool(s: RunState, o: OutingState): { beat: Beat; weight: number 
   const lastThread = Object.entries(done).sort((a, b) => b[1].at - a[1].at)[0]?.[0];
   return THREADS.flatMap(t => {
     const n = t.beats.findIndex(b => !done[b.id]); if (n < 0 || !tellerHere(s, t)) return [];
+    if (n === 0 && s.flags[`outing:sit:${t.key}`]) return [];
     const beat = t.beats[n];
     if (!gate(s, o, beat.when)) return [];
     if (n > 0 && s.clock.turn < done[t.beats[n - 1].id].at + gapFor(beat.id)) return [];
@@ -55,20 +59,22 @@ export function pool(s: RunState, o: OutingState): { beat: Beat; weight: number 
 export function pickSit(s: RunState) {
   if (!s.sys.outings || s.status !== 'active') return;
   const o = read(s), st = o.sit ?? { done: {} };
-  if (st.cur) {
-    const held = beatById(st.cur);
-    if (held && !st.done[st.cur] && tellerHere(s, held.thread) && gate(s, o, held.beat.when)) return;
-  }
+  const held = st.cur && !st.done[st.cur] ? beatById(st.cur) : undefined;
+  const stillHeld = held && tellerHere(s, held.thread) && gate(s, o, held.beat.when) ? held : undefined;
+  if (stillHeld && s.clock.turn < (st.since ?? s.clock.turn) + PATIENCE) return;
   const resolved = Object.keys(st.done).length, rest = resolved && resolved % 3 === 0 ? 2 : 1;
   const due = st.last === undefined || s.clock.turn >= st.last + rest;
-  const ready = due && !current(s, o) ? pool(s, o) : [];
+  const behindAfter = current(s, o) && st.last !== undefined && s.clock.turn < st.last + PATIENCE;
+  const ready = due && !behindAfter ? pool(s, o).filter(r => r.beat.id !== stillHeld?.beat.id) : [];
   const total = ready.reduce((n, r) => n + r.weight, 0);
   let cur: string | undefined;
   if (total > 0) {
     let at = withDerivedRng(s, `outings:sit:${s.clock.turn}`, () => rint(s, 1, total));
     cur = ready.find(r => (at -= r.weight) <= 0)!.beat.id;
   }
-  if (cur !== st.cur) update(s, u => { u.sit = { ...u.sit, done: u.sit?.done ?? {}, ...(cur ? { cur } : {}) }; if (!cur) delete u.sit.cur; });
+  // nothing else to offer: what was in front stays there
+  cur ??= stillHeld?.beat.id;
+  if (cur !== st.cur) update(s, u => { u.sit = { ...u.sit, done: u.sit?.done ?? {}, ...(cur ? { cur, since: s.clock.turn } : {}) }; if (!cur) { delete u.sit.cur; delete u.sit.since; } });
 }
 
 /** The scene for the matter in front, told as it now stands. */
