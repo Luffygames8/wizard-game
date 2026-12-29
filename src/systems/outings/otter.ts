@@ -45,12 +45,14 @@ export function otterRow(s: RunState, o: OutingState): { row: Omit<Opportunity, 
   if (!known(s)) return undefined;
   const at = step(o), pick = o.otter?.pick, inTown = s.location === 'millbrook', up = odoUp(s);
   const base = { id: 'otter', kind: 'mystery' as const, title: 'Something in the mill race', reward: 'Your say in what becomes of it' };
-  const lead = (on: boolean, text: string) => (on && inTown ? { lead: text } : {});
-  if (at === 0) return { npc: up ? ODO : undefined, row: { ...base, where: up ? 'At his stall' : 'Behind the mill', state: 'open', hint: up ? 'Ask Odo about the thumping' : 'Listen from the mill wall', ...lead(true, 'Something has been thumping in the mill race') } };
-  if (at === 1) return { row: { ...base, where: 'Behind the mill', state: 'active', hint: 'Look from the mill wall', ...lead(true, 'The thumping behind the mill is still waiting') } };
-  if (at === 3) return { row: { ...base, title: 'The otters', where: 'The mill race', state: 'done', hint: pick === 'flush' ? 'Settled' : 'Wren watches them at dusk' } };
+  const spot = (mark: string) => ({ map: 'millbrook', mark });
+  const lead = (on: boolean, text: string, where: { npc: string } | { map: string; mark: string }) => (on && inTown ? { lead: text, at: where } : {});
+  if (at === 0) return { npc: up ? ODO : undefined, row: { ...base, where: up ? 'At his stall' : 'Behind the mill', state: 'open', hint: up ? 'Ask Odo about the thumping' : 'Listen from the mill wall', ...lead(true, 'Something has been thumping in the mill race', up ? { npc: ODO } : spot('mill_wall')) } };
+  if (at === 1) return { row: { ...base, where: 'Behind the mill', state: 'active', hint: 'Look from the mill wall', ...lead(true, 'The thumping behind the mill is still waiting', spot('mill_wall')) } };
+  if (at === 3) return { row: { ...base, title: 'The otters', where: 'The mill race', state: 'done', hint: pick === 'flush' ? 'Settled' : 'Wren watches them at dusk', ...(pick === 'flush' ? {} : { later: 'Wren is down there at dusk most days' }) } };
   const due = later(s, o), where = pick === 'flush' ? 'At his stall' : pick === 'holt' ? 'Behind the mill' : 'Over the bridge';
   return { npc: pick === 'flush' && up ? ODO : undefined, row: { ...base, title: 'The otters', where: pick !== 'flush' ? where : !due ? 'Around the mill' : up ? where : 'Behind the mill',
     state: due ? 'open' : 'waiting', hint: due ? (pick === 'flush' ? (up ? 'Ask Odo how the race is' : 'Look in from the mill wall') : 'Go and see how they are') : pick === 'flush' ? 'The race is clear' : 'Wren watches them at dusk',
-    ...lead(due, pick === 'flush' ? 'Odo has something to say about the race' : 'The young otters will have grown') } };
+    ...(due ? {} : { later: pick === 'flush' ? 'The race may want looking at next season' : 'They will have grown by next season' }),
+    ...lead(due, pick === 'flush' ? 'Odo has something to say about the race' : 'The young otters will have grown', pick === 'flush' ? (up ? { npc: ODO } : spot('mill_wall')) : spot(pick === 'holt' ? 'mill_wall' : 'willow_bank')) } };
 }

@@ -22,6 +22,7 @@ export function worldView(s: RunState): WorldView | null {
     .map(k => ({ id: k.id, type: k.type, x: k.x, y: k.y, label: (k.def as { label?: string }).label }));
   return {
     map, player: { x: st.x, y: st.y, facing: st.facing }, npcs: npcsOnMap(s, map.id), marks,
+    scenery: Object.keys(s.flags).filter(k => k.startsWith('scenery:') && s.flags[k]).map(k => k.slice(8)),
     hour: hourOf(s), clock: `${String(c.hour).padStart(2, '0')}:${String(c.minute).padStart(2, '0')}`,
     locked: isLocked(s), placeName: find('location', s.location)?.name ?? s.location,
   };

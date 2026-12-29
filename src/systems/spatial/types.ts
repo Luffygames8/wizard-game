@@ -39,6 +39,8 @@ export interface WorldView {
   /** input is refused while an event, a victory prompt or an ended run is open */
   locked: boolean;
   placeName: string;
+  /** what the hero's doings have changed about a place, for the artwork to draw (flags `scenery:<key>`; unknown keys draw nothing) */
+  scenery?: string[];
 }
 
 export type StepResult =
