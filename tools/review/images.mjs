@@ -24,12 +24,15 @@ try{
   const standards='tools/assets/standards.json'
   copyFileSync(standards,join(cwd,standards))
   const {cell:[w,h],anchor:[x,y]}=JSON.parse(readFileSync(standards)).hero
+  // Forge writes one stand column, or four when the figure breathes.
+  for(const breath of [1,4]){
   const moves={}
-  for(const [name,columns] of [['stand',1],['walk',8]]){
+  for(const [name,columns] of [['stand',breath],['walk',8]]){
     moves[name]={columns,rows:['s','se','e','ne','n','nw','w','sw']}
     const p=new PNG({width:columns,height:8})
     p.data.fill(255)
-    for(let i=0;i<columns*8;i++)p.data[i*4]=i
+    // Red marks row*width+column; later breathing columns must never be chosen.
+    for(let i=0;i<columns*8;i++)p.data[i*4]=name==='stand'?(i%columns?255:i/columns):i
     put(name+'.png',PNG.sync.write(p))
   }
   put('set.json',JSON.stringify({moves,anchor:[0,0],frameSize:[1,1],qa:{status:'pass'}}))
@@ -40,6 +43,7 @@ try{
     for(const [r,side] of [0,6,2,4].entries())for(let c=0;c<n;c++){
       assert.equal(p.data[4*((h*r+y)*p.width+c*w+x)],n===8?side*8+c:[side*8,side,side*8+4][c])
     }
+  }
   }
   console.log('Image checks passed')
 }finally{rmSync(cwd,{recursive:true,force:true})}

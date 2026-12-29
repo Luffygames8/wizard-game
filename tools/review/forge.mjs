@@ -9,15 +9,16 @@ const dir=process.argv[2]
 const {moves,frameSize:[fw,fh],anchor:[x0,y0],qa}=read(join(dir,'set.json'))
 assert.ok([fw,fh,x0,y0].every(Number.isInteger)&&fw>0&&fh>0&&fw<=512&&fh<=512)
 const sides=['s','w','e','n']
-function sheet(name,count){
+function sheet(name,...counts){
   const {columns,rows}=moves[name]
-  assert.equal(columns,count)
+  assert.ok(counts.includes(columns),name+' has '+columns+' columns')
   assert.equal(rows.length,8)
   const png=PNG.sync.read(readFileSync(join(dir,name+'.png')))
   assert.deepEqual([png.width,png.height],[fw*columns,fh*rows.length])
   return {png,rows}
 }
-const idle=sheet('stand',1), walk=sheet('walk',8)
+// A breathing stand has four drawings; the first is the standing figure itself.
+const idle=sheet('stand',1,4), walk=sheet('walk',8)
 const first=Number(process.argv[3]??0)
 assert.ok(Number.isInteger(first)&&first>=0&&first<8)
 function assemble(n){
