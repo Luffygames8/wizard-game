@@ -37,6 +37,12 @@ Rounds train exploration, Wren's basket alchemy, Burdock visits bond, and each t
 with their own limit of 30 a discipline a season on top of study. Stories, the box, the sightings, later chapters and the calling's find teach once;
 chapters and finds count as a deed only for an early rank. A lesson that cannot be taken in because a rank is waiting on proof is kept and paid later.
 
+## The east road
+The town's east gate now leads onto a walked stretch of the Aldermere road; the road on to Aldermere starts at its far end.
+Three milestones lead to a box at the waystation (once, with boots to wear); a broken cart can be mended (once), after which something is left
+at the waystation each season; a stone can be added at the lookout. Open at both ages, nothing expires. Missing artwork: milestones, a handcart,
+a ruined waystation and hearth, a cairn (they are drawn as plain rocks, walls or ground today).
+
 ## Interface
 `opportunities(s)` in `src/systems/outings` lists only what the hero has come across (`types.ts`).
 

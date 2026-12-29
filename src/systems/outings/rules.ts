@@ -2,11 +2,12 @@
  * What each outing offers now, and what each step of it does. Pure reads of the run, plus one `apply` for the `outing` effect.
  * Rules (docs/WORLD_ACTIVITIES_SPEC.md): nothing expires; a repeatable job pays at most once a season; one-off finds pay once per life.
  */
-import { advanceMinutes, ageYears, applyEffects, calendar, COMING_OF_AGE, gainCharXp, HOUR, type Ctx, type RunState } from '../../core';
+import { advanceMinutes, ageYears, applyEffects, calendar, COMING_OF_AGE, gainCharXp, HOUR, seasonName, type Ctx, type RunState } from '../../core';
 import type { Effect } from '../../data/schemas';
 import { read, update, type OutingState, type StoryKey } from './state';
 import { CHAPTERS, chapterStage, FINDS, findOf, errandLook, findLook, grownAsks, npcOf, WORK, WORK_BONUS, WORK_PAY } from './grown';
 import { PRACTICE, practise } from './practice';
+import { MILES, ROAD_KEEPSAKE, roadLook } from './road';
 import { ENDINGS, stage, STORIES, storyAsk, storyLook, within } from './stories';
 
 export const ODO = 'hl_miller_odo', HOLLIS = 'hl_reeve_hollis', WREN = 'hl_herbalist_wren', BRAMBLE = 'hl_tamer_bramble';
@@ -62,6 +63,7 @@ export function asks(s: RunState, npc: string): Ask[] {
 
 /** The scene looking at this spot opens now, if any. Pure. */
 export function lookScene(s: RunState, spot: string): string | undefined {
+  const road = roadLook(s, read(s), spot); if (road) return road;
   const errand = errandLook(s, read(s), spot); if (errand) return errand;   // what the hero set out to do comes first
   const job = jobScene(s, spot), own = storyLook(s, spot) ?? findLook(s, read(s), spot);
   // a story or a find beats a passing sighting; a find (grown only) also beats reading a stone, which waits for the next look
@@ -146,6 +148,28 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
       }
     }
   };
+  /** the east road: each step checks the saved state, so nothing is taken twice */
+  const roadStep = (what: string, part?: string) => {
+    const r = o.road;
+    if (what === 'mile') { if (MILES.some(m => m[0] === part) && !r.miles.includes(part!)) { xp(5); update(s, u => { u.road.miles.push(part!); }); } return; }
+    if (what === 'cache' && !r.cache && r.miles.length === MILES.length) {
+      xp(30); fx({ op: 'gold', amount: child ? 3 : 15 }, { op: 'weapon', id: ROAD_KEEPSAKE }); learn(PRACTICE.cache, 'once');
+      if (child) s.flags['child_exception:smith_equip'] = s.flags['child_exception:smith_unequip'] = true;
+      update(s, u => { u.road.cache = true; });
+    }
+    if (what === 'cart') {
+      if (part === 'start' && r.cart === 0) update(s, u => { u.road.cart = 1; });
+      if (part === 'stone' && r.cart === 1) { wait(15); update(s, u => { u.road.cart = 2; }); }
+      if (part === 'mend' && r.cart === 2) { wait(30); xp(20); fx({ op: 'gold', amount: child ? 2 : 10 }); learn(PRACTICE.cart, 'once'); update(s, u => { u.road.cart = 3; }); }
+    }
+    if (what === 'gift' && r.cart === 3 && r.gift !== s.clock.turn) {
+      fx({ op: 'gold', amount: child ? 1 : 3 });
+      if (!child && seasonName(s) === 'spring') fx({ op: 'ingredient', id: 'silverleaf', qty: 1 });
+      learn(PRACTICE.left);
+      update(s, u => { u.road.gift = s.clock.turn; });
+    }
+    if (what === 'view' && !r.view) { xp(10); update(s, u => { u.road.view = true; }); }
+  };
   switch (step) {
     case 'round.take':
       { const next = roundFor(s, o); if (next && !carrying(s, o) && !paidThisSeason(s, o.round.paid)) update(s, u => { u.round.to = next; u.round.given = false; }); }
@@ -216,6 +240,7 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
       return;
     default: {
       const [verb, what, ending] = step.split('.');
+      if (verb === 'road') roadStep(what, ending);
       if (verb === 'story') storyStep(what as StoryKey, ending);
       if (verb === 'chapter' || verb === 'find' || verb === 'work') grownStep(verb, what, ending);
       if (verb === 'stone' && STONES.some(x => x[0] === what) && !o.stones.includes(what)) { xp(5); update(s, u => { u.stones.push(what); }); }

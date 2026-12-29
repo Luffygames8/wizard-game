@@ -22,4 +22,6 @@ export default content('armor', [
     desc: 'Heavy hide with a pocket for a gauge that someone filed by hand, very exactly.' },
   { id: 'keepsake_walking_cord', name: 'Walker’s Cord', slot: 'accessory', grade: 'fine', defense: 0, value: 6, mods: [{ target: 'res:stamina:max', add: 4 }],
     desc: 'A knotted cord, one knot for each road someone meant to take.' },
+  { id: 'keepsake_road_boots', name: 'Carter’s Road Boots', slot: 'feet', grade: 'fine', defense: 1, value: 10, mods: [{ target: 'res:stamina:max', add: 5 }],
+    desc: 'Resoled four times, each by a different town. Whoever wore them last kept count of the miles inside the left one.' },
 ]);

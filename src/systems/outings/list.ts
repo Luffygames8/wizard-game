@@ -2,6 +2,7 @@
 import { find, isOpeningLife, type RunState } from '../../core';
 import { BRAMBLE, ODO, paidThisSeason, ROUND_PAY, roundFor, carrying, SIGHTINGS, STONES, WREN, isChild } from './rules';
 import { read } from './state';
+import { MILES } from './road';
 import { PRACTICE } from './practice';
 import { CHAPTERS, chapterStage, findOf, findOpen, isGrown, npcOf, WORK_PAY, workNow } from './grown';
 import { stage, STORIES } from './stories';
@@ -88,5 +89,13 @@ export function opportunities(s: RunState): Opportunity[] {
         hint: found?.done ? 'You have what was left there' : found ? 'Follow it up' : 'Take a closer look' });
     }
   }
+  const road = o.road;
+  if (road.miles.length) add({ id: 'road_miles', kind: 'mystery', title: 'What the milestones say', reward: 'Whatever was left behind',
+    where: road.cache ? 'Done' : road.miles.length === MILES.length ? 'The waystation on the east road' : 'Along the east road',
+    state: road.cache ? 'done' : 'active', hint: road.cache ? 'You have what was left' : road.miles.length === MILES.length ? 'Look where travellers sleep' : `${road.miles.length} of ${MILES.length} stones read` });
+  if (road.cart) add({ id: 'road_cart', kind: road.cart === 3 ? 'gathering' : 'errand', title: road.cart === 3 ? 'Left at the waystation' : 'A cart down', reward: road.cart === 3 ? 'A small something, once a season' : 'Coin, and a carter’s goodwill',
+    where: road.cart === 1 ? 'The ford on the east road' : road.cart === 2 ? 'The cart on the east road' : 'The waystation on the east road',
+    state: road.cart < 3 ? 'active' : road.gift === s.clock.turn ? 'waiting' : 'open',
+    hint: road.cart === 1 ? 'Find a flat stone' : road.cart === 2 ? 'Wedge the wheel' : road.gift === s.clock.turn ? 'Nothing more this season' : 'Look on the hearth' });
   return out;
 }

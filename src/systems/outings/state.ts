@@ -21,6 +21,8 @@ export interface OutingState {
   /** sixteen and older: later chapters (1 go, 2 tell, 3 done), the calling's find, and town work (stage 1 to do, 2 to report) */
   /** once-a-life lessons that could not be taken in yet (a rank was waiting on proof): paid on a later occasion */
   owed?: Record<string, number>;
+  /** the east road: milestones read, the cache taken, the cart (0 untouched, 1 wants a wedge, 2 has one, 3 mended), the season last gifted, the view */
+  road: { miles: string[]; cache?: boolean; cart: 0 | 1 | 2 | 3; gift?: number; view?: boolean };
   grown: { ch: Partial<Record<StoryKey, 1 | 2 | 3>>; find?: { key: string; done?: boolean }; work: { n: number; stage?: 1 | 2; paid?: number } };
 }
 
@@ -28,7 +30,7 @@ export type StoryKey = 'odo' | 'wren' | 'bramble' | 'hollis';
 export const SYS = 'outings';
 const PARCEL_TO = ['hl_herbalist_wren', 'hl_reeve_hollis', 'hl_tamer_bramble'];
 const HERB_NAMES = ['sage', 'yarrow', 'willow'];
-const empty = (): OutingState => ({ v: 1, round: { n: 0 }, basket: { n: 0 }, wander: { stage: 0 }, stones: [], seen: [], hints: [], story: {}, grown: { ch: {}, work: { n: 0 } } });
+const empty = (): OutingState => ({ v: 1, round: { n: 0 }, basket: { n: 0 }, wander: { stage: 0 }, stones: [], seen: [], hints: [], story: {}, grown: { ch: {}, work: { n: 0 } }, road: { miles: [], cart: 0 } });
 const obj = (x: unknown): Record<string, unknown> => (x && typeof x === 'object' ? (x as Record<string, unknown>) : {});
 const list = (x: unknown) => (Array.isArray(x) ? x.filter((v): v is string => typeof v === 'string') : []);
 const count = (x: unknown) => (Number.isInteger(x) && (x as number) >= 0 ? (x as number) : 0);
@@ -44,6 +46,8 @@ export function read(s: RunState): OutingState {
   if (b.owned === true) d.owned = true;
   const owed = Object.entries(obj(b.owed)).filter((e): e is [string, number] => typeof e[1] === 'number' && e[1] > 0);
   if (owed.length) d.owed = Object.fromEntries(owed);
+  const rd = obj(b.road);
+  d.road = { miles: list(rd.miles), cart: ([0, 1, 2, 3].includes(rd.cart as number) ? rd.cart : 0) as 0, ...(rd.cache === true ? { cache: true } : {}), ...(typeof rd.gift === 'number' ? { gift: rd.gift } : {}), ...(rd.view === true ? { view: true } : {}) };
   const g = obj(b.grown), f = obj(g.find), j = obj(g.work);
   for (const k of ['odo', 'wren', 'bramble', 'hollis'] as const) {
     const v = obj(b.story)[k]; if (v === 1 || v === 2 || v === 3) d.story[k] = v;
