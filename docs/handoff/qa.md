@@ -26,3 +26,13 @@ only the art test map, so **no play was checked in WebKit**. `scripts/verify.mjs
   day, 8 more taps to the first choice (the bench walk and tap are extra). The four choices were all parcel-round errands. Relationship
   changes over four seasons: +1 Odo, +1 Hollis; two other ties fell by 4 and 6.
 - Child, same loop: no one-tap lead, so no choice was reached by following the list.
+
+## 2026-12-29: after measurement, local merge of 8145f83 (world) and 3e4826e (systems), not pushed anywhere
+Build and 1857 tests pass. Chromium, emulated phone. WebKit and `verify.mjs` not run. Walk time was not measured well: Odo stood next to the start point.
+- Fixed: empty-stall walk; children get Walk.
+- Child, 4 plans: a lead card each time. First choice 2 taps (person) or about 4 plus a D-pad walk (place). Before: no choice reached from the list.
+  Three mill race scenes seen. Wren +6, Odo +6, parent -7.
+- Adult, 4 plans: no card (the season-pass route never sets it) and no Walk at 00:00, so no lead. Parent -4, classmate -6, unexplained.
+  The mill wall can still be walked to by hand at night.
+- Holt return (child and grown) and several child seasons pass with reload. No "Next" line appeared to go stale.
+- Judgement: the mill race gives one good reason to go out, once more a season later, and then none.
