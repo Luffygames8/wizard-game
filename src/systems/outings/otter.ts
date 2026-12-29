@@ -2,7 +2,7 @@
  * The mill race: one short outing. Ask, look, decide what becomes of an otter and her young; the town looks different for it at dusk, and it comes up again
  * the next season. Once a life; nothing expires. Words in src/data/outings/otter.content.ts.
  */
-import { calendar, isOpeningLife, type RunState } from '../../core';
+import { calendar, isOpeningLife, seasonName, type RunState } from '../../core';
 import { awakeningState } from '../awakening';
 import type { OutingState, OtterPick } from './state';
 import type { Opportunity } from './types';
@@ -23,6 +23,8 @@ const step = (o: OutingState) => o.otter?.step ?? 0;
 const odoUp = (s: RunState) => { const odo = s.npcs[ODO], h = calendar(s).hour; return !!odo?.alive && odo.location === 'millbrook' && h >= 6 && h < 22; };
 
 export function otterAsk(s: RunState, o: OutingState, npc: string) {
+  // while Wren is down watching them, there is something to say about it, different with the season
+  if (npc === WREN && otterWatcher(s, o)) return { id: 'otter', label: 'Ask about the otters', scene: `ou_otter_wren_${seasonName(s)}` };
   if (npc !== ODO || !known(s)) return undefined;
   if (!step(o)) return { id: 'otter', label: 'Ask about the thumping', scene: 'ou_otter_ask' };
   return step(o) === 2 && o.otter!.pick === 'flush' && later(s, o) ? { id: 'otter', label: 'Ask how the race is', scene: 'ou_otter_after_flush' } : undefined;

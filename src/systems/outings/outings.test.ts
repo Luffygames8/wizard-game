@@ -659,6 +659,7 @@ describe('the mill race', () => {
       expect([!!s.flags['scenery:holt'], !!s.flags['scenery:slide']]).toEqual([pick === 'holt', pick === 'move']);
       expect(row(s).state).toBe('waiting'); expect(row(s).lead).toBeUndefined(); step(s, 'otter.after'); expect(read(s).otter!.step).toBe(2);
       until(s, 18); expect(npcsOnMap(s, 'millbrook').some(n => n.id === WREN)).toBe(pick !== 'flush');
+      expect(asks(s, WREN).some(a => a.id === 'otter')).toBe(pick !== 'flush');
       nextSeason(s); finish(s); until(s, 10); finish(s);
       s = deserialize(serialize(s, 0));
       expect(row(s).lead).toBeTruthy();
