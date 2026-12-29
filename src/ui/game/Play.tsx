@@ -23,8 +23,10 @@ import { loadSettings, saveSettings, type UiSettings } from '../settings';
 import { autosave, ACTION_TABS, CATEGORY_NAMES, slotText, nice } from './engine';
 import EventModal, { VictoryCard } from './EventModal';
 import { DialogueBox } from '../rpg/dialogue/DialogueBox';
-import { knownPlaces, type Place } from '../rpg/places/goTo';
+import { canReach, knownPlaces, type Place } from '../rpg/places/goTo';
 import { passedNotice } from './passed';
+import { leadLine, planChanges, planLead, planSnapshot } from '../onboarding/afterPlan';
+import { rowPerson } from '../rpg/opportunities/source';
 import { firstDaysGoal } from '../onboarding/firstDays';
 import { talentLine } from '../rpg/talentLine';
 import { currentGoal } from '../onboarding/goal';
@@ -86,6 +88,8 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   const looking = useRef(false);
   const [walkTo, setWalkTo] = useState<Place | null>(null);
   const walked = useCallback(() => setWalkTo(null), []);
+  /** set by planned time: what it changed. It goes with the next action or a tap */
+  const [planned, setPlanned] = useState<string[]>();
   const [summary, setSummary] = useState<{ title: string; lines: string[] } | null>(null);
 
   /** Run an engine call safely, then save and re-render. */
@@ -124,6 +128,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   const told = (r: Driven | undefined) => { if (r && !r.ok) toast(r.msg ?? 'That cannot be done now.', 'bad'); };
   const perform = (id: string, params?: unknown) => act(() => {
     looking.current = id === 'spatial_look';
+    setPlanned(undefined);
     // learnt by doing: the hint about getting about has nothing left to say once someone or something has been walked up to
     if ((id === 'spatial_talk' || id === 'spatial_look') && !settings.seenHints.includes('move')) changeSettings({ ...settings, seenHints: [...settings.seenHints, 'move'] });
     const before = activitySeq(s); const from = { minutes: totalMinutes(s), season: calendar(s).season };
@@ -218,7 +223,15 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   const hint = settings.hints && !covered && !s.pending && !s.queue.length && !menuOpen && !page && !picker ? safe(() => nextHint(s, settings.seenHints)) : undefined;
   // one tap to go on with the routine last chosen; it stops for the same things and answers nothing
   const carry = !covered && !s.pending && !s.queue.length && !menuOpen && !page && !picker && !s.flags['plan:held'] && safe(() => routineOpen(s)) ? safe(() => lastRoutine(s)) : undefined;
-  const live = (id: 'child_week' | 'child_routine', p: WeekPlan | RoutinePlan) => act(() => { const r = drive({ kind: 'action', args: [id, p] }); if (r) toast(r.msg ?? 'You cannot do that now.', r.ok ? 'good' : 'bad'); });
+  const live = (id: 'child_week' | 'child_routine', p: WeekPlan | RoutinePlan) => act(() => {
+    const before = planSnapshot(s); setPlanned(undefined);
+    const r = drive({ kind: 'action', args: [id, p] }); if (r) toast(r.msg ?? 'You cannot do that now.', r.ok ? 'good' : 'bad');
+    if (r?.ok) setPlanned(planChanges(before, s));
+  });
+  // looked up afresh each time, so it never points at something that has since closed
+  const lead = planned ? planLead(opportunities, s.location) : undefined;
+  const person = lead ? rowPerson(s, lead) : undefined;
+  const walker = inWorld && person && (isOpeningLife(s) || knownPlaces(s.runId).some(k => k.kind === 'npc' && k.id === person.id)) && canReach(s, person.id) ? person : undefined;
   const closeAll = () => { setMenuOpen(false); setPage(null); };
   const backToMenu = () => { setPage(null); setMenuOpen(true); };
 
@@ -273,7 +286,19 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
       {!covered && summary && !s.pending && !s.queue.length && (
         <DialogueBox kind="report" title={summary.title} text={[]} aside={summary.lines} rows={[{ id: 'continue', label: 'Continue' }]} onPick={() => setSummary(null)} onCancel={() => setSummary(null)} />
       )}
-      {carry && <button className="carry-chip" onClick={() => live('child_routine', carry)}>Carry on as before</button>}
+      <div className="left-chips">
+        {carry && <button className="carry-chip" onClick={() => live('child_routine', carry)}>Carry on as before</button>}
+        {planned && (planned.length > 0 || lead) && !covered && !s.pending && !s.queue.length && !menuOpen && !page && !picker && (
+          <aside className="lead-card" aria-label="After your time">
+            <button className="lead-close" aria-label="Dismiss" onClick={() => setPlanned(undefined)}>×</button>
+            {planned.map(line => <p key={line}>{line}</p>)}
+            {lead && <>
+              <p><b>{lead.title}</b>{leadLine(lead) ?? lead.hint ? `: ${leadLine(lead) ?? lead.hint}` : ''}</p>
+              <button className="btn small" onClick={() => { setPlanned(undefined); if (walker) setWalkTo({ kind: 'npc', id: walker.id }); else setPage('opportunities'); }}>{walker ? `Walk to ${walker.name}` : 'See where'}</button>
+            </>}
+          </aside>
+        )}
+      </div>
       {owing && <DebtNotice s={s} kind={owing} canRepay={can('repay_debt')} onRepay={() => act(() => {
         // paying takes time, which can bring a season's end and what comes with it: so it goes the same way as any other decision
         const r = drive({ kind: 'action', args: ['repay_debt'] });

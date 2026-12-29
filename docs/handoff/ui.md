@@ -78,3 +78,8 @@
 ## Eleventh slice (quality ranked findings on 3178b30)
 - "Go to" offers the schoolroom door before the first lesson; local map places are numbered to match the key; "Next" drops the orchard line at 16 and over; the awakening chip lasts one season.
 - Checked: typecheck, unit tests, touch walk to the schoolroom, opening, morning, s1, s18 and smoke walkthroughs. Full verify not run. No save change. For world: the orchard investigation cannot be finished after 16.
+
+## Twelfth slice (review round: lead after planned time)
+- A card after planned time: what changed (interest stages, people closer) and one lead from the Opportunities list, `Opportunity.lead` first. Optional: it goes on the next action, a tap or its close. No extra taps for planning, no engine or save change.
+- Checked: typecheck, unit tests, touch check both orientations (card clear of controls), opening, morning, s4, s5, s6, s18, smoke walkthroughs.
+- Also: "Walk to" appears only when the person can be reached now (otherwise it says they are not about), and no longer needs a first meeting in opening lives, so children get it.
