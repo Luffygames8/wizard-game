@@ -287,7 +287,9 @@ export function installForge() {
     available: (s, p) => {
       if (!service(s, 'market') && !service(s, 'forge')) return 'hidden';
       if (!p?.uid) return 'Choose something to sell';
-      return gearById(s, p.uid) ? true : 'You do not have that';
+      const g = gearById(s, p.uid);
+      if (g?.tpl.startsWith('keepsake_')) return 'A keepsake is not for sale';
+      return g ? true : 'You do not have that';
     },
     run: (s, p, ctx) => {
       const price = sellPrice(s, p.uid, ctx.scale);

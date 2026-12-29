@@ -150,6 +150,7 @@ export function install() {
       if (!has(s, 'library') && !has(s, 'temple') && !has(s, 'academy')) return 'hidden';
       if (!p?.ref) return 'Choose an item';
       const v = itemByRef(s, p.ref); if (!v) return 'You do not have that';
+      if (v.made?.tpl?.startsWith('keepsake_')) return 'That was given to you';
       if (!v.uses.includes('donate') && v.category !== 'weapon' && v.category !== 'armor') return 'No one wants that';
       return v.equipped ? 'Unequip it first' : true;
     },
@@ -168,7 +169,7 @@ export function install() {
       return { ok: true, msg: `You donate ${v.name} to ${where.name}${v.unique ? '. It will be kept, and its story with it' : ''}.` };
     },
   });
-  registerActionOptions<{ ref: string }>('donate_item', s => allItems(s).filter(v => !v.equipped && (v.uses.includes('donate') || v.category === 'weapon' || v.category === 'armor'))
+  registerActionOptions<{ ref: string }>('donate_item', s => allItems(s).filter(v => !v.equipped && !v.made?.tpl?.startsWith('keepsake_') && (v.uses.includes('donate') || v.category === 'weapon' || v.category === 'armor'))
     .map(v => ({ label: v.name, params: { ref: v.ref }, group: v.category })));
   registerModProvider('trade:collections', s => {
     const d = (s.sys[O] as TradeState | undefined)?.donated ?? {};

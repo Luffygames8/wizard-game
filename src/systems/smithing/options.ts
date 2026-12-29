@@ -43,7 +43,7 @@ export function installOptions() {
   registerActionOptions('smith_work', () => [
     { label: 'A whole season', params: { slots: 4 } }, { label: 'Half a season', params: { slots: 2 } }, { label: 'A short session', params: { slots: 1 } },
   ]);
-  registerActionOptions('smith_sell', s => st(s).gear.filter(g => !Object.values(st(s).equipped).includes(g.uid))
+  registerActionOptions('smith_sell', s => st(s).gear.filter(g => !Object.values(st(s).equipped).includes(g.uid) && !g.tpl.startsWith('keepsake_'))
     .map(g => ({ label: gearLabel(g), params: { uid: g.uid }, hint: `${gearHint(g)} · about ${sellPrice(s, g.uid)} gold` })));
   registerActionOptions('smith_masterpiece', s => st(s).gear.filter(g => (g.forgedBy === 'hero' || g.reforgedBy === 'hero') && !g.judged)
     .map(g => ({ label: gearLabel(g), params: { uid: g.uid }, hint: gearHint(g) })));
