@@ -25,7 +25,14 @@ export function LocalMap({ s }: { s: RunState }) {
   const sp = s.sys.spatial as { map?: string; x?: number; y?: number } | undefined;
   const map = useMemo(() => { try { return sp?.map ? mapById(sp.map) : undefined; } catch { return undefined; } }, [sp?.map]);
   const cv = useRef<HTMLCanvasElement>(null);
-  const K = 6;
+  const K = 10;
+  const spots = useMemo(() => (map?.marks ?? []).flatMap(m => {
+    let label: string | undefined; const door = m.type !== 'facility';
+    if (m.type === 'facility') label = (m.def as { label?: string }).label;
+    else if (m.type === 'door') { const to = mapById((m.def as { to: { map: string } }).to.map)?.name; label = to && `Door to ${to}`; }
+    else if (m.type === 'exit') { const id = (m.def as { travel: string }).travel; label = s.discovered.includes(id) ? `Road out to ${find('location', id)?.name}` : undefined; }
+    return label ? [{ x: m.x, y: m.y, door, label }] : [];
+  }), [map, s.discovered]);
   useEffect(() => {
     const c = cv.current; if (!map || !c) return; const g = c.getContext('2d'); if (!g) return;
     c.width = map.width * K; c.height = map.height * K;
@@ -33,26 +40,23 @@ export function LocalMap({ s }: { s: RunState }) {
       const ch = map.rows[y][x]; const t = map.tileset.tiles[ch] ?? map.tileset.tiles[map.tileset.base];
       g.fillStyle = t?.color ?? '#444'; g.fillRect(x * K, y * K, K, K);
     }
-    for (const m of map.marks) {
-      if (m.type === 'facility') { g.fillStyle = '#5a3a1a'; g.fillRect(m.x * K - 1, m.y * K - 1, K + 2, K + 2); g.fillStyle = '#e7c46a'; g.fillRect(m.x * K + 1, m.y * K + 1, K - 2, K - 2); }
-      else if (m.type === 'door' || m.type === 'exit') { g.fillStyle = '#fff3b0'; g.fillRect(m.x * K, m.y * K, K, K); g.strokeStyle = '#5a3a1a'; g.strokeRect(m.x * K + .5, m.y * K + .5, K - 1, K - 1); }
-    }
     if (typeof sp?.x === 'number' && typeof sp?.y === 'number') {
-      g.fillStyle = '#c0392b'; g.fillRect(sp.x * K - 2, sp.y * K - 2, K + 4, K + 4); g.fillStyle = '#fff'; g.fillRect(sp.x * K, sp.y * K, K, K);
+      g.fillStyle = '#c0392b'; g.fillRect(sp.x * K - 3, sp.y * K - 3, K + 6, K + 6); g.fillStyle = '#fff'; g.fillRect(sp.x * K + 1, sp.y * K + 1, K - 2, K - 2);
     }
-  }, [map, sp?.x, sp?.y]);
+    // each listed place carries its own number, the same one as in the key below
+    g.font = 'bold 15px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 2; g.strokeStyle = '#3a2410';
+    spots.forEach((p, i) => {
+      const x = Math.min(c.width - 11, Math.max(11, p.x * K + K / 2)), y = Math.min(c.height - 11, Math.max(11, p.y * K + K / 2));
+      g.fillStyle = p.door ? '#fff3b0' : '#e7c46a'; g.beginPath(); g.arc(x, y, 10, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#2a1a08'; g.fillText(String(i + 1), x, y + 1);
+    });
+  }, [map, sp?.x, sp?.y, spots]);
   if (!map) return null;
-  const places = map.marks.filter(m => m.type === 'facility' && (m.def as { label?: string }).label).map(m => (m.def as { label?: string }).label!);
-  const exits = map.marks.filter(m => m.type === 'exit').map(m => { const id = (m.def as { travel: string }).travel; return s.discovered.includes(id) ? find('location', id)?.name : undefined; }).filter(Boolean) as string[];
-  const doors = map.marks.filter(m => m.type === 'door').map(m => { const to = (m.def as { to: { map: string } }).to.map; return mapById(to)?.name; }).filter(Boolean) as string[];
   return (
     <Panel title={`Local map: ${map.name}`} icon="map">
       <canvas ref={cv} className="rpg-localmap" role="img" aria-label={`Plan of ${map.name}. You are marked in red.`} />
       <ul className="small rpg-legend">
         <li><span className="rpg-dot you" /> You</li>
-        {places.map(p => <li key={p}><span className="rpg-dot fac" /> {p}</li>)}
-        {doors.map((d, i) => <li key={`d${i}`}><span className="rpg-dot door" /> Door to {d}</li>)}
-        {exits.map(e => <li key={e}><span className="rpg-dot door" /> Road out to {e}</li>)}
+        {spots.map((p, i) => <li key={i}><span className={`rpg-num ${p.door ? 'door' : ''}`}>{i + 1}</span> {p.label}</li>)}
       </ul>
     </Panel>
   );
