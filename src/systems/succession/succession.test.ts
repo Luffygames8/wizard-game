@@ -125,8 +125,15 @@ describe('succession (Phase 11)', () => {
     for (const k of ['scenery:holt', 'scenery:den_flag', 'scenery:waystation_camp']) s.flags[k] = true;
     endRun(s, 'loss', 'death');
     const h = succeed(s, n.id);
-    expect(h.sys.outings).toEqual({ v: 1, otter: { step: 3, pick: 'holt' } });
+    expect(h.sys.outings).toEqual({ v: 1, otter: { step: 3, pick: 'holt' }, after: { done: { river_holt: 'inherited' } } });
     expect(h.flags['scenery:holt']).toBe(true);
     for (const k of ['scenery:den_flag', 'scenery:waystation_camp']) expect(h.flags[k]).toBeUndefined();
+  });
+  it('inherits what came of things as settled, including the letter meant for the mentor', () => {
+    const s = founder(); const n = grownApprentice(s);
+    s.sys.outings = { v: 1, after: { done: { quarrel: '1', apprentice: '0' }, last: 5 } };
+    endRun(s, 'loss', 'death');
+    const h = succeed(s, n.id);
+    expect(h.sys.outings).toEqual({ v: 1, after: { done: { quarrel: '1', apprentice: '0', letter: 'inherited' } } });
   });
 });

@@ -82,10 +82,15 @@ export function succeed(prev: RunState, npcId: string, meta?: MetaState): RunSta
   for (const k of WORLD_SYS) if (old.sys[k] !== undefined) s.sys[k] = old.sys[k];
   // local finds (systems/outings): what was done with the millers' box, how the mill wheel was settled and where the otters went are part of the world; errands, sightings
   // and trails still being followed are the mentor's own
-  const found = old.sys.outings as { box?: string; owned?: boolean; wheel?: { step?: number; end?: string }; otter?: { step?: number; pick?: string } } | undefined;
+  const found = old.sys.outings as { box?: string; owned?: boolean; wheel?: { step?: number; end?: string }; otter?: { step?: number; pick?: string }; after?: { done?: Record<string, string> } } | undefined;
   const wheel = (found?.wheel?.step ?? 0) >= 5 ? found?.wheel?.end : undefined;
   const otter = (found?.otter?.step ?? 0) >= 2 ? found?.otter?.pick : undefined;
-  if (found?.box || wheel || otter) s.sys.outings = { v: 1, ...(found?.box ? { box: found.box, ...(found.owned ? { owned: true } : {}) } : {}), ...(wheel ? { wheel: { step: 6, end: wheel } } : {}), ...(otter ? { otter: { step: 3, pick: otter } } : {}) };
+  // what came of things is settled too, and the mentor's otters and letter are never put to the successor
+  const after: Record<string, string> = { ...found?.after?.done };
+  if (otter) after[`river_${otter}`] ??= 'inherited';
+  if (after.apprentice) after.letter ??= 'inherited';
+  const came = Object.keys(after).length > 0;
+  if (found?.box || wheel || otter || came) s.sys.outings = { v: 1, ...(found?.box ? { box: found.box, ...(found.owned ? { owned: true } : {}) } : {}), ...(wheel ? { wheel: { step: 6, end: wheel } } : {}), ...(otter ? { otter: { step: 3, pick: otter } } : {}), ...(came ? { after: { done: after } } : {}) };
   if (wheel) s.flags['outing:wheel'] = wheel;
   const dun = s.sys.dungeons as { delve?: unknown } | undefined;
   if (dun) delete dun.delve;
