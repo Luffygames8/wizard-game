@@ -1,0 +1,38 @@
+name: Game review
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/mobile-review-kit, claude/spatial-prototype]
+    paths: ['src/**', 'tools/review/**', '.github/workflows/game-review.yml', 'package*.json', 'tests/**']
+permissions:
+  contents: read
+concurrency:
+  group: game-review-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@ebcb37d84df9ac7f6d8499870d7b519060d3c7f1
+        with:
+          node-version: 24
+      - run: mkdir -p tools/review/reports && git rev-parse HEAD > tools/review/reports/commit.txt
+      - run: npm ci
+      - run: npm ci --prefix tools/review
+      - run: npm test --prefix tools/review 2>&1 | tee tools/review/reports/properties.log
+        shell: bash
+      - run: npm run assets:check
+      - run: npm run build
+      - run: tools/review/node_modules/.bin/playwright install --with-deps chromium webkit
+      - run: node tools/review/phone.mjs --both 2>&1 | tee tools/review/reports/browser.log
+        shell: bash
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: game-review-${{ github.run_id }}
+          path: tools/review/reports/
+          retention-days: 7
