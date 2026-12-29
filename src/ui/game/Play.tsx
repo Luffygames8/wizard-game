@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 import {
-  choiceViews, actionMenu, doAction, activitySeq, activitySince, formatDuration, closeEvent, declineEvent, afterChange, find, all, get, getMeter, resMax, seasonName, year, formatTime, ageYears, COMING_OF_AGE, log, calendar, isOpeningLife,
+  choiceViews, actionMenu, doAction, activitySeq, activitySince, formatDuration, closeEvent, declineEvent, afterChange, find, all, get, getMeter, resMax, seasonName, year, totalMinutes, formatTime, ageYears, COMING_OF_AGE, log, calendar, isOpeningLife,
   SLOTS_PER_SEASON, type RunState, type ActionMenuEntry, type ActionOptionView, ackDebtNotice, debtNotice,
 } from '../../core';
 import { closeRoom, dismissReport, delveView } from '../../systems/dungeons';
@@ -24,6 +24,7 @@ import { autosave, ACTION_TABS, CATEGORY_NAMES, slotText, nice } from './engine'
 import EventModal, { VictoryCard } from './EventModal';
 import { DialogueBox } from '../rpg/dialogue/DialogueBox';
 import { knownPlaces, type Place } from '../rpg/places/goTo';
+import { passedNotice } from './passed';
 import { replyMemory, soleAnswer } from '../rpg/dialogue/seenReplies';
 import Sheet, { Bar } from './Sheet';
 import { foldChildRefusals } from './childActions';
@@ -119,7 +120,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   const told = (r: Driven | undefined) => { if (r && !r.ok) toast(r.msg ?? 'That cannot be done now.', 'bad'); };
   const perform = (id: string, params?: unknown) => act(() => {
     looking.current = id === 'spatial_look';
-    const before = activitySeq(s);
+    const before = activitySeq(s); const from = { minutes: totalMinutes(s), season: calendar(s).season };
     const r = drive({ kind: 'action', args: [id, params] });
     if (!r) { setPicker(null); return; }
     if (!r.ok) { toast(r.msg ?? 'You cannot do that now.', 'bad'); return; }
@@ -129,6 +130,10 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
     if (SUMMED_UP.includes(id)) {
       const lines = activitySince(s, before).map(e => e.x);
       if (lines.length) { setSummary({ title: id === 'end_season' ? 'The season passed' : 'Your calling', lines }); announced.current = activitySeq(s); }
+    } else {
+      // days can go by inside one action (tales, drill, a week of study): say what came of it and how long it took
+      const said = passedNotice({ msg: r.msg, stored: r.stored || !!s.pending, minutes: totalMinutes(s) - from.minutes, seasonBefore: from.season, season: calendar(s).season });
+      if (said) toast(said, 'info');
     }
     setPicker(null);
   });
