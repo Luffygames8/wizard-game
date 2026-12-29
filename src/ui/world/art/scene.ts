@@ -9,7 +9,7 @@ import type { CompiledMap } from '../../../systems/spatial';
 import { artMapFor, hash, type ArtMap, type ArtProp } from './artMaps';
 import { ENV_ANIMS, HERO_ANIMS, TILE_PX, type Atlas, type ArtPack, type Frame } from './atlas';
 import { GROUNDS, bakeRegion, coarseRegion, groundGrid, type BakeInput, type Tex } from './ground';
-import { CELL, type TrialArt, type TrialKey } from './trial96';
+import { CELL, heroTrialKey, type TrialArt, type TrialKey } from './trial96';
 import { villagerPixels, type Look } from './villagers';
 import { shoreDecor, type DecorSpot } from './shore';
 import { targetAt as findTarget, targetRect, type ArtTarget } from './targets';
@@ -382,7 +382,7 @@ export class ArtScene {
   }
   /** Draw the hero at the foot point (px, py) in map pixels. `walk` is the progress through the current tile step (0..1) or null when standing. */
   drawHero(c: Ctx, cx: number, cy: number, px: number, py: number, facing: string, walk: { f: number; step: number } | null) {
-    if (!walk && facing === 's' && this.drawTrial(c, cx, cy, px, py, 'hero')) return;
+    const hd = heroTrialKey(facing, walk); if (hd && this.drawTrial(c, cx, cy, px, py, hd)) return;
     const id = heroFrameId(facing, walk);
     const f = this.pack.hero.doc.frames[id]; if (!f) return;
     this.drawActorShadow(c, cx, cy, px, py);

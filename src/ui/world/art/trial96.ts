@@ -11,12 +11,19 @@ import wrenUrl from '../../../art/trial96/Wren.png';
 import teacherUrl from '../../../art/trial96/Teacher.png';
 import curiousUrl from '../../../art/trial96/Curious.png';
 import cheerfulUrl from '../../../art/trial96/Cheerful.png';
+import leftA from '../../../art/trial96/walk/left_stepA.png';
+import leftS from '../../../art/trial96/walk/left_stand.png';
+import leftB from '../../../art/trial96/walk/left_stepB.png';
+import rightA from '../../../art/trial96/walk/right_stepA.png';
+import rightS from '../../../art/trial96/walk/right_stand.png';
+import rightB from '../../../art/trial96/walk/right_stepB.png';
 import type { Villager } from './villagers';
 import { hash } from './hash';
 
 /** the logical cell and feet anchor every trial sprite is drawn into */
 export const CELL = { w: 32, h: 48, ax: 16, ay: 46 } as const;
-const URLS = { hero: heroUrl, martha: marthaUrl, odo: odoUrl, bramble: brambleUrl, wren: wrenUrl, teacher: teacherUrl, curious: curiousUrl, cheerful: cheerfulUrl };
+const URLS = { hero: heroUrl, martha: marthaUrl, odo: odoUrl, bramble: brambleUrl, wren: wrenUrl, teacher: teacherUrl, curious: curiousUrl, cheerful: cheerfulUrl,
+  heroLeftA: leftA, heroLeft: leftS, heroLeftB: leftB, heroRightA: rightA, heroRight: rightS, heroRightB: rightB };
 export type TrialKey = keyof typeof URLS;
 export type TrialArt = Record<TrialKey, CanvasImageSource>;
 
@@ -32,6 +39,14 @@ export function trialKey(n: Villager): TrialKey | null {
   if (NAMED[n.id]) return NAMED[n.id];
   if (n.young === true) { let k = 0; for (const c of n.id) k = (k * 31 + c.charCodeAt(0)) | 0; return hash(k, 2, 57) < 0.5 ? 'curious' : 'cheerful'; }
   return n.role === 'scholar' ? 'teacher' : null;
+}
+
+/** Which trial sprite the hero takes, or null for the normal art. Only front standing and the two side walks have frames; the step rhythm is the
+ * normal hero's: a step frame for the first half of each tile, alternating feet, then standing. */
+export function heroTrialKey(facing: string, walk: { f: number; step: number } | null): TrialKey | null {
+  if (facing === 's') return walk ? null : 'hero';
+  const side = facing === 'w' ? 'heroLeft' : facing === 'e' ? 'heroRight' : null; if (!side) return null;
+  return !walk || walk.f >= 0.5 ? side : `${side}${walk.step % 2 ? 'B' : 'A'}`;
 }
 
 export async function loadTrial(): Promise<TrialArt | null> {
