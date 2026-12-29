@@ -3,7 +3,7 @@
  * (Character, Bag, Map, Journal, Records, Save, Settings); each entry is a themed page with its own Back. The general Actions page is only the
  * temporary compatibility screen for places that have no map yet (and dungeon delves); it is not reachable from a mapped place.
  */
-import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 import {
   choiceViews, actionMenu, doAction, activitySeq, activitySince, formatDuration, closeEvent, declineEvent, afterChange, find, all, get, getMeter, resMax, seasonName, year, formatTime, ageYears, COMING_OF_AGE, log, calendar, isOpeningLife,
   SLOTS_PER_SEASON, type RunState, type ActionMenuEntry, type ActionOptionView, ackDebtNotice, debtNotice,
@@ -23,6 +23,7 @@ import { loadSettings, saveSettings, type UiSettings } from '../settings';
 import { autosave, ACTION_TABS, CATEGORY_NAMES, slotText, nice } from './engine';
 import EventModal, { VictoryCard } from './EventModal';
 import { DialogueBox } from '../rpg/dialogue/DialogueBox';
+import { knownPlaces, type Place } from '../rpg/places/goTo';
 import { replyMemory, soleAnswer } from '../rpg/dialogue/seenReplies';
 import Sheet, { Bar } from './Sheet';
 import { foldChildRefusals } from './childActions';
@@ -78,6 +79,8 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   const [replies] = useState(() => replyMemory());
   // the player asked to look at something: its words are what they came for, so they are never passed over
   const looking = useRef(false);
+  const [walkTo, setWalkTo] = useState<Place | null>(null);
+  const walked = useCallback(() => setWalkTo(null), []);
   const [summary, setSummary] = useState<{ title: string; lines: string[] } | null>(null);
 
   /** Run an engine call safely, then save and re-render. */
@@ -199,7 +202,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   return (
     <div className={`app play${inWorld ? ' is-world' : ''}`} data-text={settings.textSize}>
       {covered && !inWorld ? null : inWorld
-        ? <WorldScreen s={s} perform={perform} onAction={onAction} act={act} paused={pausedWorld} settings={settings} onStart={() => setMenuOpen(true)} onShowActions={() => setMenuOpen(true)} />
+        ? <WorldScreen walkTo={walkTo} onWalked={walked} s={s} perform={perform} onAction={onAction} act={act} paused={pausedWorld} settings={settings} onStart={() => setMenuOpen(true)} onShowActions={() => setMenuOpen(true)} />
         : (
           <div className="fullpage transitional">
             <div className="fullpage-bar"><b className="grow">{delve ? delve.dungeon.name : loc?.name ?? s.location}</b><button className="btn small" onClick={() => setMenuOpen(true)}>Start</button></div>
@@ -263,7 +266,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
       {!covered && page === 'character' && <CharacterPage s={s} onBack={backToMenu} perform={perform} />}
       {!covered && page === 'bag' && <BagPage s={s} onBack={backToMenu} perform={perform} view={settings.bagView} onView={v => { const next = { ...settings, bagView: v }; setSettings(next); saveSettings(next); }} />}
       {!covered && page === 'map' && <MapPage s={s} menu={menuList} mapped={inWorld} onTravel={(id, p) => perform(id, p)} onBack={backToMenu} />}
-      {!covered && page === 'opportunities' && <OpportunitiesPage s={s} list={opportunities} onBack={backToMenu} />}
+      {!covered && page === 'opportunities' && <OpportunitiesPage s={s} list={opportunities} onBack={backToMenu} met={new Set(knownPlaces(s.runId).flatMap(k => (k.kind === 'npc' ? [k.id] : [])))} onWalk={inWorld ? id => { closeAll(); setWalkTo({ kind: 'npc', id }); } : undefined} />}
       {!covered && page === 'journal' && <JournalPage s={s} onBack={backToMenu} />}
       {!covered && page === 'records' && <RecordsPage s={s} onBack={backToMenu} />}
       {!covered && page === 'save' && <SavePage s={s} onBack={backToMenu}

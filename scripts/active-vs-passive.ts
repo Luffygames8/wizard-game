@@ -6,7 +6,7 @@
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { existsSync } from 'node:fs';
-import { actionMenu, ageYears, all, find, allItems, calendar, choiceViews, choose, closeEvent, declineEvent, canDecline, doAction, listActionOptions, REG, tracks, xpToNext, totalMinutes, debtNotice, ackDebtNotice, COMING_OF_AGE, type RunState } from '../src/core';
+import { get, actionMenu, ageYears, all, find, allItems, calendar, choiceViews, choose, closeEvent, declineEvent, canDecline, doAction, listActionOptions, REG, tracks, xpToNext, totalMinutes, debtNotice, ackDebtNotice, COMING_OF_AGE, type RunState } from '../src/core';
 import { ensureSpatial, explainTap, face, interact, mapById, npcsOnMap, spatial, step, type Facing } from '../src/systems/spatial';
 import { newOpeningRun } from '../src/systems/awakening';
 import { weekOptions } from '../src/systems/morning/week';
@@ -18,7 +18,10 @@ import { ensureBoot, metaFor } from '../src/sim/sim';
 /** The interface's fewer-taps rules, taken from its own code when the tree has them (UI_CUTS=0 counts the old way). */
 const has = (rel: string) => existsSync(fileURLToPath(new URL(rel, import.meta.url)));
 const CUTS = process.env.UI_CUTS !== '0' && has('../src/ui/rpg/dialogue/seenReplies.ts');
-const { replyMemory } = CUTS ? await import('../src/ui/rpg/dialogue/seenReplies') : { replyMemory: null };
+const seenUi: any = CUTS ? await import('../src/ui/rpg/dialogue/seenReplies') : {};
+const replyMemory = seenUi.replyMemory;
+/** a scene with one possible answer, answered before in the same words, needs no tap (when the tree has that rule) */
+const soleAnswer = seenUi.soleAnswer as ((c: ReturnType<typeof choiceViews>, text: string) => { index: number; key: string } | null) | undefined;
 const { onlyTalk } = CUTS ? await import('../src/ui/world/Panels') : { onlyTalk: null };
 const memory = () => { const m = new Map<string, string>(); return replyMemory!({ getItem: k => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v) }); };
 
@@ -31,7 +34,7 @@ const VIEW = { w: 12, h: 22 };
 const DAY = 24 * 60;
 
 // ------------------------------------------------------------------ one life and its counters
-interface Life { s: RunState; taps: number; walk: number; opened: number; ids: Set<string>; chosen: Map<string, number>; fights: number; stuck: Record<string, number>; by: Record<string, number>; replies?: ReturnType<typeof memory>; known: Set<string> }
+interface Life { s: RunState; taps: number; walk: number; opened: number; ids: Set<string>; chosen: Map<string, number>; fights: number; stuck: Record<string, number>; by: Record<string, number>; looking?: boolean; replies?: ReturnType<typeof memory>; known: Set<string> }
 const life = (s: RunState): Life => ({ s, known: new Set(), replies: CUTS ? memory() : undefined, taps: 0, walk: 0, opened: 0, ids: new Set(), chosen: new Map(), fights: 0, stuck: {}, by: {} });
 const REFUSE = /^(Not |No,|I have to go|See you|Let me think)|Still thinking/;
 type Answer = 'explore' | 'plain';
@@ -42,7 +45,7 @@ function settle(l: Life, mode: Answer, mine?: string) {
   for (let i = 0; i < 60; i++) {
     if (debtNotice(s)) { ackDebtNotice(s); l.taps++; continue; }
     if (s.sys.fight) { l.fights++; throw new Error('a fight opened: not handled by this script'); }
-    if (!s.pending) return;
+    if (!s.pending) { l.looking = false; return; }
     if (s.pending.result) { if (!l.replies?.passes(s.pending.id, s.pending.result)) l.taps++; closeEvent(s); continue; }
     const id = s.pending.id, v = choiceViews(s).filter(c => c.enabled);
     if (!v.length) { if (canDecline(s)) { declineEvent(s); l.taps++; continue; } throw new Error(`stuck in ${id}`); }
@@ -54,8 +57,11 @@ function settle(l: Life, mode: Answer, mine?: string) {
       pick = pool.reduce((a, b) => ((l.chosen.get(`${id}|${b.text}`) ?? 0) < (l.chosen.get(`${id}|${a.text}`) ?? 0) ? b : a));
       l.chosen.set(`${id}|${pick.text}`, (l.chosen.get(`${id}|${pick.text}`) ?? 0) + 1);
     }
-    l.opened++; l.ids.add(id); l.taps++;
-    choose(s, pick.index);
+    l.opened++; l.ids.add(id);
+    const only = soleAnswer?.(choiceViews(s), get('event', id).text);
+    if (only && !l.looking && l.replies?.has(`scene:${id}`, only.key)) { choose(s, only.index); continue; }
+    if (only) l.replies?.passes(`scene:${id}`, { text: only.key, notes: [] });
+    l.taps++; choose(s, pick.index);
   }
   throw new Error('scenes did not end');
 }
@@ -159,7 +165,7 @@ function townErrands(l: Life, going: () => boolean) {
   for (const map of [...MAPS, 'millbrook_orchard']) for (const [mark, k] of mapById(map)!.byId) {
     if (!going()) return;
     if (k.def.type !== 'look' || !REG.lookProviders.some(t => t.fn(s, mark)) || !goMap(l, map)) continue;
-    if (walkTo(l, k.x, k.y) && doAction(s, 'spatial_look', { spot: mark }).ok) settle(l, 'explore');
+    if (approach(l, `${map}:${mark}`, map, k.x, k.y) && doAction(s, 'spatial_look', { spot: mark }).ok) { l.looking = true; settle(l, 'explore'); }
   }
 }
 const hasOutings = () => !!REG.actions.get('outing_ask');
@@ -260,7 +266,7 @@ function activeChild(seed: number, mode: 'daily' | 'weekly', days = 2400): Life 
     for (const [map, mark] of want) {
       if (!goMap(l, map)) continue;
       const k = mapById(map)!.byId.get(mark)!;
-      if (walkTo(l, k.x, k.y) && doAction(s, 'spatial_look', { spot: mark }).ok) settle(l, 'explore');
+      if (approach(l, `${map}:${mark}`, map, k.x, k.y) && doAction(s, 'spatial_look', { spot: mark }).ok) { l.looking = true; settle(l, 'explore'); }
     }
   };
   const errands = () => townErrands(l, () => child(s));

@@ -32,6 +32,9 @@ export interface WorldProps {
   /** the Start button (or Escape with nothing else open) */
   onStart: () => void;
   settings: UiSettings;
+  /** a walk asked for from a page: started once the world is in front again, then reported with `onWalked` */
+  walkTo?: Place | null;
+  onWalked?: () => void;
 }
 
 const safeView = (s: RunState): WorldView | null => { try { return worldView(s); } catch (e) { console.error(e); return null; } };
@@ -236,6 +239,9 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
       document.removeEventListener('visibilitychange', onVis); window.removeEventListener('pagehide', save);
     };
   }, []);
+
+  const { walkTo, onWalked, paused } = p;
+  useEffect(() => { if (walkTo && !paused) { onWalked?.(); void goTo.current(walkTo); } }, [walkTo, paused, onWalked]);
 
   // ------------------------------------------------------------ panels
   // a panel whose subject has gone (an NPC walked off at a schedule change, the hero was moved) must not keep the controls shut

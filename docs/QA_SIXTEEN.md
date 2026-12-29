@@ -60,3 +60,15 @@ are listed at sixteen before they are accepted, and the four townspeople are out
 
 Going into town now ends ahead of desk study on total discipline XP (about 24% more over six years). Per tap the desk is still about ten
 times cheaper (352 against 35 per 100 taps).
+
+## East road and the second tap cut
+World 27a0fed (east road): played by touch at phone size from older saves, as a child and at sixteen (door both ways, milestones, cache,
+cart, four seasonal gifts, lookout, reload on the road, Aldermere and back, a child equipping the boots). `verify.mjs` 28 of 28.
+
+Interface b612c26 (one-answer scenes), 6 seeds, the script now also using "Go to" for look spots. Not yet integrated when measured.
+
+| life | old taps | new taps |
+|---|---|---|
+| child, routine | 317 | 278 |
+| child, walked every day | 64,639 | 37,862 |
+| adult with town content | 10,632 | 7,052 |
