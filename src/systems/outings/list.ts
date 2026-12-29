@@ -33,6 +33,8 @@ export function opportunities(s: RunState): Opportunity[] {
   const add = (x: Omit<Opportunity, 'place' | 'person'>, npc?: string) => {
     const n = npc ? s.npcs[npc] : undefined;
     const gone = npc && (!n || !n.alive || n.location !== 'millbrook');
+    // someone who is not here has nothing to offer: only what was already begun with them still shows
+    if (gone && x.state === 'open') return;
     out.push({ place: 'millbrook', ...(npc ? { person: person(npc) } : {}), ...x, ...(gone && x.state !== 'done' ? { state: 'locked' as const, requirement: `${person(npc).name} is no longer in Millbrook` } : {}) });
   };
   const { round, basket, wander } = o;

@@ -18,6 +18,7 @@ const PATIENCE = 3;
 
 export function gate(s: RunState, o: OutingState, g: Gate | undefined): boolean {
   if (!g) return true;
+  if (g.here && !(s.npcs[g.here]?.alive && s.npcs[g.here].location === 'millbrook')) return false;
   if (g.child && !CHILD_UNTIL(s)) return false;
   if (g.grown && CHILD_UNTIL(s)) return false;
   if (g.path && !canTake(s, g.path)) return false;
@@ -57,7 +58,8 @@ export function pool(s: RunState, o: OutingState): { beat: Beat; weight: number 
 
 /** Put the next matter in front, if it is time and nothing else is waiting. Never creates the outings block: a hero the town does not know has none. */
 export function pickSit(s: RunState) {
-  if (!s.sys.outings || s.status !== 'active') return;
+  if (s.status !== 'active') return;
+  if (!s.sys.outings) return showSit(s);
   const o = read(s), st = o.sit ?? { done: {} };
   const held = st.cur && !st.done[st.cur] ? beatById(st.cur) : undefined;
   const stillHeld = held && tellerHere(s, held.thread) && gate(s, o, held.beat.when) ? held : undefined;
@@ -75,6 +77,15 @@ export function pickSit(s: RunState) {
   // nothing else to offer: what was in front stays there
   cur ??= stillHeld?.beat.id;
   if (cur !== st.cur) update(s, u => { u.sit = { ...u.sit, done: u.sit?.done ?? {}, ...(cur ? { cur, since: s.clock.turn } : {}) }; if (!cur) { delete u.sit.cur; delete u.sit.since; } });
+  showSit(s);
+}
+
+/** Name the spot where a matter waits, for the map to mark (`scenery:matter_<mark>`, drawn by the artwork layer). */
+export function showSit(s: RunState) {
+  const o = s.sys.outings ? read(s) : undefined;
+  const found = o && sitScene(s, o) ? beatById(o.sit!.cur!) : undefined, key = found && `scenery:matter_${found.beat.mark}`;
+  for (const k of Object.keys(s.flags)) if (k.startsWith('scenery:matter_') && k !== key) delete s.flags[k];
+  if (key) s.flags[key] = true;
 }
 
 /** The scene for the matter in front, told as it now stands. */
