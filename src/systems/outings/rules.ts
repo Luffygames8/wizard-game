@@ -10,7 +10,7 @@ import { PRACTICE, practise } from './practice';
 import { MILES, ROAD_KEEPSAKE, roadLook } from './road';
 import { classmate, DEN_AGES, DEN_KEEPSAKE, denAsk, denLook } from './den';
 import { DEN_KINDS, type DenKind } from './state';
-import { ALMANAC, ALMANAC_AT, TOWN_JOBS, TOWN_PAY, townAsk, townJob, townLook } from './town';
+import { ALMANAC, ALMANAC_AT, MENDS, TOWN_JOBS, TOWN_PAY, townAsk, townJob, townLook } from './town';
 import { deeds, SHARE_PAY, VENTURE_AGE, tieAsks, tieLook, tieOpen } from './ties';
 import { canTake, WHEEL_KEEPSAKE, wheelAsk, wheelLook, wheelOpen } from './wheel';
 import { WHEEL_PATHS, type WheelPath } from './state';
@@ -264,17 +264,29 @@ function take(s: RunState, step: string, ctx: Ctx) {
     if (what === 'visit' && w.step === 6 && w.end === 'freed' && w.gift !== s.clock.turn) { fx({ op: 'gold', amount: 6 }); update(s, u => { u.wheel.gift = s.clock.turn; }); }
   };
   /** the season's job: taken from whoever has it, seen to at its spot, for coin or for goodwill */
+  /** the third choices: each its own gain, and two of them at a price */
+  const soured = (npc: string, by: number) => { if (here(s, npc)) bond(npc, -by); };
+  const THIRD: Record<string, ((giver: string) => void) | undefined> = {
+    seedbeds: () => fx({ op: 'ingredient', id: 'silverleaf', qty: 2 }),
+    fair: g => { fx({ op: 'gold', amount: child ? 5 : 20 }); soured(g, 5); },
+    woodpile: g => { fx({ op: 'gold', amount: child ? 6 : 24 }); soured(g, 4); },
+    shearing: g => { if (here(s, g)) bond(g, 8); learn(['bond', PRACTICE.town]); },
+  };
   const townStep = (what: string, id?: string) => {
     if (what === 'take') {
       const j = townJob(s, o);
       if (!o.town.cur && o.town.done !== s.clock.turn && j.id === id && here(s, j.giver)) update(s, u => { u.town.cur = j.id; });
       return;
     }
-    const j = TOWN_JOBS.find(x => x.id === o.town.cur); if (!j || (what !== 'pay' && what !== 'give')) return;
-    wait(HOUR);
+    const j = TOWN_JOBS.find(x => x.id === o.town.cur); if (!j || (what !== 'pay' && what !== 'give' && what !== 'third')) return;
+    if (what === 'third' && !THIRD[j.id] && !MENDS.includes(j.id)) return;
+    wait(what === 'third' && MENDS.includes(j.id) ? 6 * HOUR : HOUR);
     const who = SHORT[j.giver] ?? 'odo';
-    if (what === 'pay') fx({ op: 'gold', amount: Math.round((child ? TOWN_PAY.child : TOWN_PAY.grown) * (holds(s, who as Perk) ? 1.5 : 1)) });   // a friend of the town is paid like one
-    else if (here(s, j.giver)) { warm(j.giver); warm(j.giver); fx({ op: 'potion', id: 'healing_draught', qty: 1 }); }   // kindness comes home: the reply says who sent it
+    if (what === 'pay') fx({ op: 'gold', amount: Math.round((child ? TOWN_PAY.child : TOWN_PAY.grown) * (holds(s, who as Perk) ? 1.5 : 1) * (o.town.mended?.includes(j.id) ? 2 : 1)) });   // a friend of the town is paid like one
+    else if (what === 'third') {
+      if (MENDS.includes(j.id)) { if (here(s, j.giver)) bond(j.giver, 4); update(s, u => { u.town.mended = [...new Set([...(u.town.mended ?? []), j.id])]; }); }
+      else THIRD[j.id]!(j.giver);
+    } else if (here(s, j.giver)) { warm(j.giver); warm(j.giver); fx({ op: 'potion', id: 'healing_draught', qty: 1 }); }   // kindness comes home: the reply says who sent it
     if (here(s, j.giver)) helped(j.giver);
     learn([j.system, PRACTICE.town]);
     const first = !o.town.seen.includes(j.id), seen = first ? [...o.town.seen, j.id] : o.town.seen;
@@ -283,7 +295,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
       fx({ op: 'weapon', id: ALMANAC });
       if (child) s.flags['child_exception:smith_equip'] = s.flags['child_exception:smith_unequip'] = true;
     }
-    update(s, u => { u.town = { seen, done: s.clock.turn }; });
+    update(s, u => { u.town = { seen, done: s.clock.turn, ...(u.town.mended ? { mended: u.town.mended } : {}) }; });
   };
   switch (step) {
     case 'draught':

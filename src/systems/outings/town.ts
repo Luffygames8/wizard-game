@@ -21,6 +21,8 @@ export const TOWN_JOBS: readonly TownJob[] = [
   { id: "woodpile", season: "winter", giver: "hl_reeve_hollis", spot: "stone_north", system: "martial", title: "Cold houses", ask: "Ask who is short of wood" },
   { id: "icewheel", season: "winter", giver: "hl_miller_odo", spot: "bridge_shallows", system: "smithing", title: "Ice on the wheel", ask: "Ask why the wheel groans" },
 ];
+/** the jobs whose third choice mends something for good: unpaid then, paid double every time after */
+export const MENDS = ['drywell', 'icewheel'];
 /** how many different ones make an almanac */
 export const ALMANAC_AT = 8;
 export const ALMANAC = 'keepsake_almanac';
