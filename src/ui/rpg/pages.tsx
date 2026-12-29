@@ -72,8 +72,8 @@ export function SettingsPage({ settings, onChange, onBack }: { settings: UiSetti
         <RpgButton onClick={() => onChange({ ...settings, hints: true, seenHints: [] })}>Show hints again</RpgButton>
       </Panel>
       <Panel title="Conversations">
-        <Switch label="Pass replies you have read before" on={settings.quickReplies} onChange={v => onChange({ ...settings, quickReplies: v })} />
-        <p className="small muted">A reply you have already read, with nothing new to report, shows briefly instead of waiting for Continue.</p>
+        <Switch label="Pass over what you have already read" on={settings.quickReplies} onChange={v => onChange({ ...settings, quickReplies: v })} />
+        <p className="small muted">A reply you have already read, with nothing new to report, shows briefly instead of waiting for Continue. A scene you have read that has only one answer takes it for you, except when you stop to look at something.</p>
       </Panel>
       <Panel title="Reading">
         <div className="rpg-seg" role="radiogroup" aria-label="Text size">

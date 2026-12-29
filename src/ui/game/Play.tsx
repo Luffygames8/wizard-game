@@ -5,7 +5,7 @@
  */
 import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 import {
-  actionMenu, doAction, activitySeq, activitySince, formatDuration, closeEvent, declineEvent, afterChange, find, all, get, getMeter, resMax, seasonName, year, formatTime, ageYears, COMING_OF_AGE, log, calendar, isOpeningLife,
+  choiceViews, actionMenu, doAction, activitySeq, activitySince, formatDuration, closeEvent, declineEvent, afterChange, find, all, get, getMeter, resMax, seasonName, year, formatTime, ageYears, COMING_OF_AGE, log, calendar, isOpeningLife,
   SLOTS_PER_SEASON, type RunState, type ActionMenuEntry, type ActionOptionView, ackDebtNotice, debtNotice,
 } from '../../core';
 import { closeRoom, dismissReport, delveView } from '../../systems/dungeons';
@@ -23,7 +23,7 @@ import { loadSettings, saveSettings, type UiSettings } from '../settings';
 import { autosave, ACTION_TABS, CATEGORY_NAMES, slotText, nice } from './engine';
 import EventModal, { VictoryCard } from './EventModal';
 import { DialogueBox } from '../rpg/dialogue/DialogueBox';
-import { replyMemory } from '../rpg/dialogue/seenReplies';
+import { replyMemory, soleAnswer } from '../rpg/dialogue/seenReplies';
 import Sheet, { Bar } from './Sheet';
 import { foldChildRefusals } from './childActions';
 import StartMenu, { type StartPage } from '../rpg/StartMenu';
@@ -76,6 +76,8 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   const [actTab, setActTab] = useState('main');
   const [picker, setPicker] = useState<ActionMenuEntry | null>(null);
   const [replies] = useState(() => replyMemory());
+  // the player asked to look at something: its words are what they came for, so they are never passed over
+  const looking = useRef(false);
   const [summary, setSummary] = useState<{ title: string; lines: string[] } | null>(null);
 
   /** Run an engine call safely, then save and re-render. */
@@ -113,6 +115,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   });
   const told = (r: Driven | undefined) => { if (r && !r.ok) toast(r.msg ?? 'That cannot be done now.', 'bad'); };
   const perform = (id: string, params?: unknown) => act(() => {
+    looking.current = id === 'spatial_look';
     const before = activitySeq(s);
     const r = drive({ kind: 'action', args: [id, params] });
     if (!r) { setPicker(null); return; }
@@ -165,6 +168,27 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   const owing = fight ? undefined : debtNotice(s);   // the notice waits for the fight to end
   const pausedWorld = !!summary || menuOpen || !!page || !!picker || !!owing || !!fight;
   const covered = !!owing || !!fight;   // nothing else is on screen to be reached by a tap or a key
+  const sole = () => {
+    if (!s.pending || s.pending.result || s.sys.fight) return null;
+    const only = soleAnswer(choiceViews(s), get('event', s.pending.id).text);
+    return only && { ...only, event: `scene:${s.pending.id}` };
+  };
+  const answer = (i: number) => act(() => {
+    const scene = s.pending?.id; const npc = s.pending?.npc ? s.npcs[s.pending.npc] : undefined;
+    told(drive({ kind: 'choice', args: [i] }));
+    const r = s.pending?.result;
+    // a reply already read, with nothing to report, does not need its page again
+    if (scene && r && s.pending?.id === scene && replies.passes(scene, r) && settings.quickReplies) {
+      closeEvent(s); toast(`${npc?.name ?? get('event', scene).title}: ${r.text}`, 'info'); resumeTerm();
+    }
+  });
+  // a scene with one possible answer, read and answered before in the same words, answers itself
+  useEffect(() => {
+    if (!s.pending) looking.current = false;
+    if (!settings.quickReplies || covered || looking.current) return;
+    const only = sole();
+    if (only && replies.has(only.event, only.key)) answer(only.index);
+  });
   const hint = settings.hints && !covered && !s.pending && !s.queue.length && !menuOpen && !page && !picker ? safe(() => nextHint(s, settings.seenHints)) : undefined;
   // one tap to go on with the routine last chosen; it stops for the same things and answers nothing
   const carry = !covered && !s.pending && !s.queue.length && !menuOpen && !page && !picker && !s.flags['plan:held'] && safe(() => routineOpen(s)) ? safe(() => lastRoutine(s)) : undefined;
@@ -251,13 +275,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
       {!covered && picker && <Picker entry={picker} onPick={o => perform(picker.id, o.params)} onBare={() => perform(picker.id)} onClose={() => setPicker(null)} />}
       {!covered && s.victoryChoice && !s.pending && s.victory && <VictoryCard text={s.victory.text} onEnd={() => perform('victory_end')} onContinue={() => perform('victory_continue')} />}
       {!covered && <EventModal s={s}
-        onChoose={i => act(() => {
-          const scene = s.pending?.id;
-          told(drive({ kind: 'choice', args: [i] }));
-          const r = s.pending?.result;
-          // a reply already read, with nothing to report, does not need its page again
-          if (scene && r && s.pending?.id === scene && replies.passes(scene, r) && settings.quickReplies) { closeEvent(s); toast(r.text, 'info'); resumeTerm(); }
-        })}
+        onChoose={i => { const only = sole(); if (only) replies.passes(only.event, { text: only.key, notes: [] }); answer(i); }}
         onClose={() => act(() => { closeEvent(s); resumeTerm(); })}
         onDecline={() => act(() => declineEvent(s))}
         onRoom={k => act(() => { told(drive({ kind: 'room', args: [k] })); })}
