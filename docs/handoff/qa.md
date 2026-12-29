@@ -66,3 +66,13 @@ plus several first and second parts for child and grown; "Walk there" reaches th
 **Recheck, 779fd9b merged with c06a53f: clear to merge.** Build and 1881 tests pass. A successor gets the "before you" line and the mentor keeps
 their own (conditions evaluated both ways). A player who never takes the road settled 25 matters in 60 seasons (was 19); with an after-scene
 ignored, a matter still comes every third season (was none). Rules-level only; the touch pass above was on ebb8bfd and was not repeated.
+
+## First-session readiness, build 4c720af (2026-12-29)
+Emulated phone Chromium, real taps: new child (portrait; landscape for the opening and schoolroom), grown at sixteen (portrait; a new story in
+landscape too). No physical device or WebKit; verify.mjs not run.
+**Verdict: nearly ready. Fix the midnight arrival first.** Town, leads and writing are strong. Since the last newcomer pass the child now gets
+Walk buttons on the after-time card, and the first season at sixteen offers a new story.
+Top three: (1) after "Let the season pass", "Walk there" arrives at 00:00, dark, nobody about, diary people "not about at this hour";
+(2) the schoolroom interior is crude placeholder art, seen in the first minutes; (3) places cannot be found or seen: diary rows for spots have no
+walk button, and nothing stands where a story waits.
+Smaller: stacked notices cover the after-time card at sixteen; "Bramble is looking for someone" row stays after Bramble has left Millbrook.
