@@ -177,8 +177,10 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
   /** the den: one chapter at a time, each only at its age, each checked against the saved state */
   const denStep = (what: string, pick?: string) => {
     const d = o.den, age = ageYears(s), k = DEN_KINDS.includes(pick as DenKind) ? pick as DenKind : undefined;
-    const friend = () => { const id = classmate(s); if (id) bond(id, 3); };
-    const next = (n: number, extra: Partial<OutingState['den']> = {}) => { xp(15); friend(); update(s, u => { u.den = { ...u.den, ...extra, step: n }; }); };
+    // chosen when the den is found and kept: growing up or moving away does not swap them for someone else
+    const id = d.friend ?? classmate(s);
+    const friend = () => { if (id && s.npcs[id]?.alive) bond(id, 3); };
+    const next = (n: number, extra: Partial<OutingState['den']> = {}) => { xp(15); friend(); update(s, u => { u.den = { ...u.den, ...extra, ...(id ? { friend: id } : {}), step: n }; }); };
     if (what === 'left') { if (d.step === 6 && d.let && d.gift !== s.clock.turn) { fx({ op: 'gold', amount: 1 }); update(s, u => { u.den.gift = s.clock.turn; }); } return; }
     if (what === 'old') { if (d.step === 0 && !child) { xp(20); update(s, u => { u.den = { step: 6, let: true, gift: s.clock.turn }; }); } return; }
     if (what === 'sack') { if (d.step === 1 && age >= DEN_AGES[1]) update(s, u => { u.den.sack = true; }); return; }

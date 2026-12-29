@@ -36,7 +36,7 @@ export function denRow(s: RunState, o: OutingState): Omit<Opportunity, 'place'> 
   const gift = d.step === 6 && d.let && d.gift !== s.clock.turn;
   return { id: 'den', kind: 'mystery', title: d.step ? 'The den under the willow' : 'Something your classmate keeps hinting at',
     reward: d.step === 6 ? 'What the little ones leave' : 'A place of your own, and something to keep from it',
-    where: d.step === 4 ? 'The old beech' : d.step === 1 && !d.sack ? 'Odo’s stall' : 'Under the willow, over the bridge',
+    where: d.step === 4 ? 'The old beech' : d.step === 1 && !d.sack && !waiting ? 'Odo’s stall' : 'Under the willow, over the bridge',
     state: d.step === 6 ? (gift ? 'open' : d.let ? 'waiting' : 'done') : waiting ? 'locked' : d.step ? 'active' : 'open',
     ...(waiting ? { requirement: 'Something will change there when you are older' } : {}),
     hint: d.step === 6 ? (d.let ? (gift ? 'There is something on the root' : 'It belongs to smaller people now') : 'You closed it up') : waiting ? 'Quiet for now' : d.step === 1 && d.sack ? 'Take the sacking to the den' : NEXT[d.step] };

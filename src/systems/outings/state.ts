@@ -24,7 +24,7 @@ export interface OutingState {
   /** the east road: milestones read, the cache taken, the cart (0 untouched, 1 wants a wedge, 2 has one, 3 mended), the season last gifted, the view */
   road: { miles: string[]; cache?: boolean; cart: 0 | 1 | 2 | 3; gift?: number; view?: boolean };
   /** the den under the willow: chapters done (0 to 6), what it is for, who was let in, what was saved from the flood, sacking in hand, season last left something */
-  den: { step: number; kind?: DenKind; let?: boolean; took?: DenKind; sack?: boolean; gift?: number };
+  den: { step: number; friend?: string; kind?: DenKind; let?: boolean; took?: DenKind; sack?: boolean; gift?: number };
   grown: { ch: Partial<Record<StoryKey, 1 | 2 | 3>>; find?: { key: string; done?: boolean }; work: { n: number; stage?: 1 | 2; paid?: number } };
 }
 
@@ -53,7 +53,7 @@ export function read(s: RunState): OutingState {
   const rd = obj(b.road);
   d.road = { miles: list(rd.miles), cart: ([0, 1, 2, 3].includes(rd.cart as number) ? rd.cart : 0) as 0, ...(rd.cache === true ? { cache: true } : {}), ...(typeof rd.gift === 'number' ? { gift: rd.gift } : {}), ...(rd.view === true ? { view: true } : {}) };
   const dn = obj(b.den), kind = (v: unknown) => (DEN_KINDS.includes(v as DenKind) ? v as DenKind : undefined);
-  d.den = { step: Math.min(count(dn.step), 6), ...(kind(dn.kind) ? { kind: kind(dn.kind) } : {}), ...(typeof dn.let === 'boolean' ? { let: dn.let } : {}), ...(kind(dn.took) ? { took: kind(dn.took) } : {}), ...(dn.sack === true ? { sack: true } : {}), ...(typeof dn.gift === 'number' ? { gift: dn.gift } : {}) };
+  d.den = { step: Math.min(count(dn.step), 6), ...(typeof dn.friend === 'string' ? { friend: dn.friend } : {}), ...(kind(dn.kind) ? { kind: kind(dn.kind) } : {}), ...(typeof dn.let === 'boolean' ? { let: dn.let } : {}), ...(kind(dn.took) ? { took: kind(dn.took) } : {}), ...(dn.sack === true ? { sack: true } : {}), ...(typeof dn.gift === 'number' ? { gift: dn.gift } : {}) };
   const g = obj(b.grown), f = obj(g.find), j = obj(g.work);
   for (const k of ['odo', 'wren', 'bramble', 'hollis'] as const) {
     const v = obj(b.story)[k]; if (v === 1 || v === 2 || v === 3) d.story[k] = v;

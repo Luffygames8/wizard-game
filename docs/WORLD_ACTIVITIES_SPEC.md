@@ -48,6 +48,10 @@ New Life only. A childhood friendship in six chapters at a hollow over the bridg
 (one needs sacking from Odo, one is at the old beech). Choices: what the den is for, whether a smaller child is let in, what is saved from the flood
 (which becomes the keepsake) and what happens to the den at sixteen. An age opens a chapter and never closes one. Missing artwork: the den and willow roots.
 
+## Grown-up pursuits have places
+From sixteen, the actions that had nowhere to happen are offered in town: the old practice post (martial), Wren's drying table (alchemy), the telling
+log by the inn (local tales) and Odo's stall (smithing trade). Costs, odds and pay are the engine's, unchanged; a child only reads a line there.
+
 ## Interface
 `opportunities(s)` in `src/systems/outings` lists only what the hero has come across (`types.ts`).
 
