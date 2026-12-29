@@ -28,6 +28,8 @@ export default content('armor', [
     desc: 'A dented tin with a frog scratched on the lid. It rattles with two buttons, a tooth and an oath.' },
   { id: 'keepsake_den_awl', name: 'The Den Awl', slot: 'hands', grade: 'fine', defense: 0, value: 4, mods: [{ target: 'xp:smithing', mul: 1.05 }],
     desc: 'A blunt awl with a handle you both bound with string. It made every hole in that roof.' },
+  { id: 'keepsake_town_token', name: 'Millbrook Token', slot: 'accessory', grade: 'fine', defense: 0, value: 6, mods: [{ target: 'res:health:max', add: 3 }, { target: 'res:stamina:max', add: 3 }],
+    desc: 'A river stone set in a ring of mill brass, stamped with the town’s mark. There are not many, and nobody sells them.' },
   { id: 'keepsake_road_boots', name: 'Carter’s Road Boots', slot: 'feet', grade: 'fine', defense: 1, value: 10, mods: [{ target: 'res:stamina:max', add: 5 }],
     desc: 'Resoled four times, each by a different town. Whoever wore them last kept count of the miles inside the left one.' },
 ]);

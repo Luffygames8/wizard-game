@@ -10,6 +10,7 @@ import { PRACTICE, practise } from './practice';
 import { MILES, ROAD_KEEPSAKE, roadLook } from './road';
 import { classmate, DEN_AGES, DEN_KEEPSAKE, denAsk, denLook } from './den';
 import { DEN_KINDS, type DenKind } from './state';
+import { EARNED, holds, OWN_NEEDS, PERKS, PERK_FROM, regardAsks, TOWN_KEEPSAKE, type Perk } from './regard';
 import { ENDINGS, stage, STORIES, storyAsk, storyLook, within } from './stories';
 
 export const ODO = 'hl_miller_odo', HOLLIS = 'hl_reeve_hollis', WREN = 'hl_herbalist_wren', BRAMBLE = 'hl_tamer_bramble';
@@ -61,6 +62,7 @@ export function asks(s: RunState, npc: string): Ask[] {
   const sack = denAsk(s, o, npc); if (sack) add(sack.id, sack.label, sack.scene);
   const own = storyAsk(o, npc); if (own) add(own.id, own.label, own.scene);
   for (const g of grownAsks(s, o, npc)) add(g.id, g.label, g.scene);
+  for (const g of regardAsks(s, o, npc)) add(g.id, g.label, g.scene);
   return out;
 }
 
@@ -182,7 +184,6 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
     const friend = () => { if (id && s.npcs[id]?.alive) bond(id, 3); };
     const next = (n: number, extra: Partial<OutingState['den']> = {}) => { xp(15); friend(); update(s, u => { u.den = { ...u.den, ...extra, ...(id ? { friend: id } : {}), step: n }; }); };
     if (what === 'left') { if (d.step === 6 && d.let && d.gift !== s.clock.turn) { fx({ op: 'gold', amount: 1 }); update(s, u => { u.den.gift = s.clock.turn; }); } return; }
-    if (what === 'old') { if (d.step === 0 && !child) { xp(20); update(s, u => { u.den = { step: 6, let: true, gift: s.clock.turn }; }); } return; }
     if (what === 'sack') { if (d.step === 1 && age >= DEN_AGES[1]) update(s, u => { u.den.sack = true; }); return; }
     if (age < DEN_AGES[d.step]) return;
     if (what === 'found' && d.step === 0 && k) next(1, { kind: k });
@@ -196,7 +197,26 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
       if (child) s.flags['child_exception:smith_equip'] = s.flags['child_exception:smith_unequip'] = true;
     }
   };
+  /** a word from the town: earned from what has been done, said once; the favours after it come once a season */
+  const regardStep = (who: string) => {
+    if (who === 'own') {
+      if (holds(s, 'own') || PERKS.filter(k => holds(s, k)).length < OWN_NEEDS) return;
+      s.flags['town:own'] = true; xp(30);
+      for (const npc of [ODO, HOLLIS, WREN, BRAMBLE]) if (here(s, npc)) bond(npc, 5);
+      fx({ op: 'weapon', id: TOWN_KEEPSAKE });
+      if (child) s.flags['child_exception:smith_equip'] = s.flags['child_exception:smith_unequip'] = true;
+      return;
+    }
+    const k = who as Perk;
+    if (PERKS.includes(k) && !holds(s, k) && EARNED[k](o) && here(s, PERK_FROM[k])) s.flags[`town:${k}`] = true;
+  };
   switch (step) {
+    case 'draught':
+      if (holds(s, 'wren') && o.regard.draught !== s.clock.turn) { fx({ op: 'potion', id: 'healing_draught', qty: 1 }); warm(WREN); update(s, u => { u.regard.draught = s.clock.turn; }); }
+      return;
+    case 'goats':
+      if (holds(s, 'bramble') && o.regard.goats !== s.clock.turn) { wait(HOUR); warm(BRAMBLE); learn(PRACTICE.visit); update(s, u => { u.regard.goats = s.clock.turn; }); }
+      return;
     case 'round.take':
       { const next = roundFor(s, o); if (next && !carrying(s, o) && !paidThisSeason(s, o.round.paid)) update(s, u => { u.round.to = next; u.round.given = false; }); }
       return;
@@ -267,6 +287,7 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
     default: {
       const [verb, what, ending] = step.split('.');
       if (verb === 'road') roadStep(what, ending);
+      if (verb === 'regard') regardStep(what);
       if (verb === 'den') denStep(what, ending);
       if (verb === 'story') storyStep(what as StoryKey, ending);
       if (verb === 'chapter' || verb === 'find' || verb === 'work') grownStep(verb, what, ending);

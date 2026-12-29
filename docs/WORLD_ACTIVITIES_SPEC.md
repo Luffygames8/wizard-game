@@ -52,6 +52,11 @@ New Life only. A childhood friendship in six chapters at a hollow over the bridg
 From sixteen, the actions that had nowhere to happen are offered in town: the old practice post (martial), Wren's drying table (alchemy), the telling
 log by the inn (local tales) the millwright's bench (smithing trade) and Wren's stores (buying and selling goods). Costs, odds and pay are the engine's, unchanged; a child only reads a line there.
 
+## Millbrook remembers
+What has been done for the town earns a word from someone, and each word changes something that lasts: Odo's price (lost if the millers' silver was
+quietly kept), better selling through Henna once the cart is mended, a free bed at the inn from the Reeve, a draught from Wren and work with Bramble's
+goats each season. Four of the five earn a place among the town's own and a token. Magic and beasts also have grown-up spots (ward stones, back pen).
+
 ## Interface
 `opportunities(s)` in `src/systems/outings` lists only what the hero has come across (`types.ts`).
 

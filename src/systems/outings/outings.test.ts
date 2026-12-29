@@ -16,6 +16,9 @@ import { ENDINGS, STORIES } from './stories';
 import { CHAPTERS, FINDS, npcOf, WORK, WORK_PAY } from './grown';
 import { DIRS, ensureSpatial, interact, mapById, npcsOnMap, planTap, spatial, step, type Facing } from '../spatial';
 import { opportunities } from './index';
+import { holds } from './regard';
+import { sleepFacilityAhead } from '../spatial/sleep';
+import { modded } from '../../core';
 import { classmate } from './den';
 import { asks, ODO, WREN, BRAMBLE, HOLLIS, ROUND_PAY, KEPT_SILVER, lookScene } from './rules';
 import { read } from './state';
@@ -52,8 +55,8 @@ function look(s: S, spot: string) {
   return i.kind;
 }
 const rel = (s: S, id: string) => s.relations[id]?.value ?? 0;
-/** the job asks, without the person's own story (tested below) */
-const jobs = (s: S, npc: string) => asks(s, npc).filter(a => !a.id.startsWith('story_'));
+/** the job asks, without the person's own story or a word from the town (both tested below) */
+const jobs = (s: S, npc: string) => asks(s, npc).filter(a => !a.id.startsWith('story_') && !a.id.startsWith('regard_'));
 /** move to the next season, still in Millbrook at ten in the morning */
 function nextSeason(s: S) { const turn = s.clock.turn; while (s.clock.turn === turn) advanceMinutes(s, 24 * HOUR); finish(s); until(s, 10); finish(s); }
 
@@ -413,8 +416,9 @@ describe('the den under the willow', () => {
     at(s, 'den', '"It is ours'); at(s, 'den', 'The watching'); at(s, 'carved_tree', 'Cut them'); expect(at(s, 'den')).toBe('sign');
     expect(den(s)).toMatchObject({ step: 5, let: false });
   });
-  it('a grown hero who never found it can still clear it for others', () => {
-    const s = hero(10); older(s, 16); at(s, 'den', 'Clear it out'); expect(den(s).step).toBe(6);
+  it('found late is still the whole story, not a chore of clearing up', () => {
+    const s = hero(10); older(s, 16); at(s, 'den', '"For watching'); expect(den(s)).toMatchObject({ step: 1, kind: 'watch' });
+    at(s, 'den', '"He does'); ask(s, ODO, 'den_sack'); pick(s, 'Take it'); at(s, 'den', 'Peg it'); at(s, 'den', '"They can come'); expect(den(s).step).toBe(3);
   });
   it('a damaged block reads as not found', () => {
     const s = hero(10); s.sys.outings = { den: { step: 99, kind: 'x', took: 4 } } as never; expect(den(s)).toEqual({ step: 6 });
@@ -426,12 +430,12 @@ describe('grown-up pursuits have places in town', () => {
   it('drill, herbs, tales and smithing are offered where a grown hero stands, and a child only reads the sign', () => {
     const s = hero(16);
     expect(at(s, 'practice_post')).toContain('martial_drill'); expect(at(s, 'herb_table')).toEqual(expect.arrayContaining(['alchemy_gather', 'alchemy_brew']));
-    expect(at(s, 'telling_log')).toEqual(['hear_folktales']); expect(at(s, 'millwright_bench')).toContain('smith_buy_material');
+    expect(at(s, 'telling_log')).toEqual(['hear_folktales']); expect([at(s, 'ward_stones'), at(s, 'beast_pen')].every(x => x !== 'none')).toBe(true); expect(at(s, 'millwright_bench')).toContain('smith_buy_material');
     // the stall's screen is buy and sell only, and the long list of goods is apart from the table's work
     expect(at(s, 'stall')).toEqual(expect.not.arrayContaining(['smith_buy_material'])); expect(at(s, 'wren_stores')).toContain('alchemy_buy'); expect(at(s, 'herb_table')).not.toContain('alchemy_buy');
     const c = hero(10);
     expect([at(c, 'practice_post'), at(c, 'herb_table'), at(c, 'telling_log')]).toEqual(['sign', 'sign', 'sign']);
-    expect([at(c, 'millwright_bench'), at(c, 'wren_stores')]).toEqual(['sign', 'sign']);
+    expect([at(c, 'millwright_bench'), at(c, 'wren_stores'), at(c, 'ward_stones'), at(c, 'beast_pen')]).toEqual(['sign', 'sign', 'sign', 'sign']);
   });
 });
 
@@ -443,4 +447,42 @@ it('a keepsake can be worn but never sold or given away', () => {
   for (const [id, params] of [['smith_sell', { uid: item.id }], ['sell_item', { ref: item.ref }], ['donate_item', { ref: item.ref }]] as const) expect(doAction(s, id, params).ok, id).toBe(false);
   expect(actionMenu(s).filter(a => ['smith_sell', 'sell_to_merchant', 'donate_item'].includes(a.id)).flatMap(a => a.options ?? []).map(o => o.label).join()).not.toContain('Den Tin');
   expect([s.gold, allItems(s).some(v => v.ref === item.ref)]).toEqual([gold, true]);
+});
+
+describe.each([10, 16] as const)('Millbrook remembers, at age %i', age => {
+  const done = (s: S) => { s.sys.outings = { round: { n: 3 }, basket: { n: 3 }, wander: { stage: 3 }, told: true, road: { miles: [], cart: 3 }, grown: { ch: {}, work: { n: 2 } } } as never; };
+  const hear = (s: S, npc: string, what: string) => { ask(s, npc, what); choose(s, 0); closeEvent(s); };
+  it('nothing is offered until it has been done, and a favour is only held once said', () => {
+    const s = hero(age); expect(asks(s, ODO).map(a => a.id)).not.toContain('regard_odo'); expect(opportunities(s).find(o => o.id === 'regard')).toBeUndefined();
+    done(s); expect(holds(s, 'odo')).toBe(false); expect(opportunities(s).find(o => o.id === 'regard')!.hint).toContain('wants a word');
+  });
+  it('each word changes something, and four of them make the hero one of the town’s own, once', () => {
+    const s = hero(age); done(s);
+    const buy = () => modded(s, 'price:buy', 100), sell = () => modded(s, 'price:sell', 100);
+    const [b, v] = [buy(), sell()];
+    const away = () => { const where = s.location; s.location = 'aldermere'; const got = [buy(), sell()]; s.location = where; return got; };
+    const elsewhere = away();
+    hear(s, ODO, 'regard_odo'); hear(s, ODO, 'regard_henna');
+    expect(buy()).toBeCloseTo(b * 0.9); expect(sell()).toBeCloseTo(v * 1.1);
+    expect(away()).toEqual(elsewhere);
+    expect(asks(s, HOLLIS).map(a => a.id)).not.toContain('regard_own');
+    hear(s, HOLLIS, 'regard_hollis'); hear(s, WREN, 'regard_wren'); hear(s, HOLLIS, 'regard_own');
+    expect(JSON.stringify(s)).toContain('keepsake_town_token'); expect(asks(s, HOLLIS).map(a => a.id)).not.toContain('regard_own');
+    hear(s, WREN, 'draught'); expect(asks(s, WREN).map(a => a.id)).not.toContain('draught');
+    hear(s, BRAMBLE, 'regard_bramble'); hear(s, BRAMBLE, 'goats'); expect(asks(s, BRAMBLE).map(a => a.id)).not.toContain('goats');
+    const back = deserialize(serialize(s)); expect(holds(back, 'own')).toBe(true); expect(read(back).regard).toEqual(read(s).regard);
+    nextSeason(s); expect(asks(s, WREN).map(a => a.id)).toContain('draught'); expect(asks(s, BRAMBLE).map(a => a.id)).toContain('goats');
+  });
+  it('silver kept from the millers costs Odo’s price until it is owned up to', () => {
+    const s = hero(age); done(s); (s.sys.outings as { box?: string }).box = 'kept';
+    expect(asks(s, ODO).map(a => a.id)).not.toContain('regard_odo');
+  });
+});
+
+it('the Reeve’s word makes the inn bed free', () => {
+  const s = hero(16); const inn = mapById('millbrook_inn')!.byId.get('bed')!;
+  const st = s.sys.spatial as { map: string; x: number; y: number; facing: Facing };
+  const [facing, d] = Object.entries(DIRS).find(([, v]) => mapById('millbrook_inn')!.solid[(inn.y - v.dy) * mapById('millbrook_inn')!.width + inn.x - v.dx] === 0)!;
+  Object.assign(st, { map: 'millbrook_inn', x: inn.x - d.dx, y: inn.y - d.dy, facing });
+  expect(sleepFacilityAhead(s)!.fee).toBeGreaterThan(0); s.flags['town:hollis'] = true; expect(sleepFacilityAhead(s)!.fee).toBe(0);
 });
