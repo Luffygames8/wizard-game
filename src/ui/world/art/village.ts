@@ -50,7 +50,7 @@ const TYPE_ART: Record<string, string> = { facility: 'notice_board', sign: 'sign
 const STALLS = ['stall_green', 'stall_blue', 'stall_cream'];
 const GOODS = ['goods_apples', 'goods_bread', 'goods_carrots', 'goods_herbs', 'goods_pots', 'goods_cloth', 'goods_potions', 'goods_lemons'];
 /** things standing on a single blocked 'n' tile, chosen by what it stands beside */
-const PAVED_PROPS = ['lamp_post', 'planter_yellow', 'lamp_banner', 'planter_white', 'barrel_violet'];
+const PAVED_PROPS = ['lamp_post', 'planter_yellow', 'lamp_post', 'planter_white', 'barrel_violet'];
 const HOUSE_PROPS = ['barrel', 'trough', 'crate', 'flowerbox', 'woodshed', 'barrel_water'];
 const STALL_PROPS = ['sack_grain', 'grain_crate', 'sack_flour', 'grain_barrel', 'crates'];
 const FIELD_PROPS = ['tool_rack', 'soil_box', 'wheelbarrow', 'hay_pile'];
