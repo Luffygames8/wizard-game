@@ -551,3 +551,14 @@ describe.each([10, 16] as const)('the season’s job, at age %i', age => {
     expect(read(deserialize(serialize(s))).town).toEqual(read(s).town);
   });
 });
+
+describe('a grown New Life character who planned a childhood', () => {
+  it('is shown who has work before ever taking any; a child and an old ordinary life are not', () => {
+    const s = newOpeningRun({ seed: 7 }, metaFor('all')); s.location = 'millbrook';
+    expect(opportunities(s).map(r => r.id)).not.toContain('round');
+    advanceMinutes(s, 7 * 365 * 24 * HOUR); finish(s); expect(ageYears(s)).toBeGreaterThanOrEqual(16); delete s.sys.outings;
+    const ids = opportunities(s).map(r => r.id);
+    for (const id of ['round', 'basket', 'wanderer']) expect(ids).toContain(id);
+    expect(opportunities(hero(16)).map(r => r.id)).not.toContain('round');
+  });
+});

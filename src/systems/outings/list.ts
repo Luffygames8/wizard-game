@@ -29,20 +29,23 @@ export function opportunities(s: RunState): Opportunity[] {
     out.push({ place: 'millbrook', ...(npc ? { person: person(npc) } : {}), ...x, ...(gone && x.state !== 'done' ? { state: 'locked' as const, requirement: `${person(npc).name} is no longer in Millbrook` } : {}) });
   };
   const { round, basket, wander } = o;
+  // a grown New Life character is told who has work, taken before or not: a planned childhood can pass without meeting any of it
+  const openly = isGrown(s) && isOpeningLife(s);
   const next = carrying(s, o) ?? roundFor(s, o);
-  if ((round.n || round.to) && next) {
+  if ((round.n || round.to || openly) && next) {
     const to = next, held = !!carrying(s, o);
     add({ id: 'round', kind: 'job', title: 'Odo’s rounds', reward: `${isChild(s) ? `${ROUND_PAY.child} gold and goodwill` : `${ROUND_PAY.grown} gold, goodwill${isOpeningLife(s) ? ' and exploration practice' : ''}`}, once a season`,
       where: held && !round.given ? `Take the parcel to ${person(to).name}` : 'At his stall',
       state: held ? 'active' : paidThisSeason(s, round.paid) ? 'waiting' : 'open',
       hint: held ? (round.given ? 'Tell Odo it arrived' : `Carry it to ${person(to).name}`) : paidThisSeason(s, round.paid) ? 'Nothing more to carry this season' : 'Ask Odo for something to carry' }, ODO);
   }
-  if (basket.n || basket.want) {
+  if (basket.n || basket.want || openly) {
     add({ id: 'basket', kind: 'gathering', title: 'Wren’s basket', reward: isChild(s) ? 'Wren’s goodwill, once a season' : `Silverleaf${isOpeningLife(s) ? ', alchemy practice' : ''} and goodwill, once a season`,
       where: basket.want && !basket.got ? HERB_PLACE[basket.want] : 'In her garden',
       state: basket.want ? 'active' : paidThisSeason(s, basket.paid) ? 'waiting' : 'open',
       hint: basket.want ? (basket.got ? 'Take the herbs to Wren' : 'Find the herb and cut it') : paidThisSeason(s, basket.paid) ? 'Her basket is full for this season' : 'Offer to gather for her' }, WREN);
   }
+  if (openly && !wander.stage) add({ id: 'wanderer', kind: 'errand', title: 'Bramble is looking for someone', reward: 'Bramble’s trust', where: SPOT_OF[BRAMBLE], state: 'open', hint: 'Ask him who' }, BRAMBLE);
   if (wander.stage > 0) {
     add({ id: 'wanderer', kind: 'errand', title: 'The kid with one white ear', reward: 'Bramble’s trust',
       where: wander.stage === 1 ? (wander.bank ? 'The trees behind the inn' : wander.green ? 'The near bank of the river' : 'The edge of the green') : 'The south meadow',
