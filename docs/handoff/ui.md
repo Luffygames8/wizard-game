@@ -70,3 +70,7 @@
 - Checks: `verify.mjs` 29/30, the one failure (hint chip wider than the small-chip limit) fixed and s18 re-run. No save change.
 - Not changed, for world or coordinator: academy names at ten are jargon (content).
 - Follow-up: with no lesson and no interests (first morning at ten), Plan your time now offers only the longer stretches, says why, and can let the time pass at once. The Next notice waits until menus and pages are closed. Checked: typecheck, unit tests, build, a touch check of that morning, and the s4, s5, s6, s18 and opening walkthroughs.
+
+## Tenth slice (how screens and fights read)
+- Fights use the shared green, parchment and gold theme (fight.css only). Notices: themed, at the foot of the screen on full pages, hidden under the open menu. The dialogue portrait rule was squashing the Character portrait; now scoped. Resource names no longer clip.
+- Checked: typecheck, unit tests, build, and the opening, morning, s18, s19 and smoke walkthroughs; screenshots both orientations. Full verify not run. Combat rules untouched, no save change.
