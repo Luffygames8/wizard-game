@@ -19,6 +19,7 @@ import { opportunities } from './index';
 import { holds } from './regard';
 import { sleepFacilityAhead } from '../spatial/sleep';
 import { modded } from '../../core';
+import { canTake, WHEEL_KEEPSAKE } from './wheel';
 import { classmate } from './den';
 import { asks, ODO, WREN, BRAMBLE, HOLLIS, ROUND_PAY, KEPT_SILVER, lookScene } from './rules';
 import { read } from './state';
@@ -55,8 +56,8 @@ function look(s: S, spot: string) {
   return i.kind;
 }
 const rel = (s: S, id: string) => s.relations[id]?.value ?? 0;
-/** the job asks, without the person's own story or a word from the town (both tested below) */
-const jobs = (s: S, npc: string) => asks(s, npc).filter(a => !a.id.startsWith('story_') && !a.id.startsWith('regard_'));
+/** the job asks, without the person's own story, a word from the town or the grown-up mystery (all tested below) */
+const jobs = (s: S, npc: string) => asks(s, npc).filter(a => !a.id.startsWith('story_') && !a.id.startsWith('regard_') && a.id !== 'wheel');
 /** move to the next season, still in Millbrook at ten in the morning */
 function nextSeason(s: S) { const turn = s.clock.turn; while (s.clock.turn === turn) advanceMinutes(s, 24 * HOUR); finish(s); until(s, 10); finish(s); }
 
@@ -490,4 +491,36 @@ it('the Reeve’s word makes the inn bed free', () => {
 it('no town spot offers anything that gives something up for good', () => {
   const offered = all('facility').flatMap(f => [...f.actions, ...f.grownActions]);
   for (const id of ['release_beast', 'beast_refuse', 'alchemy_close_shop', 'smith_abandon_unique', 'donate_item']) expect(offered.some(p => (p.endsWith('*') ? id.startsWith(p.slice(0, -1)) : p === id)), id).toBe(false);
+});
+
+describe('the night the wheel ran backwards', () => {
+  const ways = { arcane: ['Trace', 'Copy', 'Walk'], arms: ['Stand watch', 'Hold', 'Take the scale'], beast: ['Read it', 'Leave', 'Stay until'], town: ['Ask what', 'Note', 'Mark'] } as const;
+  const ends = { arcane: ['Renew', 'Cut the ward'], arms: ['Drive', 'Break'], beast: ['Settle', 'Open the way'], town: ['Shut the', 'Clear the'] } as const;
+  const spots = { arcane: ['stone_west', 'orchard_wall'], arms: ['bridge_shallows', 'stone_north'], beast: ['heron_reeds', 'bridge_shallows'], town: ['stone_east', 'willow_bank'] } as const;
+  const calling = { arcane: 'wizard', arms: 'swordsman', beast: 'beast_tamer', town: undefined } as const;
+  const hourFor = (spot: string) => (spot === 'heron_reeds' ? 6 : 19);
+  const go = (s: S, spot: string, say: string) => { until(s, hourFor(spot)); finish(s); expect(look(s, spot), spot).toBe('look'); pick(s, say); until(s, 10); finish(s); };
+  /** a New Life grown to sixteen, as a player would have it */
+  const grown = () => { const s = hero(10); while (ageYears(s) < 16) nextSeason(s); finish(s); return s; };
+  it.each(['arcane', 'arms', 'beast', 'town'] as const)('can be followed the %s way to either end', way => {
+    for (const end of [0, 1]) {
+      const s = grown(); s.hero.class = calling[way] ?? '';
+      ask(s, ODO, 'wheel'); pick(s, 'Say you will');
+      go(s, 'mill_wall', ways[way][0]); go(s, spots[way][0], ways[way][1]); go(s, spots[way][1], ways[way][2]); go(s, 'mill_wall', ends[way][end]);
+      expect(read(s).wheel).toMatchObject({ step: 5, path: way, end: end ? 'freed' : 'bound' });
+      ask(s, ODO, 'wheel'); pick(s, end ? 'Stand with him' : 'Shake his hand');
+      expect(read(s).wheel.step).toBe(6); expect(JSON.stringify(s)).toContain(WHEEL_KEEPSAKE[way]); expect(s.flags['outing:wheel']).toBe(end ? 'freed' : 'bound');
+      expect(read(deserialize(serialize(s))).wheel).toEqual(read(s).wheel);
+      if (end) { const gold = s.gold; expect(look(s, 'bridge_shallows')).toBe('look'); pick(s, 'Pick it up'); expect(s.gold).toBe(gold + 6); }
+      expect(asks(s, ODO).map(a => a.id)).not.toContain('wheel');
+    }
+  });
+  it('offers only the ways this hero has, and nothing at all to a child', () => {
+    const c = hero(10); expect(asks(c, ODO).map(a => a.id)).not.toContain('wheel');
+    const s = grown(); s.hero.class = ''; expect(canTake(s, 'town')).toBe(true); expect(canTake(s, 'arcane')).toBe(false); expect(canTake(s, 'arms')).toBe(false); expect(canTake(s, 'beast')).toBe(false);
+  });
+  it('a damaged block does not strand it', () => {
+    const s = hero(16); s.sys.outings = { wheel: { step: 3 } } as never; expect(read(s).wheel.step).toBe(1);
+    s.sys.outings = { wheel: { step: 6, path: 'town' } } as never; expect(read(s).wheel.step).toBe(4);
+  });
 });

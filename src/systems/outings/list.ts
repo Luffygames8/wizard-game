@@ -5,6 +5,7 @@ import { read } from './state';
 import { MILES } from './road';
 import { PRACTICE } from './practice';
 import { denRow } from './den';
+import { wheelRow } from './wheel';
 import { EARNED, holds, PERKS, PERK_FROM, PERK_GIVES, regardAsks } from './regard';
 import { CHAPTERS, chapterStage, findOf, findOpen, isGrown, npcOf, WORK_PAY, workNow } from './grown';
 import { stage, STORIES } from './stories';
@@ -98,6 +99,7 @@ export function opportunities(s: RunState): Opportunity[] {
       where: waiting ? SPOT_OF[waiting] : 'Around town', state: holds(s, 'own') ? 'done' : waiting ? 'open' : 'active',
       hint: waiting ? `${person(waiting).name} wants a word` : holds(s, 'own') ? 'You are one of the town’s own' : 'They are still making up their minds' });
   }
+  const wheel = wheelRow(s, o); if (wheel) add(wheel, wheel.where === 'At his stall' ? 'hl_miller_odo' : undefined);
   const road = o.road;
   if (road.miles.length) add({ id: 'road_miles', kind: 'mystery', title: 'What the milestones say', reward: 'Whatever was left behind',
     where: road.cache ? 'Done' : road.miles.length === MILES.length ? 'The waystation on the east road' : 'Along the east road',

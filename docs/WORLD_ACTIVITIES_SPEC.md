@@ -57,6 +57,11 @@ What has been done for the town earns a word from someone, and each word changes
 quietly kept), better selling through Henna once the cart is mended, a free bed at the inn from the Reeve, a draught from Wren and work with Bramble's
 goats each season. Four of the five earn a place among the town's own and a token. Magic and beasts also have grown-up spots (ward stones, back pen).
 
+## The night the wheel ran backwards
+From sixteen. Odo's wheel turns backwards at night; watching it after dark opens a way in by what the hero can do (magic, arms, beasts, or asking
+around), two outings on that trail, a choice at the sill (shut the keeper in, or let it have the deep pool), and a report to Odo. It ends with a
+keepsake for the way taken, an early deed in that discipline, and either better pay on Odo's rounds or a pearl in the shallows each season.
+
 ## Interface
 `opportunities(s)` in `src/systems/outings` lists only what the hero has come across (`types.ts`).
 

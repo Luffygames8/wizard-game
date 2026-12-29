@@ -10,6 +10,8 @@ import { PRACTICE, practise } from './practice';
 import { MILES, ROAD_KEEPSAKE, roadLook } from './road';
 import { classmate, DEN_AGES, DEN_KEEPSAKE, denAsk, denLook } from './den';
 import { DEN_KINDS, type DenKind } from './state';
+import { canTake, WHEEL_KEEPSAKE, wheelAsk, wheelLook, wheelOpen } from './wheel';
+import { WHEEL_PATHS, type WheelPath } from './state';
 import { EARNED, holds, OWN_NEEDS, PERKS, PERK_FROM, regardAsks, TOWN_KEEPSAKE, type Perk } from './regard';
 import { ENDINGS, stage, STORIES, storyAsk, storyLook, within } from './stories';
 
@@ -60,6 +62,7 @@ export function asks(s: RunState, npc: string): Ask[] {
   if (npc === ODO && o.box === 'odo') add('tally', 'Ask about the tally box', 'ou_tally_odo');
   if (npc === HOLLIS && o.box === 'hollis') add('tally', 'Ask about the town book', 'ou_tally_hollis');
   const sack = denAsk(s, o, npc); if (sack) add(sack.id, sack.label, sack.scene);
+  const wheel = wheelAsk(s, o, npc); if (wheel) add(wheel.id, wheel.label, wheel.scene);
   const own = storyAsk(o, npc); if (own) add(own.id, own.label, own.scene);
   for (const g of grownAsks(s, o, npc)) add(g.id, g.label, g.scene);
   for (const g of regardAsks(s, o, npc)) add(g.id, g.label, g.scene);
@@ -71,6 +74,7 @@ export function lookScene(s: RunState, spot: string): string | undefined {
   const road = roadLook(s, read(s), spot); if (road) return road;
   const den = denLook(s, read(s), spot); if (den) return den;
   const errand = errandLook(s, read(s), spot); if (errand) return errand;   // what the hero set out to do comes first
+  const wheel = wheelLook(s, read(s), spot); if (wheel) return wheel;
   const job = jobScene(s, spot), own = storyLook(s, spot) ?? findLook(s, read(s), spot);
   // a story or a find beats a passing sighting; a find (grown only) also beats reading a stone, which waits for the next look
   return own && (!job || /^ou_(see|hint)_/.test(job) || (own.startsWith('ou_find_') && job.startsWith('ou_stone_'))) ? own : job;
@@ -210,6 +214,21 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
     const k = who as Perk;
     if (PERKS.includes(k) && !holds(s, k) && EARNED[k](o) && here(s, PERK_FROM[k])) s.flags[`town:${k}`] = true;
   };
+  /** the wheel mystery: one step at a time, each checked against the saved state */
+  const wheelStep = (what: string, pick?: string) => {
+    const w = o.wheel; if (!wheelOpen(s)) return;
+    if (what === 'start' && w.step === 0) update(s, u => { u.wheel = { step: 1 }; });
+    if (what === 'path' && w.step === 1 && WHEEL_PATHS.includes(pick as WheelPath) && canTake(s, pick as WheelPath)) { xp(10); update(s, u => { u.wheel = { step: 2, path: pick as WheelPath }; }); }
+    if (what === 'trail' && w.path && w.step === Number(pick) + 1) { wait(30); xp(10); update(s, u => { u.wheel.step = w.step + 1; }); }
+    if (what === 'end' && w.step === 4 && (pick === 'bound' || pick === 'freed')) { wait(HOUR); update(s, u => { u.wheel.step = 5; u.wheel.end = pick; }); }
+    if (what === 'report' && w.step === 5 && w.path) {
+      bond(ODO, 8); xp(40); fx({ op: 'weapon', id: WHEEL_KEEPSAKE[w.path] });
+      learn([PRACTICE.wheel[w.path], PRACTICE.wheel.amount], 'discovery');
+      s.flags['outing:wheel'] = w.end!;
+      update(s, u => { u.wheel.step = 6; });
+    }
+    if (what === 'visit' && w.step === 6 && w.end === 'freed' && w.gift !== s.clock.turn) { fx({ op: 'gold', amount: 6 }); update(s, u => { u.wheel.gift = s.clock.turn; }); }
+  };
   switch (step) {
     case 'draught':
       if (holds(s, 'wren') && o.regard.draught !== s.clock.turn) { fx({ op: 'potion', id: 'healing_draught', qty: 1 }); warm(WREN); update(s, u => { u.regard.draught = s.clock.turn; }); }
@@ -225,7 +244,7 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
       return;
     case 'round.pay': {
       if (!o.round.to || !o.round.given) return;
-      fx({ op: 'gold', amount: (child ? ROUND_PAY.child : ROUND_PAY.grown) + (o.grown.ch.odo === 3 ? 1 : 0) });   // the second wheel pays
+      fx({ op: 'gold', amount: (child ? ROUND_PAY.child : ROUND_PAY.grown) + (o.grown.ch.odo === 3 ? 1 : 0) + (o.wheel.end === 'bound' && o.wheel.step === 6 ? 2 : 0) });   // the second wheel pays, and so does one that runs true
       helped(ODO);
       if (o.round.n === 0) { bond(ODO, 3); xp(15); } else warm(ODO);
       learn(PRACTICE.round);
@@ -288,6 +307,7 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
       const [verb, what, ending] = step.split('.');
       if (verb === 'road') roadStep(what, ending);
       if (verb === 'regard') regardStep(what);
+      if (verb === 'wheel') wheelStep(what, ending);
       if (verb === 'den') denStep(what, ending);
       if (verb === 'story') storyStep(what as StoryKey, ending);
       if (verb === 'chapter' || verb === 'find' || verb === 'work') grownStep(verb, what, ending);

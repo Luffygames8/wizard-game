@@ -27,16 +27,20 @@ export interface OutingState {
   den: { step: number; friend?: string; kind?: DenKind; let?: boolean; took?: DenKind; sack?: boolean; gift?: number };
   /** the season each of the town's repeat favours was last taken */
   regard: { draught?: number; goats?: number };
+  /** the wheel mystery: 0 not heard, 1 watch, 2-3 the trail, 4 the choice, 5 to tell, 6 done; how it was come at, how it ended, last season visited */
+  wheel: { step: number; path?: WheelPath; end?: 'bound' | 'freed'; gift?: number };
   grown: { ch: Partial<Record<StoryKey, 1 | 2 | 3>>; find?: { key: string; done?: boolean }; work: { n: number; stage?: 1 | 2; paid?: number } };
 }
 
 export type DenKind = 'watch' | 'keep' | 'make';
 export const DEN_KINDS: readonly DenKind[] = ['watch', 'keep', 'make'];
+export type WheelPath = 'arcane' | 'arms' | 'beast' | 'town';
+export const WHEEL_PATHS: readonly WheelPath[] = ['arcane', 'arms', 'beast', 'town'];
 export type StoryKey = 'odo' | 'wren' | 'bramble' | 'hollis';
 export const SYS = 'outings';
 const PARCEL_TO = ['hl_herbalist_wren', 'hl_reeve_hollis', 'hl_tamer_bramble'];
 const HERB_NAMES = ['sage', 'yarrow', 'willow'];
-const empty = (): OutingState => ({ v: 1, round: { n: 0 }, basket: { n: 0 }, wander: { stage: 0 }, stones: [], seen: [], hints: [], story: {}, grown: { ch: {}, work: { n: 0 } }, road: { miles: [], cart: 0 }, den: { step: 0 }, regard: {} });
+const empty = (): OutingState => ({ v: 1, round: { n: 0 }, basket: { n: 0 }, wander: { stage: 0 }, stones: [], seen: [], hints: [], story: {}, grown: { ch: {}, work: { n: 0 } }, road: { miles: [], cart: 0 }, den: { step: 0 }, regard: {}, wheel: { step: 0 } });
 const obj = (x: unknown): Record<string, unknown> => (x && typeof x === 'object' ? (x as Record<string, unknown>) : {});
 const list = (x: unknown) => (Array.isArray(x) ? x.filter((v): v is string => typeof v === 'string') : []);
 const count = (x: unknown) => (Number.isInteger(x) && (x as number) >= 0 ? (x as number) : 0);
@@ -58,6 +62,10 @@ export function read(s: RunState): OutingState {
   d.den = { step: Math.min(count(dn.step), 6), ...(typeof dn.friend === 'string' ? { friend: dn.friend } : {}), ...(kind(dn.kind) ? { kind: kind(dn.kind) } : {}), ...(typeof dn.let === 'boolean' ? { let: dn.let } : {}), ...(kind(dn.took) ? { took: kind(dn.took) } : {}), ...(dn.sack === true ? { sack: true } : {}), ...(typeof dn.gift === 'number' ? { gift: dn.gift } : {}) };
   const rg = obj(b.regard);
   d.regard = { ...(typeof rg.draught === 'number' ? { draught: rg.draught } : {}), ...(typeof rg.goats === 'number' ? { goats: rg.goats } : {}) };
+  const wh = obj(b.wheel), wp = WHEEL_PATHS.includes(wh.path as WheelPath) ? wh.path as WheelPath : undefined, we = wh.end === 'bound' || wh.end === 'freed' ? wh.end : undefined;
+  // a damaged block must not strand the mystery part way: without a path it starts again from the watching
+  let ws = Math.min(count(wh.step), 6); if (ws >= 2 && !wp) ws = 1; if (ws >= 5 && !we) ws = 4;
+  d.wheel = { step: ws, ...(wp ? { path: wp } : {}), ...(we ? { end: we } : {}), ...(typeof wh.gift === 'number' ? { gift: wh.gift } : {}) };
   const g = obj(b.grown), f = obj(g.find), j = obj(g.work);
   for (const k of ['odo', 'wren', 'bramble', 'hollis'] as const) {
     const v = obj(b.story)[k]; if (v === 1 || v === 2 || v === 3) d.story[k] = v;

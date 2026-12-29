@@ -17,6 +17,8 @@ export const PRACTICE = {
   cart: ['smithing', 20], cache: ['exploration', 40], left: ['exploration', 6],
   /** the last evening of the den, once */
   den: ['exploration', 40],
+  /** the wheel mystery, by the way it was come at */
+  wheel: { arcane: 'magic', arms: 'martial', beast: 'bond', town: 'research', amount: 80 },
   chapter: 50,
   find: 80,
   calling: { wizard: 'magic', alchemist: 'alchemy', beast_tamer: 'bond', swordsman: 'martial', blacksmith: 'smithing', none: 'exploration' },
