@@ -23,7 +23,7 @@ import { loadSettings, saveSettings, type UiSettings } from '../settings';
 import { autosave, ACTION_TABS, CATEGORY_NAMES, slotText, nice } from './engine';
 import EventModal, { VictoryCard } from './EventModal';
 import { DialogueBox } from '../rpg/dialogue/DialogueBox';
-import { knownPlaces, type Place } from '../rpg/places/goTo';
+import { canReach, knownPlaces, type Place } from '../rpg/places/goTo';
 import { passedNotice } from './passed';
 import { leadLine, planChanges, planLead, planSnapshot } from '../onboarding/afterPlan';
 import { rowPerson } from '../rpg/opportunities/source';
@@ -231,7 +231,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   // looked up afresh each time, so it never points at something that has since closed
   const lead = planned ? planLead(opportunities, s.location) : undefined;
   const person = lead ? rowPerson(s, lead) : undefined;
-  const walker = inWorld && person && knownPlaces(s.runId).some(k => k.kind === 'npc' && k.id === person.id) ? person : undefined;
+  const walker = inWorld && person && (isOpeningLife(s) || knownPlaces(s.runId).some(k => k.kind === 'npc' && k.id === person.id)) && canReach(s, person.id) ? person : undefined;
   const closeAll = () => { setMenuOpen(false); setPage(null); };
   const backToMenu = () => { setPage(null); setMenuOpen(true); };
 
