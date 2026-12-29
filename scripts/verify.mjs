@@ -67,6 +67,10 @@ if (!only) {
     run('assets', 'npm', ['run', '-s', 'assets:check']),
   ]);
   await run('tests', 'npx', ['vitest', 'run']);
+  // the review kit's generated-input properties; it keeps its own lockfile, so its packages are installed into the copy unless already here
+  const kit = join(ROOT, 'tools/review/node_modules');
+  if (existsSync(kit)) symlinkSync(kit, join(COPY, 'tools/review/node_modules'));
+  if (existsSync(kit) || await run('review-install', 'npm', ['ci', '--prefix', 'tools/review', '--ignore-scripts'])) await run('review-properties', 'npm', ['test', '--prefix', 'tools/review']);
 }
 const built = await run('build', 'npx', ['vite', 'build']);
 
