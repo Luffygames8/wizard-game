@@ -74,3 +74,7 @@
 ## Tenth slice (how screens and fights read)
 - Fights use the shared green, parchment and gold theme (fight.css only). Notices: themed, at the foot of the screen on full pages, hidden under the open menu. The dialogue portrait rule was squashing the Character portrait; now scoped. Resource names no longer clip.
 - Checked: typecheck, unit tests, build, and the opening, morning, s18, s19 and smoke walkthroughs; screenshots both orientations. Full verify not run. Combat rules untouched, no save change.
+
+## Eleventh slice (quality ranked findings on 3178b30)
+- "Go to" offers the schoolroom door before the first lesson; local map places are numbered to match the key; "Next" drops the orchard line at 16 and over; the awakening chip lasts one season.
+- Checked: typecheck, unit tests, touch walk to the schoolroom, opening, morning, s1, s18 and smoke walkthroughs. Full verify not run. No save change. For world: the orchard investigation cannot be finished after 16.

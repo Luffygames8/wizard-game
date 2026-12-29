@@ -3,7 +3,7 @@
  * actually visited is listed, so finding things stays a matter of exploring. The walk itself is the ordinary tap walk, one map at a time,
  * through the same doors: no time or rule is skipped. Which places are known is a device preference, never part of a save.
  */
-import type { RunState } from '../../../core';
+import { ageYears, type RunState } from '../../../core';
 import { mapById, npcsOnMap, type WorldView } from '../../../systems/spatial';
 
 export type Place = { kind: 'npc'; id: string } | { kind: 'mark'; map: string; id: string };
@@ -25,6 +25,16 @@ export function remember(runId: string, place: Place, store: Store | null = defa
   const list = knownPlaces(runId, store);
   if (list.some(p => keyOf(p) === keyOf(place))) return;
   try { store?.setItem(placesKey(runId), JSON.stringify([...list, place])); } catch { /* not remembered */ }
+}
+
+/** The door that leads to the schoolroom, wherever the village map puts it. */
+const schoolDoor = (): Place | null => { const d = mapById('millbrook')?.marks.find(k => k.def.type === 'door' && k.def.to.map === 'millbrook_school'); return d ? { kind: 'mark', map: 'millbrook', id: d.id } : null; };
+
+/** Before the first lesson a village child knows where the schoolroom is, so the way there is offered without having been walked. */
+export function knownWithSchool(s: RunState, known: Place[]): Place[] {
+  const door = schoolDoor();
+  if (!door || !s.flags['morning:teacher'] || s.flags['morning:lesson'] || ageYears(s) >= 16 || known.some(p => keyOf(p) === keyOf(door))) return known;
+  return [door, ...known];
 }
 
 /** What stands on the tile the hero faces, as a place to remember. */
@@ -73,6 +83,7 @@ export function nextLeg(s: RunState, here: string, place: Place): Leg | null {
   return door ? { ...door, last: false } : null;
 }
 
+const doorName = (def: { type: string; to?: unknown }) => (def.type === 'door' ? mapById((def.to as { map: string }).map)?.name : undefined);
 const pretty = (id: string) => { const t = id.replace(/_/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1); };
 
 /** The known places that can be walked to from here right now, people first, in the order they were met. */
@@ -83,7 +94,7 @@ export function listPlaces(s: RunState, here: string, known: Place[]): Listed[] 
     if (!at || (at.map !== here && !firstDoor(here, at.map))) continue;
     const label = place.kind === 'npc'
       ? npcsOnMap(s, at.map).find(q => q.id === place.id)?.name
-      : mapById(at.map)!.byId.get(place.id)!.def.type === 'facility' ? (mapById(at.map)!.byId.get(place.id)!.def as { label?: string }).label ?? pretty(place.id) : pretty(place.id);
+      : mapById(at.map)!.byId.get(place.id)!.def.type === 'facility' ? (mapById(at.map)!.byId.get(place.id)!.def as { label?: string }).label ?? pretty(place.id) : doorName(mapById(at.map)!.byId.get(place.id)!.def) ?? pretty(place.id);
     if (label) out.push({ key: keyOf(place), label, where: mapById(at.map)!.name, place });
   }
   return out.sort((a, b) => (a.place.kind === b.place.kind ? 0 : a.place.kind === 'npc' ? -1 : 1));

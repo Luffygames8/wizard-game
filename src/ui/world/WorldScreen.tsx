@@ -15,7 +15,7 @@ import { MoveDriver, type DriverFeedback } from './driver';
 import { resolveTap } from './tapResolve';
 import { livePanel, safeInteractAt, type Panel } from './panelState';
 import { InteractPanel, NoMapPanel, onlyTalk, PlacesPanel, TravelPanel } from './Panels';
-import { knownPlaces, listPlaces, nextLeg, placeAt, remember, type Place } from '../rpg/places/goTo';
+import { knownPlaces, knownWithSchool, listPlaces, nextLeg, placeAt, remember, type Place } from '../rpg/places/goTo';
 import { installTestHooks } from './testHooks';
 import type { UiSettings } from '../settings';
 import { hasInputHandler, routeInput } from '../rpg/input';
@@ -263,7 +263,7 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
     }
   })();
 
-  const places = !view.locked && !p.paused ? listPlaces(s, view.map.id, knownPlaces(s.runId)) : [];
+  const places = !view.locked && !p.paused ? listPlaces(s, view.map.id, knownWithSchool(s, knownPlaces(s.runId))) : [];
 
   return (
     <div className="world-screen" ref={rootRef}>
