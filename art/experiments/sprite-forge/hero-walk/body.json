@@ -1,0 +1,18 @@
+{"name": "arcane_hero", "size": [28, 22, 40],
+ "look": "a ten year old apprentice with tousled auburn hair, an olive green tunic over a cream shirt, a brown belt with a small pouch, brown trousers and brown boots",
+ "joints": {"body": {"at": [14, 11, 11]}, "head": {"at": [14, 11, 21]},
+   "arm": {"at": [18.6, 11, 18.5], "pair": true, "swings": 30},
+   "leg": {"hip": [16, 11, 11], "knee": [16, 11, 7], "ankle": [16, 11, 2.5], "pair": true}},
+ "parts": [
+   {"name": "tunic", "color": "#626441", "turned": [[0, 5.2], [10, 4.2]], "at": [14, 11, 10], "deep": 0.75, "of": "body"},
+   {"name": "belt", "color": "#885137", "turned": [[0, 5.3], [1, 5.3]], "at": [14, 11, 12], "deep": 0.78, "of": "body"},
+   {"name": "skin", "color": "#fdcfa2", "ball": [14, 10.4, 25], "radius": [5.8, 5.4, 5.6], "of": "head"},
+   {"name": "hair", "color": "#884f42", "ball": [14, 12, 28], "radius": [7.6, 7, 6], "of": "head"},
+   {"name": "eye", "color": "#171415", "box": [10.6, 0, 23, 12, 8, 26], "mirror": "x", "mark": true, "of": "head"},
+   {"name": "shirt", "color": "#f3dec0", "rod": [[18.6, 11, 18], [19.6, 11, 13]], "radius": 1.8, "of": "arm"},
+   {"name": "skin", "ball": [20, 10.8, 11.8], "radius": 1.6, "of": "arm"},
+   {"name": "trousers", "color": "#69402c", "rod": [[16, 11, 11], [16, 11, 6]], "radius": 1.9, "of": "leg thigh"},
+   {"name": "trousers", "rod": [[16, 11, 7], [16, 11, 2.5]], "radius": 1.7, "of": "leg shin"},
+   {"name": "boot", "color": "#995d39", "box": [14, 7.5, 0, 18, 13, 3], "of": "leg foot"}],
+ "mirror": false,
+ "moves": {"walk": {"step": 2, "drawings": 8, "beat": 5}}}
