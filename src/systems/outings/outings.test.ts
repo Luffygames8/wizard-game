@@ -425,9 +425,11 @@ describe('grown-up pursuits have places in town', () => {
   it('drill, herbs, tales and smithing are offered where a grown hero stands, and a child only reads the sign', () => {
     const s = hero(16);
     expect(at(s, 'practice_post')).toContain('martial_drill'); expect(at(s, 'herb_table')).toEqual(expect.arrayContaining(['alchemy_gather', 'alchemy_brew']));
-    expect(at(s, 'telling_log')).toEqual(['hear_folktales']); expect(at(s, 'stall')).toContain('smith_buy_material');
+    expect(at(s, 'telling_log')).toEqual(['hear_folktales']); expect(at(s, 'millwright_bench')).toContain('smith_buy_material');
+    // the stall's screen is buy and sell only, and the long list of goods is apart from the table's work
+    expect(at(s, 'stall')).toEqual(expect.not.arrayContaining(['smith_buy_material'])); expect(at(s, 'wren_stores')).toContain('alchemy_buy'); expect(at(s, 'herb_table')).not.toContain('alchemy_buy');
     const c = hero(10);
     expect([at(c, 'practice_post'), at(c, 'herb_table'), at(c, 'telling_log')]).toEqual(['sign', 'sign', 'sign']);
-    expect(at(c, 'stall')).not.toContain('smith_buy_material');
+    expect([at(c, 'millwright_bench'), at(c, 'wren_stores')]).toEqual(['sign', 'sign']);
   });
 });

@@ -19,7 +19,7 @@ const DOORS: Record<string, { x0: number; y0: number; x1: number; y1: number }> 
 };
 /** Sprites for solid marks, by mark id, then by type. Stand-ins (no artwork of their own yet) are listed in docs/ART_BACKLOG.md. */
 const MARK_ART: Record<string, string> = {
-  stall: 'stall', bench: 'bench', practice_post: 'scarecrow', herb_table: 'drying_rack', telling_log: 'log', marked_stone: 'tablet', road_end: 'log', old_steps: 'stone_wall_a', forked_rock: 'rocks_big',
+  stall: 'stall', bench: 'bench', practice_post: 'scarecrow', herb_table: 'drying_rack', telling_log: 'log', millwright_bench: 'tool_rack', wren_stores: 'crates', marked_stone: 'tablet', road_end: 'log', old_steps: 'stone_wall_a', forked_rock: 'rocks_big',
   stone_north: 'tablet', stone_east: 'tablet', stone_west: 'tablet', sage_clearing: 'bush_small', carved_tree: 'tree_ancient', hollow_log: 'log',
   mill_wall: 'rocks_mossy', heron_reeds: 'bush_medium', bridge_shallows: 'rock_small', tracks_green: 'rock_small', tracks_bank: 'rock_small',
   willow_bank: 'tree_yellow', yarrow_meadow: 'bush_flowering_white', orchard_wall: 'stone_wall_a',
