@@ -8,6 +8,8 @@ import { read, update, type OutingState, type StoryKey } from './state';
 import { CHAPTERS, chapterStage, FINDS, findOf, errandLook, findLook, grownAsks, npcOf, WORK, WORK_BONUS, WORK_PAY } from './grown';
 import { PRACTICE, practise } from './practice';
 import { MILES, ROAD_KEEPSAKE, roadLook } from './road';
+import { classmate, DEN_AGES, DEN_KEEPSAKE, denAsk, denLook } from './den';
+import { DEN_KINDS, type DenKind } from './state';
 import { ENDINGS, stage, STORIES, storyAsk, storyLook, within } from './stories';
 
 export const ODO = 'hl_miller_odo', HOLLIS = 'hl_reeve_hollis', WREN = 'hl_herbalist_wren', BRAMBLE = 'hl_tamer_bramble';
@@ -56,6 +58,7 @@ export function asks(s: RunState, npc: string): Ask[] {
   }
   if (npc === ODO && o.box === 'odo') add('tally', 'Ask about the tally box', 'ou_tally_odo');
   if (npc === HOLLIS && o.box === 'hollis') add('tally', 'Ask about the town book', 'ou_tally_hollis');
+  const sack = denAsk(s, o, npc); if (sack) add(sack.id, sack.label, sack.scene);
   const own = storyAsk(o, npc); if (own) add(own.id, own.label, own.scene);
   for (const g of grownAsks(s, o, npc)) add(g.id, g.label, g.scene);
   return out;
@@ -64,6 +67,7 @@ export function asks(s: RunState, npc: string): Ask[] {
 /** The scene looking at this spot opens now, if any. Pure. */
 export function lookScene(s: RunState, spot: string): string | undefined {
   const road = roadLook(s, read(s), spot); if (road) return road;
+  const den = denLook(s, read(s), spot); if (den) return den;
   const errand = errandLook(s, read(s), spot); if (errand) return errand;   // what the hero set out to do comes first
   const job = jobScene(s, spot), own = storyLook(s, spot) ?? findLook(s, read(s), spot);
   // a story or a find beats a passing sighting; a find (grown only) also beats reading a stone, which waits for the next look
@@ -170,6 +174,26 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
     }
     if (what === 'view' && !r.view) { xp(10); update(s, u => { u.road.view = true; }); }
   };
+  /** the den: one chapter at a time, each only at its age, each checked against the saved state */
+  const denStep = (what: string, pick?: string) => {
+    const d = o.den, age = ageYears(s), k = DEN_KINDS.includes(pick as DenKind) ? pick as DenKind : undefined;
+    const friend = () => { const id = classmate(s); if (id) bond(id, 3); };
+    const next = (n: number, extra: Partial<OutingState['den']> = {}) => { xp(15); friend(); update(s, u => { u.den = { ...u.den, ...extra, step: n }; }); };
+    if (what === 'left') { if (d.step === 6 && d.let && d.gift !== s.clock.turn) { fx({ op: 'gold', amount: 1 }); update(s, u => { u.den.gift = s.clock.turn; }); } return; }
+    if (what === 'old') { if (d.step === 0 && !child) { xp(20); update(s, u => { u.den = { step: 6, let: true, gift: s.clock.turn }; }); } return; }
+    if (what === 'sack') { if (d.step === 1 && age >= DEN_AGES[1]) update(s, u => { u.den.sack = true; }); return; }
+    if (age < DEN_AGES[d.step]) return;
+    if (what === 'found' && d.step === 0 && k) next(1, { kind: k });
+    if (what === 'roof' && d.step === 1 && d.sack) { wait(30); next(2, { sack: undefined }); }
+    if (what === 'small' && d.step === 2 && (pick === 'in' || pick === 'out')) next(3, { let: pick === 'in' });
+    if (what === 'flood' && d.step === 3 && k) { wait(15); next(4, { took: k }); }
+    if (what === 'names' && d.step === 4) { wait(15); next(5); }
+    if (what === 'last' && d.step === 5 && (pick === 'give' || pick === 'close')) {
+      fx({ op: 'weapon', id: DEN_KEEPSAKE[d.took ?? d.kind ?? 'keep'] }); learn(PRACTICE.den, 'once'); xp(15); next(6, { let: pick === 'give' });
+      s.flags['outing:den'] = pick;
+      if (child) s.flags['child_exception:smith_equip'] = s.flags['child_exception:smith_unequip'] = true;
+    }
+  };
   switch (step) {
     case 'round.take':
       { const next = roundFor(s, o); if (next && !carrying(s, o) && !paidThisSeason(s, o.round.paid)) update(s, u => { u.round.to = next; u.round.given = false; }); }
@@ -241,6 +265,7 @@ export function apply(s: RunState, step: string, ctx: Ctx) {
     default: {
       const [verb, what, ending] = step.split('.');
       if (verb === 'road') roadStep(what, ending);
+      if (verb === 'den') denStep(what, ending);
       if (verb === 'story') storyStep(what as StoryKey, ending);
       if (verb === 'chapter' || verb === 'find' || verb === 'work') grownStep(verb, what, ending);
       if (verb === 'stone' && STONES.some(x => x[0] === what) && !o.stones.includes(what)) { xp(5); update(s, u => { u.stones.push(what); }); }

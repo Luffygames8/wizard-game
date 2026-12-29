@@ -4,6 +4,7 @@ import { BRAMBLE, ODO, paidThisSeason, ROUND_PAY, roundFor, carrying, SIGHTINGS,
 import { read } from './state';
 import { MILES } from './road';
 import { PRACTICE } from './practice';
+import { denRow } from './den';
 import { CHAPTERS, chapterStage, findOf, findOpen, isGrown, npcOf, WORK_PAY, workNow } from './grown';
 import { stage, STORIES } from './stories';
 import type { Opportunity } from './types';
@@ -89,6 +90,7 @@ export function opportunities(s: RunState): Opportunity[] {
         hint: found?.done ? 'You have what was left there' : found ? 'Follow it up' : 'Take a closer look' });
     }
   }
+  const den = denRow(s, o); if (den) add(den);
   const road = o.road;
   if (road.miles.length) add({ id: 'road_miles', kind: 'mystery', title: 'What the milestones say', reward: 'Whatever was left behind',
     where: road.cache ? 'Done' : road.miles.length === MILES.length ? 'The waystation on the east road' : 'Along the east road',
