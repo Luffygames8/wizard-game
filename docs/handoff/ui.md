@@ -47,3 +47,8 @@
 - `shared:` commit: `morning-verify` accepts talk opening at once; `spatial-smoke` counts the new sixth switch.
 - QA: the tap model in `active-vs-passive.ts` does not know these rules yet; to re-measure, apply `onlyTalk`, `replyMemory` and the two-tap "Go to".
 - Follow-up: five walkthroughs failed after integration because their steps were outdated, not the interface. `name: 'Talk'` also matched "Just talk" once talk opened at once, and a reply read before has no Continue. `scripts/lib/read-on.mjs` accepts the reply page or the passing line and fails if neither appears. orchard, s1-s6 and morning pass.
+
+## Sixth slice (one-answer scenes)
+- A scene with exactly one takeable choice, no price and no check, answers itself once it has been answered by hand in the same words (`soleAnswer`, `replyMemory.has` in `rpg/dialogue/seenReplies.ts`; same Settings switch). Scenes opened by looking at something are left alone. The engine already forbids declining such a scene, so no decision is removed; effects and time are the engine's own.
+- Script model, seed 1, quality's `active-vs-passive.ts` rules: walked childhood 41,844 to about 38,600; town life 16 to 22 (7,115) to about 6,400. The desk stays far cheaper per tap. Most remaining taps are walking, then scenes with real options.
+- Full `verify.mjs`: 27 of 28 (orchard showed that a second look must keep its words; fixed), then orchard, opening, s18 and stories re-run and pass.
