@@ -34,10 +34,10 @@ try {
     await say(page, /How are things/); await say(page, /Tell me honestly/);
     await visit(page, 'guardian'); await say(page, /Can I help/); check(`${T} two ways to help`, /needs doing.*feeds us.*Not today/s.test(await offerChoices(page)), await offerChoices(page));
     const t0 = await hour(page); await say(page, /needs doing/); await settle(page, T, `${orient}_3_task`);
-    await page.locator('.rpg-sheet-body [role=menuitem]').first().click(); await t.sleep(400); await page.getByRole('menuitem', { name: 'Continue' }).or(page.getByRole('button', { name: 'Continue' })).first().click(); await t.sleep(400);
+    await page.locator('.rpg-sheet-body [role=menuitem]').first().click(); await t.sleep(400); { const c = page.getByRole('menuitem', { name: 'Continue' }).or(page.getByRole('button', { name: 'Continue' })).first(); if (await c.count()) await c.click(); } await t.sleep(400);
     check(`${T} helping takes two hours`, (await hour(page)) === t0 + 2, `${t0} ${await hour(page)}`);
     await visit(page, 'guardian'); await say(page, /Can I help/); await say(page, /feeds us/); await settle(page, T, `${orient}_4_trade`);
-    await page.locator('.rpg-sheet-body [role=menuitem]').first().click(); await t.sleep(400); await page.getByRole('menuitem', { name: 'Continue' }).or(page.getByRole('button', { name: 'Continue' })).first().click(); await t.sleep(400);
+    await page.locator('.rpg-sheet-body [role=menuitem]').first().click(); await t.sleep(400); { const c = page.getByRole('menuitem', { name: 'Continue' }).or(page.getByRole('button', { name: 'Continue' })).first(); if (await c.count()) await c.click(); } await t.sleep(400);
     await leave(page, 'guardian');
     // ---------------- the four adults
     for (const [who, offer, picks] of [['odo', /check a sack/, [/Tell the farmer/]], ['hollis', /frowning/, [/an hour each/]], ['wren', /two leaves/, [/Turn them over/, /grey-green/]], ['bramble', /Wait with him/, [/look somewhere else/]]]) {

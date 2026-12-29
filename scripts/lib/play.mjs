@@ -27,12 +27,13 @@ const hasEntry = async (p, label) => { await openMenu(p); const n = await p.getB
 const talk = async (p, standAt, towards, via = []) => {
   if (!(await walk(p, ...via, standAt))) { const v = (await snap(p)).view; return `could not walk to ${standAt}: at ${v.player.x},${v.player.y} npcs ${JSON.stringify(v.npcs.map(n => [n.x, n.y]))}`; }
   await hold(p, p.getByRole('button', { name: towards }), 120); await p.getByRole('button', { name: 'Interact (A)' }).click(); await sleep(400);
+  { const now = await snap(p); if (now.scene) return now.scene; }
   if ((await p.getByRole('menuitem', { name: 'Talk' }).count()) === 0) { const v = await snap(p); await p.screenshot({ path: `${OUT}/debug_talk.png` }); return `no Talk entry: hero ${JSON.stringify(v.view.player)} npcs ${JSON.stringify(v.view.npcs.map(n => [n.x, n.y, n.id]))}`; }
-  await p.getByRole('menuitem', { name: 'Talk' }).click(); await sleep(600);
+  await p.getByRole('menuitem', { name: 'Talk', exact: true }).click(); await sleep(600);
   const v = await snap(p); return v.scene ?? `no scene after Talk: ${JSON.stringify(v.view.player)} ${v.panel}`;
 };
 const fits = async p => p.evaluate(() => { const bad = [...document.querySelectorAll('[role=menuitem],[role=dialog] button')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.left < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.top < -1); }); return bad.map(e => e.textContent).join(' | '); });
-const choose = async (p, text) => { await p.getByRole('menuitem', { name: text }).or(p.getByRole('button', { name: text })).first().click(); await sleep(400); await p.getByRole('menuitem', { name: 'Continue' }).or(p.getByRole('button', { name: 'Continue' })).first().click(); await sleep(400); };
+const choose = async (p, text) => { await p.getByRole('menuitem', { name: text }).or(p.getByRole('button', { name: text })).first().click(); await sleep(400); { const c = p.getByRole('menuitem', { name: 'Continue' }).or(p.getByRole('button', { name: 'Continue' })).first(); if (await c.count()) await c.click(); } await sleep(400); };
 const reload = async p => { await p.reload(); await sleep(700); await p.getByRole('button', { name: /Continue/ }).click(); await ready(p); };
 /** tap the middle of a map tile with a real touch; false if it is off screen or under a control */
 const tapTile = async (p, tx, ty) => {
@@ -78,7 +79,7 @@ const hour = async p => (await snap(p)).view.hour;
 /** S5: a new morning may bring a small moment (its own seeded chance); answer it so the script can go on */
 const answerMoment = async p => {
   if (!/^(sm|yr)_/.test((await scene(p)) ?? '')) return;
-  await p.locator('.rpg-sheet-body [role=menuitem]').first().click(); await sleep(400); await p.getByRole('menuitem', { name: 'Continue' }).or(p.getByRole('button', { name: 'Continue' })).first().click(); await sleep(400);
+  await p.locator('.rpg-sheet-body [role=menuitem]').first().click(); await sleep(400); { const c = p.getByRole('menuitem', { name: 'Continue' }).or(p.getByRole('button', { name: 'Continue' })).first(); if (await c.count()) await c.click(); } await sleep(400);
 };
 /** walk to the town bench and wait an hour at a time until the clock reaches `h` */
 const waitUntil = async (p, h) => {

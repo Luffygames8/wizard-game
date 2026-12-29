@@ -13,7 +13,7 @@ const observe = async (p, T, shot) => {
   let got = await guardian(p); if (got.startsWith('g_ack_')) { await choose(p, /Go on/); got = await guardian(p); }
   await choose(p, /lamp observance/); await choose(p, /Sit down/);
   const id = await scene(p); if (shot) await settle(p, T, shot);
-  await p.locator('.rpg-sheet-body [role=menuitem]').first().click(); await t.sleep(400); await p.getByRole('menuitem', { name: 'Continue' }).or(p.getByRole('button', { name: 'Continue' })).first().click(); await t.sleep(500);
+  await p.locator('.rpg-sheet-body [role=menuitem]').first().click(); await t.sleep(400); { const c = p.getByRole('menuitem', { name: 'Continue' }).or(p.getByRole('button', { name: 'Continue' })).first(); if (await c.count()) await c.click(); } await t.sleep(500);
   return id;
 };
 try {

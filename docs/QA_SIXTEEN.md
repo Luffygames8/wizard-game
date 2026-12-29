@@ -40,3 +40,23 @@ board earlier), so adult figures are approximate. "Only Talk" helps mostly child
 
 The town content now gives gold and friendship that standing still does not. Study at the desk is still far the cheapest way to raise a discipline.
 A child who walked the town reaches on average 3 of the 4 chapters, the discovery and 24 errands as an adult in this script.
+
+## Later the same day
+**c735bd2 verification.** Five walkthroughs (orchard, s1, s2, s3, s6) failed on it because their helpers expected the old taps: a "Talk"
+row that is now skipped (and a search for "Talk" also matched "Talk about something else"), and a Continue page for replies already read.
+The game behaved correctly; a stray tap through from the A button was ruled out by touch and click. With the helpers updated (this branch)
+the five pass on c735bd2 and still pass on the f5c54a0 line. No single full run of all checks was green on c735bd2.
+
+**World e1f0f90 (merged locally with c735bd2, not the integration build).** Both findings above are fixed: the later chapters and town work
+are listed at sixteen before they are accepted, and the four townspeople are out at 06:00. Small wording point (world): the new rows read
+"Odo Brakes · Odo Brakes". Town practice, same script, 6 seeds, ages 16 to 22:
+
+| adult | taps | discipline XP | gold |
+|---|---|---|---|
+| desk study | 638 | 2,247 | -97 |
+| active | 2,448 | 1,773 | 360 |
+| active plus town content | 7,951 | 2,787 | 858 |
+| the same after a walked childhood | 7,688 | 2,725 | 857 |
+
+Going into town now ends ahead of desk study on total discipline XP (about 24% more over six years). Per tap the desk is still about ten
+times cheaper (352 against 35 per 100 taps).
