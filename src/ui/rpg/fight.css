@@ -1,22 +1,27 @@
 /* command fights: portrait stacks enemy, story, commands; landscape puts the commands beside the story */
-.rpg.fight { position: fixed; inset: 0; z-index: 45; display: flex; flex-direction: column; gap: 6px; padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); background: #1d1726; color: #f4ecd8; overflow: hidden; }
+.rpg.fight { position: fixed; inset: 0; z-index: 45; display: flex; flex-direction: column; gap: 6px; padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); background: var(--tex-green-dark); color: var(--ink); overflow: hidden; }
 .fight p { margin: 2px 0; }
 .fight-head, .fight-foot { display: flex; flex-direction: column; gap: 4px; }
+/* parchment panels in a gold frame, as on every other page */
+.fight-head, .fight-foot, .fight-log { background: var(--tex-parch); border: 3px solid var(--gold1); border-radius: 3px; box-shadow: inset 0 0 0 2px var(--gold0); padding: 8px; }
+.fight-head > b { font: 700 20px/1.15 var(--font-display); }
+.fight-meter > span:first-child { font-weight: 700; }
 .fight-meter { display: grid; grid-template-columns: minmax(5.5em, auto) 1fr auto; gap: 8px; align-items: center; }
-.fight-bar { height: 10px; border: 1px solid #f4ecd8; border-radius: 3px; overflow: hidden; }
-.fight-bar i { display: block; height: 100%; background: #d9485f; transition: width .25s; }
-.fight-cue { padding: 6px 8px; border: 2px solid #ffcf4a; border-radius: 6px; color: #ffe08a; font-weight: 700; }
-.fight-log { flex: 1 1 0; min-height: 3em; overflow-y: auto; display: flex; flex-direction: column; justify-content: safe flex-end; border-top: 1px solid #ffffff33; border-bottom: 1px solid #ffffff33; }
+.fight-bar { height: 12px; border: 2px solid var(--brown); border-radius: 3px; overflow: hidden; background: #3a2a1a33; }
+.fight-bar i { display: block; height: 100%; background: #c23a4a; transition: width .25s; }
+.fight-cue { padding: 6px 8px; border: 2px solid var(--brown); border-radius: 3px; background: var(--sel); font-weight: 700; }
+.fight-log { flex: 1 1 0; min-height: 3em; overflow-y: auto; display: flex; flex-direction: column; justify-content: safe flex-end; }
 .fight-log p { flex: none; }
 .fight-log.fight-scroll { justify-content: flex-start; }
 .fight-rows { display: flex; flex-direction: column; gap: 6px; }
 .fight-rows.fight-scroll { overflow-y: auto; min-height: 0; flex: 1 1 auto; }
 .fight-rows.fight-menu { max-height: 45dvh; flex: none; }
 .fight-rows.fight-four { display: grid; grid-template-columns: 1fr 1fr; }
-.fight-btn { flex: none; min-height: 48px; padding: 6px 10px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; text-align: left; border: 2px solid #c9a56a; border-radius: 8px; background: #33283f; color: inherit; font: inherit; }
+.fight-btn { flex: none; min-height: 48px; padding: 6px 10px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; text-align: left; border: 2px solid var(--gold2); border-radius: 3px; background: #fbf3d8; color: var(--ink); font: inherit; box-shadow: inset 0 0 0 2px var(--gold0); }
+.fight-btn b { font-family: var(--font-display); font-size: 17px; }
 .fight-btn[aria-disabled] { opacity: .55; }
-.fight-btn.on { background: #5a4520; border-color: #ffcf4a; }
-.fight-btn.padsel { outline: 3px solid #fff3a0; outline-offset: -5px; }
+.fight-btn.on { background: var(--sel); border-color: var(--brown); }
+.fight-btn.padsel { outline: 3px solid var(--green2); outline-offset: -5px; }
 @media (orientation: landscape) and (max-height: 560px) {
   .rpg.fight[aria-label^="Fight with"] { display: grid; grid-template-columns: 1fr minmax(15rem, 42%); grid-template-rows: auto minmax(0, 1fr); }
   .fight[aria-label^="Fight with"] .fight-head { grid-column: 1; }
@@ -27,17 +32,18 @@
 
 /* what the last command did: a floating figure on the bar, and new lines marked by side */
 .fight-meter { position: relative; }
-.fight-delta { position: absolute; right: 5em; top: 50%; transform: translateY(-50%); z-index: 1; font-style: normal; font-weight: 700; font-size: 18px; text-shadow: 0 1px 2px #000; pointer-events: none; animation: fight-pop .35s ease-out; }
-.fight-delta.down { color: #ff8a8a; } .fight-delta.up { color: #8fe39a; }
+.fight-delta { position: absolute; right: 5em; top: 50%; transform: translateY(-50%); z-index: 1; font-style: normal; font-weight: 700; font-size: 18px; text-shadow: 0 1px 2px #fff; pointer-events: none; animation: fight-pop .35s ease-out; }
+.fight-delta.down { color: #7a0f0f; } .fight-delta.up { color: #14521f; }
 @keyframes fight-pop { from { transform: translateY(-50%) scale(1.6); opacity: 0; } }
 .fight-log p { border-left: 3px solid transparent; padding-left: 6px; }
-.fight-log p.t-dealt { border-color: #ffcf4a; color: #ffe08a; }
-.fight-log p.t-taken { border-color: #ff6b6b; color: #ffb0b0; }
-.fight-log p.t-heal { border-color: #6fd67a; color: #b4efbb; }
-.fight-log p.t-warn { border-color: #9a8fb0; font-style: italic; }
+.fight-log p.t-dealt { border-color: var(--gold2); color: #5f420a; font-weight: 700; }
+.fight-log p.t-taken { border-color: var(--bad); color: #8a1c1c; font-weight: 700; }
+.fight-log p.t-heal { border-color: var(--good); color: #1d5c2b; }
+.fight-log p.t-warn { border-color: #7a6648; font-style: italic; }
 .fight-log p.old { opacity: .6; }
 .fight-rows.fight-quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); flex: none; }
 .fight-quick .fight-btn { min-height: 44px; padding: 3px 6px; font-size: 13px; line-height: 1.15; overflow: hidden; }
+.fight-quick .fight-btn b { font-size: 13px; }
 .fight-quick .fight-btn .small { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 @media (prefers-reduced-motion: reduce) { .fight-delta { animation: none; } }
 /* drawn by CSS so the passing figure is not part of the screen's text */

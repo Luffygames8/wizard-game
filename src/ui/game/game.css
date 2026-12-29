@@ -113,8 +113,12 @@
 /* toasts */
 .toasts { top: max(8px, env(safe-area-inset-top)); bottom: auto; pointer-events: none; }
 .toast { pointer-events: none; }
-.toast { color: var(--text); background: var(--panel2); box-shadow: 0 4px 16px var(--shadow); }
-.toast-bad { border-color: var(--bad); } .toast-good { border-color: var(--good); }
+.toast { color: #3a2a1a; background: #f6ecd0; border: 2px solid #d4a843; border-radius: 3px; box-shadow: 0 0 0 2px #4a3318, 0 4px 14px #0007; }
+.toast-bad { border-color: #a02a2a; } .toast-good { border-color: #2a7a3a; }
+/* a notice never sits on Back, Close or the menu: with a page or the menu open it speaks from the foot of the screen */
+body:has(.rpg-page) .toasts { top: auto; bottom: calc(12px + env(safe-area-inset-bottom)); }
+/* the open menu says the next step itself; a passing notice would only sit on its rows */
+body:has(.rpg-start) .toasts { visibility: hidden; }
 
 .log li { color: var(--text); }
 
