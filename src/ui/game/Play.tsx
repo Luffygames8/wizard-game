@@ -209,10 +209,11 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   const goal = safe(() => currentGoal(s, opportunities));
   const told_goal = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (s.pending || covered || goal === told_goal.current) return;
+    // not over an open menu or page, where it would sit on the way out (the menu shows the goal itself)
+    if (s.pending || covered || menuOpen || page || picker || goal === told_goal.current) return;
     told_goal.current = goal;
     if (goal) toast(`Next: ${goal}`, 'info');
-  }, [goal, s.pending, covered, s, toast]);
+  }, [goal, s.pending, covered, menuOpen, page, picker, s, toast]);
   const hint = settings.hints && !covered && !s.pending && !s.queue.length && !menuOpen && !page && !picker ? safe(() => nextHint(s, settings.seenHints)) : undefined;
   // one tap to go on with the routine last chosen; it stops for the same things and answers nothing
   const carry = !covered && !s.pending && !s.queue.length && !menuOpen && !page && !picker && !s.flags['plan:held'] && safe(() => routineOpen(s)) ? safe(() => lastRoutine(s)) : undefined;

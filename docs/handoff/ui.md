@@ -69,3 +69,4 @@
 - Testing thread's findings 1-6: walk to the person the row means; Plan your time starts with something chosen; planning and academies are listed last during the first days; a quiet season says it passed; the calling picker shows the revealed talents; hint readable.
 - Checks: `verify.mjs` 29/30, the one failure (hint chip wider than the small-chip limit) fixed and s18 re-run. No save change.
 - Not changed, for world or coordinator: academy names at ten are jargon (content).
+- Follow-up: with no lesson and no interests (first morning at ten), Plan your time now offers only the longer stretches, says why, and can let the time pass at once. The Next notice waits until menus and pages are closed. Checked: typecheck, unit tests, build, a touch check of that morning, and the s4, s5, s6, s18 and opening walkthroughs.
