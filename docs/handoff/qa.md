@@ -62,3 +62,7 @@ Build passes, 1877 tests pass. Emulated phone Chromium plus rules-level multi-ye
 Passed by touch: a save with no outings gets nothing; reload keeps the matter; "Not today" keeps it; cures played start to finish across seasons,
 plus several first and second parts for child and grown; "Walk there" reaches the waystation for both. Runs out after about 12 years of play
 (36 matters child, 33 grown). Gold choices are free with an empty purse (by design). Nothing on the map shows that a matter is waiting.
+
+**Recheck, 779fd9b merged with c06a53f: clear to merge.** Build and 1881 tests pass. A successor gets the "before you" line and the mentor keeps
+their own (conditions evaluated both ways). A player who never takes the road settled 25 matters in 60 seasons (was 19); with an after-scene
+ignored, a matter still comes every third season (was none). Rules-level only; the touch pass above was on ebb8bfd and was not repeated.
