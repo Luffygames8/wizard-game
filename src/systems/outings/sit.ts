@@ -80,12 +80,13 @@ export function pickSit(s: RunState) {
   showSit(s);
 }
 
-/** Name the spot where a matter waits, for the map to mark (`scenery:matter_<mark>`, drawn by the artwork layer). */
+/** Name the waiting spot and story for the map to show (`scenery:matter_<mark>`, `scenery:story_<thread>`, drawn by the artwork layer). */
 export function showSit(s: RunState) {
   const o = s.sys.outings ? read(s) : undefined;
-  const found = o && sitScene(s, o) ? beatById(o.sit!.cur!) : undefined, key = found && `scenery:matter_${found.beat.mark}`;
-  for (const k of Object.keys(s.flags)) if (k.startsWith('scenery:matter_') && k !== key) delete s.flags[k];
-  if (key) s.flags[key] = true;
+  const found = o && sitScene(s, o) ? beatById(o.sit!.cur!) : undefined;
+  const keys = found ? [`scenery:matter_${found.beat.mark}`, `scenery:story_${found.thread.key}`] : [];
+  for (const k of Object.keys(s.flags)) if (/^scenery:(matter|story)_/.test(k) && !keys.includes(k)) delete s.flags[k];
+  for (const k of keys) s.flags[k] = true;
 }
 
 /** The scene for the matter in front, told as it now stands. */

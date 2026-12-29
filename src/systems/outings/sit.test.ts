@@ -102,8 +102,8 @@ describe('leaving a matter, and coming after someone', () => {
   }, 60000);
   it('the map is told where a matter waits, only while it does', () => {
     const s = adult(7, 'wizard'); s.location = 'millbrook'; s.sys.outings = { v: 1 } as never; season(s);
-    const marks = () => Object.keys(s.flags).filter(k => k.startsWith('scenery:matter_'));
-    const b = beatById(read(s).sit!.cur!)!.beat; expect(marks()).toEqual([`scenery:matter_${b.mark}`]);
+    const marks = () => Object.keys(s.flags).filter(k => k.startsWith('scenery:matter_') || k.startsWith('scenery:story_'));
+    const b = beatById(read(s).sit!.cur!)!.beat; expect(marks().sort()).toEqual([`scenery:matter_${b.mark}`, `scenery:story_${beatById(b.id)!.thread.key}`].sort());
     apply(s, `sit.${b.id}.${b.choices.find(c => !c.if)!.id}`, newCtx({ source: 'test' })); expect(marks()).toEqual([]);
   });
   it('every ending has both tellings', () => {
