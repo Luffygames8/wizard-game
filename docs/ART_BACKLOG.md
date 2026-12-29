@@ -28,12 +28,13 @@ one walking hero (4 directions).
 | 5 | Adult and teenage hero, clothing variants | no: the present hero reads as a child, which fits the start of a life | later |
 | 6 | Activity props for new errands and secrets | no: waits for the world design | later |
 | 7 | Item icons and interface frames | no | later, with the interface thread |
-| 8 | Road props for `millbrook_road`: milestone, broken handcart, ruined waystation with a hearth, cairn; also a den under willow roots (mark `den`, far bank) | no: rocks, walls or bare ground stand in | to be written |
+| 8 | Purpose-made road props: milestone, handcart down on one wheel, swept hearth, willow-root den with a dark opening | no: composed from the approved sheets for now (`MARK_PARTS` in `village.ts`) | to be written |
 
 ## Stand-ins now in the game (to be replaced)
 Villagers are the hero's sprite with the tunic dyed by role. The schoolhouse and cottages share one cottage sprite; thatched houses use it too.
 The big house on the old layout uses the mill body. Stones and finds use a tablet, log, rocks or a low wall; reeds at a look point use a bush.
-Interiors are still placeholder squares.
+Interiors are still placeholder squares: no approved sheet has indoor walls, floors or furniture, so they wait for brief 2.
+The waystation is a ruin built from the stone wall sprite; past the edge of a small map the screen shows woodland made from the tree sprites.
 
 ## Technical requirements (all briefs)
 - True transparency; no background colour, no drop shadows, no text, no labels, no grid lines.

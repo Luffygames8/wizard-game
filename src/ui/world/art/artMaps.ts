@@ -18,6 +18,8 @@ export interface ArtProp {
 }
 export interface ArtMap {
   mapId: string; tilePx: number;
+  /** what the screen shows past the edge of a map smaller than the view: woodland, or (absent) the plain dark */
+  surround?: 'forest';
   /** EXPERIMENTAL analytic ground shapes (plaza lab only; see GroundShape in ground.ts). Absent for every shipped map. */
   shapes?: GroundShape[];
   /** tile character -> ground. Characters not listed take the ground of their neighbours (a building's base, a mark). */

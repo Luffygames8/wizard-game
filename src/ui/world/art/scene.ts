@@ -91,9 +91,10 @@ export class ArtScene {
   readonly maxChunks: number; evictedChunks = 0; viewReady = false; private readonly fingerprint: boolean;
   /** cumulative time spent baking ground (ms) and the number of chunks baked, for the performance report */
   bakeMs = 0; shadowMs = 0; setupMs = 0; bakedChunks = 0; readonly chunkCols: number; readonly chunkRows: number;
+  private wooded = false;
   constructor(readonly map: CompiledMap, private pack: ArtPack, art?: ArtMap, lighting: Lighting = DEFAULT_LIGHT, private opts: { maxChunks?: number; fingerprint?: boolean; workerCtor?: () => Promise<WorkerCtor>; workers?: number } = {}) {
     this.maxChunks = opts.maxChunks ?? 48; this.fingerprint = !!opts.fingerprint;
-    const a = art ?? artMapFor(map.id); if (!a) throw new Error(`no art for map ${map.id}`); this.art = a; this.lighting = lighting;
+    const a = art ?? artMapFor(map.id); if (!a) throw new Error(`no art for map ${map.id}`); this.art = a; this.wooded = a.surround === 'forest'; this.lighting = lighting;
     this.chunkCols = Math.ceil(map.width / CHUNK); this.chunkRows = Math.ceil(map.height / CHUNK);
     const t0 = performance.now(); this.layout(); this.setupMs = performance.now() - t0; this.collectShadowItems();
   }
@@ -310,6 +311,7 @@ export class ArtScene {
     this.boxes = [];
     const img = this.pack.env.img; const T = this.art.tilePx, S = CHUNK * T; this.prepare(cx, cy, w, h);
     const timg = this.pack.terrain.img; const surf = Math.floor(t / SURF_MS); const tall: Drawable[] = [];
+    if (this.wooded) this.drawSurround(c, cx, cy, w, h);
     const x0 = Math.max(0, Math.floor(cx / S)), x1 = Math.min(this.chunkCols - 1, Math.floor((cx + w - 1) / S)), y0 = Math.max(0, Math.floor(cy / S)), y1 = Math.min(this.chunkRows - 1, Math.floor((cy + h - 1) / S));
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const ch = this.chunks.get(y * this.chunkCols + x); if (!ch) { c.drawImage(this.coarseFor(x, y) as CanvasImageSource, x * S - cx, y * S - cy); continue; }
@@ -338,6 +340,19 @@ export class ArtScene {
     };
     for (const e of drawOrder(objs, actors)) { if (e.kind === 'actor') e.item.draw(chars ?? c); else stand(e.item); }
     for (const d of this.overhead) if (vis(d)) { blit(d); rub((d.atlas ?? this.pack.env).img, d.f, d.x - cx, d.y - cy); }
+  }
+  /** Woodland past the edge of a small map, so a wide screen shows more country and not a black bar. Scenery only: nothing there can be walked to. */
+  private drawSurround(c: Ctx, cx: number, cy: number, w: number, h: number) {
+    const T = this.art.tilePx, mw = this.map.width * T, mh = this.map.height * T;
+    if (cx >= 0 && cy >= 0 && cx + w <= mw && cy + h <= mh) return;
+    c.fillStyle = '#24452a'; c.fillRect(0, 0, w, h);
+    const env = this.pack.env, SX = 34, SY = 26; const trees = ['tree_oak', 'tree_medium', 'tree_conifer', 'tree_oak'];
+    for (let gy = Math.floor(cy / SY) - 1; gy <= Math.ceil((cy + h) / SY) + 3; gy++) for (let gx = Math.floor(cx / SX) - 2; gx <= Math.ceil((cx + w) / SX) + 2; gx++) {
+      const x = gx * SX + (gy & 1 ? SX / 2 : 0) + Math.round((hash(gx, gy, 71) - 0.5) * 12), y = gy * SY + Math.round((hash(gx, gy, 72) - 0.5) * 8);
+      if (x > 8 && x < mw - 8 && y > 8 && y < mh) continue;   // under the map
+      const f = env.doc.frames[trees[Math.floor(hash(gx, gy, 73) * trees.length)]]; if (f) c.drawImage(env.img, f.x, f.y, f.w, f.h, x - f.ax - cx, y - f.ay - cy, f.w, f.h);
+    }
+    c.fillStyle = 'rgba(8,24,18,0.4)'; c.fillRect(0, 0, w, h);   // the map is painted over this, so only the surround is shaded
   }
   private surfPat: Canvas[] | null = null;
   /** Re-render a water chunk's moving surface when its step changes: two world-aligned crest/trough patterns drifting along the current (+y) at different speeds, clipped to the water mask. */
