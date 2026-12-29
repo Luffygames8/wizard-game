@@ -22,9 +22,12 @@ World added `young` to `ViewNpc` (`250ee8a`); integrate it with `4c98a0f` so par
 ## Waiting
 Villager and interior sheets (briefs 1 and 2 in `docs/ART_BACKLOG.md`).
 
-## Experiment: 96x144 idle characters (ac7fdbc) — do NOT integrate yet
-The owner asked to see findings before permanent integration. Off unless the URL has `?hd=1` (`src/ui/world/art/trial96.ts`).
-- At 3x the canvas backing goes from about 1 MB to 8.9 MB. World pixels, touch positions, foot line, depth and tint are unchanged.
-- Headless software rendering: 60 fps both ways at full speed; 4x CPU slowdown about 58 vs 30 fps; 6x about 52 vs 17. No real phone or GPU was tested.
-- Only south-facing idle exists, so walking and other facings fall back to the old look.
-- Proposed next step (not built): keep the world at logical size and draw only the characters on a sharper layer, erasing what stands in front of them.
+## Experiment: 96x144 idle characters — do NOT integrate yet
+The owner asked to see findings before permanent integration. Off unless the URL asks (`src/ui/world/art/trial96.ts`).
+- `?hd=1` (cheaper): the world canvas is unchanged; characters go on a second canvas at device resolution, and whatever stands in front of them is
+  rubbed out of it. `?hd=full` (first method, kept for comparison): the whole picture at device resolution.
+- Day screenshots of the two methods are pixel-identical at 1x, 2x, 3x. At night lamplight on characters is approximated.
+- Headless software rendering, average of both orientations, frames a second (today / cheaper / first): full speed 60/60/60; 4x CPU slowdown
+  about 60/58/34; 6x about 57/44/22. No real phone or GPU was tested.
+- Memory at 3x: the character canvas is about 9 MB on top of the 1 MB world canvas, so it saves time and not memory.
+- Only south-facing idle exists. The brief for the other frames is Brief 1b in `docs/ART_BACKLOG.md`.

@@ -303,7 +303,11 @@ export class ArtScene {
     const c = make(w, h); (c.getContext('2d') as Ctx).putImageData(new ImageData(buf as Uint8ClampedArray<ArrayBuffer>, w, h), 0, 0); return c;
   }
 
-  draw(c: Ctx, cx: number, cy: number, w: number, h: number, t: number, actors: Actor[]) {
+  /** where each character was drawn in this frame, in logical screen pixels (recorded for the separate character layer of the ?hd=1 trial) */
+  boxes: { x: number; y: number; w: number; h: number }[] = [];
+  /** With `chars`, the characters are drawn on that separate (sharper) layer instead, and anything standing in front of them is rubbed out of it. */
+  draw(c: Ctx, cx: number, cy: number, w: number, h: number, t: number, actors: Actor[], chars?: Ctx) {
+    this.boxes = [];
     const img = this.pack.env.img; const T = this.art.tilePx, S = CHUNK * T; this.prepare(cx, cy, w, h);
     const timg = this.pack.terrain.img; const surf = Math.floor(t / SURF_MS); const tall: Drawable[] = [];
     const x0 = Math.max(0, Math.floor(cx / S)), x1 = Math.min(this.chunkCols - 1, Math.floor((cx + w - 1) / S)), y0 = Math.max(0, Math.floor(cy / S)), y1 = Math.min(this.chunkRows - 1, Math.floor((cy + h - 1) / S));
@@ -323,12 +327,17 @@ export class ArtScene {
     const blit = (d: Drawable) => { c.drawImage((d.atlas ?? this.pack.env).img, d.f.x, d.f.y, d.f.w, d.f.h, d.x - cx, d.y - cy, d.f.w, d.f.h); };
     for (const d of this.decks) if (vis(d)) blit(d);   // the bridge deck lies over the water, under everything that stands
     const objs = this.objects.filter(vis); for (const d of tall) if (vis(d)) objs.push(d);
-    for (const e of drawOrder(objs, actors)) {
-      if (e.kind === 'actor') { e.item.draw(c); continue; }
-      const d = e.item; blit(d);
-      if (d.wheel) { const wf = d.wheel.f; c.drawImage(img, wf.x, wf.y, wf.w, wf.h, d.wheel.x - wf.ax - cx, d.wheel.y - wf.ay - cy, wf.w, wf.h); const sp = d.wheel.splash[Math.floor(t / WHEEL_MS) % d.wheel.splash.length]; c.drawImage(img, sp.x, sp.y, sp.w, sp.h, d.wheel.sx - sp.ax - cx, d.wheel.sy - sp.ay - cy, sp.w, sp.h); }
-    }
-    for (const d of this.overhead) if (vis(d)) blit(d);
+    const rub = (img2: CanvasImageSource, f: { x: number; y: number; w: number; h: number }, x: number, y: number) => {
+      if (!chars || !this.boxes.some(b => x < b.x + b.w && x + f.w > b.x && y < b.y + b.h && y + f.h > b.y)) return;
+      chars.globalCompositeOperation = 'destination-out'; chars.drawImage(img2, f.x, f.y, f.w, f.h, x, y, f.w, f.h); chars.globalCompositeOperation = 'source-over';
+    };
+    const stand = (d: Drawable) => {
+      blit(d); rub((d.atlas ?? this.pack.env).img, d.f, d.x - cx, d.y - cy);
+      if (d.wheel) { const wf = d.wheel.f; const sp = d.wheel.splash[Math.floor(t / WHEEL_MS) % d.wheel.splash.length];
+        for (const [f, x, y] of [[wf, d.wheel.x - wf.ax - cx, d.wheel.y - wf.ay - cy], [sp, d.wheel.sx - sp.ax - cx, d.wheel.sy - sp.ay - cy]] as const) { c.drawImage(img, f.x, f.y, f.w, f.h, x, y, f.w, f.h); rub(img, f, x, y); } }
+    };
+    for (const e of drawOrder(objs, actors)) { if (e.kind === 'actor') e.item.draw(chars ?? c); else stand(e.item); }
+    for (const d of this.overhead) if (vis(d)) { blit(d); rub((d.atlas ?? this.pack.env).img, d.f, d.x - cx, d.y - cy); }
   }
   private surfPat: Canvas[] | null = null;
   /** Re-render a water chunk's moving surface when its step changes: two world-aligned crest/trough patterns drifting along the current (+y) at different speeds, clipped to the water mask. */
@@ -341,6 +350,7 @@ export class ArtScene {
   }
   /** Contact shadow of a moving actor at its foot point, in the current lighting. */
   drawActorShadow(c: Ctx, cx: number, cy: number, px: number, py: number) {
+    this.boxes.push({ x: Math.round(px - cx) - 22, y: Math.round(py - cy) - 58, w: 44, h: 66 });
     const m = this.actorMask, l = this.lighting; c.fillStyle = `rgba(${l.color[0]},${l.color[1]},${l.color[2]},${l.alpha * 0.85})`;
     for (let y = 0; y < m.h; y++) { let x = 0; while (x < m.w) { if (!m.a[y * m.w + x]) { x++; continue; } let e = x; while (e < m.w && m.a[y * m.w + e]) e++; c.fillRect(Math.round(px + m.x + x - cx + l.dir.x * 1.5), Math.round(py + m.y + y - cy + 1), e - x, 1); x = e; } }
   }
@@ -393,6 +403,14 @@ export class ArtScene {
       if (night) { if (Math.sin(p * 3) > -0.3) { c.fillStyle = 'rgba(210,255,120,0.35)'; c.fillRect(x - 1, y - 1, 3, 3); c.fillStyle = '#f2ffb0'; c.fillRect(x, y, 1, 1); } }
       else { const open = Math.floor(t / 130 + k * 7) % 2; c.fillStyle = k < 0.07 ? '#fff4d0' : '#ffb545'; c.fillRect(x - 1 - open, y, 1 + open, 2); c.fillRect(x + 1, y, 1 + open, 2); c.fillStyle = '#4a3020'; c.fillRect(x, y, 1, 2); }
     }
+  }
+  /** The lamp and hero light as it falls on the characters of the separate layer (only where something is already drawn there). */
+  lightCharacters(c: Ctx, cx: number, cy: number, w: number, h: number, tint: number, hero: { x: number; y: number }) {
+    const dark = Math.min(1, Math.max(0, (tint - 0.1) / 0.4)); if (!(dark > 0)) return;
+    c.save(); c.globalCompositeOperation = 'source-atop'; c.globalAlpha = dark * 0.6;
+    for (const d of this.objects) for (const [lx, ly, r] of LIGHTS[d.id] ?? []) { const x = d.x + lx, y = d.y + ly; if (x + r > cx && x - r < cx + w && y + r > cy && y - r < cy + h) c.drawImage(this.glow(r) as CanvasImageSource, Math.round(x - r - cx), Math.round(y - r - cy)); }
+    c.globalAlpha = dark * 0.3; c.drawImage(this.glow(34) as CanvasImageSource, Math.round(hero.x - 34 - cx), Math.round(hero.y - 52 - cy));
+    c.restore();
   }
   private glows = new Map<number, Canvas>();
   /** A warm pool of light in a few flat bands, so it stays crisp like the rest of the artwork. */

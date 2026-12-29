@@ -42,6 +42,12 @@ Interiors are still placeholder squares.
 - Characters: 3 columns (left foot forward, standing, right foot forward) x 4 rows (facing down, left, right, up).
 - Send the original PNG file, not a screenshot.
 
+## Brief 1b: walking, side and back frames at 96x144 and 64x96
+The owner approved the higher-resolution direction and supplied south-facing idles (`src/art/trial96/`). Brief 1 below is superseded by this:
+12 frames per character (down, left, right, up; step left, stand, step right) at 96x144 (last opaque row 140, centre x 48), plus the same set drawn
+natively at 64x96 (last opaque row 93, centre x 32) for 2x screens. Left and right are drawn separately, never mirrored. Full prompts are in the
+project files, `art/briefs/walking-frames-brief.md`.
+
 ## Brief 1: villagers
 Attach `art/source/sheet06_character.png`. Send the first message, then one message per person in the same chat.
 

@@ -6,8 +6,8 @@ const npc = (id: string, role: string, young?: boolean): Villager => ({ id, name
 
 describe('the 96x144 sprite trial', () => {
   it('is off unless asked for in the address', () => {
-    expect(trialRequested('')).toBe(false); expect(trialRequested('?test=1')).toBe(false); expect(trialRequested('?hd=0')).toBe(false);
-    expect(trialRequested('?test=1&hd=1')).toBe(true);
+    expect(trialRequested('')).toBeNull(); expect(trialRequested('?test=1')).toBeNull(); expect(trialRequested('?hd=0')).toBeNull();
+    expect(trialRequested('?test=1&hd=1')).toBe('layer'); expect(trialRequested('?hd=full')).toBe('full');
   });
   it('gives named people and the teacher their own sprite, children a classmate, and other grown-ups the stand-in', () => {
     expect(trialKey(npc('hl_miller_odo', 'merchant'))).toBe('odo');

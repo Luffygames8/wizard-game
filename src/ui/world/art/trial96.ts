@@ -1,6 +1,6 @@
 /**
  * TRIAL, off unless the address has ?hd=1: the 96x144 south-facing idle sprites (src/art/trial96), three source pixels per logical pixel. The renderer
- * draws the whole picture at device resolution and places each in the usual 32x48 logical cell, so tiles, camera, input, collision and depth are
+ * draws the characters on a second canvas at device resolution (the world stays as it is) and places each in the usual 32x48 logical cell, so tiles, camera, input, collision and depth are
  * untouched. Walking and the other three facings keep the normal art: no frames exist for them yet. Not approved for permanent use.
  */
 import heroUrl from '../../../art/trial96/Hero.png';
@@ -20,7 +20,11 @@ const URLS = { hero: heroUrl, martha: marthaUrl, odo: odoUrl, bramble: brambleUr
 export type TrialKey = keyof typeof URLS;
 export type TrialArt = Record<TrialKey, CanvasImageSource>;
 
-export const trialRequested = (search = typeof location === 'undefined' ? '' : location.search) => new URLSearchParams(search).get('hd') === '1';
+/** 'layer' (?hd=1): only the characters are drawn sharp, on their own canvas. 'full' (?hd=full): the first method, the whole picture at device resolution. */
+export type TrialMode = 'layer' | 'full';
+export const trialRequested = (search = typeof location === 'undefined' ? '' : location.search): TrialMode | null => {
+  const v = new URLSearchParams(search).get('hd'); return v === '1' ? 'layer' : v === 'full' ? 'full' : null;
+};
 
 const NAMED: Record<string, TrialKey> = { hl_reeve_hollis: 'martha', hl_miller_odo: 'odo', hl_tamer_bramble: 'bramble', hl_herbalist_wren: 'wren' };
 /** Whose sprite a villager takes, by who they are; null keeps the stand-in. Which classmate is which in the story is not sent to the renderer, so the trial picks by id. */
