@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { actionMenu, doAction } from '../../core/actions';
 import { all, allItems, applyEffects, canSellItem } from '../../core';
 import { boot } from '../../core/boot';
+import { REG } from '../../core/registry';
 import { ageYears } from '../../core';
 import { calendar, advanceMinutes, HOUR } from '../../core/clock';
 import { choiceViews, choose, closeEvent } from '../../core/events';
@@ -679,6 +680,7 @@ describe('Henna and the east road', () => {
       expect(lookScene(s, 'broken_cart')).toBe('ou_henna_ask'); const gold = s.gold; step(s, `henna.${pick}`); step(s, 'henna.fee'); expect(read(s).carter!.pick).toBe(pick); expect(s.gold - gold).toBe(pick === 'fee' ? 15 : 0);
       expect(row(s).later).toBeTruthy(); step(s, 'henna.after'); expect(read(s).carter!.done).toBeUndefined();
       until(s, 10); expect(npcsOnMap(s, 'millbrook_road').some(n => n.name === 'Henna')).toBe(pick === 'stop');
+      if (pick === 'stop') expect(sceneForTalk(s, read(s).carter!.id!)).toMatch(/^ou_talk_henna_/);
       nextSeason(s); finish(s); until(s, 10); finish(s); s = deserialize(serialize(s, 0));
       expect(row(s).lead).toBeTruthy(); expect(lookScene(s, 'waystation')).toBe(`ou_henna_${pick}`);
       step(s, pick === 'fee' ? 'henna.back' : 'henna.after'); expect(read(s).carter!.done).toBe(true); expect(row(s).lead).toBeUndefined();
@@ -695,10 +697,11 @@ describe('the little one at the den', () => {
       s.sys.outings = { v: 1, den: { step: 5, kind: 'keep', took: 'keep', let: true, friend } } as never;
       while (ageYears(s) < 16) nextSeason(s); finish(s); until(s, 14); finish(s);
       apply(s, 'den.last.give', newCtx({ source: 'test' })); const id = read(s).den.littleId!; expect(s.npcs[id].young).toBe(true);
-      expect(npcsOnMap(s, 'millbrook').some(n => n.id === id)).toBe(true); expect(lookScene(s, 'den')).not.toBe('ou_den_little');
+      expect(npcsOnMap(s, 'millbrook').some(n => n.id === id)).toBe(true); expect(sceneForTalk(s, id)).toMatch(/^ou_talk_little_/); expect(lookScene(s, 'den')).not.toBe('ou_den_little');
       nextSeason(s); nextSeason(s); finish(s); s = deserialize(serialize(s, 0));
       expect(opportunities(s).find(r => r.id === 'den')!.lead).toBeTruthy(); expect(lookScene(s, 'den')).toBe('ou_den_little');
       apply(s, `little.${what}`, newCtx({ source: 'test' })); expect(read(s).den.little).toBe(what); expect(lookScene(s, 'den')).not.toBe('ou_den_little');
     }
   });
 });
+function sceneForTalk(s: S, npc: string) { for (const t of REG.talkProviders) { const scene = t.fn(s, npc); if (scene) return scene; } return undefined; }

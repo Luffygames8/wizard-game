@@ -10,6 +10,16 @@ const scene = (id: string, title: string, text: string, choices: Choice[], kind:
 });
 
 export default content('event', [
+  scene('ou_talk_henna_spring', 'Henna', '"Roads are all mud and everybody wants to be somewhere else. I stop here and feel very superior."', [['Nod', 'You leave them to it.']], 'npc'),
+  scene('ou_talk_henna_summer', 'Henna', '"Too hot to walk at noon. That is what a hearth is for: sitting beside and not lighting."', [['Nod', 'You leave them to it.']], 'npc'),
+  scene('ou_talk_henna_autumn', 'Henna', '"Everyone is moving cheese. I have smelled of nothing else since the harvest."', [['Nod', 'You leave them to it.']], 'npc'),
+  scene('ou_talk_henna_winter', 'Henna', '"Snow on the second hill. I will stay an extra day and call it business."', [['Nod', 'You leave them to it.']], 'npc'),
+  scene('ou_talk_little_spring', 'By the den', '"We have a rule about frogs now. You would not understand it. You are too tall."', [['Nod', 'You leave them to it.']], 'npc'),
+  scene('ou_talk_little_summer', 'By the den', '"It is cooler inside. You cannot come in. Well. You cannot fit."', [['Nod', 'You leave them to it.']], 'npc'),
+  scene('ou_talk_little_autumn', 'By the den', '"We are keeping conkers. Forty. Do not count them, you will get it wrong."', [['Nod', 'You leave them to it.']], 'npc'),
+  scene('ou_talk_little_winter', 'By the den', '"The roof held. Did you make the roof? It is a good roof."', [['Nod', 'You leave them to it.']], 'npc'),
+  scene('ou_talk_little_help', 'By the den', '"It still floats. The big ones asked how. I said a tall person, and I did not say which."', [['Nod', 'You leave them to it.']], 'npc'),
+  scene('ou_talk_little_sink', 'By the den', '"Next raft will not sink. I have thought about why the first one did. Mostly."', [['Nod', 'You leave them to it.']], 'npc'),
   scene('ou_henna_ask', 'The carter', 'A square-built woman is checking your wedge. "That is better than I would have done. I am Henna. I pass here every season and never stop, because there is nothing to stop for. Is there?"',
     [['Make the waystation your halt', '"A fire and somebody to nod at. All right. I will try it."', 'henna.stop'],
      ['Carry Millbrook\'s goods downriver', '"Flour, cheese, whatever Wren dries. I take a tenth. Ask me next season what it fetched."', 'henna.town'],
