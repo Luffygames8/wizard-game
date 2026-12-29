@@ -204,6 +204,8 @@ body:has(.toasts .toast) :is(.hint-card, .hint-chip) { visibility: hidden; }
 .left-chips { position: fixed; z-index: 24; left: calc(env(safe-area-inset-left, 0px) + .4rem); top: calc(env(safe-area-inset-top, 0px) + 3.6rem); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: min(72vw, 18rem); pointer-events: none; }
 .left-chips .carry-chip { position: static; }
 .lead-card { position: relative; pointer-events: auto; padding: .5rem 2.2rem .5rem .6rem; color: #3a2a1a; background: #f6ecd0; border: 2px solid #d4a843; border-radius: 3px; box-shadow: 0 0 0 2px #4a3318, 0 4px 14px #0007; font-size: .82rem; }
+/* a passing notice speaks first; the floating card waits for it to go, as hints do */
+body:has(.toasts .toast) .left-chips .lead-card { visibility: hidden; }
 .lead-card p { margin: 0 0 .3rem; }
 .lead-card .btn { min-height: 44px; color: #241d2e; }
 .lead-close { position: absolute; right: 0; top: 0; width: 2.75rem; height: 2.75rem; border: 0; background: none; color: inherit; font-size: 1.2rem; }

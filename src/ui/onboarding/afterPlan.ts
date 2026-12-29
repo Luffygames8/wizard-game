@@ -36,9 +36,8 @@ export function changes(before: Snapshot, s: RunState): string[] {
 }
 
 /** Fields the world may set on a row; all optional. */
-type Extra = Opportunity & { lead?: string; at?: { npc: string } | { map: string; mark: string }; later?: string };
+type Extra = Opportunity & { lead?: string; later?: string };
 export const leadLine = (o: Opportunity) => (o as Extra).lead;
-export const leadAt = (o: Opportunity) => (o as Extra).at;
 export const laterLine = (o: Opportunity) => (o as Extra).later ?? o.hint;
 
 /** The rows that were under way or open before and are finished, for now or for good. */

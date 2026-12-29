@@ -23,10 +23,10 @@ import { loadSettings, saveSettings, type UiSettings } from '../settings';
 import { autosave, ACTION_TABS, CATEGORY_NAMES, slotText, nice } from './engine';
 import EventModal, { VictoryCard } from './EventModal';
 import { DialogueBox } from '../rpg/dialogue/DialogueBox';
-import { canReach, knownPlaces, type Place } from '../rpg/places/goTo';
+import { knownPlaces, type Place } from '../rpg/places/goTo';
 import { passedNotice } from './passed';
-import { changes, finished, laterLine, leadAt, leadLine, noteOffered, offeredLeads, planLead, snapshot, type Snapshot } from '../onboarding/afterPlan';
-import { rowPerson } from '../rpg/opportunities/source';
+import { changes, finished, laterLine, leadLine, noteOffered, offeredLeads, planLead, snapshot, type Snapshot } from '../onboarding/afterPlan';
+import { ARRIVE, walkFor } from '../rpg/opportunities/walk';
 import { firstDaysGoal } from '../onboarding/firstDays';
 import { talentLine } from '../rpg/talentLine';
 import { currentGoal } from '../onboarding/goal';
@@ -245,15 +245,14 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   });
   // looked up afresh each time, so it never points at something that has since closed
   const lead = planned ? opportunities.find(o => o.id === planned.leadId && (o.state === 'open' || o.state === 'active')) : undefined;
+  const knowsWhere = (id: string) => knownPlaces(s.runId).some(k => k.kind === 'npc' && k.id === id);
   const target = lead ? walkTarget(lead) : undefined;
-  /** where one tap takes them: the spot the world names, or else the person the row means, if they can be found now */
-  function walkTarget(row: Opportunity): { place: Place; label: string } | undefined {
-    if (!inWorld) return undefined;
-    const at = leadAt(row);
-    if (at && 'mark' in at) return { place: { kind: 'mark', map: at.map, id: at.mark }, label: 'Walk there' };
-    const who = at ? s.npcs[at.npc] : rowPerson(s, row);
-    const known = who && (isOpeningLife(s) || knownPlaces(s.runId).some(k => k.kind === 'npc' && k.id === who.id));
-    return who && known && canReach(s, who.id) ? { place: { kind: 'npc', id: who.id }, label: `Walk to ${who.name}` } : undefined;
+  /** set off for a place, waiting out the small hours first where the walk is meant for the morning */
+  const setOff = (place: Place, wait?: boolean) => { if (wait) perform('spatial_wait', { until: ARRIVE }); setWalkTo(place); };
+  /** where one tap takes them, if going would do something now */
+  function walkTarget(row: Opportunity): { place: Place; label: string; wait?: true } | undefined {
+    const walk = inWorld ? walkFor(s, row, knowsWhere) : undefined;
+    return walk && 'place' in walk ? walk : undefined;
   }
   // over the walkable town the card floats to one side; on a listed place it sits in the page, so it never covers a button
   const afterCard = planned && (planned.lines.length > 0 || planned.title || lead) && !covered && !summary && !s.pending && !s.queue.length && !menuOpen && !page && !picker && (
@@ -263,7 +262,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
       {planned.lines.map(line => <p key={line}>{line}</p>)}
       {lead && <>
         <p><b>{lead.title}</b>{leadLine(lead) ?? lead.hint ? `: ${leadLine(lead) ?? lead.hint}` : ''}</p>
-        <button className="btn small" onClick={() => { setPlanned(undefined); if (target) setWalkTo(target.place); else setPage('opportunities'); }}>{target ? target.label : 'See where'}</button>
+        <button className="btn small" onClick={() => { setPlanned(undefined); if (target) setOff(target.place, target.wait); else setPage('opportunities'); }}>{target ? target.label : 'See where'}</button>
       </>}
     </aside>
   );
@@ -341,7 +340,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
       {!covered && page === 'character' && <CharacterPage s={s} onBack={backToMenu} perform={perform} />}
       {!covered && page === 'bag' && <BagPage s={s} onBack={backToMenu} perform={perform} view={settings.bagView} onView={v => { const next = { ...settings, bagView: v }; setSettings(next); saveSettings(next); }} />}
       {!covered && page === 'map' && <MapPage s={s} menu={menuList} mapped={inWorld} onTravel={(id, p) => perform(id, p)} onBack={backToMenu} />}
-      {!covered && page === 'opportunities' && <OpportunitiesPage s={s} list={opportunities} onBack={backToMenu} met={new Set(knownPlaces(s.runId).flatMap(k => (k.kind === 'npc' ? [k.id] : [])))} onWalk={inWorld ? id => { closeAll(); setWalkTo({ kind: 'npc', id }); } : undefined} />}
+      {!covered && page === 'opportunities' && <OpportunitiesPage s={s} list={opportunities} onBack={backToMenu} met={new Set(knownPlaces(s.runId).flatMap(k => (k.kind === 'npc' ? [k.id] : [])))} onWalk={inWorld ? (place, wait) => { closeAll(); setOff(place, wait); } : undefined} />}
       {!covered && page === 'journal' && <JournalPage s={s} onBack={backToMenu} />}
       {!covered && page === 'records' && <RecordsPage s={s} onBack={backToMenu} />}
       {!covered && page === 'save' && <SavePage s={s} onBack={backToMenu}

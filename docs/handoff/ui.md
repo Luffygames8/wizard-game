@@ -87,3 +87,6 @@
 ## Thirteenth slice (the whole outing)
 - Leads take turns; `Opportunity.at` gives a one-tap walk; a finished outing shows a card with what changed and `later`. Grown characters get the card after "Let the season pass". Drifting ties are named.
 - Checked: typecheck, unit tests, a touch play of the mill race on a trial merge with world, opening, morning, s4, s6, s10, s12, s14, s16, s18, s19 walkthroughs.
+
+## Fourteenth slice (day arrivals, walking to places)
+- `opportunities/walk.ts`: one rule for the list and the card. Rows about a place get "Walk there" when going would open something. Before 06:00 the walk waits for morning (the existing spatial_wait action, to 07:00) unless the thing only works at night. No day or season boundary is crossed, nothing is restored or paid.
