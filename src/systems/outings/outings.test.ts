@@ -614,6 +614,7 @@ describe('the third choices in the seasonal jobs', () => {
   const run = (job: string, what: string, s = hero(16)) => { s.sys.outings = { v: 1, ...(s.sys.outings as object), town: { ...read(s).town, seen: read(s).town.seen, cur: job, done: undefined } } as never; apply(s, `town.${what}`, newCtx({ source: 'test' })); return s; };
   it('dig it out once and be paid double ever after; it survives a save', () => {
     let s = run('drywell', 'third'); const gold = s.gold; expect(read(s).town.mended).toEqual(['drywell']);
+    run('drywell', 'third', s); expect(read(s).town.cur).toBe('drywell');   // nothing left to mend
     s = deserialize(serialize(s, 0)); run('drywell', 'pay', s); expect(s.gold).toBe(gold + 14); expect(read(s).town.mended).toEqual(['drywell']);
   });
   it('some pay more and cost goodwill; a job without a third choice ignores it', () => {

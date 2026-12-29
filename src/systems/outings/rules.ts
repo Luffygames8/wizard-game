@@ -270,7 +270,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
     seedbeds: () => fx({ op: 'ingredient', id: 'silverleaf', qty: 2 }),
     fair: g => { fx({ op: 'gold', amount: child ? 5 : 20 }); soured(g, 5); },
     woodpile: g => { fx({ op: 'gold', amount: child ? 6 : 24 }); soured(g, 4); },
-    shearing: g => { if (here(s, g)) bond(g, 8); learn(['bond', PRACTICE.town]); },
+    shearing: g => { if (here(s, g)) bond(g, 8); },
   };
   const townStep = (what: string, id?: string) => {
     if (what === 'take') {
@@ -279,7 +279,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
       return;
     }
     const j = TOWN_JOBS.find(x => x.id === o.town.cur); if (!j || (what !== 'pay' && what !== 'give' && what !== 'third')) return;
-    if (what === 'third' && !THIRD[j.id] && !MENDS.includes(j.id)) return;
+    if (what === 'third' && !THIRD[j.id] && (!MENDS.includes(j.id) || o.town.mended?.includes(j.id))) return;
     wait(what === 'third' && MENDS.includes(j.id) ? 6 * HOUR : HOUR);
     const who = SHORT[j.giver] ?? 'odo';
     if (what === 'pay') fx({ op: 'gold', amount: Math.round((child ? TOWN_PAY.child : TOWN_PAY.grown) * (holds(s, who as Perk) ? 1.5 : 1) * (o.town.mended?.includes(j.id) ? 2 : 1)) });   // a friend of the town is paid like one
@@ -288,7 +288,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
       else THIRD[j.id]!(j.giver);
     } else if (here(s, j.giver)) { warm(j.giver); warm(j.giver); fx({ op: 'potion', id: 'healing_draught', qty: 1 }); }   // kindness comes home: the reply says who sent it
     if (here(s, j.giver)) helped(j.giver);
-    learn([j.system, PRACTICE.town]);
+    learn([j.system, PRACTICE.town * (what === 'third' && j.id === 'shearing' ? 2 : 1)]);
     const first = !o.town.seen.includes(j.id), seen = first ? [...o.town.seen, j.id] : o.town.seen;
     if (first) xp(15);
     if (first && seen.length === ALMANAC_AT) {

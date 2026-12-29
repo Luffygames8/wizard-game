@@ -43,7 +43,7 @@ export function townAsk(s: RunState, o: OutingState, npc: string) {
   const j = townJob(s, o);
   return j.giver === npc ? { id: 'town', label: j.ask, scene: `ou_town_${j.id}${o.town.seen.includes(j.id) ? '_again' : ''}` } : undefined;   // the year comes round; the words need not
 }
-export const townLook = (s: RunState, o: OutingState, spot: string) => (o.town.cur && townJob(s, o).spot === spot ? `ou_town_${o.town.cur}_do` : undefined);
+export const townLook = (s: RunState, o: OutingState, spot: string) => (o.town.cur && townJob(s, o).spot === spot ? `ou_town_${o.town.cur}_do${o.town.mended?.includes(o.town.cur) ? '_mended' : ''}` : undefined);
 
 export function townRow(s: RunState, o: OutingState, where: (spot: string) => string): { row: Omit<Opportunity, 'place'>; npc: string } | undefined {
   if (!known(s)) return undefined;
