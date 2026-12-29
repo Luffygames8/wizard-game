@@ -52,3 +52,9 @@
 - A scene with exactly one takeable choice, no price and no check, answers itself once it has been answered by hand in the same words (`soleAnswer`, `replyMemory.has` in `rpg/dialogue/seenReplies.ts`; same Settings switch). Scenes opened by looking at something are left alone. The engine already forbids declining such a scene, so no decision is removed; effects and time are the engine's own.
 - Script model, seed 1, quality's `active-vs-passive.ts` rules: walked childhood 41,844 to about 38,600; town life 16 to 22 (7,115) to about 6,400. The desk stays far cheaper per tap. Most remaining taps are walking, then scenes with real options.
 - Full `verify.mjs`: 27 of 28 (orchard showed that a second look must keep its words; fixed), then orchard, opening, s18 and stories re-run and pass.
+
+## Seventh slice (walking; Opportunities)
+- Walking already is one tap for anything in view (person, facility, sight or door: the walk ends by interacting; off screen needs more taps). No change made; quality's script now applies "Go to" to look spots too.
+- Opportunities: a row for an open or active opportunity offers "Walk to <person>" when that person has been walked up to before (`knownPlaces`); it closes the menu and uses the same walk as "Go to". Checked by a throwaway extension of `stories-verify` in portrait and landscape.
+- Checks: 1797 tests, `verify.mjs` opening, stories, spatial and touch pass; the other walkthroughs were not re-run.
+- For world: at seventeen in Millbrook the engine offers alchemy gather and buy, martial drill and season, folktales, social rumors and temple services that no Millbrook facility lists, so they cannot be reached there (UI_DIRECTION puts activities in the world, not in a list).
