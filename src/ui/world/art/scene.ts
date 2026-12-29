@@ -286,7 +286,7 @@ export class ArtScene {
   private extra: Drawable[] = []; private extraKey = '';
   setScenery(keys: readonly string[]) {
     const key = keys.join(); if (key === this.extraKey) return; this.extraKey = key;
-    this.extra = sceneryProps(this.map.id, keys).flatMap(p => this.drawable(p) ?? []);
+    this.extra = sceneryProps(this.map, keys).flatMap(p => this.drawable(p) ?? []);
   }
   /** Replace the lighting (a future time-of-day or weather system calls this): shadow masks depend on it, so they and the baked chunks are rebuilt. */
   setLighting(l: Lighting) { this.lighting = l; this.maskCache.clear(); for (const c of this.chunks.values()) c.cv.width = c.cv.height = 0; this.chunks.clear(); this.bakedChunks = 0; this.onChunk?.(); }
@@ -338,7 +338,7 @@ export class ArtScene {
     const vis = (d: Drawable) => d.x + d.f.w > cx && d.x < cx + w && d.y + d.f.h > cy && d.y < cy + h;
     const blit = (d: Drawable) => { c.drawImage((d.atlas ?? this.pack.env).img, d.f.x, d.f.y, d.f.w, d.f.h, d.x - cx, d.y - cy, d.f.w, d.f.h); };
     for (const d of this.decks) if (vis(d)) blit(d);   // the bridge deck lies over the water, under everything that stands
-    const objs = this.objects.filter(vis); for (const d of this.extra) if (vis(d)) objs.push(d); for (const d of tall) if (vis(d)) objs.push(d);
+    const objs = this.objects.filter(vis); for (const d of this.extra) if (d.layer !== 'overhead' && vis(d)) objs.push(d); for (const d of tall) if (vis(d)) objs.push(d);
     const rub = (img2: CanvasImageSource, f: { x: number; y: number; w: number; h: number }, x: number, y: number) => {
       if (!chars || !this.boxes.some(b => x < b.x + b.w && x + f.w > b.x && y < b.y + b.h && y + f.h > b.y)) return;
       chars.globalCompositeOperation = 'destination-out'; chars.drawImage(img2, f.x, f.y, f.w, f.h, x, y, f.w, f.h); chars.globalCompositeOperation = 'source-over';
@@ -350,7 +350,7 @@ export class ArtScene {
     };
     for (const e of drawOrder(objs, actors)) { if (e.kind === 'actor') e.item.draw(chars ?? c); else stand(e.item); }
     if (this.wooded) this.softenEdges(c, cx, cy, w, h);
-    for (const d of this.overhead) if (vis(d)) { blit(d); rub((d.atlas ?? this.pack.env).img, d.f, d.x - cx, d.y - cy); }
+    for (const d of [...this.overhead, ...this.extra.filter(e => e.layer === 'overhead')]) if (vis(d)) { blit(d); rub((d.atlas ?? this.pack.env).img, d.f, d.x - cx, d.y - cy); }
   }
   /** Woodland past the edge of a small map, so a wide screen shows more country and not a black bar. Scenery only: nothing there can be walked to. */
   private drawSurround(c: Ctx, cx: number, cy: number, w: number, h: number) {
