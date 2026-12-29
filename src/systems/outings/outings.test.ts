@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { actionMenu, doAction } from '../../core/actions';
+import { allItems, applyEffects, canSellItem } from '../../core';
 import { boot } from '../../core/boot';
 import { ageYears } from '../../core';
 import { calendar, advanceMinutes, HOUR } from '../../core/clock';
@@ -432,4 +433,14 @@ describe('grown-up pursuits have places in town', () => {
     expect([at(c, 'practice_post'), at(c, 'herb_table'), at(c, 'telling_log')]).toEqual(['sign', 'sign', 'sign']);
     expect([at(c, 'millwright_bench'), at(c, 'wren_stores')]).toEqual(['sign', 'sign']);
   });
+});
+
+it('a keepsake can be worn but never sold or given away', () => {
+  const s = hero(16); const gold = s.gold;
+  applyEffects(s, [{ op: 'weapon', id: 'keepsake_den_tin' }] as never, newCtx({ source: 'test' }));
+  const item = allItems(s).find(v => v.name === 'The Den Tin')!; expect(item.uses).toEqual(['equip']);
+  expect(canSellItem(s, item.ref)).not.toBe(true);
+  for (const [id, params] of [['smith_sell', { uid: item.id }], ['sell_item', { ref: item.ref }], ['donate_item', { ref: item.ref }]] as const) expect(doAction(s, id, params).ok, id).toBe(false);
+  expect(actionMenu(s).filter(a => ['smith_sell', 'sell_to_merchant', 'donate_item'].includes(a.id)).flatMap(a => a.options ?? []).map(o => o.label).join()).not.toContain('Den Tin');
+  expect([s.gold, allItems(s).some(v => v.ref === item.ref)]).toEqual([gold, true]);
 });

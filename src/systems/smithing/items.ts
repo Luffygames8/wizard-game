@@ -15,7 +15,8 @@ export function installSmithingItems() {
         ref: `smithing:gear:${g.uid}`, holder: 'smithing', id: g.uid, name: g.name, category: g.kind, qty: 1,
         quality: QUAL[g.quality] ?? g.quality, condition: g.condition ?? 100, value: g.value, rarity: g.grade,
         unique: g.grade === 'unique' || g.grade === 'legendary' || !!g.ancient, equipped: equipped.has(g.uid),
-        uses: ['sell', 'equip', 'donate'] as ItemView['uses'],
+        // a keepsake was given to this hero and cannot be had again: it can be worn, never sold or given away
+        uses: (g.tpl.startsWith('keepsake_') ? ['equip'] : ['sell', 'equip', 'donate']) as ItemView['uses'],
         made: { tpl: g.tpl, material: g.material, by: g.forgedBy, reforgedBy: g.reforgedBy, judged: g.judged },
         provenance: g.prov ?? (g.forgedBy ? [{ origin: 'forged', turn: 0, by: g.forgedBy }] : []),
       }));
