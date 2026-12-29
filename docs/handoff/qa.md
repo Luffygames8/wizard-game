@@ -36,3 +36,10 @@ Build and 1857 tests pass. Chromium, emulated phone. WebKit and `verify.mjs` not
   The mill wall can still be walked to by hand at night.
 - Holt return (child and grown) and several child seasons pass with reload. No "Next" line appeared to go stale.
 - Judgement: the mill race gives one good reason to go out, once more a season later, and then none.
+
+## 2026-12-29: combined build and the newest outings
+- `d93fa2b` (code `8e4a67b`) behaves as the local merge did: child card and 2 taps to a choice; no adult card at midnight (known, with systems).
+  Spot check of one plan each only.
+- `72431d5` (world, not integrated): carter outing, den little one, otter lines pass by touch with reload; 107 outings and boot tests pass.
+  Henna and Tobin answer Talk with "has nothing new to say". Scenery changes have no art there.
+- Judgement: three outings give a good first year or so, not yet a habit.
