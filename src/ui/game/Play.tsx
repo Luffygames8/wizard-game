@@ -255,6 +255,18 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
     const known = who && (isOpeningLife(s) || knownPlaces(s.runId).some(k => k.kind === 'npc' && k.id === who.id));
     return who && known && canReach(s, who.id) ? { place: { kind: 'npc', id: who.id }, label: `Walk to ${who.name}` } : undefined;
   }
+  // over the walkable town the card floats to one side; on a listed place it sits in the page, so it never covers a button
+  const afterCard = planned && (planned.lines.length > 0 || planned.title || lead) && !covered && !summary && !s.pending && !s.queue.length && !menuOpen && !page && !picker && (
+    <aside className={`lead-card${inWorld ? '' : ' inline'}`} aria-label="After your time">
+      <button className="lead-close" aria-label="Dismiss" onClick={() => setPlanned(undefined)}>×</button>
+      {planned.title && <p><b>{planned.title}</b></p>}
+      {planned.lines.map(line => <p key={line}>{line}</p>)}
+      {lead && <>
+        <p><b>{lead.title}</b>{leadLine(lead) ?? lead.hint ? `: ${leadLine(lead) ?? lead.hint}` : ''}</p>
+        <button className="btn small" onClick={() => { setPlanned(undefined); if (target) setWalkTo(target.place); else setPage('opportunities'); }}>{target ? target.label : 'See where'}</button>
+      </>}
+    </aside>
+  );
   const closeAll = () => { setMenuOpen(false); setPage(null); };
   const backToMenu = () => { setPage(null); setMenuOpen(true); };
 
@@ -266,6 +278,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
           <div className="fullpage transitional">
             <div className="fullpage-bar"><b className="grow">{delve ? delve.dungeon.name : loc?.name ?? s.location}</b><button className="btn small" onClick={() => setMenuOpen(true)}>Start</button></div>
             <div className="fullpage-body stack-s">
+              {!inWorld && afterCard}
               {delve && <DelveCard delve={delve} />}
               {campus?.studying && <button className="btn" onClick={() => setPage('campus')}>Academy life</button>}
               <section className="bars">
@@ -311,17 +324,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
       )}
       <div className="left-chips">
         {carry && <button className="carry-chip" onClick={() => live('child_routine', carry)}>Carry on as before</button>}
-        {planned && (planned.lines.length > 0 || planned.title || lead) && !covered && !summary && !s.pending && !s.queue.length && !menuOpen && !page && !picker && (
-          <aside className="lead-card" aria-label="After your time">
-            <button className="lead-close" aria-label="Dismiss" onClick={() => setPlanned(undefined)}>×</button>
-            {planned.title && <p><b>{planned.title}</b></p>}
-            {planned.lines.map(line => <p key={line}>{line}</p>)}
-            {lead && <>
-              <p><b>{lead.title}</b>{leadLine(lead) ?? lead.hint ? `: ${leadLine(lead) ?? lead.hint}` : ''}</p>
-              <button className="btn small" onClick={() => { setPlanned(undefined); if (target) setWalkTo(target.place); else setPage('opportunities'); }}>{target ? target.label : 'See where'}</button>
-            </>}
-          </aside>
-        )}
+        {inWorld && afterCard}
       </div>
       {owing && <DebtNotice s={s} kind={owing} canRepay={can('repay_debt')} onRepay={() => act(() => {
         // paying takes time, which can bring a season's end and what comes with it: so it goes the same way as any other decision
