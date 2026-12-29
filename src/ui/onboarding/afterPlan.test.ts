@@ -2,21 +2,30 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { boot } from '../../core/boot';
 import type { RunState } from '../../core';
 import type { Opportunity } from '../rpg/opportunities/source';
-import { planChanges, planLead, planSnapshot } from './afterPlan';
+import { changes, finished, noteOffered, offeredLeads, planLead, snapshot } from './afterPlan';
 
-const row = (id: string, state: Opportunity['state'], place = 'millbrook'): Opportunity => ({ id, kind: 'job', title: id, place, where: '', state });
-const life = (value: number) => ({ flags: {}, sys: {}, hero: { startAge: 10 }, clock: { turn: 0 }, relations: { a: { value } }, npcs: { a: { name: 'Wren' } } } as unknown as RunState);
+const row = (id: string, state: Opportunity['state'], extra: object = {}): Opportunity => ({ id, kind: 'job', title: id, place: 'millbrook', where: '', state, ...extra });
+const life = (value: number, gold = 0) => ({ flags: {}, sys: {}, hero: { startAge: 10 }, clock: { turn: 0 }, gold, inventory: [], relations: { a: { value } }, npcs: { a: { name: 'Wren' } } } as unknown as RunState);
+const store = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v); } }; };
 
-describe('after planned time', () => {
+describe('after planned time or an outing', () => {
   beforeAll(() => { boot(); });
-  it('names who the child grew closer to, and nothing when nothing changed', () => {
-    const before = planSnapshot(life(10));
-    expect(planChanges(before, life(14))).toEqual(['Closer to Wren.']);
-    expect(planChanges(before, life(10))).toEqual([]);
+  it('says what changed, and nothing when nothing did', () => {
+    const before = snapshot(life(10));
+    expect(changes(before, life(14, 5))).toEqual(['Gold +5.', 'Closer to Wren.']);
+    expect(changes(before, life(10))).toEqual([]);
   });
   it('offers only what can be done here now, and a marked lead first', () => {
-    expect(planLead([row('later', 'waiting'), row('away', 'open', 'elsewhere'), row('done', 'done')], 'millbrook')).toBeUndefined();
-    expect(planLead([row('a', 'open'), row('b', 'active')], 'millbrook')?.id).toBe('b');
-    expect(planLead([row('a', 'active'), { ...row('b', 'open'), lead: 'The wheel is stuck' } as Opportunity], 'millbrook')?.id).toBe('b');
+    expect(planLead([row('later', 'waiting'), row('away', 'open', { place: 'elsewhere' }), row('done', 'done')], 'millbrook')).toBeUndefined();
+    expect(planLead([row('a', 'active'), row('b', 'open', { lead: 'The wheel is stuck' })], 'millbrook')?.id).toBe('b');
+  });
+  it('takes the lead offered longest ago, so several take turns', () => {
+    const list = [row('a', 'open', { lead: 'x' }), row('b', 'open', { lead: 'y' })]; const s = store();
+    const seen: string[] = [];
+    for (let i = 0; i < 4; i++) { const id = planLead(list, 'millbrook', offeredLeads('r', s))!.id; seen.push(id); noteOffered('r', id, s); }
+    expect(seen).toEqual(['a', 'b', 'a', 'b']);
+  });
+  it('notices an outing that has just finished', () => {
+    expect(finished([row('a', 'active'), row('b', 'done')], [row('a', 'done'), row('b', 'done')]).map(o => o.id)).toEqual(['a']);
   });
 });
