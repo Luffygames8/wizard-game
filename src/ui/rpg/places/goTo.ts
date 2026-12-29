@@ -84,6 +84,12 @@ export function nextLeg(s: RunState, here: string, place: Place): Leg | null {
 }
 
 const doorName = (def: { type: string; to?: unknown }) => (def.type === 'door' ? mapById((def.to as { map: string }).map)?.name : undefined);
+/** Whether a walk to this person would find them now: people keep hours, and a walk to an empty stall helps nobody. */
+export function canReach(s: RunState, npc: string): boolean {
+  const here = (s.sys.spatial as { map?: string } | undefined)?.map;
+  return !!here && !!nextLeg(s, here, { kind: 'npc', id: npc });
+}
+
 const pretty = (id: string) => { const t = id.replace(/_/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1); };
 
 /** The known places that can be walked to from here right now, people first, in the order they were met. */
