@@ -273,6 +273,7 @@ export class CanvasRenderer implements WorldRenderer {
       draw: (c: Ctx) => scene.drawVillager(c, cx, cy, n.x * T + T / 2, n.y * T + T - 3, this.npcFacing(n, v), lookFor(n)),
     }));
     actors.push({ sortY: rowKey(this.walk && this.walk.ty > this.walk.fy ? this.walk.ty : this.vis.y, T), draw: (c: Ctx) => scene.drawHero(c, cx, cy, foot.x, foot.y, v.player.facing, walk) });
+    scene.setScenery((v as WorldView & { scenery?: readonly string[] }).scenery ?? []);   // lasting changes the world names, if it names any
     scene.draw(ctx, cx, cy, l.w, l.h, this.cfg.reducedMotion ? 0 : t, actors);
   }
 
