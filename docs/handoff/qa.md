@@ -43,3 +43,9 @@ Build and 1857 tests pass. Chromium, emulated phone. WebKit and `verify.mjs` not
 - `72431d5` (world, not integrated): carter outing, den little one, otter lines pass by touch with reload; 107 outings and boot tests pass.
   Henna and Tobin answer Talk with "has nothing new to say". Scenery changes have no art there.
 - Judgement: three outings give a good first year or so, not yet a habit.
+
+## 2026-12-29: follow-on situations (world f025614 merged locally with systems 1ea0263)
+Build and 1864 tests pass. All eight situations by touch (patched saves and classes) with reload; adult planning card shows and walks.
+Waystation situations need a second look after the old hearth scene. Tobin labelled "Classmate". `verify.mjs` and WebKit not run.
+Rules-level run of 24 seasons (not touch; den chapters, ties, wheel and grown stories left out): three builds stop meeting anything new
+after season 7, 3 and 4. Going out is not yet a habit past the first two years.
