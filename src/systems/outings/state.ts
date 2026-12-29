@@ -34,6 +34,8 @@ export interface OutingState {
   /** what was done before sixteen (ties.ts), which of the old ties have been taken up, and the season the venture's share was last collected */
   young?: string[];
   tie?: { done: string[]; share?: number };
+  /** the mill race (otter.ts): 1 to look, 2 decided, 3 seen again; what was chosen and in which season */
+  otter?: { step: 1 | 2 | 3; pick?: OtterPick; at?: number };
   grown: { ch: Partial<Record<StoryKey, 1 | 2 | 3>>; find?: { key: string; done?: boolean }; work: { n: number; stage?: 1 | 2; paid?: number } };
 }
 
@@ -41,6 +43,7 @@ export type DenKind = 'watch' | 'keep' | 'make';
 export const DEN_KINDS: readonly DenKind[] = ['watch', 'keep', 'make'];
 export type WheelPath = 'arcane' | 'arms' | 'beast' | 'town';
 export const WHEEL_PATHS: readonly WheelPath[] = ['arcane', 'arms', 'beast', 'town'];
+export type OtterPick = 'holt' | 'move' | 'flush';
 export type StoryKey = 'odo' | 'wren' | 'bramble' | 'hollis';
 export const SYS = 'outings';
 const PARCEL_TO = ['hl_herbalist_wren', 'hl_reeve_hollis', 'hl_tamer_bramble'];
@@ -76,6 +79,9 @@ export function read(s: RunState): OutingState {
   if (list(b.young).length) d.young = list(b.young);
   const ti = obj(b.tie);
   if (b.tie) d.tie = { done: list(ti.done), ...(typeof ti.share === 'number' ? { share: ti.share } : {}) };
+  const ot = obj(b.otter), op = ['holt', 'move', 'flush'].includes(ot.pick as string) ? ot.pick as OtterPick : undefined;
+  // a damaged block that lost the choice goes back to the looking, so it cannot stick part way
+  if (ot.step === 1 || ot.step === 2 || ot.step === 3) d.otter = ot.step > 1 && !op ? { step: 1 } : { step: ot.step, ...(op ? { pick: op } : {}), ...(typeof ot.at === 'number' ? { at: ot.at } : {}) };
   const g = obj(b.grown), f = obj(g.find), j = obj(g.work);
   for (const k of ['odo', 'wren', 'bramble', 'hollis'] as const) {
     const v = obj(b.story)[k]; if (v === 1 || v === 2 || v === 3) d.story[k] = v;

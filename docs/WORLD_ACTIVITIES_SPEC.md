@@ -76,3 +76,8 @@ No new indoor places. Practice in a childhood interest is not tied to these (it 
 
 ## Old ties (childhood remembered after sixteen)
 What is done about town before sixteen is noted (`s.sys.outings.young`, additive; older child saves pick it up at their next outing step). After sixteen each noted deed opens one return, once: Odo (wheel story), Wren (night flower), Hollis (boundary story; millers' tallies), Bramble (the lost kid), and at eighteen the den classmate's crate venture, which can pay a share each season. Each offers a choice between two rewards. A childhood that was planned loses nothing; it simply has no such returns.
+
+## The mill race
+One short outing, once a life, for any age, from the fifth day after the first morning (or once the hero has done the town any turn). Ask Odo, look from the mill wall, decide: a holt by the pool, carry them to the willow, or have Odo clear the race. The first two bring Wren down to watch at dusk (17:00 to 21:00); the next season there is a return visit (or, after clearing, the rats). `Opportunity.lead` carries one line only while the next step can really be taken, for the after-planning prompt. No rounds, and no XP beyond a token.
+
+A finished seasonal job shows a neutral waiting row with no person, so the season turning cannot name the next job early.

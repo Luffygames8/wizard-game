@@ -4,8 +4,9 @@
  * Outcomes are fixed (no chance in any scene), and neither the menu nor the simulator ever sees these without a map position.
  */
 import { z } from 'zod';
-import { registerAction, registerActionOptions, registerCondition, registerEffect, registerLookProvider, registerModProvider, startEvent, type RunState } from '../../core';
-import { npcsOnMap } from '../spatial';
+import { registerAction, registerActionOptions, registerCondition, registerEffect, registerLookProvider, registerModProvider, registerPresenceProvider, startEvent, type RunState } from '../../core';
+import { npcsOnMap, spatial } from '../spatial';
+import { otterWatcher } from './otter';
 import { apply, asks, lookScene } from './rules';
 import { canTake } from './wheel';
 import type { WheelPath } from './state';
@@ -31,6 +32,13 @@ export function install() {
     ...(holds(s, 'henna') ? [{ target: 'price:sell', mul: 1.1 }] : []),
   ]));
   registerLookProvider('outings', (s, spot) => (s.location === 'millbrook' ? lookScene(s, spot) : undefined));
+  // the mill race's visible result: someone down by the water at dusk who was not there before
+  registerPresenceProvider('outings', (s, mapId) => {
+    const w = mapId === 'millbrook' && s.location === 'millbrook' ? otterWatcher(s, read(s)) : undefined;
+    if (!w) return [];
+    const sp = spatial(s), [a, b] = w.at, [x, y] = sp?.map === mapId && sp.x === a[0] && sp.y === a[1] ? b : a, n = s.npcs[w.id];
+    return [{ id: n.id, name: n.name, role: n.role, young: n.young, x, y, facing: 'e' as const }];
+  });
   registerAction<{ npc: string; what: string }>({
     id: 'outing_ask', name: 'Lend a hand', category: 'social', slots: 0, minutes: 0, modes: ['childhood'],
     desc: 'Something this person could use a hand with, or would like to hear.',
