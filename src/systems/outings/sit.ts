@@ -1,0 +1,81 @@
+/**
+ * Matters that come back. At most one of the threads in src/data/outings/sit.table.ts is in front of the hero; a new one is chosen as seasons turn,
+ * from a stream of its own, so a reload never changes it. Each of a thread's three times comes seasons after the last and reads what was done before.
+ * Nothing is timed out: what waits, waits (a seasonal one that misses its season returns with it).
+ */
+import { rint, seasonName, withDerivedRng, type RunState } from '../../core';
+import { THREADS, type Beat, type Gate, type Thread } from '../../data/outings/sit.table';
+import { current } from './after';
+import { read, update, type OutingState } from './state';
+import { canTake } from './wheel';
+
+const CHILD_UNTIL = (s: RunState) => s.hero.ageSeasons < 16 * 4;
+/** no more than this many threads under way at once, so returns are not crowded out */
+const UNDER_WAY = 4;
+
+export function gate(s: RunState, o: OutingState, g: Gate | undefined): boolean {
+  if (!g) return true;
+  if (g.child && !CHILD_UNTIL(s)) return false;
+  if (g.grown && CHILD_UNTIL(s)) return false;
+  if (g.path && !canTake(s, g.path)) return false;
+  if (g.season && !g.season.includes(seasonName(s))) return false;
+  if (g.did && !Object.entries(g.did).every(([beat, picks]) => picks.includes(o.sit?.done[beat]?.pick ?? ''))) return false;
+  if (g.past === 'henna_halts' && o.carter?.pick !== 'stop') return false;
+  if (g.past === 'otters_kept' && !(o.otter?.pick === 'holt' || o.otter?.pick === 'move')) return false;
+  if (g.past === 'otters_cleared' && o.otter?.pick !== 'flush') return false;
+  if (g.past === 'wheel_freed' && o.wheel.end !== 'freed') return false;
+  if (g.past === 'wheel_bound' && o.wheel.end !== 'bound') return false;
+  return !g.rel || (s.relations[g.rel[0]]?.value ?? 0) >= g.rel[1];
+}
+
+export const beatById = (id: string): { thread: Thread; beat: Beat; n: number } | undefined => {
+  for (const thread of THREADS) { const n = thread.beats.findIndex(b => b.id === id); if (n >= 0) return { thread, beat: thread.beats[n], n }; }
+  return undefined;
+};
+const tellerHere = (s: RunState, t: Thread) => !!s.npcs[t.teller]?.alive && s.npcs[t.teller].location === 'millbrook';
+/** three to five seasons between one time and the next, the same every run for a given beat */
+export const gapFor = (id: string) => 3 + ([...id].reduce((n, ch) => n + ch.charCodeAt(0), 0) % 3);
+
+/** The next beat of each thread that could come up now, with its weight. */
+export function pool(s: RunState, o: OutingState): { beat: Beat; weight: number }[] {
+  const done = o.sit?.done ?? {}, open = THREADS.filter(t => done[t.beats[0].id] && !done[t.beats[2].id]).length;
+  const lastThread = Object.entries(done).sort((a, b) => b[1].at - a[1].at)[0]?.[0];
+  return THREADS.flatMap(t => {
+    const n = t.beats.findIndex(b => !done[b.id]); if (n < 0 || !tellerHere(s, t)) return [];
+    const beat = t.beats[n];
+    if (!gate(s, o, beat.when)) return [];
+    if (n > 0 && s.clock.turn < done[t.beats[n - 1].id].at + gapFor(beat.id)) return [];
+    if (n === 0 && open >= UNDER_WAY) return [];
+    const same = lastThread && beatById(lastThread)?.thread.key === t.key;
+    return [{ beat, weight: (n === 2 ? 300 : n === 1 ? 200 : 100) / (same ? 100 : 1) }];
+  });
+}
+
+/** Put the next matter in front, if it is time and nothing else is waiting. Never creates the outings block: a hero the town does not know has none. */
+export function pickSit(s: RunState) {
+  if (!s.sys.outings || s.status !== 'active') return;
+  const o = read(s), st = o.sit ?? { done: {} };
+  if (st.cur) {
+    const held = beatById(st.cur);
+    if (held && !st.done[st.cur] && tellerHere(s, held.thread) && gate(s, o, held.beat.when)) return;
+  }
+  const resolved = Object.keys(st.done).length, rest = resolved && resolved % 3 === 0 ? 2 : 1;
+  const due = st.last === undefined || s.clock.turn >= st.last + rest;
+  const ready = due && !current(s, o) ? pool(s, o) : [];
+  const total = ready.reduce((n, r) => n + r.weight, 0);
+  let cur: string | undefined;
+  if (total > 0) {
+    let at = withDerivedRng(s, `outings:sit:${s.clock.turn}`, () => rint(s, 1, total));
+    cur = ready.find(r => (at -= r.weight) <= 0)!.beat.id;
+  }
+  if (cur !== st.cur) update(s, u => { u.sit = { ...u.sit, done: u.sit?.done ?? {}, ...(cur ? { cur } : {}) }; if (!cur) delete u.sit.cur; });
+}
+
+/** The scene for the matter in front, told as it now stands. */
+export function sitScene(s: RunState, o: OutingState): string | undefined {
+  const found = o.sit?.cur ? beatById(o.sit.cur) : undefined;
+  if (!found || o.sit!.done[found.beat.id] || !gate(s, o, found.beat.when)) return undefined;
+  const i = (found.beat.alt ?? []).findIndex(([g]) => gate(s, o, g));
+  return `ou_sit_${found.beat.id}_${i < 0 ? 'x' : i}`;
+}
+export const sitLook = (s: RunState, o: OutingState, spot: string) => (o.sit?.cur && beatById(o.sit.cur)?.beat.mark === spot ? sitScene(s, o) : undefined);

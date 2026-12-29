@@ -87,3 +87,13 @@ Both follow the mill race shape: a choice, something to see, a return later. Aft
 
 ## What comes of things
 Choices lead on. One situation is in front of the hero at a time and at most one new one arises per season; each happens once and nothing expires. Which arise depends on what was done: the otters (three different troubles, then high water), a carter who stops plus otters (a buyer from downriver), the den's little one plus the carter (a wish to travel, then a letter), and a few seasons of town jobs (two households). Some choices show only to a character with that strength (arcane, arms, beasts, or town knowledge). Table: `src/data/outings/after.table.ts`; rules: `src/systems/outings/after.ts`.
+
+## Matters that come back
+
+Twelve things that happen in Millbrook, three times each, seasons apart (`src/data/outings/sit.table.ts`, `src/systems/outings/sit.ts`). A later telling
+and its open answers depend on the earlier one, on whether the hero is a child or grown, on their calling and on older outings. One matter is in front at
+a time, chosen as the season turns from its own seeded stream; it waits if left ("Not today" costs nothing), and pays no character experience. The third
+answer leaves a line that a townsperson says afterwards. A hero who never touched an outing gets nothing made for them. State: `s.sys.outings.sit`
+(additive; save version unchanged). Measured headlessly, a hero who answers each one gets a new scene in 30 of 40 seasons from age 10 and never waits
+more than one season; six of the 36 tellings remain after ten years. Finite by design: the twelve threads do not repeat. Not included: anything about the
+antagonist organisation, which has no code and is not authorised.

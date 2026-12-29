@@ -4,7 +4,7 @@
  * Outcomes are fixed (no chance in any scene), and neither the menu nor the simulator ever sees these without a map position.
  */
 import { z } from 'zod';
-import { registerAction, registerActionOptions, registerCondition, registerEffect, registerLookProvider, registerModProvider, registerPresenceProvider, registerTalkProvider, seasonName, startEvent, type RunState } from '../../core';
+import { registerAction, registerActionOptions, registerCondition, registerEffect, registerLookProvider, registerModProvider, registerPresenceProvider, registerSeasonHook, registerTalkProvider, seasonName, startEvent, type RunState } from '../../core';
 import { npcsOnMap, spatial } from '../spatial';
 import { otterWatcher } from './otter';
 import { hennaStanding } from './henna';
@@ -14,6 +14,8 @@ import { canTake } from './wheel';
 import type { WheelPath } from './state';
 import { holds, odoWary } from './regard';
 import { read } from './state';
+import { gate, pickSit } from './sit';
+import type { Gate } from '../../data/outings/sit.table';
 
 export type { Opportunity, OpportunityState } from './types';
 export { opportunities } from './list';
@@ -27,6 +29,9 @@ function beside(s: RunState, npc: string): boolean {
 
 export function install() {
   registerEffect('outing', (s, e, c) => apply(s, (e as { step: string }).step, c), { owner: 'outings', schema: z.object({ op: z.literal('outing'), step: z.string() }).strict() });
+  // after ageing, standing and departures have settled for the season
+  registerSeasonHook('outings:sit', 980, pickSit);
+  registerCondition('outingSit', (s, g: unknown) => gate(s, read(s), g as Gate), { owner: 'outings', schema: z.object({}).passthrough() });
   registerCondition('outingPath', (s, path: string) => canTake(s, path as WheelPath), { owner: 'outings', schema: z.string() });
   // what the town has agreed to: Millbrook prices only
   registerModProvider('outings:regard', s => (s.location !== 'millbrook' ? [] : [

@@ -13,6 +13,7 @@ import { DEN_KINDS, type DenKind } from './state';
 import { ALMANAC, ALMANAC_AT, MENDS, TOWN_JOBS, TOWN_PAY, townAsk, townJob, townLook } from './town';
 import { AFTERS, type AfterKey } from '../../data/outings/after.table';
 import { afterLook, current } from './after';
+import { beatById, gate, sitLook } from './sit';
 import { generateNpc } from '../social/npcs';
 import { hennaLook } from './henna';
 import { littleLook, littleOpen } from './little';
@@ -85,6 +86,11 @@ export const ventureReady = (s: RunState, o: OutingState) => ageYears(s) >= VENT
 
 /** The scene looking at this spot opens now, if any. Pure. */
 export function lookScene(s: RunState, spot: string): string | undefined {
+  const got = outingScene(s, spot);
+  // a matter of the town’s waits behind anything in hand, but not behind a leaving, a sighting or a stone that will still be there tomorrow
+  return got && !/^ou_(left_|see_|hint_|den_left|stone_|find_)/.test(got) ? got : sitLook(s, read(s), spot) ?? got;
+}
+function outingScene(s: RunState, spot: string): string | undefined {
   const carter = hennaLook(s, read(s), spot); if (carter) return carter;
   const little = littleLook(s, read(s), spot); if (little) return little;
   const road = roadLook(s, read(s), spot);
@@ -348,6 +354,18 @@ function take(s: RunState, step: string, ctx: Ctx) {
     for (const [npc, amount] of Object.entries(c.rel ?? {})) if (here(s, npc)) bond(npc, amount);
     update(s, u => { u.after = { done: { ...u.after?.done, [key]: pick! }, last: s.clock.turn }; });
   };
+  /** a matter that comes back: only the one in front, only a choice open to this hero, once */
+  const sitStep = (id: string, pick?: string) => {
+    const found = beatById(id); if (!found || o.sit?.cur !== id || o.sit.done[id]) return;
+    const c = found.beat.choices.find(x => x.id === pick); if (!c || !gate(s, o, c.if)) return;
+    wait(HOUR);
+    if (c.gold) fx({ op: 'gold', amount: Math.max(c.gold, -s.gold) });
+    if (c.leaves) fx({ op: 'ingredient', id: 'silverleaf', qty: c.leaves });
+    if (c.pearl) fx({ op: 'item', id: 'pearl', qty: 1 });
+    for (const [npc, amount] of Object.entries(c.rel ?? {})) if (here(s, npc)) bond(npc, amount);
+    if (found.n === 2) s.flags[`outing:sit:${found.thread.key}`] = c.id;
+    update(s, u => { u.sit = { done: { ...u.sit?.done, [id]: { pick: c.id, at: s.clock.turn } }, last: s.clock.turn }; });
+  };
   const townStep = (what: string, id?: string) => {
     if (what === 'take') {
       const j = townJob(s, o);
@@ -458,6 +476,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
       if (verb === 'otter') otterStep(what, ending);
       if (verb === 'henna') hennaStep(what, ending);
       if (verb === 'after') afterStep(what, ending);
+      if (verb === 'sit') sitStep(what, ending);
       if (verb === 'little') littleStep(what);
       if (verb === 'story') storyStep(what as StoryKey, ending);
       if (verb === 'chapter' || verb === 'find' || verb === 'work') grownStep(verb, what, ending);

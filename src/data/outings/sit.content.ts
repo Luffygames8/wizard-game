@@ -1,0 +1,19 @@
+/** Scenes and later talk for sit.table.ts. */
+import { content } from '../schemas';
+import type { Cond, Effect } from '../schemas';
+import { THREADS } from './sit.table';
+
+const scenes = THREADS.flatMap(t => t.beats.flatMap(b => {
+  const choices = [...b.choices.map(c => ({ text: c.say, ...(c.if ? { show: { outingSit: c.if } as unknown as Cond } : {}), outcomes: [{ text: c.reply, effects: [{ op: 'outing', step: `sit.${b.id}.${c.id}` } as unknown as Effect] }] })),
+    { text: 'Not today', outcomes: [{ text: 'It will keep.', effects: [] }] }];
+  return [...(b.alt ?? []).map(([, text], i) => [String(i), text] as const), ['x', b.text] as const].map(([k, text]) => ({ id: `ou_sit_${b.id}_${k}`, title: b.title, text, decks: ['outing:scene'], kind: 'mystery' as const, choices }));
+}));
+
+/** what a townsperson says once a matter is over, by how it ended */
+const traces = THREADS.flatMap(t => t.beats[2].choices.filter(c => c.trace).map(c => ({
+  id: `sp_sit_${t.key}_${c.id}`, title: t.beats[2].title, text: c.trace!, decks: [`talk:${t.teller}`], kind: 'npc' as const, cooldown: 1,
+  cond: { flagIs: { id: `outing:sit:${t.key}`, value: c.id } },
+  choices: [{ text: 'Stay a moment', outcomes: [{ text: 'You do. It is easy company.', effects: [] }] }],
+})));
+
+export default content('event', [...scenes, ...traces]);
