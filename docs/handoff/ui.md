@@ -58,3 +58,7 @@
 - Opportunities: a row for an open or active opportunity offers "Walk to <person>" when that person has been walked up to before (`knownPlaces`); it closes the menu and uses the same walk as "Go to". Checked by a throwaway extension of `stories-verify` in portrait and landscape.
 - Checks: 1797 tests, `verify.mjs` opening, stories, spatial and touch pass; the other walkthroughs were not re-run.
 - For world: at seventeen in Millbrook the engine offers alchemy gather and buy, martial drill and season, folktales, social rumors and temple services that no Millbrook facility lists, so they cannot be reached there (UI_DIRECTION puts activities in the world, not in a list).
+
+## Eighth slice (time passing inside an action)
+- An action taken from the map that lasts a day or more now says what came of it, how many days passed and a new season, as a passing line (`game/passed.ts`, used by `perform` in `Play.tsx`). Reported for `hear_folktales` and `martial_drill` (23 days in silence). No extra tap; rules unchanged.
+- Full `verify.mjs`: 30 of 30. Phone-size check of drill and folktales in portrait and landscape through the test hook (the map spots themselves are on world's branch).
