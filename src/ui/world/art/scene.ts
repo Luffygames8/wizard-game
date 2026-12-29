@@ -324,6 +324,7 @@ export class ArtScene {
     const blit = (d: Drawable) => { c.drawImage((d.atlas ?? this.pack.env).img, d.f.x, d.f.y, d.f.w, d.f.h, d.x - cx, d.y - cy, d.f.w, d.f.h); };
     for (const d of this.decks) if (vis(d)) blit(d);   // the bridge deck lies over the water, under everything that stands
     const objs = this.objects.filter(vis); for (const d of tall) if (vis(d)) objs.push(d);
+    if (this.wooded) this.softenEdges(c, cx, cy, w, h);
     for (const e of drawOrder(objs, actors)) {
       if (e.kind === 'actor') { e.item.draw(c); continue; }
       const d = e.item; blit(d);
@@ -343,6 +344,16 @@ export class ArtScene {
       const f = env.doc.frames[trees[Math.floor(hash(gx, gy, 73) * trees.length)]]; if (f) c.drawImage(env.img, f.x, f.y, f.w, f.h, x - f.ax - cx, y - f.ay - cy, f.w, f.h);
     }
     c.fillStyle = 'rgba(8,24,18,0.4)'; c.fillRect(0, 0, w, h);   // the map is painted over this, so only the surround is shaded
+  }
+  /** The woodland's shade reaches a little way into the map in flat steps, so there is no ruled line where the walkable map ends. */
+  private softenEdges(c: Ctx, cx: number, cy: number, w: number, h: number) {
+    const T = this.art.tilePx, mw = this.map.width * T, mh = this.map.height * T, STEP = 7;
+    if (cx >= 0 && cy >= 0 && cx + w <= mw && cy + h <= mh) return;   // no surround in view
+    [0.3, 0.22, 0.14, 0.07].forEach((a, i) => {
+      const o = i * STEP; c.fillStyle = `rgba(8,24,18,${a})`;
+      c.fillRect(o - cx, o - cy, mw - 2 * o, STEP); c.fillRect(o - cx, mh - o - STEP - cy, mw - 2 * o, STEP);
+      c.fillRect(o - cx, o + STEP - cy, STEP, mh - 2 * o - 2 * STEP); c.fillRect(mw - o - STEP - cx, o + STEP - cy, STEP, mh - 2 * o - 2 * STEP);
+    });
   }
   private surfPat: Canvas[] | null = null;
   /** Re-render a water chunk's moving surface when its step changes: two world-aligned crest/trough patterns drifting along the current (+y) at different speeds, clipped to the water mask. */

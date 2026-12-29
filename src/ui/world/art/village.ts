@@ -191,10 +191,9 @@ export function flowerBeds(m: CompiledMap): [number, number][] {
 }
 
 type Dressing = Pick<ArtMap, 'groundOver' | 'variants' | 'reserve' | 'ripples' | 'surfaces'>;
-/** What lies flat around the buildings and the river: flagstones before the inn and school, soil under the flower beds, the bridge and the mill's pool. */
+/** What lies flat around the buildings and the river: flagstones before the inn and school, the bridge and the mill's pool. */
 export function dressing(m: CompiledMap, props: ArtProp[]): Dressing {
   const d: Dressing = { groundOver: [], variants: [], reserve: [], ripples: [], surfaces: [] };
-  for (const [tx, ty] of flowerBeds(m)) d.groundOver.push({ tx, ty, ground: 'soil' });
   for (const b of buildings(m)) {
     if (!b.door) continue;
     for (const tx of [b.door.x - 1, b.door.x, b.door.x + 1]) {
