@@ -71,7 +71,7 @@ export function succeed(prev: RunState, npcId: string, meta?: MetaState): RunSta
   // the same holds for the lasting perks the town gave the mentor (`town:`): prices, a bed and a place among its own are not inherited (D21)
   for (const k of Object.keys(s.flags)) if (/^(outing:(story|chapter|helped)|town):/.test(k)) delete s.flags[k];
   // the map keeps showing only what is carried below (the otters); the mentor's den flag and waystation go with the progress that made them
-  for (const k of Object.keys(s.flags)) if (/^scenery:(den_flag|waystation_)/.test(k)) delete s.flags[k];
+  for (const k of Object.keys(s.flags)) if (/^scenery:(den_flag|waystation_|matter_|story_)/.test(k)) delete s.flags[k];
   s.flags.life_from = old.clock.turn;
   s.flags.successor_of = prev.hero.name;
   s.flags.succession = Number(old.flags.succession ?? 0) + 1;

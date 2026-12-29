@@ -122,12 +122,12 @@ describe('succession (Phase 11)', () => {
   it('inherits where the otters went, settled, so the mentor\'s return visit cannot be collected again', () => {
     const s = founder(); const n = grownApprentice(s);
     s.sys.outings = { v: 1, otter: { step: 2, pick: 'holt', at: 3 } };
-    for (const k of ['scenery:holt', 'scenery:den_flag', 'scenery:waystation_camp']) s.flags[k] = true;
+    for (const k of ['scenery:holt', 'scenery:den_flag', 'scenery:waystation_camp', 'scenery:matter_mill_wall', 'scenery:story_pies']) s.flags[k] = true;
     endRun(s, 'loss', 'death');
     const h = succeed(s, n.id);
     expect(h.sys.outings).toEqual({ v: 1, otter: { step: 3, pick: 'holt' }, after: { done: { river_holt: 'inherited' } } });
     expect(h.flags['scenery:holt']).toBe(true);
-    for (const k of ['scenery:den_flag', 'scenery:waystation_camp']) expect(h.flags[k]).toBeUndefined();
+    for (const k of ['scenery:den_flag', 'scenery:waystation_camp', 'scenery:matter_mill_wall', 'scenery:story_pies']) expect(h.flags[k]).toBeUndefined();
   });
   it('inherits what came of things as settled, including the letter meant for the mentor', () => {
     const s = founder(); const n = grownApprentice(s);
