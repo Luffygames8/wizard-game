@@ -45,10 +45,12 @@ export function townAsk(s: RunState, o: OutingState, npc: string) {
 }
 export const townLook = (s: RunState, o: OutingState, spot: string) => (o.town.cur && townJob(s, o).spot === spot ? `ou_town_${o.town.cur}_do${o.town.mended?.includes(o.town.cur) ? '_mended' : ''}` : undefined);
 
-export function townRow(s: RunState, o: OutingState, where: (spot: string) => string): { row: Omit<Opportunity, 'place'>; npc: string } | undefined {
+export function townRow(s: RunState, o: OutingState, where: (spot: string) => string): { row: Omit<Opportunity, 'place'>; npc?: string } | undefined {
   if (!known(s)) return undefined;
   const j = townJob(s, o), held = !!o.town.cur, done = !held && o.town.done === s.clock.turn;
-  return { npc: j.giver, row: { id: 'town_job', kind: 'job', title: held || done ? j.title : 'This season in Millbrook', reward: o.town.seen.length < ALMANAC_AT ? `Coin or goodwill; ${o.town.seen.length} of ${ALMANAC_AT} for the almanac` : 'Coin or goodwill; almanac complete',
-    where: held ? where(j.spot) : 'Ask around the town', state: held ? 'active' : done ? 'waiting' : 'open',
-    hint: held ? 'Go and see to it' : done ? 'Something else will come up next season' : j.ask } };
+  // a finished season names nobody and no job: the next one is not announced early, and the one done may be from the season before
+  if (done) return { row: { id: 'town_job', kind: 'job', title: 'This season in Millbrook', reward: o.town.seen.length < ALMANAC_AT ? `${o.town.seen.length} of ${ALMANAC_AT} for the almanac` : 'Almanac complete', where: 'Around the town', state: 'waiting', hint: 'Your turn is done. Something else will come up next season' } };
+  return { npc: j.giver, row: { id: 'town_job', kind: 'job', title: held ? j.title : 'This season in Millbrook', reward: o.town.seen.length < ALMANAC_AT ? `Coin or goodwill; ${o.town.seen.length} of ${ALMANAC_AT} for the almanac` : 'Coin or goodwill; almanac complete',
+    where: held ? where(j.spot) : 'Ask around the town', state: held ? 'active' : 'open',
+    hint: held ? 'Go and see to it' : j.ask } };
 }

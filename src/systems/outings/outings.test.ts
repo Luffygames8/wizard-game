@@ -59,7 +59,7 @@ function look(s: S, spot: string) {
 }
 const rel = (s: S, id: string) => s.relations[id]?.value ?? 0;
 /** the job asks, without the person's own story, a word from the town or the grown-up mystery (all tested below) */
-const jobs = (s: S, npc: string) => asks(s, npc).filter(a => !a.id.startsWith('story_') && !a.id.startsWith('regard_') && a.id !== 'wheel' && a.id !== 'town');
+const jobs = (s: S, npc: string) => asks(s, npc).filter(a => a.id !== 'otter' && !a.id.startsWith('story_') && !a.id.startsWith('regard_') && a.id !== 'wheel' && a.id !== 'town');
 /** move to the next season, still in Millbrook at ten in the morning */
 function nextSeason(s: S) { const turn = s.clock.turn; while (s.clock.turn === turn) advanceMinutes(s, 24 * HOUR); finish(s); until(s, 10); finish(s); }
 
@@ -621,5 +621,43 @@ describe('the third choices in the seasonal jobs', () => {
     const s = hero(16); const before = rel(s, HOLLIS), gold = s.gold; run('woodpile', 'third', s);
     expect(s.gold).toBe(gold + 24); expect(rel(s, HOLLIS)).toBeLessThan(before + 1);
     const t = run('lambing', 'third'); expect(read(t).town.cur).toBe('lambing');
+  });
+});
+
+describe('a finished season names nobody', () => {
+  it('across all twelve rollovers: neutral row, no person, one payment, and it survives a reload', () => {
+    let s = hero(16);
+    for (let n = 0; n < 12; n++) {
+      const j = townJob(s, read(s)); s.sys.outings = { v: 1, town: { ...read(s).town, seen: read(s).town.seen, cur: j.id, done: undefined } } as never;
+      nextSeason(s); finish(s);
+      expect(opportunities(s).find(r => r.id === 'town_job')!.title).toBe(j.title);   // still in hand after the season turns
+      const gold = s.gold; apply(s, 'town.pay', newCtx({ source: 'test' })); apply(s, 'town.pay', newCtx({ source: 'test' })); expect(s.gold - gold).toBeGreaterThan(0); expect(s.gold - gold).toBeLessThanOrEqual(21);
+      s = deserialize(serialize(s, 0));
+      const row = opportunities(s).find(r => r.id === 'town_job')!;
+      expect(row).toMatchObject({ title: 'This season in Millbrook', state: 'waiting', where: 'Around the town' }); expect(row.person).toBeUndefined();
+      nextSeason(s); finish(s); expect(opportunities(s).find(r => r.id === 'town_job')!.state).toBe('open');
+    }
+  });
+});
+
+describe('the mill race', () => {
+  const step = (s: S, name: string) => apply(s, name, newCtx({ source: 'test' }));
+  const row = (s: S) => opportunities(s).find(r => r.id === 'otter')!;
+  it('asks, finds, decides, shows someone at the water at dusk, and comes up again next season, once', () => {
+    for (const pick of ['holt', 'move', 'flush'] as const) {
+      let s = hero(10);
+      expect(opportunities(s)).toEqual([]);   // nothing on the first day
+      advanceMinutes(s, 6 * 24 * HOUR); finish(s); until(s, 10); finish(s);
+      expect(row(s)).toMatchObject({ state: 'open', lead: 'Something has been thumping in the mill race' });
+      expect(asks(s, ODO).map(a => a.id)).toContain('otter'); step(s, 'otter.look');
+      expect(lookScene(s, 'mill_wall')).toBe('ou_otter_find'); step(s, `otter.${pick}`); step(s, 'otter.holt'); expect(read(s).otter!.pick).toBe(pick);
+      expect(row(s).state).toBe('waiting'); expect(row(s).lead).toBeUndefined(); step(s, 'otter.after'); expect(read(s).otter!.step).toBe(2);
+      until(s, 18); expect(npcsOnMap(s, 'millbrook').some(n => n.id === WREN)).toBe(pick !== 'flush');
+      nextSeason(s); finish(s); until(s, 10); finish(s);
+      s = deserialize(serialize(s, 0));
+      expect(row(s).lead).toBeTruthy();
+      if (pick === 'flush') expect(asks(s, ODO).find(a => a.id === 'otter')!.scene).toBe('ou_otter_after_flush'); else expect(lookScene(s, pick === 'holt' ? 'mill_wall' : 'willow_bank')).toBe(`ou_otter_after_${pick}`);
+      step(s, 'otter.after'); expect(row(s).state).toBe('done'); expect(row(s).lead).toBeUndefined();
+    }
   });
 });
