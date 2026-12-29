@@ -697,10 +697,12 @@ describe('the little one at the den', () => {
       s.sys.outings = { v: 1, den: { step: 5, kind: 'keep', took: 'keep', let: true, friend } } as never;
       while (ageYears(s) < 16) nextSeason(s); finish(s); until(s, 14); finish(s);
       apply(s, 'den.last.give', newCtx({ source: 'test' })); const id = read(s).den.littleId!; expect(s.npcs[id].young).toBe(true);
-      expect(npcsOnMap(s, 'millbrook').some(n => n.id === id)).toBe(true); expect(sceneForTalk(s, id)).toMatch(/^ou_talk_little_/); expect(lookScene(s, 'den')).not.toBe('ou_den_little');
+      expect(npcsOnMap(s, 'millbrook').some(n => n.id === id)).toBe(true); expect(sceneForTalk(s, id)).toMatch(/^ou_talk_little_(spring|summer|autumn|winter|watch|keep|make)$/); expect(lookScene(s, 'den')).not.toBe('ou_den_little');
       nextSeason(s); nextSeason(s); finish(s); s = deserialize(serialize(s, 0));
       expect(opportunities(s).find(r => r.id === 'den')!.lead).toBeTruthy(); expect(lookScene(s, 'den')).toBe('ou_den_little');
-      apply(s, `little.${what}`, newCtx({ source: 'test' })); expect(read(s).den.little).toBe(what); expect(lookScene(s, 'den')).not.toBe('ou_den_little');
+      apply(s, `little.${what}`, newCtx({ source: 'test' })); expect(read(s).den.little).toBe(what);
+      const seen = new Set<string>(); for (let i = 0; i < 4; i++) { seen.add(sceneForTalk(s, id)!); nextSeason(s); finish(s); }
+      expect(seen.has(`ou_talk_little_${what}`)).toBe(true); expect(seen.size).toBeGreaterThan(1); expect(lookScene(s, 'den')).not.toBe('ou_den_little');
     }
   });
 });

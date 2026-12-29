@@ -37,7 +37,7 @@ export interface OutingState {
   /** the mill race (otter.ts): 1 to look, 2 decided, 3 seen again; what was chosen and in which season */
   otter?: { step: 1 | 2 | 3; pick?: OtterPick; at?: number };
   /** after the cart (henna.ts): what was chosen, in which season, whether it has paid off, and Henna once she stops here */
-  carter?: { pick: CarterPick; at: number; done?: boolean; id?: string };
+  carter?: { pick: CarterPick; at: number; done?: boolean; id?: string; back?: boolean };
   grown: { ch: Partial<Record<StoryKey, 1 | 2 | 3>>; find?: { key: string; done?: boolean }; work: { n: number; stage?: 1 | 2; paid?: number } };
 }
 
@@ -86,7 +86,7 @@ export function read(s: RunState): OutingState {
   // a damaged block that lost the choice goes back to the looking, so it cannot stick part way
   if (ot.step === 1 || ot.step === 2 || ot.step === 3) d.otter = ot.step > 1 && !op ? { step: 1 } : { step: ot.step, ...(op ? { pick: op } : {}), ...(typeof ot.at === 'number' ? { at: ot.at } : {}) };
   const cr = obj(b.carter);
-  if (['stop', 'town', 'fee'].includes(cr.pick as string) && typeof cr.at === 'number') d.carter = { pick: cr.pick as CarterPick, at: cr.at, ...(cr.done === true ? { done: true } : {}), ...(typeof cr.id === 'string' ? { id: cr.id } : {}) };
+  if (['stop', 'town', 'fee'].includes(cr.pick as string) && typeof cr.at === 'number') d.carter = { pick: cr.pick as CarterPick, at: cr.at, ...(cr.done === true ? { done: true } : {}), ...(cr.back === true ? { back: true } : {}), ...(typeof cr.id === 'string' ? { id: cr.id } : {}) };
   const g = obj(b.grown), f = obj(g.find), j = obj(g.work);
   for (const k of ['odo', 'wren', 'bramble', 'hollis'] as const) {
     const v = obj(b.story)[k]; if (v === 1 || v === 2 || v === 3) d.story[k] = v;

@@ -10,6 +10,11 @@ const scene = (id: string, title: string, text: string, choices: Choice[], kind:
 });
 
 export default content('event', [
+  scene('ou_talk_henna_back', 'Henna', '"Nobody ever scratched my own road at me before. I still go and look at it."', [['Nod', 'You leave them to it.']], 'npc'),
+  scene('ou_talk_henna_stayed', 'Henna', '"You told me to stop here. I have been asked to move on from better places."', [['Nod', 'You leave them to it.']], 'npc'),
+  scene('ou_talk_little_watch', 'By the den', '"I watched the miller all morning. He talks to the wheel. Is that normal?"', [['Nod', 'You leave them to it.']], 'npc'),
+  scene('ou_talk_little_keep', 'By the den', '"There is a new thing in the tin. I am not saying. It is a tooth."', [['Nod', 'You leave them to it.']], 'npc'),
+  scene('ou_talk_little_make', 'By the den', '"I made a boat. It sinks. My friend says yours did too."', [['Nod', 'You leave them to it.']], 'npc'),
   scene('ou_talk_henna_spring', 'Henna', '"Roads are all mud and everybody wants to be somewhere else. I stop here and feel very superior."', [['Nod', 'You leave them to it.']], 'npc'),
   scene('ou_talk_henna_summer', 'Henna', '"Too hot to walk at noon. That is what a hearth is for: sitting beside and not lighting."', [['Nod', 'You leave them to it.']], 'npc'),
   scene('ou_talk_henna_autumn', 'Henna', '"Everyone is moving cheese. I have smelled of nothing else since the harvest."', [['Nod', 'You leave them to it.']], 'npc'),

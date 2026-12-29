@@ -321,7 +321,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
         if (part === 'give') { if (here(s, HOLLIS)) bond(HOLLIS, 8); if (here(s, ODO)) bond(ODO, 4); }
         else fx({ op: 'gold', amount: child ? 5 : 25 });
       }
-      update(s, u => { u.carter = { ...u.carter!, pick: what === 'back' ? 'stop' : u.carter!.pick, done: true, ...(id ? { id } : {}) }; });
+      update(s, u => { u.carter = { ...u.carter!, pick: what === 'back' ? 'stop' : u.carter!.pick, done: true, ...(id ? { id } : {}), ...(what === 'back' ? { back: true } : {}) }; });
     }
   };
   const littleStep = (what: string) => {
