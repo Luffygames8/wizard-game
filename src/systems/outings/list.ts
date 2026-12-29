@@ -5,6 +5,7 @@ import { read } from './state';
 import { MILES } from './road';
 import { PRACTICE } from './practice';
 import { denRow } from './den';
+import { EARNED, holds, PERKS, PERK_FROM, PERK_GIVES, regardAsks } from './regard';
 import { CHAPTERS, chapterStage, findOf, findOpen, isGrown, npcOf, WORK_PAY, workNow } from './grown';
 import { stage, STORIES } from './stories';
 import type { Opportunity } from './types';
@@ -91,6 +92,12 @@ export function opportunities(s: RunState): Opportunity[] {
     }
   }
   const den = denRow(s, o); if (den) add(den);
+  if (PERKS.some(k => holds(s, k) || EARNED[k](o))) {
+    const held = PERKS.filter(k => holds(s, k)), waiting = Object.values(PERK_FROM).find(npc => regardAsks(s, o, npc).some(a => a.id.startsWith('regard_')));
+    add({ id: 'regard', kind: 'errand', title: 'How Millbrook sees you', reward: held.length ? held.map(k => PERK_GIVES[k]).join(', ') : 'Something from the people you helped',
+      where: waiting ? SPOT_OF[waiting] : 'Around town', state: holds(s, 'own') ? 'done' : waiting ? 'open' : 'active',
+      hint: waiting ? `${person(waiting).name} wants a word` : holds(s, 'own') ? 'You are one of the town’s own' : 'They are still making up their minds' });
+  }
   const road = o.road;
   if (road.miles.length) add({ id: 'road_miles', kind: 'mystery', title: 'What the milestones say', reward: 'Whatever was left behind',
     where: road.cache ? 'Done' : road.miles.length === MILES.length ? 'The waystation on the east road' : 'Along the east road',

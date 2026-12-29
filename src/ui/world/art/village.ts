@@ -19,11 +19,20 @@ const DOORS: Record<string, { x0: number; y0: number; x1: number; y1: number }> 
 };
 /** Sprites for solid marks, by mark id, then by type. Stand-ins (no artwork of their own yet) are listed in docs/ART_BACKLOG.md. */
 const MARK_ART: Record<string, string> = {
-  stall: 'stall', bench: 'bench', practice_post: 'scarecrow', herb_table: 'drying_rack', telling_log: 'log', millwright_bench: 'tool_rack', wren_stores: 'crates', marked_stone: 'tablet', road_end: 'log', old_steps: 'stone_wall_a', forked_rock: 'rocks_big',
+  stall: 'stall', bench: 'bench', practice_post: 'scarecrow', herb_table: 'drying_rack', telling_log: 'log', millwright_bench: 'tool_rack', wren_stores: 'crates', ward_stones: 'tablet', beast_pen: 'trough', marked_stone: 'tablet', road_end: 'log', old_steps: 'stone_wall_a', forked_rock: 'rocks_big',
   stone_north: 'tablet', stone_east: 'tablet', stone_west: 'tablet', sage_clearing: 'bush_small', carved_tree: 'tree_ancient', hollow_log: 'log',
   mill_wall: 'rocks_mossy', heron_reeds: 'bush_medium', bridge_shallows: 'rock_small', tracks_green: 'rock_small', tracks_bank: 'rock_small',
   willow_bank: 'tree_yellow', yarrow_meadow: 'bush_flowering_white', orchard_wall: 'stone_wall_a',
 };
+/** Marks that need more than one sprite to read as what their text says, built from the approved sheets. The first piece is the solid thing itself; the rest dress it. */
+const MARK_PARTS: Record<string, ArtProp[]> = ((part: (frame: string, ox?: number, oy?: number, atlas?: 'terrain') => ArtProp) => ({
+  mile_one: [part('tablet')], mile_two: [part('tablet')], mile_three: [part('tablet')],
+  broken_cart: [part('cart'), part('branch', 14, 2, 'terrain'), part('grass_tuft', -12, 2, 'terrain')],
+  waystation: [part('rocks_cluster', 0, -4, 'terrain'), part('log_a', 0, -8, 'terrain')],
+  road_lookout: [part('rocks_big'), part('rock_small', 0, -17), part('rock_tiny', 1, -29, 'terrain')],
+  stream_ford: [part('rock_pair', 0, -6, 'terrain')],
+  den: [part('tree_yellow'), part('roots_b', -10, 2, 'terrain'), part('roots_b', 12, 0, 'terrain')],
+}))((frame, ox = 0, oy = 0, atlas) => ({ frame, tx: 0, ty: 0, ox, oy, layer: atlas ? 'decal' : 'object', ...(atlas ? { atlas } : {}) }));
 const TYPE_ART: Record<string, string> = { facility: 'notice_board', sign: 'signpost', look: 'rocks' };
 const STALLS = ['stall_green', 'stall_blue', 'stall_cream'];
 const GOODS = ['goods_apples', 'goods_bread', 'goods_carrots', 'goods_herbs', 'goods_pots', 'goods_cloth', 'goods_potions', 'goods_lemons'];
@@ -69,6 +78,7 @@ function buildingProps(m: CompiledMap, b: Block): ArtProp[] {
   const w = b.x1 - b.x0 + 1, h = b.y1 - b.y0 + 1;
   // a one-tile-deep block is an open store, not a house
   if (h === 1) return Array.from({ length: w }, (_, i) => ({ frame: ['woodshed', 'hay_pile', 'crates'][i % 3], tx: b.x0 + i, ty: b.y1, layer: 'object' as const, solid: { w: 1, h: 1 } }));
+  if (isRuin(m, b)) return ruinProps(m, b);
   const { frame, wheel } = pick(m, b); const f = ENV_DOC.frames[frame];
   const tx = b.x0 + Math.floor((w - 1) / 2); const d = DOORS[frame];
   const left = b.door && d ? b.door.x * T + T / 2 - (d.x0 + d.x1) / 2 : ((b.x0 + b.x1 + 1) * T) / 2 - f.w / 2;
@@ -77,6 +87,24 @@ function buildingProps(m: CompiledMap, b: Block): ArtProp[] {
   for (let x = b.x0; x <= b.x1; x++) {
     if (Math.min((x + 1) * T, left + f.w) - Math.max(x * T, left) >= T / 2 || x === b.door?.x) continue;
     out.push({ frame: ['barrel', 'crate', 'bush_medium', 'woodshed'][Math.floor(hash(x, b.y1, 31) * 4)], tx: x, ty: b.y1, layer: 'object' });
+  }
+  return out;
+}
+
+/** Walls with no door that do not make up a whole rectangle are what is left of a building (the roofless waystation), so no house is drawn over them. */
+function isRuin(m: CompiledMap, b: Block): boolean {
+  if (b.door) return false;
+  for (let y = b.y0; y <= b.y1; y++) for (let x = b.x0; x <= b.x1; x++) if (!builtAt(m, x, y)) return true;
+  return false;
+}
+function ruinProps(m: CompiledMap, b: Block): ArtProp[] {
+  const out: ArtProp[] = [];
+  for (let y = b.y0; y <= b.y1; y++) for (let x = b.x0; x <= b.x1; x++) {
+    if (!builtAt(m, x, y)) continue;
+    out.push({ frame: 'stone_wall_a', tx: x, ty: y, layer: 'object', solid: { w: 1, h: 1 } });
+    // a second course between two tiles of a side wall, so it has no gaps
+    if (y > b.y0 && builtAt(m, x, y - 1)) out.push({ frame: 'stone_wall_a', tx: x, ty: y, oy: -16, layer: 'object' });
+    if (hash(x, y, 61) < 0.3) out.push({ frame: 'rocks_cluster', tx: x, ty: y, oy: 6, layer: 'decal', atlas: 'terrain' });
   }
   return out;
 }
@@ -107,7 +135,9 @@ export function villageProps(m: CompiledMap, opts: { orchard?: boolean } = {}): 
   for (const b of buildings(m)) P.push(...buildingProps(m, b));
   for (const mk of m.marks) {
     if (mk.id === 'stall' || !['facility', 'sign', 'look'].includes(mk.def.type)) continue;
-    P.push({ frame: MARK_ART[mk.id] ?? TYPE_ART[mk.def.type], tx: mk.x, ty: mk.y, layer: 'object', solid: { w: 1, h: 1 } });
+    const parts = MARK_PARTS[mk.id];
+    if (parts) P.push(...parts.map((p, i) => ({ ...p, tx: mk.x, ty: mk.y, ...(i ? {} : { solid: { w: 1, h: 1 } }) })));
+    else P.push({ frame: MARK_ART[mk.id] ?? TYPE_ART[mk.def.type], tx: mk.x, ty: mk.y, layer: 'object', solid: { w: 1, h: 1 } });
   }
   P.push(...stallProps(m));
   const basin = extent(m, 'F');
@@ -153,7 +183,7 @@ export function villageProps(m: CompiledMap, opts: { orchard?: boolean } = {}): 
 export function flowerBeds(m: CompiledMap): [number, number][] {
   const out: [number, number][] = [];
   for (const b of buildings(m)) {
-    if (b.y1 === b.y0 || b.door?.id.startsWith('inn')) continue;
+    if (b.y1 === b.y0 || b.door?.id.startsWith('inn') || isRuin(m, b)) continue;
     const door = b.door?.x ?? Math.floor((b.x0 + b.x1) / 2), y = b.y1 + 1;
     for (let x = b.x0; x <= b.x1; x++) if (Math.abs(x - door) > 1 && m.rows[y]?.[x] === 'g') out.push([x, y]);
   }
@@ -219,7 +249,7 @@ export function villageArt(mapId: string, opts: { orchard?: boolean } = {}): Art
   const map = () => mapById(mapId)!;
   const dressed = () => (flat ??= dressing(map(), villageProps(map(), opts)));
   return {
-    mapId, tilePx: T,
+    mapId, tilePx: T, surround: 'forest',
     ground: { g: 'grass', p: 'path', s: 'stone', o: 'stone', w: 'water', b: 'water', c: 'soil', X: 'path', E: 'path', S: mapId === 'millbrook' ? 'path' : 'grass', P: 'path' },
     overrides: [],
     get groundOver() { return dressed().groundOver; }, get variants() { return dressed().variants; }, get reserve() { return dressed().reserve; },

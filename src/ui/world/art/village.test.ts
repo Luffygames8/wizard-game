@@ -9,7 +9,7 @@ import { groundGrid } from './ground';
 boot();
 const spans = (p: ArtProp) => { const w = p.solid!.w, x0 = p.tx - Math.floor((w - 1) / 2); return { x0, x1: x0 + w - 1, y0: p.ty - p.solid!.h + 1, y1: p.ty }; };
 
-describe.each(['millbrook', 'millbrook_orchard'])('village art: %s', id => {
+describe.each(['millbrook', 'millbrook_orchard', 'millbrook_road'])('village art: %s', id => {
   const map = mapById(id)!; const art = artMapFor(id)!; const props = art.props(map);
   it('names real frames, inside the map, the same every time', () => {
     for (const p of props) expect((p.atlas === 'terrain' ? TERRAIN_DOC : ENV_DOC).frames[p.frame], p.frame).toBeTruthy();
@@ -42,5 +42,17 @@ describe.each(['millbrook', 'millbrook_orchard'])('village art: %s', id => {
   it('gives every mark a tap target only where it exists, and understands every tile', () => {
     for (const t of art.targets) expect(map.byId.has(t.mark!), t.id).toBe(true);
     expect(groundGrid(map.rows, art.ground)).toHaveLength(map.width * map.height);
+  });
+});
+
+describe('the east road', () => {
+  it('draws the roofless waystation as walls, never as a house, and dresses the road marks', () => {
+    const m = mapById('millbrook_road')!; const P: ArtProp[] = artMapFor(m.id)!.props(m);
+    expect(P.some(p => p.frame === 'cottage')).toBe(false);
+    expect(P.filter(p => p.frame === 'stone_wall_a').length).toBeGreaterThan(8);
+    for (const id of ['mile_one', 'broken_cart', 'waystation', 'road_lookout']) {
+      const mk = m.marks.find(k => k.id === id)!; const here = P.filter(p => p.tx === mk.x && p.ty === mk.y);
+      expect(here.length, id).toBeGreaterThan(0); expect(here.every(p => p.frame !== 'rocks'), id).toBe(true);
+    }
   });
 });

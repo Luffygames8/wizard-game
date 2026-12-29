@@ -28,11 +28,13 @@ one walking hero (4 directions).
 | 5 | Adult and teenage hero, clothing variants | no: the present hero reads as a child, which fits the start of a life | later |
 | 6 | Activity props for new errands and secrets | no: waits for the world design | later |
 | 7 | Item icons and interface frames | no | later, with the interface thread |
+| 8 | Purpose-made road props: milestone, handcart down on one wheel, swept hearth, willow-root den with a dark opening | no: composed from the approved sheets for now (`MARK_PARTS` in `village.ts`) | to be written |
 
 ## Stand-ins now in the game (to be replaced)
 Villagers are the hero's sprite with the tunic dyed by role. The schoolhouse and cottages share one cottage sprite; thatched houses use it too.
 The big house on the old layout uses the mill body. Stones and finds use a tablet, log, rocks or a low wall; reeds at a look point use a bush.
-Interiors are still placeholder squares.
+Interiors are still placeholder squares: no approved sheet has indoor walls, floors or furniture, so they wait for brief 2.
+The waystation is a ruin built from the stone wall sprite; past the edge of a small map the screen shows woodland made from the tree sprites.
 
 ## Technical requirements (all briefs)
 - True transparency; no background colour, no drop shadows, no text, no labels, no grid lines.
@@ -41,6 +43,12 @@ Interiors are still placeholder squares.
 - Game sizes after processing: terrain tile 32x32; character cell 32x48 (child about 36 px tall, adult about 41, halfling about 30, feet on one baseline); buildings 3 to 6 tiles wide.
 - Characters: 3 columns (left foot forward, standing, right foot forward) x 4 rows (facing down, left, right, up).
 - Send the original PNG file, not a screenshot.
+
+## Brief 1b: walking, side and back frames at 96x144 and 64x96
+The owner approved the higher-resolution direction and supplied south-facing idles (`src/art/trial96/`). Brief 1 below is superseded by this:
+12 frames per character (down, left, right, up; step left, stand, step right) at 96x144 (last opaque row 140, centre x 48), plus the same set drawn
+natively at 64x96 (last opaque row 93, centre x 32) for 2x screens. Left and right are drawn separately, never mirrored. Full prompts are in the
+project files, `art/briefs/walking-frames-brief.md`.
 
 ## Brief 1: villagers
 Attach `art/source/sheet06_character.png`. Send the first message, then one message per person in the same chat.

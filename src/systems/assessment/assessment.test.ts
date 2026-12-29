@@ -64,4 +64,11 @@ describe('the World Awakening Assessment', () => {
     delete s.flags[`assessment:called:${s.clock.turn}`]; at(s, 6);
     const r = doAction(s, 'child_week', { lesson: true }); expect(r.ok, r.msg).toBe(true); expect(s.pending?.id).toBe('as_window');
   });
+  it('a week planned again while they are still here hands the child back once more, and only once', () => {
+    const s = child(); s.flags['morning:met'] = true; s.flags['morning:lesson'] = true; toWindow(s);
+    delete s.flags[`assessment:called:${s.clock.turn}`]; at(s, 6);
+    doAction(s, 'child_week', { lesson: true }); clear(s);
+    const again = doAction(s, 'child_week', { lesson: true }); expect(again.msg).toContain('examiners are still in town'); expect(s.pending).toBeUndefined();
+    expect(doAction(s, 'child_week', { lesson: true }).msg).not.toContain('examiners');
+  });
 });
