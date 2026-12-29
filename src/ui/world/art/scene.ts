@@ -5,6 +5,7 @@
  * An actor whose tile row is north of a sprite's base row is drawn before it (it walks behind roofs, walls and canopies); in the same row or south, after.
  * Rows (not pixel offsets) decide, so a wide sprite never hides someone standing beside it.
  */
+import { sceneryProps } from './scenery';
 import type { CompiledMap } from '../../../systems/spatial';
 import { artMapFor, hash, type ArtMap, type ArtProp } from './artMaps';
 import { ENV_ANIMS, HERO_ANIMS, TILE_PX, type Atlas, type ArtPack, type Frame } from './atlas';
@@ -21,7 +22,7 @@ const make = (w: number, h: number): Canvas => { if (typeof OffscreenCanvas !== 
 
 /** Where each sprite gives light, as [x, y, radius] in its own pixels: lanterns and lit windows. */
 export const LIGHTS: Record<string, [number, number, number][]> = {
-  lamp_post: [[6, 11, 44]], lamp_banner: [[6, 11, 44]], shrine: [[17, 36, 18], [47, 36, 18]],
+  lamp_post: [[6, 11, 44]], lamp_banner: [[6, 11, 44]], shelter: [[71, 30, 34]], shrine: [[17, 36, 18], [47, 36, 18]],
   inn: [[65, 140, 28], [122, 140, 28], [44, 95, 14], [140, 95, 14], [44, 142, 14], [140, 142, 14], [92, 88, 14], [44, 71, 10], [139, 71, 10]],
   cottage: [[61, 115, 18], [105, 108, 16]], mill_body: [[57, 140, 15], [83, 140, 15], [77, 83, 13], [32, 67, 10], [123, 98, 12]],
 };
@@ -269,13 +270,22 @@ export class ArtScene {
   private layout() {
     const T = this.art.tilePx; const env = this.pack.env.doc.frames;
     for (const p of this.art.props(this.map) as ArtProp[]) {
-      const atl = p.atlas === 'terrain' ? this.pack.terrain : this.pack.env; const f = atl.doc.frames[p.frame]; if (!f) continue;
-      const ax = p.tx * T + T / 2 + (p.ox ?? 0), ay = p.ty * T + T + (p.oy ?? 0);
-      const d: Drawable = { f, id: p.frame, x: ax - f.ax, y: ay - f.ay, sortY: rowKey(p.ty, T), layer: p.layer ?? f.layer ?? 'object', atlas: p.atlas === 'terrain' ? this.pack.terrain : undefined };
+      const d = this.drawable(p); if (!d) continue; const ax = d.x + d.f.ax, ay = d.y + d.f.ay;
       if (p.wheel) d.wheel = { f: env[ENV_ANIMS.mill_wheel[0]], splash: ENV_ANIMS.splash.map(id => env[id]), x: ax + p.wheel.dx, y: ay + p.wheel.dy, sx: ax + p.wheel.splashDx, sy: ay + p.wheel.splashDy };
       (d.layer === 'decal' ? this.decals : d.layer === 'deck' ? this.decks : d.layer === 'overhead' ? this.overhead : this.objects).push(d);
     }
     this.objects.sort((a, b) => a.sortY - b.sortY || a.x - b.x);
+  }
+  private drawable(p: ArtProp): Drawable | null {
+    const T = this.art.tilePx; const atl = p.atlas === 'terrain' ? this.pack.terrain : this.pack.env; const f = atl.doc.frames[p.frame]; if (!f) return null;
+    const ax = p.tx * T + T / 2 + (p.ox ?? 0), ay = p.ty * T + T + (p.oy ?? 0);
+    return { f, id: p.frame, x: ax - f.ax, y: ay - f.ay, sortY: rowKey(p.ty, T), layer: p.layer ?? f.layer ?? 'object', atlas: p.atlas === 'terrain' ? this.pack.terrain : undefined };
+  }
+  /** pieces added by what has happened in this life (scenery.ts): drawn live with the standing objects, never baked, not solid */
+  private extra: Drawable[] = []; private extraKey = '';
+  setScenery(keys: readonly string[]) {
+    const key = keys.join(); if (key === this.extraKey) return; this.extraKey = key;
+    this.extra = sceneryProps(this.map.id, keys).flatMap(p => this.drawable(p) ?? []);
   }
   /** Replace the lighting (a future time-of-day or weather system calls this): shadow masks depend on it, so they and the baked chunks are rebuilt. */
   setLighting(l: Lighting) { this.lighting = l; this.maskCache.clear(); for (const c of this.chunks.values()) c.cv.width = c.cv.height = 0; this.chunks.clear(); this.bakedChunks = 0; this.onChunk?.(); }
@@ -323,7 +333,7 @@ export class ArtScene {
     const vis = (d: Drawable) => d.x + d.f.w > cx && d.x < cx + w && d.y + d.f.h > cy && d.y < cy + h;
     const blit = (d: Drawable) => { c.drawImage((d.atlas ?? this.pack.env).img, d.f.x, d.f.y, d.f.w, d.f.h, d.x - cx, d.y - cy, d.f.w, d.f.h); };
     for (const d of this.decks) if (vis(d)) blit(d);   // the bridge deck lies over the water, under everything that stands
-    const objs = this.objects.filter(vis); for (const d of tall) if (vis(d)) objs.push(d);
+    const objs = this.objects.filter(vis); for (const d of this.extra) if (vis(d)) objs.push(d); for (const d of tall) if (vis(d)) objs.push(d);
     if (this.wooded) this.softenEdges(c, cx, cy, w, h);
     for (const e of drawOrder(objs, actors)) {
       if (e.kind === 'actor') { e.item.draw(c); continue; }
@@ -391,7 +401,7 @@ export class ArtScene {
     const seen = (x: number, y: number, r: number) => x + r > cx && x - r < cx + w && y + r > cy && y - r < cy + h;
     if (dark > 0) {
       c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = dark;
-      for (const d of this.objects) for (const [lx, ly, r] of LIGHTS[d.id] ?? []) {
+      for (const d of [...this.objects, ...this.extra]) for (const [lx, ly, r] of LIGHTS[d.id] ?? []) {
         const x = d.x + lx, y = d.y + ly; if (seen(x, y, r)) c.drawImage(this.glow(r) as CanvasImageSource, Math.round(x - r - cx), Math.round(y - r - cy));
       }
       // a little light goes with the hero, so they can still be picked out on a small screen at night

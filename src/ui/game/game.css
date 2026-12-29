@@ -207,8 +207,9 @@ body:has(.toasts .toast) :is(.hint-card, .hint-chip) { visibility: hidden; }
 .lead-card p { margin: 0 0 .3rem; }
 .lead-card .btn { min-height: 44px; color: #241d2e; }
 .lead-close { position: absolute; right: 0; top: 0; width: 2.75rem; height: 2.75rem; border: 0; background: none; color: inherit; font-size: 1.2rem; }
+.lead-card.inline { position: relative; transform: none; left: auto; top: auto; width: auto; flex: none; }
 /* short landscape: top middle, clear of the pad under the left column and of Start on the right */
-@media (orientation: landscape) and (max-height: 520px) { .lead-card { position: fixed; top: calc(env(safe-area-inset-top, 0px) + .4rem); left: 50%; transform: translateX(-50%); width: 17rem; } }
+@media (orientation: landscape) and (max-height: 520px) { .lead-card:not(.inline) { position: fixed; top: calc(env(safe-area-inset-top, 0px) + .4rem); left: 50%; transform: translateX(-50%); width: 17rem; } }
 .hint-chip { position: fixed; z-index: 30; left: calc(env(safe-area-inset-left, 0px) + .4rem); top: calc(env(safe-area-inset-top, 0px) + .4rem); max-width: 40vw; min-height: 2.75rem; padding: .3rem .6rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border: 1px solid var(--accent); border-radius: .5rem; background: rgba(20, 18, 28, .92); color: #f2ecdc; font-size: .8rem; }
 
 .rpg-walk { margin-top: 6px; min-height: 44px; }

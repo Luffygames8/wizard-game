@@ -83,3 +83,7 @@
 - A card after planned time: what changed (interest stages, people closer) and one lead from the Opportunities list, `Opportunity.lead` first. Optional: it goes on the next action, a tap or its close. No extra taps for planning, no engine or save change.
 - Checked: typecheck, unit tests, touch check both orientations (card clear of controls), opening, morning, s4, s5, s6, s18, smoke walkthroughs.
 - Also: "Walk to" appears only when the person can be reached now (otherwise it says they are not about), and no longer needs a first meeting in opening lives, so children get it.
+
+## Thirteenth slice (the whole outing)
+- Leads take turns; `Opportunity.at` gives a one-tap walk; a finished outing shows a card with what changed and `later`. Grown characters get the card after "Let the season pass". Drifting ties are named.
+- Checked: typecheck, unit tests, a touch play of the mill race on a trial merge with world, opening, morning, s4, s6, s10, s12, s14, s16, s18, s19 walkthroughs.

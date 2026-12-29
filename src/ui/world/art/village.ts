@@ -30,6 +30,15 @@ const MARK_PARTS: Record<string, ArtProp[]> = ((part: (frame: string, ox?: numbe
   beast_pen: [part('trough'), part('hay_pile', 9, -11), part('fence_a', -1, -22), part('fence_post', -17, -5), part('fence_post', 18, -5)],
   // three small stones set together, the tall one in the middle
   ward_stones: [part('tablet'), part('rock_small', -15, 1), part('rock_small', 15, -2)],
+  // the places the town sends you: each reads as what its text says
+  mill_wall: [part('rocks_mossy'), part('log_a', -14, 2, 'terrain'), part('reed_m', 15, 3, 'terrain')],
+  heron_reeds: [part('reed_l', 0, 0, 'terrain'), part('reed_m', -11, 3, 'terrain'), part('cattail_l', 11, 1, 'terrain'), part('reed_s', 2, 5, 'terrain')],
+  bridge_shallows: [part('rock_small'), part('branch', -8, 4, 'terrain'), part('reed_s', 12, 0, 'terrain')],
+  tracks_green: [part('rock_small'), part('earth_a', -10, 4, 'terrain')],
+  tracks_bank: [part('rock_small'), part('earth_b', 9, 5, 'terrain')],
+  sage_clearing: [part('bush_small'), part('plant_broad', -13, 2, 'terrain'), part('plant_broad', 13, -2, 'terrain')],
+  yarrow_meadow: [part('bush_flowering_white'), part('flowers_white', -15, 2), part('flowers_white', 15, -1)],
+  hollow_log: [part('log'), part('mushrooms_tan', 14, 3)],
   mile_one: [part('tablet')], mile_two: [part('tablet')], mile_three: [part('tablet')],
   broken_cart: [part('cart'), part('branch', 14, 2, 'terrain'), part('grass_tuft', -12, 2, 'terrain')],
   waystation: [part('rocks_cluster', 0, -4, 'terrain'), part('log_a', 0, -8, 'terrain')],
