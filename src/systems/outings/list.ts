@@ -9,6 +9,8 @@ import { wheelRow } from './wheel';
 import { townRow } from './town';
 import { tieRows } from './ties';
 import { otterRow } from './otter';
+import { hennaRow } from './henna';
+import { littleOpen } from './little';
 import { EARNED, holds, PERKS, PERK_FROM, PERK_GIVES, regardAsks } from './regard';
 import { CHAPTERS, chapterStage, findOf, findOpen, isGrown, npcOf, WORK_PAY, workNow } from './grown';
 import { stage, STORIES } from './stories';
@@ -100,7 +102,12 @@ export function opportunities(s: RunState): Opportunity[] {
         hint: found?.done ? 'You have what was left there' : found ? 'Follow it up' : 'Take a closer look' });
     }
   }
-  const den = denRow(s, o); if (den) add(den);
+  const den = denRow(s, o);
+  if (den) {
+    const little = littleOpen(s, o), at = { map: 'millbrook', mark: 'den' };
+    add(little ? { ...den, state: 'open', where: 'Under the willow', hint: 'The little one has a problem', lead: 'The little one at your old den has a problem', at }
+      : { ...den, ...(o.den.step === 6 && o.den.let && !o.den.little ? { later: 'The little one may want you in a season or two' } : {}) });
+  }
   if (PERKS.some(k => holds(s, k) || EARNED[k](o))) {
     const held = PERKS.filter(k => holds(s, k)), waiting = Object.values(PERK_FROM).find(npc => regardAsks(s, o, npc).some(a => a.id.startsWith('regard_')));
     add({ id: 'regard', kind: 'errand', title: 'How Millbrook sees you', reward: held.length ? held.map(k => PERK_GIVES[k]).join(', ') : 'Something from the people you helped',
@@ -115,7 +122,8 @@ export function opportunities(s: RunState): Opportunity[] {
   if (road.miles.length) add({ id: 'road_miles', kind: 'mystery', title: 'What the milestones say', reward: 'Whatever was left behind',
     where: road.cache ? 'Done' : road.miles.length === MILES.length ? 'The waystation on the east road' : 'Along the east road',
     state: road.cache ? 'done' : 'active', hint: road.cache ? 'You have what was left' : road.miles.length === MILES.length ? 'Look where travellers sleep' : `${road.miles.length} of ${MILES.length} stones read` });
-  if (road.cart) add({ id: 'road_cart', kind: road.cart === 3 ? 'gathering' : 'errand', title: road.cart === 3 ? 'Left at the waystation' : 'A cart down', reward: road.cart === 3 ? 'A small something, once a season' : 'Coin, and a carter’s goodwill',
+  const henna = hennaRow(s, o); if (henna) add(henna);
+  else if (road.cart) add({ id: 'road_cart', kind: road.cart === 3 ? 'gathering' : 'errand', title: road.cart === 3 ? 'Left at the waystation' : 'A cart down', reward: road.cart === 3 ? 'A small something, once a season' : 'Coin, and a carter’s goodwill',
     where: road.cart === 1 ? 'The ford on the east road' : road.cart === 2 ? 'The cart on the east road' : 'The waystation on the east road',
     state: road.cart < 3 ? 'active' : road.gift === s.clock.turn ? 'waiting' : 'open',
     hint: road.cart === 1 ? 'Find a flat stone' : road.cart === 2 ? 'Wedge the wheel' : road.gift === s.clock.turn ? 'Nothing more this season' : 'Look on the hearth' });

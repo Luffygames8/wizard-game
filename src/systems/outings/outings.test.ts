@@ -656,13 +656,49 @@ describe('the mill race', () => {
       expect(row(s)).toMatchObject({ state: 'open', lead: 'Something has been thumping in the mill race' });
       expect(asks(s, ODO).map(a => a.id)).toContain('otter'); step(s, 'otter.look');
       expect(lookScene(s, 'mill_wall')).toBe('ou_otter_find'); step(s, `otter.${pick}`); step(s, 'otter.holt'); expect(read(s).otter!.pick).toBe(pick);
+      expect([!!s.flags['scenery:holt'], !!s.flags['scenery:slide']]).toEqual([pick === 'holt', pick === 'move']);
       expect(row(s).state).toBe('waiting'); expect(row(s).lead).toBeUndefined(); step(s, 'otter.after'); expect(read(s).otter!.step).toBe(2);
       until(s, 18); expect(npcsOnMap(s, 'millbrook').some(n => n.id === WREN)).toBe(pick !== 'flush');
+      expect(asks(s, WREN).some(a => a.id === 'otter')).toBe(pick !== 'flush');
       nextSeason(s); finish(s); until(s, 10); finish(s);
       s = deserialize(serialize(s, 0));
       expect(row(s).lead).toBeTruthy();
       if (pick === 'flush') expect(asks(s, ODO).find(a => a.id === 'otter')!.scene).toBe('ou_otter_after_flush'); else expect(lookScene(s, pick === 'holt' ? 'mill_wall' : 'willow_bank')).toBe(`ou_otter_after_${pick}`);
       step(s, 'otter.after'); expect(row(s).state).toBe('done'); expect(row(s).lead).toBeUndefined();
+    }
+  });
+});
+
+describe('Henna and the east road', () => {
+  const step = (s: S, name: string) => apply(s, name, newCtx({ source: 'test' }));
+  const row = (s: S) => opportunities(s).find(r => r.id === 'road_cart')!;
+  const mended = () => { const s = hero(16); s.sys.outings = { v: 1, road: { miles: [], cart: 3 } } as never; return s; };
+  it('asks once, puts someone or nobody at the waystation, pays off next season, once', () => {
+    for (const pick of ['stop', 'town', 'fee'] as const) {
+      let s = mended(); expect(row(s)).toMatchObject({ lead: 'A carter has stopped on the east road', at: { map: 'millbrook_road', mark: 'broken_cart' } });
+      expect(lookScene(s, 'broken_cart')).toBe('ou_henna_ask'); const gold = s.gold; step(s, `henna.${pick}`); step(s, 'henna.fee'); expect(read(s).carter!.pick).toBe(pick); expect(s.gold - gold).toBe(pick === 'fee' ? 15 : 0);
+      expect(row(s).later).toBeTruthy(); step(s, 'henna.after'); expect(read(s).carter!.done).toBeUndefined();
+      until(s, 10); expect(npcsOnMap(s, 'millbrook_road').some(n => n.name === 'Henna')).toBe(pick === 'stop');
+      nextSeason(s); finish(s); until(s, 10); finish(s); s = deserialize(serialize(s, 0));
+      expect(row(s).lead).toBeTruthy(); expect(lookScene(s, 'waystation')).toBe(`ou_henna_${pick}`);
+      step(s, pick === 'fee' ? 'henna.back' : 'henna.after'); expect(read(s).carter!.done).toBe(true); expect(row(s).lead).toBeUndefined();
+      expect(npcsOnMap(s, 'millbrook_road').some(n => n.name === 'Henna')).toBe(pick !== 'town');
+      const g = s.gold; step(s, 'henna.after'); expect(s.gold).toBe(g);
+    }
+  });
+});
+
+describe('the little one at the den', () => {
+  it('can be seen once the den is handed on, and has a trouble two seasons later, once', () => {
+    for (const what of ['help', 'sink'] as const) {
+      let s = hero(10); const friend = classmate(s)!;
+      s.sys.outings = { v: 1, den: { step: 5, kind: 'keep', took: 'keep', let: true, friend } } as never;
+      while (ageYears(s) < 16) nextSeason(s); finish(s); until(s, 14); finish(s);
+      apply(s, 'den.last.give', newCtx({ source: 'test' })); const id = read(s).den.littleId!; expect(s.npcs[id].young).toBe(true);
+      expect(npcsOnMap(s, 'millbrook').some(n => n.id === id)).toBe(true); expect(lookScene(s, 'den')).not.toBe('ou_den_little');
+      nextSeason(s); nextSeason(s); finish(s); s = deserialize(serialize(s, 0));
+      expect(opportunities(s).find(r => r.id === 'den')!.lead).toBeTruthy(); expect(lookScene(s, 'den')).toBe('ou_den_little');
+      apply(s, `little.${what}`, newCtx({ source: 'test' })); expect(read(s).den.little).toBe(what); expect(lookScene(s, 'den')).not.toBe('ou_den_little');
     }
   });
 });

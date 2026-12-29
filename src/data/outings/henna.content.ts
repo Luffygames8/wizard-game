@@ -1,0 +1,26 @@
+/** Henna and the east road (henna.ts), and the little one at the den (little.ts). */
+import { content } from '../schemas';
+import type { Effect } from '../schemas';
+
+type Choice = [say: string, reply: string, step?: string];
+const out = (step: string): Effect => ({ op: 'outing', step } as unknown as Effect);
+const scene = (id: string, title: string, text: string, choices: Choice[], kind: 'npc' | 'mystery') => ({
+  id, title, text, decks: ['outing:scene'], kind,
+  choices: choices.map(([say, reply, step]) => ({ text: say, outcomes: [{ text: reply, effects: step ? [out(step)] : [] }] })),
+});
+
+export default content('event', [
+  scene('ou_henna_ask', 'The carter', 'A square-built woman is checking your wedge. "That is better than I would have done. I am Henna. I pass here every season and never stop, because there is nothing to stop for. Is there?"',
+    [['Make the waystation your halt', '"A fire and somebody to nod at. All right. I will try it."', 'henna.stop'],
+     ['Carry Millbrook\'s goods downriver', '"Flour, cheese, whatever Wren dries. I take a tenth. Ask me next season what it fetched."', 'henna.town'],
+     ['Just pay me for the wheel', 'She counts it out without any offence at all, and takes the other road from the ford.', 'henna.fee']], 'npc'),
+  scene('ou_henna_stop', 'A fire at the waystation', 'The hearth is lit. "Three carters now," says Henna. "They blame you. Here: one of them pays in leaves."',
+    [['Take the leaves', 'Silverleaf, well dried, more than one peddler could honestly own.', 'henna.after']], 'npc'),
+  scene('ou_henna_town', 'What it fetched', 'A chalk tally on the waystation wall, with your initial on it. "Cheese did well. Wren\'s bundles did better. Nobody downriver knows what they are for and they all want one."',
+    [['Take your share', 'It is real money, and half the town is pretending not to have noticed.', 'henna.after'], ['Put your share to the town', 'Hollis enters it without comment and looks at you for rather a long time.', 'henna.after.give']], 'mystery'),
+  scene('ou_henna_fee', 'A cold hearth', 'Nobody has swept the hearth since the season turned. Scratched beside it: OTHER ROAD. H.',
+    [['Scratch a reply: COME BACK THIS WAY', 'It takes a while with a nail. A fortnight later there is ash in the hearth again, and a twist of leaves for whoever wrote it.', 'henna.back'], ['Leave it', 'Some roads are quieter than others.', 'henna.after']], 'mystery'),
+  scene('ou_den_little', 'Their den now', 'The little one is hauling a plank twice their size. "It is a raft. The big ones say it will sink and they want the den when it does. Do not tell me if it will sink."',
+    [['Show them how to lash it properly', 'It floats. It floats for nearly the whole width of the river, and the big ones are very quiet on the bank.', 'little.help'],
+     ['Let them find out', 'It sinks magnificently. They come up spluttering with a freshwater pearl in one fist and no interest in the big ones at all.', 'little.sink']], 'mystery'),
+]);

@@ -10,6 +10,10 @@ const scene = (id: string, title: string, text: string, choices: Choice[], kind:
 });
 
 export default content('event', [
+  scene('ou_otter_wren_spring', 'At the water', '"Shh. She is teaching them to fish. They are learning to splash."', [['Watch with her a while', 'Neither of you says anything, which seems to be the right thing.']], 'npc'),
+  scene('ou_otter_wren_summer', 'At the water', '"Too hot to hunt. They float on their backs and I write that down as though it were science."', [['Watch with her a while', 'Neither of you says anything, which seems to be the right thing.']], 'npc'),
+  scene('ou_otter_wren_autumn', 'At the water', '"The young ones are nearly her size and still steal from her. I had a brother like that."', [['Watch with her a while', 'Neither of you says anything, which seems to be the right thing.']], 'npc'),
+  scene('ou_otter_wren_winter', 'At the water', '"They have made a slide in the frost. I have been here an hour. My feet have gone and I am not leaving."', [['Watch with her a while', 'Neither of you says anything, which seems to be the right thing.']], 'npc'),
   scene('ou_otter_ask', 'Something in the race', '"Thump. All night, thump. Either my wheel is dying or something lives in the race, and I am too wide for the gap behind the wall. You are not."',
     [['I will look', '"Mill wall. Do not fall in. I would have to explain it."', 'otter.look'], ['Not now', '"It is not going anywhere. That is the trouble."']], 'npc'),
   scene('ou_otter_find', 'Behind the grille', 'A broad wet head looks up at you from a tangle of sacking and sticks. Under her, three blind kits. The thumping is her tail against the sluice board. If the sluice is opened for the milling, the nest floods.',

@@ -24,7 +24,7 @@ export interface OutingState {
   /** the east road: milestones read, the cache taken, the cart (0 untouched, 1 wants a wedge, 2 has one, 3 mended), the season last gifted, the view */
   road: { miles: string[]; cache?: boolean; cart: 0 | 1 | 2 | 3; gift?: number; view?: boolean };
   /** the den under the willow: chapters done (0 to 6), what it is for, who was let in, what was saved from the flood, sacking in hand, season last left something */
-  den: { step: number; friend?: string; kind?: DenKind; let?: boolean; took?: DenKind; sack?: boolean; gift?: number };
+  den: { step: number; friend?: string; kind?: DenKind; let?: boolean; took?: DenKind; sack?: boolean; gift?: number; done?: number; little?: 'help' | 'sink'; littleId?: string };
   /** the season each of the town's repeat favours was last taken */
   regard: { draught?: number; goats?: number };
   /** the wheel mystery: 0 not heard, 1 watch, 2-3 the trail, 4 the choice, 5 to tell, 6 done; how it was come at, how it ended, last season visited */
@@ -36,6 +36,8 @@ export interface OutingState {
   tie?: { done: string[]; share?: number };
   /** the mill race (otter.ts): 1 to look, 2 decided, 3 seen again; what was chosen and in which season */
   otter?: { step: 1 | 2 | 3; pick?: OtterPick; at?: number };
+  /** after the cart (henna.ts): what was chosen, in which season, whether it has paid off, and Henna once she stops here */
+  carter?: { pick: CarterPick; at: number; done?: boolean; id?: string };
   grown: { ch: Partial<Record<StoryKey, 1 | 2 | 3>>; find?: { key: string; done?: boolean }; work: { n: number; stage?: 1 | 2; paid?: number } };
 }
 
@@ -44,6 +46,7 @@ export const DEN_KINDS: readonly DenKind[] = ['watch', 'keep', 'make'];
 export type WheelPath = 'arcane' | 'arms' | 'beast' | 'town';
 export const WHEEL_PATHS: readonly WheelPath[] = ['arcane', 'arms', 'beast', 'town'];
 export type OtterPick = 'holt' | 'move' | 'flush';
+export type CarterPick = 'stop' | 'town' | 'fee';
 export type StoryKey = 'odo' | 'wren' | 'bramble' | 'hollis';
 export const SYS = 'outings';
 const PARCEL_TO = ['hl_herbalist_wren', 'hl_reeve_hollis', 'hl_tamer_bramble'];
@@ -67,7 +70,7 @@ export function read(s: RunState): OutingState {
   const rd = obj(b.road);
   d.road = { miles: list(rd.miles), cart: ([0, 1, 2, 3].includes(rd.cart as number) ? rd.cart : 0) as 0, ...(rd.cache === true ? { cache: true } : {}), ...(typeof rd.gift === 'number' ? { gift: rd.gift } : {}), ...(rd.view === true ? { view: true } : {}) };
   const dn = obj(b.den), kind = (v: unknown) => (DEN_KINDS.includes(v as DenKind) ? v as DenKind : undefined);
-  d.den = { step: Math.min(count(dn.step), 6), ...(typeof dn.friend === 'string' ? { friend: dn.friend } : {}), ...(kind(dn.kind) ? { kind: kind(dn.kind) } : {}), ...(typeof dn.let === 'boolean' ? { let: dn.let } : {}), ...(kind(dn.took) ? { took: kind(dn.took) } : {}), ...(dn.sack === true ? { sack: true } : {}), ...(typeof dn.gift === 'number' ? { gift: dn.gift } : {}) };
+  d.den = { step: Math.min(count(dn.step), 6), ...(typeof dn.friend === 'string' ? { friend: dn.friend } : {}), ...(kind(dn.kind) ? { kind: kind(dn.kind) } : {}), ...(typeof dn.let === 'boolean' ? { let: dn.let } : {}), ...(kind(dn.took) ? { took: kind(dn.took) } : {}), ...(dn.sack === true ? { sack: true } : {}), ...(typeof dn.gift === 'number' ? { gift: dn.gift } : {}), ...(typeof dn.done === 'number' ? { done: dn.done } : {}), ...(dn.little === 'help' || dn.little === 'sink' ? { little: dn.little } : {}), ...(typeof dn.littleId === 'string' ? { littleId: dn.littleId } : {}) };
   const rg = obj(b.regard);
   d.regard = { ...(typeof rg.draught === 'number' ? { draught: rg.draught } : {}), ...(typeof rg.goats === 'number' ? { goats: rg.goats } : {}) };
   const wh = obj(b.wheel), wp = WHEEL_PATHS.includes(wh.path as WheelPath) ? wh.path as WheelPath : undefined, we = wh.end === 'bound' || wh.end === 'freed' ? wh.end : undefined;
@@ -82,6 +85,8 @@ export function read(s: RunState): OutingState {
   const ot = obj(b.otter), op = ['holt', 'move', 'flush'].includes(ot.pick as string) ? ot.pick as OtterPick : undefined;
   // a damaged block that lost the choice goes back to the looking, so it cannot stick part way
   if (ot.step === 1 || ot.step === 2 || ot.step === 3) d.otter = ot.step > 1 && !op ? { step: 1 } : { step: ot.step, ...(op ? { pick: op } : {}), ...(typeof ot.at === 'number' ? { at: ot.at } : {}) };
+  const cr = obj(b.carter);
+  if (['stop', 'town', 'fee'].includes(cr.pick as string) && typeof cr.at === 'number') d.carter = { pick: cr.pick as CarterPick, at: cr.at, ...(cr.done === true ? { done: true } : {}), ...(typeof cr.id === 'string' ? { id: cr.id } : {}) };
   const g = obj(b.grown), f = obj(g.find), j = obj(g.work);
   for (const k of ['odo', 'wren', 'bramble', 'hollis'] as const) {
     const v = obj(b.story)[k]; if (v === 1 || v === 2 || v === 3) d.story[k] = v;
