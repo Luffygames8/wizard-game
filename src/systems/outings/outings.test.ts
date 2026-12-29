@@ -641,6 +641,11 @@ describe('a finished season names nobody', () => {
 });
 
 describe('the mill race', () => {
+  it('still has somewhere to go at midnight, when a planned week ends', () => {
+    const s = hero(10); advanceMinutes(s, 6 * 24 * HOUR); finish(s); until(s, 0); finish(s);
+    expect(opportunities(s).find(r => r.id === 'otter')).toMatchObject({ where: 'Behind the mill', lead: 'Something has been thumping in the mill race' });
+    expect(lookScene(s, 'mill_wall')).toBe('ou_otter_find'); apply(s, 'otter.move', newCtx({ source: 'test' })); expect(read(s).otter).toMatchObject({ step: 2, pick: 'move' });
+  });
   const step = (s: S, name: string) => apply(s, name, newCtx({ source: 'test' }));
   const row = (s: S) => opportunities(s).find(r => r.id === 'otter')!;
   it('asks, finds, decides, shows someone at the water at dusk, and comes up again next season, once', () => {

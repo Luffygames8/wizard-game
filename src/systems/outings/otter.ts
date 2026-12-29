@@ -19,13 +19,17 @@ const known = (s: RunState) => !!s.sys.outings || (isOpeningLife(s) && !!awakeni
 const later = (s: RunState, o: OutingState) => o.otter?.at !== undefined && s.clock.turn > o.otter.at;
 const step = (o: OutingState) => o.otter?.step ?? 0;
 
+/** Odo is about from six until ten at night. Outside that the wall itself can be gone to, so a week's planning that ends at midnight still has somewhere to lead. */
+const odoUp = (s: RunState) => { const odo = s.npcs[ODO], h = calendar(s).hour; return !!odo?.alive && odo.location === 'millbrook' && h >= 6 && h < 22; };
+
 export function otterAsk(s: RunState, o: OutingState, npc: string) {
   if (npc !== ODO || !known(s)) return undefined;
   if (!step(o)) return { id: 'otter', label: 'Ask about the thumping', scene: 'ou_otter_ask' };
   return step(o) === 2 && o.otter!.pick === 'flush' && later(s, o) ? { id: 'otter', label: 'Ask how the race is', scene: 'ou_otter_after_flush' } : undefined;
 }
 export function otterLook(s: RunState, o: OutingState, spot: string): string | undefined {
-  if (step(o) === 1 && spot === 'mill_wall') return 'ou_otter_find';
+  if (spot === 'mill_wall' && (step(o) === 1 || (!step(o) && known(s) && !odoUp(s)))) return 'ou_otter_find';
+  if (spot === 'mill_wall' && step(o) === 2 && o.otter!.pick === 'flush' && later(s, o) && !odoUp(s)) return 'ou_otter_after_flush';
   if (step(o) !== 2 || !later(s, o)) return undefined;
   if (o.otter!.pick === 'holt' && spot === 'mill_wall') return 'ou_otter_after_holt';
   return o.otter!.pick === 'move' && spot === 'willow_bank' ? 'ou_otter_after_move' : undefined;
@@ -39,15 +43,14 @@ export function otterWatcher(s: RunState, o: OutingState): { at: readonly [reado
 /** `lead` is set only while the thing can be taken up this minute. */
 export function otterRow(s: RunState, o: OutingState): { row: Omit<Opportunity, 'place'>; npc?: string } | undefined {
   if (!known(s)) return undefined;
-  const at = step(o), pick = o.otter?.pick, h = calendar(s).hour, inTown = s.location === 'millbrook', odo = s.npcs[ODO];
-  const odoUp = !!odo?.alive && odo.location === 'millbrook' && h >= 6 && h < 22;
+  const at = step(o), pick = o.otter?.pick, inTown = s.location === 'millbrook', up = odoUp(s);
   const base = { id: 'otter', kind: 'mystery' as const, title: 'Something in the mill race', reward: 'Your say in what becomes of it' };
   const lead = (on: boolean, text: string) => (on && inTown ? { lead: text } : {});
-  if (at === 0) return { npc: ODO, row: { ...base, where: 'At his stall', state: 'open', hint: 'Ask Odo about the thumping', ...lead(odoUp, 'Something has been thumping in the mill race') } };
+  if (at === 0) return { npc: up ? ODO : undefined, row: { ...base, where: up ? 'At his stall' : 'Behind the mill', state: 'open', hint: up ? 'Ask Odo about the thumping' : 'Listen from the mill wall', ...lead(true, 'Something has been thumping in the mill race') } };
   if (at === 1) return { row: { ...base, where: 'Behind the mill', state: 'active', hint: 'Look from the mill wall', ...lead(true, 'The thumping behind the mill is still waiting') } };
-  if (at === 3) return { row: { ...base, title: 'The otters', where: 'Done', state: 'done', hint: pick === 'flush' ? 'Settled' : 'Wren watches them at dusk' } };
+  if (at === 3) return { row: { ...base, title: 'The otters', where: 'The mill race', state: 'done', hint: pick === 'flush' ? 'Settled' : 'Wren watches them at dusk' } };
   const due = later(s, o), where = pick === 'flush' ? 'At his stall' : pick === 'holt' ? 'Behind the mill' : 'Over the bridge';
-  return { npc: pick === 'flush' ? ODO : undefined, row: { ...base, title: 'The otters', where: due ? where : pick === 'flush' ? 'Around the mill' : where,
-    state: due ? 'open' : 'waiting', hint: due ? (pick === 'flush' ? 'Ask Odo how the race is' : 'Go and see how they are') : pick === 'flush' ? 'The race is clear' : 'Wren watches them at dusk',
-    ...lead(due && (pick !== 'flush' || odoUp), pick === 'flush' ? 'Odo has something to say about the race' : 'The young otters will have grown') } };
+  return { npc: pick === 'flush' && up ? ODO : undefined, row: { ...base, title: 'The otters', where: pick !== 'flush' ? where : !due ? 'Around the mill' : up ? where : 'Behind the mill',
+    state: due ? 'open' : 'waiting', hint: due ? (pick === 'flush' ? (up ? 'Ask Odo how the race is' : 'Look in from the mill wall') : 'Go and see how they are') : pick === 'flush' ? 'The race is clear' : 'Wren watches them at dusk',
+    ...lead(due, pick === 'flush' ? 'Odo has something to say about the race' : 'The young otters will have grown') } };
 }
