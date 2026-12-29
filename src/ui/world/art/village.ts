@@ -26,6 +26,10 @@ const MARK_ART: Record<string, string> = {
 };
 /** Marks that need more than one sprite to read as what their text says, built from the approved sheets. The first piece is the solid thing itself; the rest dress it. */
 const MARK_PARTS: Record<string, ArtProp[]> = ((part: (frame: string, ox?: number, oy?: number, atlas?: 'terrain') => ArtProp) => ({
+  // a pen: the trough in it, straw at one side, rails behind and posts at the corners
+  beast_pen: [part('trough'), part('hay_pile', 9, -11), part('fence_a', -1, -22), part('fence_post', -17, -5), part('fence_post', 18, -5)],
+  // three small stones set together, the tall one in the middle
+  ward_stones: [part('tablet'), part('rock_small', -15, 1), part('rock_small', 15, -2)],
   mile_one: [part('tablet')], mile_two: [part('tablet')], mile_three: [part('tablet')],
   broken_cart: [part('cart'), part('branch', 14, 2, 'terrain'), part('grass_tuft', -12, 2, 'terrain')],
   waystation: [part('rocks_cluster', 0, -4, 'terrain'), part('log_a', 0, -8, 'terrain')],

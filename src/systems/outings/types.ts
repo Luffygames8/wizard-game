@@ -25,4 +25,6 @@ export interface Opportunity {
   state: OpportunityState;
   /** one line: the next thing to do */
   hint?: string;
+  /** one short line saying why now; set only while the row's thing can really be taken up this minute (the after-planning prompt reads it) */
+  lead?: string;
 }

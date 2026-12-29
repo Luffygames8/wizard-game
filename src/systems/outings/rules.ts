@@ -11,6 +11,7 @@ import { MILES, ROAD_KEEPSAKE, roadLook } from './road';
 import { classmate, DEN_AGES, DEN_KEEPSAKE, denAsk, denLook } from './den';
 import { DEN_KINDS, type DenKind } from './state';
 import { ALMANAC, ALMANAC_AT, MENDS, TOWN_JOBS, TOWN_PAY, townAsk, townJob, townLook } from './town';
+import { otterAsk, otterLook } from './otter';
 import { deeds, SHARE_PAY, VENTURE_AGE, tieAsks, tieLook, tieOpen } from './ties';
 import { canTake, WHEEL_KEEPSAKE, wheelAsk, wheelLook, wheelOpen } from './wheel';
 import { WHEEL_PATHS, type WheelPath } from './state';
@@ -63,6 +64,7 @@ export function asks(s: RunState, npc: string): Ask[] {
   }
   if (npc === ODO && o.box === 'odo') add('tally', 'Ask about the tally box', 'ou_tally_odo');
   if (npc === HOLLIS && o.box === 'hollis') add('tally', 'Ask about the town book', 'ou_tally_hollis');
+  const pool = otterAsk(s, o, npc); if (pool) add(pool.id, pool.label, pool.scene);
   for (const g of tieAsks(o, npc, isChild(s))) add(g.id, g.label, g.scene);
   const sack = denAsk(s, o, npc); if (sack) add(sack.id, sack.label, sack.scene);
   const wheel = wheelAsk(s, o, npc); if (wheel) add(wheel.id, wheel.label, wheel.scene);
@@ -79,6 +81,7 @@ export const ventureReady = (s: RunState, o: OutingState) => ageYears(s) >= VENT
 /** The scene looking at this spot opens now, if any. Pure. */
 export function lookScene(s: RunState, spot: string): string | undefined {
   const road = roadLook(s, read(s), spot); if (road) return road;
+  const pool = otterLook(s, read(s), spot); if (pool) return pool;
   const tied = tieLook(read(s), spot, isChild(s), ventureReady(s, read(s)), s.clock.turn); if (tied) return tied;
   const den = denLook(s, read(s), spot); if (den) return den;
   const errand = errandLook(s, read(s), spot); if (errand) return errand;   // what the hero set out to do comes first
@@ -272,6 +275,23 @@ function take(s: RunState, step: string, ctx: Ctx) {
     woodpile: g => { fx({ op: 'gold', amount: child ? 6 : 24 }); soured(g, 4); },
     shearing: g => { if (here(s, g)) bond(g, 8); },
   };
+  /** the mill race: each step checks the saved state, so it happens once */
+  const otterStep = (what: string, help?: string) => {
+    const at = o.otter?.step ?? 0, pick = o.otter?.pick;
+    if (what === 'look') { if (!at) update(s, u => { u.otter = { step: 1 }; }); return; }
+    if (at <= 1 && (what === 'holt' || what === 'move' || what === 'flush')) {
+      wait(what === 'holt' ? 3 * HOUR : what === 'move' ? 2 * HOUR : HOUR / 2); xp(10);
+      if (what === 'holt' && here(s, WREN)) bond(WREN, 6);
+      if (what === 'move' && here(s, WREN)) bond(WREN, 10);
+      if (what === 'flush') { fx({ op: 'gold', amount: child ? 3 : 12 }); if (here(s, ODO)) bond(ODO, 4); if (here(s, WREN)) bond(WREN, -4); }
+      update(s, u => { u.otter = { step: 2, pick: what, at: s.clock.turn }; });
+    } else if (what === 'after' && at === 2 && s.clock.turn > (o.otter!.at ?? Infinity)) {
+      if (pick === 'holt') { fx({ op: 'item', id: 'pearl', qty: 1 }); if (here(s, ODO)) bond(ODO, 6); }
+      if (pick === 'move' && here(s, WREN)) { bond(WREN, 6); learn(['alchemy', PRACTICE.town], 'once'); }
+      if (pick === 'flush' && help) { if (here(s, ODO)) bond(ODO, 4); if (here(s, WREN)) bond(WREN, 4); }
+      update(s, u => { u.otter = { ...u.otter!, step: 3 }; });
+    }
+  };
   const townStep = (what: string, id?: string) => {
     if (what === 'take') {
       const j = townJob(s, o);
@@ -379,6 +399,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
       if (verb === 'town') townStep(what, ending);
       if (verb === 'den') denStep(what, ending);
       if (verb === 'tie') tieStep(what, ending);
+      if (verb === 'otter') otterStep(what, ending);
       if (verb === 'story') storyStep(what as StoryKey, ending);
       if (verb === 'chapter' || verb === 'find' || verb === 'work') grownStep(verb, what, ending);
       if (verb === 'stone' && STONES.some(x => x[0] === what) && !o.stones.includes(what)) { xp(5); update(s, u => { u.stones.push(what); }); }
