@@ -1,12 +1,13 @@
 /** The list the interface shows: only what the hero has come across, with the next thing to do. Pure. */
 import { find, isOpeningLife, type RunState } from '../../core';
-import { BRAMBLE, ODO, paidThisSeason, ROUND_PAY, roundFor, carrying, SIGHTINGS, STONES, WREN, isChild } from './rules';
+import { ventureReady, BRAMBLE, ODO, paidThisSeason, ROUND_PAY, roundFor, carrying, SIGHTINGS, STONES, WREN, isChild } from './rules';
 import { read } from './state';
 import { MILES } from './road';
 import { PRACTICE } from './practice';
 import { denRow } from './den';
 import { wheelRow } from './wheel';
 import { townRow } from './town';
+import { tieRows } from './ties';
 import { EARNED, holds, PERKS, PERK_FROM, PERK_GIVES, regardAsks } from './regard';
 import { CHAPTERS, chapterStage, findOf, findOpen, isGrown, npcOf, WORK_PAY, workNow } from './grown';
 import { stage, STORIES } from './stories';
@@ -107,6 +108,7 @@ export function opportunities(s: RunState): Opportunity[] {
   }
   const wheel = wheelRow(s, o); if (wheel) add(wheel, wheel.where === 'At his stall' ? 'hl_miller_odo' : undefined);
   const job = townRow(s, o, spot => SPOT_NAMES[spot] ?? 'Around town'); if (job) add(job.row, job.npc);
+  for (const t of tieRows(o, isChild(s), ventureReady(s, o), s.clock.turn, npc => SPOT_OF[npc])) add(t.row, t.npc);
   const road = o.road;
   if (road.miles.length) add({ id: 'road_miles', kind: 'mystery', title: 'What the milestones say', reward: 'Whatever was left behind',
     where: road.cache ? 'Done' : road.miles.length === MILES.length ? 'The waystation on the east road' : 'Along the east road',

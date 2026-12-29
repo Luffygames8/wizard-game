@@ -562,3 +562,38 @@ describe('a grown New Life character who planned a childhood', () => {
     expect(opportunities(hero(16)).map(r => r.id)).not.toContain('round');
   });
 });
+
+describe('old ties: a childhood about town is remembered after sixteen', () => {
+  const step = (s: S, name: string) => apply(s, name, newCtx({ source: 'test' }));
+  const friendOf = (s: S) => classmate(s)!;
+  /** a New Life child with every deed done, then grown */
+  function grownWithPast(seed = 7) {
+    const s = newOpeningRun({ seed }, metaFor('all')); s.location = 'millbrook';
+    s.sys.outings = { v: 1, story: { odo: 3, wren: 3, hollis: 3 }, wander: { stage: 3 }, box: 'odo', den: { step: 6, kind: 'keep', took: 'keep', friend: friendOf(s), let: false } };
+    step(s, 'road.view');   // any step taken as a child notes what has been done
+    advanceMinutes(s, 9 * 365 * 24 * HOUR); finish(s); expect(ageYears(s)).toBeGreaterThanOrEqual(18);
+    return s;
+  }
+  it('opens each tie once, lists it, pays it once, and survives a save', () => {
+    let s = grownWithPast();
+    expect([...read(s).young!].sort()).toEqual(['box', 'den', 'hollis', 'kid', 'odo', 'wren']);
+    const ids = opportunities(s).map(r => r.id);
+    for (const k of ['odo', 'wren', 'hollis', 'kid', 'box']) { expect(ids).toContain(`tie_${k}`); expect(asks(s, k === 'odo' ? ODO : k === 'wren' ? WREN : k === 'kid' ? BRAMBLE : HOLLIS).map(a => a.id)).toContain(`tie_${k}`); }
+    const gold = s.gold; step(s, 'tie.odo.a'); expect(s.gold).toBe(gold + 45); step(s, 'tie.odo.a'); step(s, 'tie.odo.b'); expect(s.gold).toBe(gold + 45);
+    for (const k of ['wren', 'hollis', 'kid', 'box']) step(s, `tie.${k}.b`);
+    s = deserialize(serialize(s, 0));
+    expect(read(s).tie!.done).toEqual(['odo', 'wren', 'hollis', 'kid', 'box']);
+    expect(opportunities(s).map(r => r.id).filter(i => i.startsWith('tie_') && i !== 'tie_den')).toEqual([]);
+  });
+  it('the venture pays its half once a season from the den', () => {
+    const s = grownWithPast(); expect(lookScene(s, 'den')).toBe('ou_tie_den');
+    step(s, 'tie.den.a'); const gold = s.gold; expect(lookScene(s, 'den')).not.toBe('ou_tie_share'); step(s, 'tie.share'); expect(s.gold).toBe(gold);
+    advanceMinutes(s, 91 * 24 * HOUR); finish(s); expect(lookScene(s, 'den')).toBe('ou_tie_share');
+    const before = s.gold; step(s, 'tie.share'); step(s, 'tie.share'); expect(s.gold).toBe(before + 8);
+  });
+  it('a childhood that was planned, or deeds done only when grown, open none', () => {
+    const s = newOpeningRun({ seed: 7 }, metaFor('all')); s.location = 'millbrook'; advanceMinutes(s, 7 * 365 * 24 * HOUR); finish(s);
+    s.sys.outings = { v: 1, story: { odo: 3 }, box: 'odo' }; step(s, 'road.view');
+    expect(read(s).young).toBeUndefined(); expect(opportunities(s).some(r => r.id.startsWith('tie_'))).toBe(false);
+  });
+});

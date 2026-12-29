@@ -73,3 +73,6 @@ one taken on waits, and eight different ones make the Millbrook Almanac.
 ## Not done yet
 Repeat jobs rotate recipient and herb but reuse their lines. A successor can find the box again: carrying it over needs a change in the succession system (coordinator's file).
 No new indoor places. Practice in a childhood interest is not tied to these (it would need the childhood system). Sightings and stones have no drawn markers until art provides them.
+
+## Old ties (childhood remembered after sixteen)
+What is done about town before sixteen is noted (`s.sys.outings.young`, additive; older child saves pick it up at their next outing step). After sixteen each noted deed opens one return, once: Odo (wheel story), Wren (night flower), Hollis (boundary story; millers' tallies), Bramble (the lost kid), and at eighteen the den classmate's crate venture, which can pay a share each season. Each offers a choice between two rewards. A childhood that was planned loses nothing; it simply has no such returns.
