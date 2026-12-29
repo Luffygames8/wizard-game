@@ -726,6 +726,10 @@ describe('what comes of things', () => {
     }
     expect(seen).toEqual(['river_holt', 'flood', 'buyer', 'apprentice', 'letter', 'quarrel']);
   });
+  it('is found on the first look at the waystation, ahead of the hearth', () => {
+    const s = hero(16); s.sys.outings = { v: 1, road: { miles: [], cart: 3 }, otter: { step: 3, pick: 'holt', at: -1 }, carter: { pick: 'stop', at: -1, done: true }, after: { done: { river_holt: '1', flood: '1' }, last: -1 } } as never;
+    expect(lookScene(s, 'waystation')).toBe('ou_after_buyer');
+  });
   it('depends on the choice made and the character: no chain without the outing, a strength choice only for those who have it', () => {
     expect(open(hero(16))).toBeUndefined();
     for (const pick of ['holt', 'move', 'flush']) { const s = hero(16); s.sys.outings = { v: 1, otter: { step: 3, pick, at: -1 } } as never; expect(open(s)).toBeTruthy(); expect(current(s, read(s))).toBe(`river_${pick}`); }

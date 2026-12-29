@@ -87,7 +87,8 @@ export const ventureReady = (s: RunState, o: OutingState) => ageYears(s) >= VENT
 export function lookScene(s: RunState, spot: string): string | undefined {
   const carter = hennaLook(s, read(s), spot); if (carter) return carter;
   const little = littleLook(s, read(s), spot); if (little) return little;
-  const road = roadLook(s, read(s), spot); if (road) return road;
+  const road = roadLook(s, read(s), spot);
+  if (road) return (road.startsWith('ou_left_') && afterLook(s, read(s), spot)) || road;   // and before the hearth's seasonal leaving
   const pool = otterLook(s, read(s), spot); if (pool) return pool;
   const tied = tieLook(read(s), spot, isChild(s), ventureReady(s, read(s)), s.clock.turn); if (tied) return tied;
   const den = denLook(s, read(s), spot);
