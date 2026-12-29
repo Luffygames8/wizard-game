@@ -226,17 +226,17 @@ export default [
   content('presence', [
     {
       id: 'hl_miller_odo',
-      routine: [{ hours: [8, 18], map: 'millbrook', anchor: 'stall_front' }, { hours: [18, 22], map: 'millbrook_inn', anchor: 'seat1' }],
+      routine: [{ hours: [6, 18], map: 'millbrook', anchor: 'stall_front' }, { hours: [18, 22], map: 'millbrook_inn', anchor: 'seat1' }],
       barks: ['Prices are what they are. The mill does not care about my feelings.', 'Flour, rope, rumours. Two of those are free.', 'Weighed fair, always. Ask anyone. Ask the scales.'],
     },
     {
       id: 'hl_reeve_hollis',
-      routine: [{ hours: [9, 17], map: 'millbrook', anchor: 'square' }, { hours: [17, 21], map: 'millbrook_inn', anchor: 'seat2' }],
+      routine: [{ hours: [6, 17], map: 'millbrook', anchor: 'square' }, { hours: [17, 21], map: 'millbrook_inn', anchor: 'seat2' }],
       barks: ['The crown wants its tithe. The town wants a new bridge. Guess which I hear more about.', 'Keep your nose clean and your boots dry, and we will get along.'],
     },
     {
       id: 'hl_herbalist_wren',
-      routine: [{ hours: [7, 17], map: 'millbrook', anchor: 'garden' }],
+      routine: [{ hours: [6, 17], map: 'millbrook', anchor: 'garden' }],
       barks: ['Do not step on the sage. I will know.', 'Willow bark for fever, yarrow for cuts. Mind which is which.'],
     },
     {

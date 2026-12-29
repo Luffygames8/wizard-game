@@ -19,6 +19,8 @@ export interface OutingState {
   /** the townspeople's own stories: 0 (absent) not started, 1 to go and see, 2 to tell, 3 done */
   story: Partial<Record<StoryKey, 1 | 2 | 3>>;
   /** sixteen and older: later chapters (1 go, 2 tell, 3 done), the calling's find, and town work (stage 1 to do, 2 to report) */
+  /** once-a-life lessons that could not be taken in yet (a rank was waiting on proof): paid on a later occasion */
+  owed?: Record<string, number>;
   grown: { ch: Partial<Record<StoryKey, 1 | 2 | 3>>; find?: { key: string; done?: boolean }; work: { n: number; stage?: 1 | 2; paid?: number } };
 }
 
@@ -40,6 +42,8 @@ export function read(s: RunState): OutingState {
   if (b.box === 'odo' || b.box === 'hollis' || b.box === 'kept') d.box = b.box;
   if (b.told === true) d.told = true;
   if (b.owned === true) d.owned = true;
+  const owed = Object.entries(obj(b.owed)).filter((e): e is [string, number] => typeof e[1] === 'number' && e[1] > 0);
+  if (owed.length) d.owed = Object.fromEntries(owed);
   const g = obj(b.grown), f = obj(g.find), j = obj(g.work);
   for (const k of ['odo', 'wren', 'bramble', 'hollis'] as const) {
     const v = obj(b.story)[k]; if (v === 1 || v === 2 || v === 3) d.story[k] = v;

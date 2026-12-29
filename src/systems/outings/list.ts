@@ -1,7 +1,8 @@
 /** The list the interface shows: only what the hero has come across, with the next thing to do. Pure. */
-import { find, type RunState } from '../../core';
+import { find, isOpeningLife, type RunState } from '../../core';
 import { BRAMBLE, ODO, paidThisSeason, ROUND_PAY, roundFor, carrying, SIGHTINGS, STONES, WREN, isChild } from './rules';
 import { read } from './state';
+import { PRACTICE } from './practice';
 import { CHAPTERS, chapterStage, findOf, findOpen, isGrown, npcOf, WORK_PAY, workNow } from './grown';
 import { stage, STORIES } from './stories';
 import type { Opportunity } from './types';
@@ -22,13 +23,13 @@ export function opportunities(s: RunState): Opportunity[] {
   const next = carrying(s, o) ?? roundFor(s, o);
   if ((round.n || round.to) && next) {
     const to = next, held = !!carrying(s, o);
-    add({ id: 'round', kind: 'job', title: 'Odo’s rounds', reward: `${isChild(s) ? ROUND_PAY.child : ROUND_PAY.grown} gold and goodwill, once a season`,
+    add({ id: 'round', kind: 'job', title: 'Odo’s rounds', reward: `${isChild(s) ? `${ROUND_PAY.child} gold and goodwill` : `${ROUND_PAY.grown} gold, goodwill${isOpeningLife(s) ? ' and exploration practice' : ''}`}, once a season`,
       where: held && !round.given ? `Take the parcel to ${person(to).name}` : 'Odo, at his stall',
       state: held ? 'active' : paidThisSeason(s, round.paid) ? 'waiting' : 'open',
       hint: held ? (round.given ? 'Tell Odo it arrived' : `Carry it to ${person(to).name}`) : paidThisSeason(s, round.paid) ? 'Nothing more to carry this season' : 'Ask Odo for something to carry' }, ODO);
   }
   if (basket.n || basket.want) {
-    add({ id: 'basket', kind: 'gathering', title: 'Wren’s basket', reward: isChild(s) ? 'Wren’s goodwill, once a season' : 'Silverleaf and goodwill, once a season',
+    add({ id: 'basket', kind: 'gathering', title: 'Wren’s basket', reward: isChild(s) ? 'Wren’s goodwill, once a season' : `Silverleaf${isOpeningLife(s) ? ', alchemy practice' : ''} and goodwill, once a season`,
       where: basket.want && !basket.got ? HERB_PLACE[basket.want] : 'Wren, in her garden',
       state: basket.want ? 'active' : paidThisSeason(s, basket.paid) ? 'waiting' : 'open',
       hint: basket.want ? (basket.got ? 'Take the herbs to Wren' : 'Find the herb and cut it') : paidThisSeason(s, basket.paid) ? 'Her basket is full for this season' : 'Offer to gather for her' }, WREN);
@@ -60,15 +61,20 @@ export function opportunities(s: RunState): Opportunity[] {
       hint: at === 1 ? t.there : at === 2 ? `Tell ${person(t.npc).name} what you found` : 'You have their keepsake' }, t.npc);
   }
   for (const c of CHAPTERS) {
-    const at = chapterStage(o, c.key); if (!at) continue;
-    const npc = npcOf(c.key);
+    const at = chapterStage(o, c.key), npc = npcOf(c.key);
+    if (!at) {   // a finished childhood story points the grown hero back to its person
+      if (isGrown(s) && o.story[c.key] === 3) add({ id: `chapter_${c.key}`, kind: 'errand', title: c.title, reward: 'Friendship, and something for your trouble',
+        where: person(npc).name, state: 'open', hint: `Call on ${person(npc).name}` }, npc);
+      continue;
+    }
     add({ id: `chapter_${c.key}`, kind: 'errand', title: c.title, reward: 'Friendship, and something for your trouble',
       where: at === 1 ? c.place : at === 2 ? person(npc).name : 'Done', state: at === 3 ? 'done' : 'active',
       hint: at === 1 ? c.there : at === 2 ? `Tell ${person(npc).name} what you found` : 'Settled between you' }, npc);
   }
-  if (isGrown(s) && (o.grown.work.stage || o.grown.work.n || o.grown.find)) {
+  // the Reeve's work is posted openly to grown New Life characters and to anyone who has done something for the town
+  if (isGrown(s) && (isOpeningLife(s) || s.sys.outings)) {
     const w = o.grown.work, job = workNow(o), hollis = 'hl_reeve_hollis';
-    add({ id: 'work', kind: 'job', title: 'Town work', reward: `${WORK_PAY} gold or more, once a season`,
+    add({ id: 'work', kind: 'job', title: 'Town work', reward: `${WORK_PAY} gold or more${isOpeningLife(s) ? ` and ${find('powerSystem', PRACTICE.work[job.id as keyof typeof PRACTICE.work][0])?.name ?? 'skill'} practice` : ''}, once a season`,
       where: w.stage === 1 ? job.place : 'The Reeve, on the square',
       state: w.stage ? 'active' : w.paid === s.clock.turn ? 'waiting' : 'open',
       hint: w.stage === 1 ? job.there : w.stage === 2 ? 'Report to the Reeve' : w.paid === s.clock.turn ? 'Nothing more this season' : 'Ask the Reeve for work' }, hollis);
