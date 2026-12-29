@@ -18,7 +18,7 @@ export function denLook(s: RunState, o: OutingState, spot: string): string | und
   if (spot === 'carved_tree') return d.step === 4 && age >= DEN_AGES[4] ? 'ou_den_names' : undefined;
   if (spot !== 'den' || !isOpeningLife(s)) return undefined;
   if (d.step === 6) return d.let && d.gift !== s.clock.turn ? 'ou_den_left' : undefined;
-  if (d.step === 0 && age >= COMING_OF_AGE) return 'ou_den_old';
+  if (d.step === 0 && age >= COMING_OF_AGE) return 'ou_den_found_grown';   // late is not lost
   if (age < DEN_AGES[d.step]) return undefined;
   return ['ou_den_found', d.sack ? 'ou_den_roof' : 'ou_den_leak', 'ou_den_small', `ou_den_flood`, undefined, `ou_den_last_${d.let ? 'in' : 'out'}`][d.step];
 }
@@ -31,10 +31,10 @@ const NEXT = ['Look under the willow', 'The roof leaks: find something to cover 
 export function denRow(s: RunState, o: OutingState): Omit<Opportunity, 'place'> | undefined {
   const d = o.den, age = ageYears(s);
   // before it is found, a classmate's hints point to it, once the hero has started getting about
-  if (!isOpeningLife(s) || (d.step === 0 && (!s.sys.outings || age >= COMING_OF_AGE))) return undefined;
+  if (!isOpeningLife(s) || (d.step === 0 && !s.sys.outings)) return undefined;
   const waiting = d.step < 6 && age < DEN_AGES[d.step];
   const gift = d.step === 6 && d.let && d.gift !== s.clock.turn;
-  return { id: 'den', kind: 'mystery', title: d.step ? 'The den under the willow' : 'Something your classmate keeps hinting at',
+  return { id: 'den', kind: 'mystery', title: d.step ? 'The den under the willow' : 'A hollow your classmate keeps hinting at',
     reward: d.step === 6 ? 'What the little ones leave' : 'A place of your own, and something to keep from it',
     where: d.step === 4 ? 'The old beech' : d.step === 1 && !d.sack && !waiting ? 'Odo’s stall' : 'Under the willow, over the bridge',
     state: d.step === 6 ? (gift ? 'open' : d.let ? 'waiting' : 'done') : waiting ? 'locked' : d.step ? 'active' : 'open',
