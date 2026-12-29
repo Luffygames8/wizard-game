@@ -11,6 +11,8 @@ import { MILES, ROAD_KEEPSAKE, roadLook } from './road';
 import { classmate, DEN_AGES, DEN_KEEPSAKE, denAsk, denLook } from './den';
 import { DEN_KINDS, type DenKind } from './state';
 import { ALMANAC, ALMANAC_AT, MENDS, TOWN_JOBS, TOWN_PAY, townAsk, townJob, townLook } from './town';
+import { AFTERS, type AfterKey } from '../../data/outings/after.table';
+import { afterLook, current } from './after';
 import { generateNpc } from '../social/npcs';
 import { hennaLook } from './henna';
 import { littleLook, littleOpen } from './little';
@@ -85,13 +87,16 @@ export const ventureReady = (s: RunState, o: OutingState) => ageYears(s) >= VENT
 export function lookScene(s: RunState, spot: string): string | undefined {
   const carter = hennaLook(s, read(s), spot); if (carter) return carter;
   const little = littleLook(s, read(s), spot); if (little) return little;
-  const road = roadLook(s, read(s), spot); if (road) return road;
+  const road = roadLook(s, read(s), spot);
+  if (road) return (road.startsWith('ou_left_') && afterLook(s, read(s), spot)) || road;   // and before the hearth's seasonal leaving
   const pool = otterLook(s, read(s), spot); if (pool) return pool;
   const tied = tieLook(read(s), spot, isChild(s), ventureReady(s, read(s)), s.clock.turn); if (tied) return tied;
-  const den = denLook(s, read(s), spot); if (den) return den;
+  const den = denLook(s, read(s), spot);
+  if (den) return (den === 'ou_den_left' && afterLook(s, read(s), spot)) || den;   // something new there comes before the season's coin
   const errand = errandLook(s, read(s), spot); if (errand) return errand;   // what the hero set out to do comes first
   const wheel = wheelLook(s, read(s), spot); if (wheel) return wheel;
   const town = townLook(s, read(s), spot); if (town) return town;
+  const follows = afterLook(s, read(s), spot); if (follows) return follows;   // after anything already in hand
   const job = jobScene(s, spot), own = storyLook(s, spot) ?? findLook(s, read(s), spot);
   // a story or a find beats a passing sighting; a find (grown only) also beats reading a stone, which waits for the next look
   return own && (!job || /^ou_(see|hint)_/.test(job) || (own.startsWith('ou_find_') && job.startsWith('ou_stone_'))) ? own : job;
@@ -233,7 +238,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
     // chosen when the den is found and kept: growing up or moving away does not swap them for someone else
     const id = d.friend ?? classmate(s);
     const friend = () => { if (id && s.npcs[id]?.alive) bond(id, 3); };
-    const next = (n: number, extra: Partial<OutingState['den']> = {}) => { xp(15); friend(); update(s, u => { u.den = { ...u.den, ...extra, ...(id ? { friend: id } : {}), step: n, ...(n === 6 ? { done: s.clock.turn, ...(u.den.let && !u.den.littleId ? { littleId: newcomer('outings:little', undefined, true, 9) } : {}) } : {}) }; }); };
+    const next = (n: number, extra: Partial<OutingState['den']> = {}) => { xp(15); friend(); update(s, u => { u.den = { ...u.den, ...extra, ...(id ? { friend: id } : {}), step: n, ...(n === 6 ? { done: s.clock.turn, ...(u.den.let && !u.den.littleId ? { littleId: newcomer('outings:little', undefined, true, 9, 'child') } : {}) } : {}) }; }); };
     if (what === 'left') { if (d.step === 6 && d.let && d.gift !== s.clock.turn) { fx({ op: 'gold', amount: 1 }); update(s, u => { u.den.gift = s.clock.turn; }); } return; }
     if (what === 'sack') { if (d.step === 1 && age >= DEN_AGES[1]) update(s, u => { u.den.sack = true; }); return; }
     if (age < DEN_AGES[d.step]) return;
@@ -303,25 +308,25 @@ function take(s: RunState, step: string, ctx: Ctx) {
     }
   };
   /** someone to stand where the choice put them; drawn from a stream of its own, so nothing else in the run moves */
-  const newcomer = (key: string, name: string | undefined, young: boolean, age: number) => withDerivedRng(s, key, () => {
-    const n = generateNpc(s, { location: 'millbrook', age }); if (name) n.name = name; n.young = young; return n.id;
+  const newcomer = (key: string, name: string | undefined, young: boolean, age: number, role: string) => withDerivedRng(s, key, () => {
+    const n = generateNpc(s, { location: 'millbrook', age }); if (name) n.name = name; n.young = young; n.role = role; n.class = undefined; return n.id;
   });
   const hennaStep = (what: string, part?: string) => {
     const c = o.carter;
     if (what === 'stop' || what === 'town' || what === 'fee') {
       if (c || o.road.cart !== 3) return;
-      const id = what === 'stop' ? newcomer('outings:henna', 'Henna', false, 34) : undefined;
+      const id = what === 'stop' ? newcomer('outings:henna', 'Henna', false, 34, 'carter') : undefined;
       if (what === 'fee') fx({ op: 'gold', amount: child ? 3 : 15 });
       xp(10); update(s, u => { u.carter = { pick: what, at: s.clock.turn, ...(id ? { id } : {}) }; });
     } else if (c && !c.done && s.clock.turn > c.at && (what === 'after' || (what === 'back' && c.pick === 'fee'))) {
       let id = c.id;
-      if (what === 'back') { id = newcomer('outings:henna', 'Henna', false, 34); fx({ op: 'ingredient', id: 'silverleaf', qty: 1 }); }
+      if (what === 'back') { id = newcomer('outings:henna', 'Henna', false, 34, 'carter'); fx({ op: 'ingredient', id: 'silverleaf', qty: 1 }); }
       else if (c.pick === 'stop') fx({ op: 'ingredient', id: 'silverleaf', qty: 3 });
       else if (c.pick === 'town') {
         if (part === 'give') { if (here(s, HOLLIS)) bond(HOLLIS, 8); if (here(s, ODO)) bond(ODO, 4); }
         else fx({ op: 'gold', amount: child ? 5 : 25 });
       }
-      update(s, u => { u.carter = { ...u.carter!, pick: what === 'back' ? 'stop' : u.carter!.pick, done: true, ...(id ? { id } : {}) }; });
+      update(s, u => { u.carter = { ...u.carter!, pick: what === 'back' ? 'stop' : u.carter!.pick, done: true, ...(id ? { id } : {}), ...(what === 'back' ? { back: true } : {}) }; });
     }
   };
   const littleStep = (what: string) => {
@@ -330,6 +335,18 @@ function take(s: RunState, step: string, ctx: Ctx) {
     if (what === 'help') { if (friend && here(s, friend)) bond(friend, 6); }
     else fx({ op: 'item', id: 'pearl', qty: 1 });
     update(s, u => { u.den = { ...u.den, little: what }; });
+  };
+  /** what comes of things: only the one in front of the hero, only a choice this character has, once */
+  const afterStep = (key: string, pick?: string) => {
+    if (current(s, o) !== key) return;
+    const c = AFTERS[key as AfterKey].choices[Number(pick)];
+    if (!c || (c.path && !canTake(s, c.path))) return;
+    wait(HOUR); xp(10);
+    if (c.gold) fx({ op: 'gold', amount: Math.max(c.gold, -s.gold) });   // a light purse pays what it holds; the choice is never refused
+    if (c.pearl) fx({ op: 'item', id: 'pearl', qty: 1 });
+    if (c.leaves) fx({ op: 'ingredient', id: 'silverleaf', qty: c.leaves });
+    for (const [npc, amount] of Object.entries(c.rel ?? {})) if (here(s, npc)) bond(npc, amount);
+    update(s, u => { u.after = { done: { ...u.after?.done, [key]: pick! }, last: s.clock.turn }; });
   };
   const townStep = (what: string, id?: string) => {
     if (what === 'take') {
@@ -440,6 +457,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
       if (verb === 'tie') tieStep(what, ending);
       if (verb === 'otter') otterStep(what, ending);
       if (verb === 'henna') hennaStep(what, ending);
+      if (verb === 'after') afterStep(what, ending);
       if (verb === 'little') littleStep(what);
       if (verb === 'story') storyStep(what as StoryKey, ending);
       if (verb === 'chapter' || verb === 'find' || verb === 'work') grownStep(verb, what, ending);

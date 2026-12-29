@@ -11,6 +11,7 @@ import { tieRows } from './ties';
 import { otterRow } from './otter';
 import { hennaRow } from './henna';
 import { littleOpen } from './little';
+import { afterRow } from './after';
 import { EARNED, holds, PERKS, PERK_FROM, PERK_GIVES, regardAsks } from './regard';
 import { CHAPTERS, chapterStage, findOf, findOpen, isGrown, npcOf, WORK_PAY, workNow } from './grown';
 import { stage, STORIES } from './stories';
@@ -117,6 +118,7 @@ export function opportunities(s: RunState): Opportunity[] {
   const wheel = wheelRow(s, o); if (wheel) add(wheel, wheel.where === 'At his stall' ? 'hl_miller_odo' : undefined);
   const job = townRow(s, o, spot => SPOT_NAMES[spot] ?? 'Around town'); if (job) add(job.row, job.npc);
   const pool = otterRow(s, o); if (pool) add(pool.row, pool.npc);
+  const follows = afterRow(s, o); if (follows) out.unshift({ place: 'millbrook', ...follows });   // what follows from the hero's own choices leads the list
   for (const t of tieRows(o, isChild(s), ventureReady(s, o), s.clock.turn, npc => SPOT_OF[npc])) add(t.row, t.npc);
   const road = o.road;
   if (road.miles.length) add({ id: 'road_miles', kind: 'mystery', title: 'What the milestones say', reward: 'Whatever was left behind',
