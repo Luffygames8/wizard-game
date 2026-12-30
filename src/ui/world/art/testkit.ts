@@ -21,7 +21,7 @@ export const tex = (v: number, n = 16): Tex => { const d = new Uint8ClampedArray
 export const frames: AtlasDoc['frames'] = {}; for (const id of ['g_plain_0', 'g_meadow_0', 'g_shade_0', 'p_dirt_0', 'p_worn_0', 's_cob_0', 's_flag_0', 's_orn_0', 'f_plain_0', 'f_furrow_h_0', 'f_furrow_v_0', 'w_deep_0', 'w_shallow_0', 'p_trample_1']) frames[id] = { x: 0, y: 0, w: 16, h: 16, ax: 8, ay: 15 };
 frames.tree_a = { x: 0, y: 0, w: 40, h: 56, ax: 20, ay: 55, group: 'tree' }; frames.house = { x: 0, y: 0, w: 96, h: 96, ax: 48, ay: 95, group: 'building' };
 export const atlas = (): Atlas => ({ doc: { image: '', width: 64, height: 64, tilePx: 32, frames } as AtlasDoc, img: {} as CanvasImageSource, pixels: id => { const f = frames[id]; return tex(id.length * 13, f.w) as Tex & { w: number; h: number }; } });
-export const pack = (): ArtPack => ({ env: atlas(), hero: atlas(), terrain: atlas() });
+export const pack = (): ArtPack => ({ env: atlas(), hero: atlas(), terrain: atlas(), interior: atlas() });
 /** a W x H map: grass, a river column, a road row, a few trees and houses */
 export function world(W: number, H: number) {
   const rows: string[] = []; for (let y = 0; y < H; y++) { let r = ''; for (let x = 0; x < W; x++) r += x > 3 && x < 7 ? 'w' : y === 5 ? 'p' : 'g'; rows.push(r); }

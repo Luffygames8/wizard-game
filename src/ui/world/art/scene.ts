@@ -277,15 +277,15 @@ export class ArtScene {
     this.objects.sort((a, b) => a.sortY - b.sortY || a.x - b.x);
   }
   private drawable(p: ArtProp): Drawable | null {
-    const T = this.art.tilePx; const atl = p.atlas === 'terrain' ? this.pack.terrain : this.pack.env; const f = atl.doc.frames[p.frame]; if (!f) return null;
+    const T = this.art.tilePx; const atl = p.atlas ? this.pack[p.atlas] : this.pack.env; const f = atl.doc.frames[p.frame]; if (!f) return null;
     const ax = p.tx * T + T / 2 + (p.ox ?? 0), ay = p.ty * T + T + (p.oy ?? 0);
-    return { f, id: p.frame, x: ax - f.ax, y: ay - f.ay, sortY: rowKey(p.ty, T), layer: p.layer ?? f.layer ?? 'object', atlas: p.atlas === 'terrain' ? this.pack.terrain : undefined };
+    return { f, id: p.frame, x: ax - f.ax, y: ay - f.ay, sortY: rowKey(p.ty, T), layer: p.layer ?? f.layer ?? 'object', atlas: p.atlas ? this.pack[p.atlas] : undefined };
   }
   /** pieces added by what has happened in this life (scenery.ts): drawn live with the standing objects, never baked, not solid */
   private extra: Drawable[] = []; private extraKey = '';
   setScenery(keys: readonly string[]) {
     const key = keys.join(); if (key === this.extraKey) return; this.extraKey = key;
-    this.extra = sceneryProps(this.map.id, keys).flatMap(p => this.drawable(p) ?? []);
+    this.extra = sceneryProps(this.map, keys).flatMap(p => this.drawable(p) ?? []);
   }
   /** Replace the lighting (a future time-of-day or weather system calls this): shadow masks depend on it, so they and the baked chunks are rebuilt. */
   setLighting(l: Lighting) { this.lighting = l; this.maskCache.clear(); for (const c of this.chunks.values()) c.cv.width = c.cv.height = 0; this.chunks.clear(); this.bakedChunks = 0; this.onChunk?.(); }
@@ -297,7 +297,7 @@ export class ArtScene {
   }
   private maskFor(d: Drawable, kind: ShadowKind): ShadowMask {
     let m = this.maskCache.get(d.id); if (m) return m; const T = this.art.tilePx;
-    const foot = d.f.footprint ? d.f.footprint[0] * T : Math.min(d.f.w, T * 2); const px = this.pack.env.pixels(d.id);
+    const foot = d.f.footprint ? d.f.footprint[0] * T : Math.min(d.f.w, T * 2); const px = (d.atlas ?? this.pack.env).pixels(d.id);
     m = shadowMask(px, d.f.ax, d.f.ay, kind, this.lighting, kind === 'building' ? Math.min(d.f.w * 0.9, foot) : Math.min(d.f.w * 0.8, foot)); this.maskCache.set(d.id, m); return m;
   }
   /** The static shadows that fall inside one chunk, painted in the same order as the old whole-map layer (chunk origins are even, so the half-tone rim parity is unchanged). */
@@ -333,14 +333,14 @@ export class ArtScene {
     const vis = (d: Drawable) => d.x + d.f.w > cx && d.x < cx + w && d.y + d.f.h > cy && d.y < cy + h;
     const blit = (d: Drawable) => { c.drawImage((d.atlas ?? this.pack.env).img, d.f.x, d.f.y, d.f.w, d.f.h, d.x - cx, d.y - cy, d.f.w, d.f.h); };
     for (const d of this.decks) if (vis(d)) blit(d);   // the bridge deck lies over the water, under everything that stands
-    const objs = this.objects.filter(vis); for (const d of this.extra) if (vis(d)) objs.push(d); for (const d of tall) if (vis(d)) objs.push(d);
+    const objs = this.objects.filter(vis); for (const d of this.extra) if (d.layer !== 'overhead' && vis(d)) objs.push(d); for (const d of tall) if (vis(d)) objs.push(d);
     if (this.wooded) this.softenEdges(c, cx, cy, w, h);
     for (const e of drawOrder(objs, actors)) {
       if (e.kind === 'actor') { e.item.draw(c); continue; }
       const d = e.item; blit(d);
       if (d.wheel) { const wf = d.wheel.f; c.drawImage(img, wf.x, wf.y, wf.w, wf.h, d.wheel.x - wf.ax - cx, d.wheel.y - wf.ay - cy, wf.w, wf.h); const sp = d.wheel.splash[Math.floor(t / WHEEL_MS) % d.wheel.splash.length]; c.drawImage(img, sp.x, sp.y, sp.w, sp.h, d.wheel.sx - sp.ax - cx, d.wheel.sy - sp.ay - cy, sp.w, sp.h); }
     }
-    for (const d of this.overhead) if (vis(d)) blit(d);
+    for (const d of [...this.overhead, ...this.extra.filter(e => e.layer === 'overhead')]) if (vis(d)) blit(d);
   }
   /** Woodland past the edge of a small map, so a wide screen shows more country and not a black bar. Scenery only: nothing there can be walked to. */
   private drawSurround(c: Ctx, cx: number, cy: number, w: number, h: number) {
