@@ -11,6 +11,8 @@ import { tieRows } from './ties';
 import { otterRow } from './otter';
 import { hennaRow } from './henna';
 import { littleOpen } from './little';
+import { customScene } from './custom';
+import { CUSTOMS } from '../../data/outings/custom.table';
 import { beatById, sitScene } from './sit';
 import { lookScene } from './rules';
 import { afterRow } from './after';
@@ -125,9 +127,16 @@ export function opportunities(s: RunState): Opportunity[] {
   // a matter of the town's: led to only when going there would really open it (something in hand at the same spot comes first)
   const matter = o.sit?.cur ? beatById(o.sit.cur)?.beat : undefined;
   if (matter && sitScene(s, o)) {
+    const line = isGrown(s) ? matter.grownLead ?? matter.lead : matter.lead;
     const opens = lookScene(s, matter.mark) === sitScene(s, o), map = matter.map ?? 'millbrook';
-    out.unshift({ place: 'millbrook', id: 'sit', kind: 'mystery', title: matter.title, reward: 'Your say in it', where: SPOT_NAMES[matter.mark] ?? (map === 'millbrook_road' ? 'The waystation on the east road' : 'Around town'), state: 'open', hint: matter.lead,
-      ...(opens && s.location === 'millbrook' ? { lead: matter.lead, at: { map, mark: matter.mark } } : {}) });
+    out.unshift({ place: 'millbrook', id: 'sit', kind: 'mystery', title: matter.title, reward: 'Your say in it', where: SPOT_NAMES[matter.mark] ?? (map === 'millbrook_road' ? 'The waystation on the east road' : 'Around town'), state: 'open', hint: line,
+      ...(opens && s.location === 'millbrook' ? { lead: line, at: { map, mark: matter.mark } } : {}) });
+  }
+  for (const u of CUSTOMS) {
+    const scene = customScene(s, o, u); if (!scene) continue;
+    const opens = lookScene(s, u.mark) === scene;
+    out.unshift({ place: 'millbrook', id: `custom_${u.key}`, kind: 'mystery', title: u.title, reward: 'Goodwill, once a year', where: SPOT_NAMES[u.mark] ?? (u.map === 'millbrook_road' ? 'The waystation on the east road' : 'Around town'), state: 'open', hint: u.lead,
+      ...(opens && s.location === 'millbrook' ? { lead: u.lead, at: { map: u.map ?? 'millbrook', mark: u.mark } } : {}) });
   }
   const follows = afterRow(s, o); if (follows) out.unshift({ place: 'millbrook', ...follows });   // what follows from the hero's own choices leads the list
   for (const t of tieRows(o, isChild(s), ventureReady(s, o), s.clock.turn, npc => SPOT_OF[npc])) add(t.row, t.npc);

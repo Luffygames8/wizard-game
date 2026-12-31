@@ -13,6 +13,7 @@ import { DEN_KINDS, type DenKind } from './state';
 import { ALMANAC, ALMANAC_AT, MENDS, TOWN_JOBS, TOWN_PAY, townAsk, townJob, townLook } from './town';
 import { AFTERS, type AfterKey } from '../../data/outings/after.table';
 import { afterLook, current } from './after';
+import { customBy, customLook, customScene, yearOf } from './custom';
 import { beatById, gate, showSit, sitLook } from './sit';
 import { generateNpc } from '../social/npcs';
 import { hennaLook } from './henna';
@@ -88,7 +89,7 @@ export const ventureReady = (s: RunState, o: OutingState) => ageYears(s) >= VENT
 export function lookScene(s: RunState, spot: string): string | undefined {
   const got = outingScene(s, spot);
   // a matter of the town’s waits behind anything in hand, but not behind a leaving, a sighting or a stone that will still be there tomorrow
-  return got && !/^ou_(left_|see_|hint_|den_left|stone_|find_)/.test(got) ? got : sitLook(s, read(s), spot) ?? got;
+  return got && !/^ou_(left_|see_|hint_|den_left|stone_|find_)/.test(got) ? got : sitLook(s, read(s), spot) ?? customLook(s, read(s), spot) ?? got;
 }
 function outingScene(s: RunState, spot: string): string | undefined {
   const carter = hennaLook(s, read(s), spot); if (carter) return carter;
@@ -367,6 +368,14 @@ function take(s: RunState, step: string, ctx: Ctx) {
     update(s, u => { u.sit = { done: { ...u.sit?.done, [id]: { pick: c.id, at: s.clock.turn } }, last: s.clock.turn }; });
     showSit(s);
   };
+  /** a yearly custom: only when due, once */
+  const customStep = (key: string, pick?: string) => {
+    const u = customBy(key); if (!u || !customScene(s, o, u)) return;
+    const n = o.custom?.[key]?.n ?? 0, c = u.years[yearOf(n)].choices.find(x => x.id === pick); if (!c) return;
+    wait(HOUR); if (here(s, u.who)) bond(u.who, c.rel);
+    update(s, x => { x.custom = { ...x.custom, [key]: { n: n + 1, at: s.clock.turn, pick: c.id } }; });
+    showSit(s);
+  };
   const townStep = (what: string, id?: string) => {
     if (what === 'take') {
       const j = townJob(s, o);
@@ -478,6 +487,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
       if (verb === 'henna') hennaStep(what, ending);
       if (verb === 'after') afterStep(what, ending);
       if (verb === 'sit') sitStep(what, ending);
+      if (verb === 'custom') customStep(what, ending);
       if (verb === 'little') littleStep(what);
       if (verb === 'story') storyStep(what as StoryKey, ending);
       if (verb === 'chapter' || verb === 'find' || verb === 'work') grownStep(verb, what, ending);

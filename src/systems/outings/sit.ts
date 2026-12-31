@@ -7,6 +7,8 @@
 import { rint, seasonName, withDerivedRng, type RunState } from '../../core';
 import { THREADS, type Beat, type Gate, type Thread } from '../../data/outings/sit.table';
 import { current } from './after';
+import { CUSTOMS } from '../../data/outings/custom.table';
+import { customScene } from './custom';
 import { read, update, type OutingState } from './state';
 import { canTake } from './wheel';
 
@@ -63,7 +65,7 @@ export function pickSit(s: RunState) {
   const o = read(s), st = o.sit ?? { done: {} };
   const held = st.cur && !st.done[st.cur] ? beatById(st.cur) : undefined;
   const stillHeld = held && tellerHere(s, held.thread) && gate(s, o, held.beat.when) ? held : undefined;
-  if (stillHeld && s.clock.turn < (st.since ?? s.clock.turn) + PATIENCE) return;
+  if (stillHeld && s.clock.turn < (st.since ?? s.clock.turn) + PATIENCE) return showSit(s);
   const resolved = Object.keys(st.done).length, rest = resolved && resolved % 3 === 0 ? 2 : 1;
   const due = st.last === undefined || s.clock.turn >= st.last + rest;
   const behindAfter = current(s, o) && st.last !== undefined && s.clock.turn < st.last + PATIENCE;
@@ -85,6 +87,7 @@ export function showSit(s: RunState) {
   const o = s.sys.outings ? read(s) : undefined;
   const found = o && sitScene(s, o) ? beatById(o.sit!.cur!) : undefined;
   const keys = found ? [`scenery:matter_${found.beat.mark}`, `scenery:story_${found.thread.key}`] : [];
+  const all = read(s); for (const u of CUSTOMS) if (customScene(s, all, u)) keys.push(`scenery:matter_${u.mark}`);
   for (const k of Object.keys(s.flags)) if (/^scenery:(matter|story)_/.test(k) && !keys.includes(k)) delete s.flags[k];
   for (const k of keys) s.flags[k] = true;
 }
