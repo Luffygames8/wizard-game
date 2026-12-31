@@ -4,9 +4,13 @@ import type { Effect } from '../schemas';
 import { AFTERWARDS } from './custom.after';
 import { CUSTOMS, type Custom, type CustomChoice } from './custom.table';
 
+/** a hint of whom to speak to: the person a choice pleased (the reply itself may already name them) */
+const NOTICED: Record<string, string> = { hl_miller_odo: 'Odo saw that.', hl_reeve_hollis: 'Hollis noticed.', hl_herbalist_wren: 'Wren noticed.', hl_tamer_bramble: 'Bramble heard about it.' };
+const noticed = (key: string, pick: string, reply: string) => { const who = AFTERWARDS[key]?.[pick]?.[0]; return who ? `${reply} ${NOTICED[who]}` : reply; };
+
 const scene = (u: Custom, id: string, text: string, choices: readonly CustomChoice[]) => ({
   id, title: u.title, text, decks: ['outing:scene'], kind: 'social' as const,
-  choices: [...choices.map(c => ({ text: c.say, outcomes: [{ text: c.reply, effects: [{ op: 'outing', step: `custom.${u.key}.${c.id}` } as unknown as Effect] }] })),
+  choices: [...choices.map(c => ({ text: c.say, outcomes: [{ text: noticed(u.key, c.id, c.reply), effects: [{ op: 'outing', step: `custom.${u.key}.${c.id}` } as unknown as Effect] }] })),
     { text: 'Not today', outcomes: [{ text: 'There is always next year.', effects: [] }] }],
 });
 
