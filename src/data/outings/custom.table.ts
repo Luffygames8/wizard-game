@@ -3,7 +3,7 @@
  * matter ended; each later one by what was chosen the year before. After the fourth it comes round only every third year. No gold, no items: goodwill only.
  */
 export interface CustomChoice { id: string; say: string; reply: string; rel: number }
-export interface CustomYear { openings: Record<string, string>; choices: readonly CustomChoice[] }
+export interface CustomYear { openings: Record<string, string>; /** first year only, for someone who took over: the ending was the predecessor's doing (D21) */ before?: Record<string, string>; choices: readonly CustomChoice[] }
 export interface Custom { key: string; title: string; lead: string; mark: string; season: 'spring' | 'summer' | 'autumn' | 'winter'; who: string; years: readonly [CustomYear, CustomYear, CustomYear, CustomYear] }
 
 const H = 'hl_reeve_hollis', W = 'hl_herbalist_wren';
@@ -15,6 +15,11 @@ export const CUSTOMS: readonly Custom[] = [
         toll: 'The first count of the toll box. Hollis has tipped it out on a sack and is making piles. There is a button, two foreign coins and rather more than she expected.',
         free: 'A year of everyone crossing for nothing, and the middle boards have a hollow you could keep soup in. Hollis has brought a hammer and is looking for someone to hold the nails.',
         name: 'A year since the naming. Someone has tied dried flowers to the post, and the old woman is standing by them as if on duty.' },
+      before: {
+        toll: 'The toll box is being counted. The one before you set it up, and Hollis tips it out on a sack without needing to explain that to anyone here.',
+        free: 'The bridge is free, as it was left to the town, and the middle boards have worn a hollow. Hollis holds out the nails to whoever is nearest. Today that is you.',
+        name: 'Dried flowers are tied to the post. The bridge was named before your time, and an old woman tells you who for, in case nobody has.',
+      },
       choices: [
         c('boards', 'Get down and see to the boards', 'Two rotten pegs and a nest. You replace the pegs and leave the nest.'),
         c('supper', 'Say it deserves a supper on the planks', 'Trestles the length of the bridge. A cart has to wait until the pudding is finished.'),
@@ -49,6 +54,11 @@ export const CUSTOMS: readonly Custom[] = [
         stand: 'Hazel reads the roll again. She glances once at the place where you stood, finds it, and goes on without stopping.',
         name: 'Hazel has put your name last again. People have begun waiting for it, which she knows, and she takes her time.',
         send: 'Hazel is home from the city school for the roll. She reads it beautifully and then complains about the food she has been missing.' },
+      before: {
+        stand: 'Hazel is reading the roll. She glances once at a spot by the wall where somebody before you used to stand, and goes on without stopping.',
+        name: 'Hazel reads one name last, the name of the one who had your work before. People wait for it, and she takes her time.',
+        send: 'Hazel is home from the city school for the roll. Someone before you paid toward that. She reads beautifully and then complains about the food.',
+      },
       choices: [
         c('small', 'Ask a younger child to read one page', 'A boy called Pim reads six names and invents a seventh. It is entered and then struck out.'),
         c('gone', 'Ask that the dead be read too', 'It is longer and much quieter. Several people stay where they are afterwards.'),
@@ -83,6 +93,11 @@ export const CUSTOMS: readonly Custom[] = [
         bread: 'Frost on the stones, and three households have come with bread, each pretending to have been passing.',
         write: 'Wren has the town book open at page forty by lantern. The bread is there because it says there must be bread.',
         secret: 'Only Wren, with half a loaf under her shawl. “I was not sure you would remember,” she says, having waited an hour.' },
+      before: {
+        bread: 'Frost on the stones, and three households have come with bread. Somebody before you started it again, and Wren shows you where to set yours.',
+        write: 'Wren has the town book open at page forty by lantern. The one before you had it written there, and the bread is there because the page says so.',
+        secret: 'Only Wren, with half a loaf under her shawl. “There was one other who knew,” she says. “I have decided it may as well be you.”',
+      },
       choices: [
         c('wait', 'Stay until the lights have gone round', 'Your feet stop belonging to you. The lights go round, slow, and one pauses where you are.'),
         c('milk', 'Bring warm milk as well', 'By morning the cup is upside down and perfectly dry.'),

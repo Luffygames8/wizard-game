@@ -21,6 +21,8 @@ export function customScene(s: RunState, o: OutingState, u: Custom): string | un
   const st = o.custom?.[u.key], over = o.sit?.done[`${u.key}3`]?.at;
   if (st ? s.clock.turn < st.at + wait(st.n) : over !== undefined && s.clock.turn <= over) return undefined;
   const year = yearOf(st?.n ?? 0), opening = st ? st.pick : ending;
-  return opening in u.years[year].openings ? `ou_custom_${u.key}_${year}_${opening}` : undefined;
+  if (!(opening in u.years[year].openings)) return undefined;
+  // an ending with no record of one's own was a predecessor's (D21)
+  return `ou_custom_${u.key}_${year}_${!st && over === undefined ? 'before_' : ''}${opening}`;
 }
 export const customLook = (s: RunState, o: OutingState, spot: string) => CUSTOMS.filter(u => u.mark === spot).map(u => customScene(s, o, u)).find(Boolean);

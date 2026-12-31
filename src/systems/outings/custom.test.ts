@@ -25,6 +25,16 @@ describe('yearly customs', () => {
       for (const y of u.years) for (const c of y.choices) expect(c.rel).toBeLessThanOrEqual(3);
     }
   });
+  it('an apprentice is told the ending was the predecessor’s; whoever ended it is not', () => {
+    for (const u of CUSTOMS) for (const k of Object.keys(u.years[0].openings)) {
+      expect(u.years[0].before![k], `${u.key}.${k}`).toBeTruthy();
+      const s = newRun({ mode: 'custom', seed: 5, class: 'wizard', race: 'human', startAge: 16 }, metaFor('all')); s.location = 'millbrook'; s.flags[`outing:sit:${u.key}`] = k;
+      while (seasonName(s) !== u.season) season(s);
+      expect(customScene(s, read(s), u)).toBe(`ou_custom_${u.key}_0_before_${k}`);
+      s.sys.outings = { v: 1, sit: { done: { [`${u.key}3`]: { pick: k, at: s.clock.turn - 4 } } } } as never;
+      expect(customScene(s, read(s), u)).toBe(`ou_custom_${u.key}_0_${k}`);
+    }
+  });
   it.each(CUSTOMS.map(u => [u.key, u] as const))('%s comes round in its season, tells the next year differently, and a missed year loses nothing', (_k, u) => {
     let s = newRun({ mode: 'custom', seed: 5, class: 'wizard', race: 'human', startAge: 16 }, metaFor('all')); s.location = 'millbrook';
     s.sys.outings = { v: 1 } as never; s.flags[`outing:sit:${u.key}`] = Object.keys(u.years[0].openings)[0];
