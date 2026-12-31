@@ -17,6 +17,7 @@ import leftB from '../../../art/trial96/walk/left_stepB.png';
 import rightA from '../../../art/trial96/walk/right_stepA.png';
 import rightS from '../../../art/trial96/walk/right_stand.png';
 import rightB from '../../../art/trial96/walk/right_stepB.png';
+import frontS from '../../../art/trial96/walk/front_stand.png';
 import backS from '../../../art/trial96/walk/back_stand.png';
 import type { Villager } from './villagers';
 import { hash } from './hash';
@@ -29,7 +30,7 @@ const eight = (Object.fromEntries(Object.entries(WALKS).map(([path, url]) => [pa
 /** the logical cell and feet anchor every trial sprite is drawn into */
 export const CELL = { w: 32, h: 48, ax: 16, ay: 46 } as const;
 const URLS = { hero: heroUrl, martha: marthaUrl, odo: odoUrl, bramble: brambleUrl, wren: wrenUrl, teacher: teacherUrl, curious: curiousUrl, cheerful: cheerfulUrl,
-  heroLeftA: leftA, heroLeft: leftS, heroLeftB: leftB, heroRightA: rightA, heroRight: rightS, heroRightB: rightB, heroBack: backS, ...eight };
+  heroLeftA: leftA, heroLeft: leftS, heroLeftB: leftB, heroRightA: rightA, heroRight: rightS, heroRightB: rightB, heroBack: backS, heroFront: frontS, ...eight };
 export type TrialKey = keyof typeof URLS;
 export type TrialArt = Record<TrialKey, CanvasImageSource>;
 
@@ -53,7 +54,7 @@ export function heroTrialKey(facing: string, walk: { f: number; step: number } |
   const side = facing === 'w' ? 'heroLeft' : facing === 'e' ? 'heroRight' : null;
   if (side) return !walk || walk.f >= 0.5 ? side : `${side}${walk.step % 2 ? 'B' : 'A'}`;
   if (facing !== 's' && facing !== 'n') return null;
-  if (!walk) return facing === 's' ? 'hero' : 'heroBack';
+  if (!walk) return facing === 's' ? 'heroFront' : 'heroBack';
   return `${facing === 's' ? 'front' : 'back'}_${(walk.step % 2) * 4 + Math.min(3, Math.floor(walk.f * 4))}` as EightKey;
 }
 
