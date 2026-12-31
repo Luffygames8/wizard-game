@@ -18,12 +18,26 @@ const season = (s: S) => { const t = s.clock.turn; while (s.clock.turn === t) ad
 describe('yearly customs', () => {
   it('every ending and every choice has somewhere to go, and pays no gold or goods', () => {
     for (const u of CUSTOMS) {
-      expect(mapById('millbrook')!.byId.has(u.mark)).toBe(true);
+      expect(mapById(u.map ?? 'millbrook')!.byId.has(u.mark), u.key).toBe(true);
       const t = THREADS.find(x => x.key === u.key)!;
       expect(Object.keys(u.years[0].openings).sort()).toEqual(t.beats[2].choices.map(c => c.id).sort());
       for (let n = 0; n < 12; n++) for (const c of u.years[yearOf(n)].choices) expect(Object.keys(u.years[yearOf(n + 1)].openings), `${u.key} after ${n} ${c.id}`).toContain(c.id);
       for (const y of u.years) for (const c of y.choices) expect(c.rel).toBeLessThanOrEqual(3);
     }
+  });
+  it('twelve finished matters still make at most one custom a season, and every one gets its turn', () => {
+    const s = newRun({ mode: 'custom', seed: 5, class: 'wizard', race: 'human', startAge: 16 }, metaFor('all')); s.location = 'millbrook'; s.sys.outings = { v: 1 } as never;
+    for (const u of CUSTOMS) s.flags[`outing:sit:${u.key}`] = Object.keys(u.years[0].openings)[0];
+    expect(CUSTOMS.length).toBe(12); const got = new Set<string>(); const texts = new Set<string>();
+    for (let i = 0; i < 100; i++) {
+      season(s); const due = CUSTOMS.filter(u => customScene(s, read(s), u)); expect(due.length).toBeLessThanOrEqual(1);
+      const u = due[0]; if (!u) continue;
+      const scene = customScene(s, read(s), u)!; expect(all('event').some(e => e.id === scene), scene).toBe(true);
+      if (lookScene(s, u.mark) !== scene) continue;
+      const step = all('event').find(e => e.id === scene)!.choices[i % 3] as unknown as { outcomes: { effects: { step: string }[] }[] };
+      apply(s, step.outcomes[0].effects[0].step, newCtx({ source: 'test' })); got.add(u.key); texts.add(scene);
+    }
+    expect(got.size).toBe(12); expect(texts.size).toBeGreaterThan(60);
   });
   it('an apprentice is told the ending was the predecessor’s; whoever ended it is not', () => {
     for (const u of CUSTOMS) for (const k of Object.keys(u.years[0].openings)) {
@@ -51,6 +65,7 @@ describe('yearly customs', () => {
       expect(customScene(s, read(s), u)).toBeUndefined();
     }
     expect(seen.length).toBe(4); expect(new Set(seen).size).toBe(4); expect(skipped).toBe(true);
+    expect(new Set(u.later).size).toBe(3);
     expect(seen.map(x => x.split('_')[3])).toEqual(['0', '1', '2', '3']);
   });
 });

@@ -14,8 +14,8 @@ const here = (s: RunState, id: string) => !!s.npcs[id]?.alive && s.npcs[id].loca
 /** Which telling comes next: the four in order, then the last three round again (their openings answer the choice made before). */
 export const yearOf = (n: number) => (n < 4 ? n : 1 + ((n - 1) % 3));
 
-/** The scene this custom would open now, if it is due. */
-export function customScene(s: RunState, o: OutingState, u: Custom): string | undefined {
+/** The scene this custom would open if it has its turn, ignoring the others due. */
+function dueScene(s: RunState, o: OutingState, u: Custom): string | undefined {
   const ending = s.flags[`outing:sit:${u.key}`];
   if (typeof ending !== 'string' || seasonName(s) !== u.season || !here(s, u.who)) return undefined;
   const st = o.custom?.[u.key], over = o.sit?.done[`${u.key}3`]?.at;
@@ -23,6 +23,13 @@ export function customScene(s: RunState, o: OutingState, u: Custom): string | un
   const year = yearOf(st?.n ?? 0), opening = st ? st.pick : ending;
   if (!(opening in u.years[year].openings)) return undefined;
   // an ending with no record of one's own was a predecessor's (D21)
+  const times = st?.n ?? 0;
+  if (times >= 4 && times - 4 < (u.later?.length ?? 0)) return `ou_custom_${u.key}_later_${times - 4}`;
   return `ou_custom_${u.key}_${year}_${!st && over === undefined ? 'before_' : ''}${opening}`;
+}
+/** One custom a season: among those due, each year gives the turn to the next, so one left alone never crowds out the rest and none is lost. */
+export function customScene(s: RunState, o: OutingState, u: Custom): string | undefined {
+  const due = CUSTOMS.filter(x => dueScene(s, o, x));
+  return due.length && due[Math.floor(s.clock.turn / 4) % due.length] === u ? dueScene(s, o, u) : undefined;
 }
 export const customLook = (s: RunState, o: OutingState, spot: string) => CUSTOMS.filter(u => u.mark === spot).map(u => customScene(s, o, u)).find(Boolean);

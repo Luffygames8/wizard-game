@@ -2,15 +2,19 @@
  * Yearly town customs (systems/outings/custom.ts): what a finished matter goes on being. Each comes round in one season. The first opening is told by how the
  * matter ended; each later one by what was chosen the year before. After the fourth it comes round only every third year. No gold, no items: goodwill only.
  */
+import { MORE } from './custom.more';
+
 export interface CustomChoice { id: string; say: string; reply: string; rel: number }
 export interface CustomYear { openings: Record<string, string>; /** first year only, for someone who took over: the ending was the predecessor's doing (D21) */ before?: Record<string, string>; choices: readonly CustomChoice[] }
-export interface Custom { key: string; title: string; lead: string; mark: string; season: 'spring' | 'summer' | 'autumn' | 'winter'; who: string; years: readonly [CustomYear, CustomYear, CustomYear, CustomYear] }
+export interface Custom { key: string; title: string; lead: string; mark: string; season: 'spring' | 'summer' | 'autumn' | 'winter'; who: string; map?: string;
+  /** three openings for the fifth to seventh times, so the early ones are not heard again at once */
+  later?: readonly [string, string, string]; years: readonly [CustomYear, CustomYear, CustomYear, CustomYear] }
 
 const H = 'hl_reeve_hollis', W = 'hl_herbalist_wren';
 const c = (id: string, say: string, reply: string, rel = 2): CustomChoice => ({ id, say, reply, rel });
 
-export const CUSTOMS: readonly Custom[] = [
-  { key: 'bridge', title: 'Bridge day', lead: 'The town is gathering at the bridge', mark: 'bridge_shallows', season: 'autumn', who: H, years: [
+const FIRST: readonly Custom[] = [
+  { key: 'bridge', title: 'Bridge day', lead: 'The town is gathering at the bridge', mark: 'bridge_shallows', season: 'autumn', who: H, later: ['The river froze round the piles and the whole day is spent arguing about ice.', 'A cart has broken down in the middle, so the custom is being observed around it.', 'Someone proposes widening the bridge. Every face turns to see what you will say.'], years: [
     { openings: {
         toll: 'The first count of the toll box. Hollis has tipped it out on a sack and is making piles. There is a button, two foreign coins and rather more than she expected.',
         free: 'A year of everyone crossing for nothing, and the middle boards have a hollow you could keep soup in. Hollis has brought a hammer and is looking for someone to hold the nails.',
@@ -49,7 +53,7 @@ export const CUSTOMS: readonly Custom[] = [
         c('supper', 'Sit down to the supper', 'You are given the end with the good cheese.'),
         c('children', 'Call the run', 'You say go. Some of the runners have runners of their own now.') ] },
   ] },
-  { key: 'school', title: 'Reading day', lead: 'The year’s roll is being read by the orchard wall', mark: 'orchard_wall', season: 'spring', who: H, years: [
+  { key: 'school', title: 'Reading day', lead: 'The year’s roll is being read by the orchard wall', mark: 'orchard_wall', season: 'spring', who: H, later: ['The roll is read indoors for rain, shoulder to shoulder, the windows running.', 'The teacher is new, and has mispronounced the second name. There is a long correction.', 'A grown woman reads this year who was once the smallest on a box.'], years: [
     { openings: {
         stand: 'Hazel reads the roll again. She glances once at the place where you stood, finds it, and goes on without stopping.',
         name: 'Hazel has put your name last again. People have begun waiting for it, which she knows, and she takes her time.',
@@ -88,7 +92,7 @@ export const CUSTOMS: readonly Custom[] = [
         c('gone', 'Add one name to those remembered', 'It is read in its turn. Someone touches your sleeve.'),
         c('beasts', 'Report a birth among the goats', 'Entered, with the time.') ] },
   ] },
-  { key: 'ring', title: 'The longest night', lead: 'It is the season of the longest night at the ward ring', mark: 'marked_stone', season: 'winter', who: W, years: [
+  { key: 'ring', title: 'The longest night', lead: 'It is the season of the longest night at the ward ring', mark: 'marked_stone', season: 'winter', who: W, later: ['Cloud, no stars, and the lights seem closer for it.', 'A traveller has stopped to ask what you are all doing, and has stayed.', 'One of the old ones has not come. Somebody else has brought their loaf.'], years: [
     { openings: {
         bread: 'Frost on the stones, and three households have come with bread, each pretending to have been passing.',
         write: 'Wren has the town book open at page forty by lantern. The bread is there because it says there must be bread.',
@@ -128,3 +132,5 @@ export const CUSTOMS: readonly Custom[] = [
         c('tell', 'Tell it again to whoever is new', 'It has grown a little in the telling. You let it.') ] },
   ] },
 ];
+
+export const CUSTOMS: readonly Custom[] = [...FIRST, ...MORE];
