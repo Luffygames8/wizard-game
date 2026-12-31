@@ -101,7 +101,7 @@ export const THREADS: readonly Thread[] = [
       ] },
     { id: 'joss3', title: 'Joss comes back', lead: 'Someone on the waystation hearth is asking for you', mark: 'waystation', map: 'millbrook_road',
       text: 'A lean young carter is warming their hands. It takes you a moment. "They have offered me the toll on the second hill," says Joss. "Somebody there asked who taught me to be straight. I did not know what to tell them."',
-      alt: [[{ did: { joss2: ['stay'] } }, 'Joss is at the hearth, not going anywhere, only looking at the road. "You asked for one year and I have given more. Odo says the mill could be mine after Marget. Would you take it?"']],
+      alt: [[{ did: { joss2: ['stay'] } }, 'Joss is at the hearth, not going anywhere, only looking at the road. "You asked for one year and I have given more. Odo says the mill could be mine after Marget, and now the second hill wants someone for its toll. Should I take the toll?"']],
       choices: [
         c('take', 'Tell Joss to take it', 'A nod. Some things only needed saying by someone else.', { rel: { [H]: 4 }, before: '"The Joss boy still sends me his toll accounts. He took the post on the word of the one before you."', trace: '"The Joss boy sends the toll accounts for me to check. They never need checking. He sends them anyway."' }),
         c('home', 'Tell Joss there is a place at home', 'Joss looks down the road a long time, and then picks up the bag from the home side.', { rel: { [O]: 8 }, before: '"He owns the flour now. The one before you told him there was a place here."', trace: '"Flour boy, they still call him. He owns the flour now. He answers to it."' }),
@@ -315,7 +315,7 @@ export const THREADS: readonly Thread[] = [
       ] },
     { id: 'school3', title: 'The town roll', lead: 'Hazel is to read the town roll aloud', mark: 'orchard_wall',
       text: 'It is the custom that someone reads the year\'s roll. This year it is Hazel, who is shaking. She asks whether you will stand where she can see you.',
-      alt: [[{ did: { school2: ['leave'] } }, 'Someone else is reading the roll. At the back, hay in her hair, Hazel is mouthing the names and getting some wrong. She sees you see her.']],
+      alt: [[{ did: { school2: ['leave'] } }, 'Whoever was to read the roll has lost their voice, and the one person with the names by heart is Hazel, hay still in her hair. They push her forward. She has had no practice, and she is looking for you.']],
       choices: [
         c('stand', 'Stand where she can see', 'She loses her place once, finds you, finds it.', { rel: { [H]: 5 }, before: '"Hazel corrects my book. She says someone before you stood where she could see."', trace: '"Hazel keeps my second book now. She corrects me. In ink."' }),
         c('name', 'Ask for your own name to be left to the end', 'Something to read toward. She gets there with a flourish.', { rel: { [H]: 4, [W]: 4 }, before: '"Hazel still reads one name louder than the rest. It is not yours, and do not mind that."', trace: '"She still says your name more loudly than the others. I have mentioned it."' }),

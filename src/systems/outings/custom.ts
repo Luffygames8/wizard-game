@@ -2,7 +2,7 @@
  * Yearly town customs (src/data/outings/custom.table.ts). A matter that has ended (flag `outing:sit:<key>`, whoever ended it) leaves one occasion a year in
  * its season. A missed year costs nothing and skips nothing: the next one attended is the next one told. State: `s.sys.outings.custom` (additive).
  */
-import { seasonName, type RunState } from '../../core';
+import { hash, seasonName, type RunState } from '../../core';
 import { CUSTOMS, type Custom } from '../../data/outings/custom.table';
 import type { OutingState } from './state';
 
@@ -27,9 +27,10 @@ function dueScene(s: RunState, o: OutingState, u: Custom): string | undefined {
   if (times >= 4 && times - 4 < (u.later?.length ?? 0)) return `ou_custom_${u.key}_later_${times - 4}`;
   return `ou_custom_${u.key}_${year}_${!st && over === undefined ? 'before_' : ''}${opening}`;
 }
-/** One custom a season: among those due, each year gives the turn to the next, so one left alone never crowds out the rest and none is lost. */
+/** One custom a season: among those due, each year draws the turn afresh (from the life's seed, so a reload agrees), so one left alone never crowds out the rest and none is lost. */
 export function customScene(s: RunState, o: OutingState, u: Custom): string | undefined {
   const due = CUSTOMS.filter(x => dueScene(s, o, x));
-  return due.length && due[Math.floor(s.clock.turn / 4) % due.length] === u ? dueScene(s, o, u) : undefined;
+  const year = Math.floor(s.clock.turn / 4), draw = (x: Custom) => hash(`${s.seed}:custom:${x.key}:${year}`);
+  return due.sort((a, b) => draw(a) - draw(b))[0] === u ? dueScene(s, o, u) : undefined;
 }
 export const customLook = (s: RunState, o: OutingState, spot: string) => CUSTOMS.filter(u => u.mark === spot).map(u => customScene(s, o, u)).find(Boolean);
