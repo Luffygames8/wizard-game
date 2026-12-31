@@ -97,3 +97,9 @@ workflow). Suggested step after phone.mjs: `node scripts/newlife-route.mjs --bot
 About 2.5 minutes per engine. Chromium portrait and landscape: 30/30, three runs, on 8efa9c6. **WebKit not run here** (not installed).
 Note: a child's planned time always ends at 06:00, so the route reaches midnight by waiting on the bench. No real diary row is night-only today;
 `walk.qa.test.ts` covers that branch with a made-up row.
+
+## Town customs and hidden pennant (2026-12-31, emulated only, Chromium)
+- 55da8ec (first three customs, merged on 382ad2b): build and 1894 tests passed; 12 visits over 15 seasons by touch, each paid once, survived reload; a successor got the "before you" openings. Portrait only.
+- bb10e39 (nine more): 1904 tests passed; by rules one custom a season, none crowded out. Two alternate endings were misstated (Joss "stay", Hazel "leave"). Both fixed in a1a7aa3 (merged on 382ad2b: build and 1904 tests passed).
+- 925ac4d (controls over a waiting pennant turn see-through; merged on 382ad2b: 1890 tests passed): orchard wall (Move right, both orientations, press still moves) and waystation (Go to, 664x390) behave as described. Minor: at 24% opacity with no background the "Go to" label is very hard to see.
+- Not run: WebKit, verify.mjs, physical device.
