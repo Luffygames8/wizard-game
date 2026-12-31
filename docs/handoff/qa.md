@@ -90,3 +90,10 @@ and the room reads well. All 15 town marks draw the pennant (flags set in the sa
 settles, clears, stays cleared after reload. The waystation marker was not looked at.
 Minor (art): the pennant is the same banner that hangs permanently on the square's lamp, and it is small, so it can read as decoration.
 **Ready for DJ: yes, once integrated and the full checks pass.** No physical device, WebKit or verify.mjs here.
+
+## New-life touch route (2026-12-31), for the game-review workflow
+`node scripts/newlife-route.mjs --both` after `npm run build`; reports and screenshots in `tools/review/reports/newlife/` (already uploaded by the
+workflow). Suggested step after phone.mjs: `node scripts/newlife-route.mjs --both 2>&1 | tee tools/review/reports/newlife.log` (`shell: bash`).
+About 2.5 minutes per engine. Chromium portrait and landscape: 30/30, three runs, on 8efa9c6. **WebKit not run here** (not installed).
+Note: a child's planned time always ends at 06:00, so the route reaches midnight by waiting on the bench. No real diary row is night-only today;
+`walk.qa.test.ts` covers that branch with a made-up row.
