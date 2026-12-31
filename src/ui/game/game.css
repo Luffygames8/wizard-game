@@ -153,7 +153,7 @@ body:has(.rpg-start) .toasts { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .world-notice { animation: none; } }
 /* very narrow screens (320-359 css px): slightly smaller buttons (still at least 44 css px) so the action buttons never overlap the D-pad */
 /* a control over a waiting story's pennant: seen through, still pressable */
-.world-screen .under-mark { opacity: .24; background: transparent; box-shadow: none; }
+.world-screen .under-mark { opacity: .45; background: transparent; box-shadow: none; }
 /* short landscape (a phone in a browser or the artifact viewer, about 250-340 css px tall): a compact pad (46 css px buttons, still above 44) so the controls hide less of an already short view */
 @media (orientation: landscape) and (max-height: 340px) { .world-controls { --u: calc(46px * var(--ctl-scale, 1)); } }
 @media (max-width: 359px) { .world-controls { --u: calc(48px * var(--ctl-scale, 1)); } }
