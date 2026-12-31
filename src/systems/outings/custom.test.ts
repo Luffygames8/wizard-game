@@ -1,0 +1,46 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { advanceMinutes, all, calendar, choiceViews, choose, closeEvent, HOUR, newCtx, newRun, seasonName } from '../../core';
+import { boot } from '../../core/boot';
+import { deserialize, serialize } from '../../core/save';
+import { metaFor } from '../../sim/sim';
+import { CUSTOMS } from '../../data/outings/custom.table';
+import { THREADS } from '../../data/outings/sit.table';
+import { mapById } from '../spatial';
+import { customScene, yearOf } from './custom';
+import { opportunities } from './list';
+import { apply, lookScene } from './rules';
+import { read } from './state';
+
+beforeAll(() => { expect(boot()).toEqual([]); });
+type S = ReturnType<typeof newRun>;
+const season = (s: S) => { const t = s.clock.turn; while (s.clock.turn === t) advanceMinutes(s, 24 * HOUR); advanceMinutes(s, ((10 - calendar(s).hour + 24) % 24) * HOUR); while (s.pending) { if (s.pending.result) closeEvent(s); else choose(s, choiceViews(s).find(c => c.enabled)!.index); } s.location = 'millbrook'; s.status = 'active'; };
+
+describe('yearly customs', () => {
+  it('every ending and every choice has somewhere to go, and pays no gold or goods', () => {
+    for (const u of CUSTOMS) {
+      expect(mapById('millbrook')!.byId.has(u.mark)).toBe(true);
+      const t = THREADS.find(x => x.key === u.key)!;
+      expect(Object.keys(u.years[0].openings).sort()).toEqual(t.beats[2].choices.map(c => c.id).sort());
+      for (let n = 0; n < 12; n++) for (const c of u.years[yearOf(n)].choices) expect(Object.keys(u.years[yearOf(n + 1)].openings), `${u.key} after ${n} ${c.id}`).toContain(c.id);
+      for (const y of u.years) for (const c of y.choices) expect(c.rel).toBeLessThanOrEqual(3);
+    }
+  });
+  it.each(CUSTOMS.map(u => [u.key, u] as const))('%s comes round in its season, tells the next year differently, and a missed year loses nothing', (_k, u) => {
+    let s = newRun({ mode: 'custom', seed: 5, class: 'wizard', race: 'human', startAge: 16 }, metaFor('all')); s.location = 'millbrook';
+    s.sys.outings = { v: 1 } as never; s.flags[`outing:sit:${u.key}`] = Object.keys(u.years[0].openings)[0];
+    const seen: string[] = []; let skipped = false;
+    for (let i = 0; i < 40 && seen.length < 4; i++) {
+      season(s); s = deserialize(serialize(s, 0)); const scene = customScene(s, read(s), u); if (!scene) continue;
+      expect(seasonName(s)).toBe(u.season); expect(all('event').some(e => e.id === scene), scene).toBe(true);
+      expect(opportunities(s).some(r => r.id === `custom_${u.key}`)).toBe(true);
+      if (seen.length === 1 && !skipped) { skipped = true; continue; }
+      if (lookScene(s, u.mark) !== scene) continue;
+      expect(s.flags[`scenery:matter_${u.mark}`]).toBe(true);
+      const c = u.years[yearOf(seen.length)].choices[0];
+      apply(s, `custom.${u.key}.${c.id}`, newCtx({ source: 'test' })); seen.push(scene);
+      expect(customScene(s, read(s), u)).toBeUndefined();
+    }
+    expect(seen.length).toBe(4); expect(new Set(seen).size).toBe(4); expect(skipped).toBe(true);
+    expect(seen.map(x => x.split('_')[3])).toEqual(['0', '1', '2', '3']);
+  });
+});
