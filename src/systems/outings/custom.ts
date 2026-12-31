@@ -3,6 +3,7 @@
  * its season. A missed year costs nothing and skips nothing: the next one attended is the next one told. State: `s.sys.outings.custom` (additive).
  */
 import { hash, seasonName, type RunState } from '../../core';
+import { AFTERWARDS } from '../../data/outings/custom.after';
 import { CUSTOMS, type Custom } from '../../data/outings/custom.table';
 import type { OutingState } from './state';
 
@@ -31,6 +32,20 @@ function dueScene(s: RunState, o: OutingState, u: Custom): string | undefined {
 export function customScene(s: RunState, o: OutingState, u: Custom): string | undefined {
   const due = CUSTOMS.filter(x => dueScene(s, o, x));
   const year = Math.floor(s.clock.turn / 4), draw = (x: Custom) => hash(`${s.seed}:custom:${x.key}:${year}`);
-  return due.sort((a, b) => draw(a) - draw(b))[0] === u ? dueScene(s, o, u) : undefined;
+  // every other year the least often attended goes first, so none waits long for its turn; in between it is the draw alone
+  const often = (x: Custom) => (year % 2 ? 0 : o.custom?.[x.key]?.n ?? 0);
+  return due.sort((a, b) => often(a) - often(b) || draw(a) - draw(b))[0] === u ? dueScene(s, o, u) : undefined;
 }
 export const customLook = (s: RunState, o: OutingState, spot: string) => CUSTOMS.filter(u => u.mark === spot).map(u => customScene(s, o, u)).find(Boolean);
+
+/** Who a choice pleases: the person it touches, or whoever keeps the custom. */
+export const pleased = (u: Custom, pick: string) => AFTERWARDS[u.key]?.[pick]?.[0] ?? u.who;
+
+/** What this person has to say about something chosen at a custom within the year, if they have not said it yet. */
+export function customSaid(s: RunState, o: OutingState, npc: string): string | undefined {
+  for (const u of CUSTOMS) {
+    const st = o.custom?.[u.key]; if (!st || s.clock.turn - st.at >= 4) continue;
+    if (AFTERWARDS[u.key]?.[st.pick]?.[0] === npc && s.flags[`outing:heard:${u.key}`] !== st.at) return `sp_custom_${u.key}_${st.pick}`;
+  }
+  return undefined;
+}

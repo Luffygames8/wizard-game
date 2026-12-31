@@ -13,7 +13,7 @@ import { DEN_KINDS, type DenKind } from './state';
 import { ALMANAC, ALMANAC_AT, MENDS, TOWN_JOBS, TOWN_PAY, townAsk, townJob, townLook } from './town';
 import { AFTERS, type AfterKey } from '../../data/outings/after.table';
 import { afterLook, current } from './after';
-import { customBy, customLook, customScene, yearOf } from './custom';
+import { customBy, customLook, customScene, pleased, yearOf } from './custom';
 import { beatById, gate, showSit, sitLook } from './sit';
 import { generateNpc } from '../social/npcs';
 import { hennaLook } from './henna';
@@ -372,7 +372,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
   const customStep = (key: string, pick?: string) => {
     const u = customBy(key); if (!u || !customScene(s, o, u)) return;
     const n = o.custom?.[key]?.n ?? 0, c = u.years[yearOf(n)].choices.find(x => x.id === pick); if (!c) return;
-    wait(HOUR); if (here(s, u.who)) bond(u.who, c.rel);
+    wait(HOUR); const who = pleased(u, c.id); if (here(s, who)) bond(who, c.rel);
     update(s, x => { x.custom = { ...x.custom, [key]: { n: n + 1, at: s.clock.turn, pick: c.id } }; });
     showSit(s);
   };
@@ -488,6 +488,8 @@ function take(s: RunState, step: string, ctx: Ctx) {
       if (verb === 'after') afterStep(what, ending);
       if (verb === 'sit') sitStep(what, ending);
       if (verb === 'custom') customStep(what, ending);
+      // said once: remember which year's choice it answered
+      if (verb === 'heard' && o.custom?.[what]) s.flags[`outing:heard:${what}`] = o.custom[what].at;
       if (verb === 'little') littleStep(what);
       if (verb === 'story') storyStep(what as StoryKey, ending);
       if (verb === 'chapter' || verb === 'find' || verb === 'work') grownStep(verb, what, ending);
