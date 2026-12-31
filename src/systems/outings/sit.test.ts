@@ -22,7 +22,7 @@ describe('the matters table', () => {
     expect(new Set(beats.map(b => b.id)).size).toBe(36);
     for (const b of beats) {
       expect(mapById(b.map ?? 'millbrook')!.byId.has(b.mark), `${b.id} ${b.mark}`).toBe(true);
-      expect(b.choices.filter(c => !c.if).length, b.id).toBeGreaterThanOrEqual(3);
+      for (const who of ['child', 'grown'] as const) expect(b.choices.filter(c => !c.if || c.if[who]).length, `${b.id} ${who}`).toBeGreaterThanOrEqual(b.when?.child && who === 'grown' ? 0 : 3);
       expect(new Set(b.choices.map(c => c.id)).size, b.id).toBe(b.choices.length);
       for (const [g] of b.alt ?? []) for (const [id, picks] of Object.entries(g.did ?? {})) for (const p of picks) expect(beatById(id)!.beat.choices.map(c => c.id), `${b.id} reads ${id}.${p}`).toContain(p);
     }
@@ -105,6 +105,16 @@ describe('leaving a matter, and coming after someone', () => {
     const marks = () => Object.keys(s.flags).filter(k => k.startsWith('scenery:matter_') || k.startsWith('scenery:story_'));
     const b = beatById(read(s).sit!.cur!)!.beat; expect(marks().sort()).toEqual([`scenery:matter_${b.mark}`, `scenery:story_${beatById(b.id)!.thread.key}`].sort());
     apply(s, `sit.${b.id}.${b.choices.find(c => !c.if)!.id}`, newCtx({ source: 'test' })); expect(marks()).toEqual([]);
+  });
+  it('the friend story opens one way for a child and another for a grown hero, and only once', () => {
+    const b = beatById('friend1')!.beat, open = (s: S) => b.choices.filter(c => gate(s, read(s), c.if)).map(c => c.id);
+    expect(open(child(7))).toEqual(['nan', 'peter', 'make', 'sit']);
+    const grown = adult(7, 'wizard'); expect(open(grown)).toEqual(['story', 'mend', 'mother']);
+    grown.location = 'millbrook'; grown.sys.outings = { v: 1, sit: { cur: 'friend1', done: {} } } as never;
+    expect(sitScene(grown, read(grown))).toBe('ou_sit_friend1_0');
+    apply(grown, 'sit.friend1.make', newCtx({ source: 'test' })); expect(read(grown).sit!.done.friend1).toBeUndefined();
+    apply(grown, 'sit.friend1.mend', newCtx({ source: 'test' })); apply(grown, 'sit.friend1.story', newCtx({ source: 'test' }));
+    expect(read(grown).sit!.done.friend1.pick).toBe('mend');
   });
   it('every ending has both tellings', () => {
     for (const t of THREADS) for (const c of t.beats[2].choices) expect(c.before, `${t.key}.${c.id}`).toBeTruthy();

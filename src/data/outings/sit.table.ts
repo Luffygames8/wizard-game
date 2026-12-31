@@ -15,7 +15,7 @@ export interface Gate {
   rel?: readonly [string, number];
 }
 export interface SitChoice { id: string; say: string; reply: string; if?: Gate; gold?: number; leaves?: number; pearl?: true; rel?: Record<string, number>; trace?: string; /** the same ending, told to an apprentice who took over: the deed was the predecessor's (D21) */ before?: string }
-export interface Beat { id: string; title: string; lead: string; mark: string; map?: string; when?: Gate; text: string; alt?: readonly (readonly [Gate, string])[]; choices: readonly SitChoice[] }
+export interface Beat { id: string; title: string; lead: string; /** the diary line for a grown hero, where the childhood one would not fit */ grownLead?: string; mark: string; map?: string; when?: Gate; text: string; alt?: readonly (readonly [Gate, string])[]; choices: readonly SitChoice[] }
 export interface Thread { key: string; teller: string; beats: readonly [Beat, Beat, Beat] }
 
 const O = 'hl_miller_odo', H = 'hl_reeve_hollis', W = 'hl_herbalist_wren', B = 'hl_tamer_bramble';
@@ -135,13 +135,17 @@ export const THREADS: readonly Thread[] = [
       ] },
   ] },
   { key: 'friend', teller: W, beats: [
-    { id: 'friend1', title: 'Not speaking', lead: 'Two children you know well are not speaking', mark: 'hollow_log', when: CHILD,
+    { id: 'friend1', title: 'Not speaking', lead: 'Two children you know well are not speaking', grownLead: 'Nan’s mother is asking for a word about two children', mark: 'hollow_log',
       text: 'Nan broke Peter\'s whistle. Peter says on purpose; Nan says it was already cracked. They are both right, which is what makes it so bad. They are sitting at opposite ends of the same log.',
+      alt: [[{ grown: true }, 'Nan\'s mother catches your sleeve. Nan and Peter from next door have not said a word to each other in nine days, over a broken whistle, and there they are at opposite ends of the same log. "They will not hear it from me," she says.']],
       choices: [
-        c('nan', 'Say Nan did not mean it', 'Peter gets up and leaves. Nan is grateful, and there are now two sides.', {}),
-        c('peter', 'Say a broken thing is a broken thing', 'Nan cries, then offers her best marble. It is accepted with terrible dignity.', { rel: { [H]: 3 } }),
-        c('make', 'Make a new whistle with both of them', 'It does not whistle. All three of you blow it until your ears hurt.', { rel: { [W]: 5 } }),
-        c('sit', 'Sit in the middle and say nothing', 'It takes a very long time. Eventually one of them passes you a crust to pass along.', { rel: { [W]: 3 } }),
+        c('nan', 'Say Nan did not mean it', 'Peter gets up and leaves. Nan is grateful, and there are now two sides.', { if: CHILD }),
+        c('peter', 'Say a broken thing is a broken thing', 'Nan cries, then offers her best marble. It is accepted with terrible dignity.', { if: CHILD, rel: { [H]: 3 } }),
+        c('make', 'Make a new whistle with both of them', 'It does not whistle. All three of you blow it until your ears hurt.', { if: CHILD, rel: { [W]: 5 } }),
+        c('sit', 'Sit in the middle and say nothing', 'It takes a very long time. Eventually one of them passes you a crust to pass along.', { if: CHILD, rel: { [W]: 3 } }),
+        c('story', 'Tell them what you broke at their age', 'Neither looks round. Both are listening, and at the part about the window Peter gives himself away by laughing.', { if: GROWN, rel: { [W]: 4 } }),
+        c('mend', 'Mend the whistle and leave it between them', 'You walk off without looking back. Much later there is a single dreadful note, and then two voices.', { if: GROWN, rel: { [W]: 3, [H]: 2 } }),
+        c('mother', 'Tell her mother to leave it to them', 'She does not care for that. On the twelfth day it mends itself, and she does not mention you were right.', { if: GROWN, rel: { [H]: 3 } }),
       ] },
     { id: 'friend2', title: 'A place offered', lead: 'Nan has been offered a place far away', mark: 'willow_bank',
       text: 'A dyer downriver will take Nan on. It is a real trade. She is asking you because she already knows what everyone else will say.',
