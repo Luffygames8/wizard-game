@@ -25,4 +25,10 @@ export interface Opportunity {
   state: OpportunityState;
   /** one line: the next thing to do */
   hint?: string;
+  /** one short line saying why now; set only while the row's thing can really be taken up this minute (the after-planning prompt reads it) */
+  lead?: string;
+  /** where one tap should walk for the lead: a person, or a mark on a map */
+  at?: { npc: string } | { map: string; mark: string };
+  /** one line on a row that is done or waiting, saying what may come of it */
+  later?: string;
 }

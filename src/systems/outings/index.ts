@@ -4,13 +4,18 @@
  * Outcomes are fixed (no chance in any scene), and neither the menu nor the simulator ever sees these without a map position.
  */
 import { z } from 'zod';
-import { registerAction, registerActionOptions, registerCondition, registerEffect, registerLookProvider, registerModProvider, startEvent, type RunState } from '../../core';
-import { npcsOnMap } from '../spatial';
+import { registerAction, registerActionOptions, registerCondition, registerEffect, registerLookProvider, registerModProvider, registerPresenceProvider, registerSeasonHook, registerTalkProvider, seasonName, startEvent, type RunState } from '../../core';
+import { npcsOnMap, spatial } from '../spatial';
+import { otterWatcher } from './otter';
+import { hennaStanding } from './henna';
+import { littleStanding } from './little';
 import { apply, asks, lookScene } from './rules';
 import { canTake } from './wheel';
 import type { WheelPath } from './state';
 import { holds, odoWary } from './regard';
 import { read } from './state';
+import { gate, pickSit } from './sit';
+import type { Gate } from '../../data/outings/sit.table';
 
 export type { Opportunity, OpportunityState } from './types';
 export { opportunities } from './list';
@@ -24,6 +29,9 @@ function beside(s: RunState, npc: string): boolean {
 
 export function install() {
   registerEffect('outing', (s, e, c) => apply(s, (e as { step: string }).step, c), { owner: 'outings', schema: z.object({ op: z.literal('outing'), step: z.string() }).strict() });
+  // after ageing, standing and departures have settled for the season
+  registerSeasonHook('outings:sit', 980, pickSit);
+  registerCondition('outingSit', (s, g: unknown) => gate(s, read(s), g as Gate), { owner: 'outings', schema: z.object({}).passthrough() });
   registerCondition('outingPath', (s, path: string) => canTake(s, path as WheelPath), { owner: 'outings', schema: z.string() });
   // what the town has agreed to: Millbrook prices only
   registerModProvider('outings:regard', s => (s.location !== 'millbrook' ? [] : [
@@ -31,6 +39,26 @@ export function install() {
     ...(holds(s, 'henna') ? [{ target: 'price:sell', mul: 1.1 }] : []),
   ]));
   registerLookProvider('outings', (s, spot) => (s.location === 'millbrook' ? lookScene(s, spot) : undefined));
+  // the people the outings put on the map have something of their own to say
+  registerTalkProvider('outings', (s, npc) => {
+    const o = read(s);
+    const season = seasonName(s), odd = season === 'spring' || season === 'autumn';
+    // every other season the talk turns on what the hero did; the rest of the year it is the weather and their own business
+    if (npc === o.carter?.id) return `ou_talk_henna_${odd && o.carter.done ? (o.carter.back ? 'back' : 'stayed') : season}`;
+    if (npc !== o.den.littleId) return undefined;
+    return `ou_talk_little_${o.den.little && season !== 'winter' ? o.den.little : odd && o.den.kind ? o.den.kind : season}`;
+  });
+  // the outings' visible results: someone where there was nobody before
+  registerPresenceProvider('outings', (s, mapId) => {
+    if (s.location !== 'millbrook' || (mapId !== 'millbrook' && mapId !== 'millbrook_road')) return [];
+    const o = read(s), sp = spatial(s);
+    const standing = mapId === 'millbrook' ? [otterWatcher(s, o), littleStanding(s, o)] : [hennaStanding(s, o)];
+    return standing.flatMap(w => {
+      if (!w) return [];
+      const [a, b] = w.at, [x, y] = sp?.map === mapId && sp.x === a[0] && sp.y === a[1] ? b : a, n = s.npcs[w.id];
+      return [{ id: n.id, name: n.name, role: n.role, young: n.young, x, y, facing: 'e' as const }];
+    });
+  });
   registerAction<{ npc: string; what: string }>({
     id: 'outing_ask', name: 'Lend a hand', category: 'social', slots: 0, minutes: 0, modes: ['childhood'],
     desc: 'Something this person could use a hand with, or would like to hear.',

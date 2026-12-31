@@ -78,3 +78,15 @@
 ## Eleventh slice (quality ranked findings on 3178b30)
 - "Go to" offers the schoolroom door before the first lesson; local map places are numbered to match the key; "Next" drops the orchard line at 16 and over; the awakening chip lasts one season.
 - Checked: typecheck, unit tests, touch walk to the schoolroom, opening, morning, s1, s18 and smoke walkthroughs. Full verify not run. No save change. For world: the orchard investigation cannot be finished after 16.
+
+## Twelfth slice (review round: lead after planned time)
+- A card after planned time: what changed (interest stages, people closer) and one lead from the Opportunities list, `Opportunity.lead` first. Optional: it goes on the next action, a tap or its close. No extra taps for planning, no engine or save change.
+- Checked: typecheck, unit tests, touch check both orientations (card clear of controls), opening, morning, s4, s5, s6, s18, smoke walkthroughs.
+- Also: "Walk to" appears only when the person can be reached now (otherwise it says they are not about), and no longer needs a first meeting in opening lives, so children get it.
+
+## Thirteenth slice (the whole outing)
+- Leads take turns; `Opportunity.at` gives a one-tap walk; a finished outing shows a card with what changed and `later`. Grown characters get the card after "Let the season pass". Drifting ties are named.
+- Checked: typecheck, unit tests, a touch play of the mill race on a trial merge with world, opening, morning, s4, s6, s10, s12, s14, s16, s18, s19 walkthroughs.
+
+## Fourteenth slice (day arrivals, walking to places)
+- `opportunities/walk.ts`: one rule for the list and the card. Rows about a place get "Walk there" when going would open something. Before 06:00 the walk waits for morning (the existing spatial_wait action, to 07:00) unless the thing only works at night. No day or season boundary is crossed, nothing is restored or paid.

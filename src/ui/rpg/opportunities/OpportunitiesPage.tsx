@@ -1,10 +1,12 @@
 /** What there is to do, as far as the hero knows. Read-only: things are started in the world, never from this list. */
 import type { RunState } from '../../../core';
+import type { Place } from '../places/goTo';
+import { walkFor } from './walk';
 import { PageFrame, Panel } from '../components';
-import { STATE_WORD, ordered, placeName, rowPerson, type Opportunity } from './source';
+import { STATE_WORD, ordered, placeName, type Opportunity } from './source';
 
-/** `met` are the people the hero has already walked up to; for them a row offers the walk. */
-export default function OpportunitiesPage({ s, list, onBack, met, onWalk }: { s: RunState; list: Opportunity[]; onBack: () => void; met?: ReadonlySet<string>; onWalk?: (npc: string) => void }) {
+/** `met` are the people the hero has already walked up to. */
+export default function OpportunitiesPage({ s, list, onBack, met, onWalk }: { s: RunState; list: Opportunity[]; onBack: () => void; met?: ReadonlySet<string>; onWalk?: (place: Place, wait?: boolean) => void }) {
   return (
     <PageFrame title="Opportunities" icon="map" onBack={onBack}>
       <Panel>
@@ -18,9 +20,10 @@ export default function OpportunitiesPage({ s, list, onBack, met, onWalk }: { s:
                 {o.state === 'locked' && o.requirement && <div className="small rpg-why">{o.requirement}</div>}
                 {o.reward && <div className="small muted">For: {o.reward}</div>}
                 {(() => {
-                  const who = rowPerson(s, o);
-                  return onWalk && who && met?.has(who.id) && o.place === s.location && (o.state === 'open' || o.state === 'active')
-                    ? <button className="btn rpg-walk" onClick={() => onWalk(who.id)}>Walk to {who.name}</button> : null;
+                  // someone who grew up here knows where the townsfolk are to be found; anyone else has to have walked up to them once
+                  const walk = onWalk ? walkFor(s, o, id => !!met?.has(id)) : undefined;
+                  if (!walk) return null;
+                  return 'place' in walk ? <button className="btn rpg-walk" onClick={() => onWalk!(walk.place, walk.wait)}>{walk.label}</button> : <div className="small muted">{walk.why}</div>;
                 })()}
               </li>
             ))}

@@ -1,0 +1,92 @@
+# QA handoff
+
+## 2026-12-29: round after ChatGPT's review (#2, #3)
+Tested `f092278` (private build) and `claude/world-development` at `c2ed308`. All by automated touch on an emulated phone in Chromium,
+390x664 and 664x390. No physical device. WebKit is not installed here; the CI "Game review" run passed it on `8ed0990`, but that run opens
+only the art test map, so **no play was checked in WebKit**. `scripts/verify.mjs` was not rerun in this round.
+
+### Passed
+- Season carryover: a job held one to four seasons still finishes, pays once and survives reload.
+- Adult Start menu entries: nothing off screen with no way to scroll to it, portrait and landscape.
+- Rotating during a townsperson's menu and a job scene keeps the scene and it can still be finished.
+- Den chapters to the end, one route portrait and one landscape.
+- `c2ed308`: the finished-job row names nobody. Mill race: move (grown), clear (grown and child), holt (child, first visit only), with reload.
+
+### Findings
+1. `f092278`: after a finished job held across a season, the row named the next job and an unrelated person. Fixed in `c2ed308`.
+2. `f092278`, open: "Let the season pass" leaves the clock at 00:00. "Walk to Odo Brakes" then walks about 13 s to an empty stall with no word
+   why. Every one of four cycles. The same hour means the mill race `lead` (needs Odo up, 06:00-22:00) is not set right after planning.
+3. `f092278`, open: a child's Opportunities rows had no "Walk to" button in any of four cycles.
+4. Low: a done mill race row reads "Done / Done".
+5. Not tried: holt return visit; a child passing seasons under plan in the holt route (my driver did not advance the season).
+
+### Baseline, mixed plan-and-go-out (rerun after the outing and its path are integrated)
+- New life to the first choice (teacher): 9 taps, two automatic walks of about 20 s in all.
+- Grown, plan one season, follow the first "Walk to" lead, four times: 2 taps to plan; every lead found nobody at 00:00; after waiting for
+  day, 8 more taps to the first choice (the bench walk and tap are extra). The four choices were all parcel-round errands. Relationship
+  changes over four seasons: +1 Odo, +1 Hollis; two other ties fell by 4 and 6.
+- Child, same loop: no one-tap lead, so no choice was reached by following the list.
+
+## 2026-12-29: after measurement, local merge of 8145f83 (world) and 3e4826e (systems), not pushed anywhere
+Build and 1857 tests pass. Chromium, emulated phone. WebKit and `verify.mjs` not run. Walk time was not measured well: Odo stood next to the start point.
+- Fixed: empty-stall walk; children get Walk.
+- Child, 4 plans: a lead card each time. First choice 2 taps (person) or about 4 plus a D-pad walk (place). Before: no choice reached from the list.
+  Three mill race scenes seen. Wren +6, Odo +6, parent -7.
+- Adult, 4 plans: no card (the season-pass route never sets it) and no Walk at 00:00, so no lead. Parent -4, classmate -6, unexplained.
+  The mill wall can still be walked to by hand at night.
+- Holt return (child and grown) and several child seasons pass with reload. No "Next" line appeared to go stale.
+- Judgement: the mill race gives one good reason to go out, once more a season later, and then none.
+
+## 2026-12-29: combined build and the newest outings
+- `d93fa2b` (code `8e4a67b`) behaves as the local merge did: child card and 2 taps to a choice; no adult card at midnight (known, with systems).
+  Spot check of one plan each only.
+- `72431d5` (world, not integrated): carter outing, den little one, otter lines pass by touch with reload; 107 outings and boot tests pass.
+  Henna and Tobin answer Talk with "has nothing new to say". Scenery changes have no art there.
+- Judgement: three outings give a good first year or so, not yet a habit.
+
+## 2026-12-29: follow-on situations (world f025614 merged locally with systems 1ea0263)
+Build and 1864 tests pass. All eight situations by touch (patched saves and classes) with reload; adult planning card shows and walks.
+Waystation situations need a second look after the old hearth scene. Tobin labelled "Classmate". `verify.mjs` and WebKit not run.
+Rules-level run of 24 seasons (not touch; den chapters, ties, wheel and grown stories left out): three builds stop meeting anything new
+after season 7, 3 and 4. Going out is not yet a habit past the first two years.
+
+## Recurring matters (world ebb8bfd on 1859639), checked 2026-12-29
+Build passes, 1877 tests pass. Emulated phone Chromium plus rules-level multi-year runs. No physical device, no WebKit, verify.mjs not run.
+**Verdict: fix the first item, then clear to merge.**
+1. Successor keeps `outing:sit:*` flags (succession/index.ts removes only `outing:(story|chapter|helped):`), so townspeople credit the successor
+   with the mentor's choices (D21). Confirmed by a scratch test. Add `sit` to that pattern and a test. Successors also get all twelve matters afresh.
+2. One thing left unanswered stops every matter: a player who never takes the road held `joss3` for 35 of 60 seasons; a pending "what comes of
+   things" scene blocked matters for 16 of 16 seasons.
+3. The diary has no walk button for matter rows (only people rows get one), and the after-time card shows the matter only about every other
+   season when the mill race is also waiting. Pre-existing UI behaviour (systems lane).
+Passed by touch: a save with no outings gets nothing; reload keeps the matter; "Not today" keeps it; cures played start to finish across seasons,
+plus several first and second parts for child and grown; "Walk there" reaches the waystation for both. Runs out after about 12 years of play
+(36 matters child, 33 grown). Gold choices are free with an empty purse (by design). Nothing on the map shows that a matter is waiting.
+
+**Recheck, 779fd9b merged with c06a53f: clear to merge.** Build and 1881 tests pass. A successor gets the "before you" line and the mentor keeps
+their own (conditions evaluated both ways). A player who never takes the road settled 25 matters in 60 seasons (was 19); with an after-scene
+ignored, a matter still comes every third season (was none). Rules-level only; the touch pass above was on ebb8bfd and was not repeated.
+
+## First-session readiness, build 4c720af (2026-12-29)
+Emulated phone Chromium, real taps: new child (portrait; landscape for the opening and schoolroom), grown at sixteen (portrait; a new story in
+landscape too). No physical device or WebKit; verify.mjs not run.
+**Verdict: nearly ready. Fix the midnight arrival first.** Town, leads and writing are strong. Since the last newcomer pass the child now gets
+Walk buttons on the after-time card, and the first season at sixteen offers a new story.
+Top three: (1) after "Let the season pass", "Walk there" arrives at 00:00, dark, nobody about, diary people "not about at this hour";
+(2) the schoolroom interior is crude placeholder art, seen in the first minutes; (3) places cannot be found or seen: diary rows for spots have no
+walk button, and nothing stands where a story waits.
+Smaller: stacked notices cover the after-time card at sixteen; "Bramble is looking for someone" row stays after Bramble has left Millbrook.
+
+## Daylight arrival (systems 4c9045f on 4c720af), checked 2026-12-29: clear to merge
+Build and 1884 tests pass. By touch (emulated phone): grown after a season 00:00 -> 07:00 and the scene opens; a child from midnight the same;
+a child in the morning gets plain "Walk there". Waiting changes the clock only (20 night waits in one season, by rules; touch diff shows clock,
+action count and the usual season board refresh). The floating card hides behind a notice (notice injected to test). Not exercised: a night-only
+walk, because no diary row I could build offers one; the fireflies sighting row ("Try night, below the orchard") has no walk button at all.
+No landscape, WebKit or verify.mjs.
+
+## Schoolroom and story markers (4c9045f + fce4ef1 + art patch), checked 2026-12-29: clear to merge
+Build and 1886 tests pass. By touch, emulated phone, portrait and landscape: every person, the seat and the door in the schoolroom are reachable
+and the room reads well. All 15 town marks draw the pennant (flags set in the save); one real cycle at the bridge: appears after a season,
+settles, clears, stays cleared after reload. The waystation marker was not looked at.
+Minor (art): the pennant is the same banner that hangs permanently on the square's lamp, and it is small, so it can read as decoration.
+**Ready for DJ: yes, once integrated and the full checks pass.** No physical device, WebKit or verify.mjs here.

@@ -8,6 +8,12 @@ import { denRow } from './den';
 import { wheelRow } from './wheel';
 import { townRow } from './town';
 import { tieRows } from './ties';
+import { otterRow } from './otter';
+import { hennaRow } from './henna';
+import { littleOpen } from './little';
+import { beatById, sitScene } from './sit';
+import { lookScene } from './rules';
+import { afterRow } from './after';
 import { EARNED, holds, PERKS, PERK_FROM, PERK_GIVES, regardAsks } from './regard';
 import { CHAPTERS, chapterStage, findOf, findOpen, isGrown, npcOf, WORK_PAY, workNow } from './grown';
 import { stage, STORIES } from './stories';
@@ -16,7 +22,7 @@ import type { Opportunity } from './types';
 const HERB_PLACE: Record<string, string> = { sage: 'Sage: the clearing behind the inn', yarrow: 'Yarrow: the south meadow', willow: 'Willow bark: the far bank, over the bridge' };
 /** where each person is usually found; the row already shows their name */
 const SPOT_OF: Record<string, string> = { hl_miller_odo: 'At his stall', hl_reeve_hollis: 'On the square', hl_herbalist_wren: 'In her garden', hl_tamer_bramble: 'On the green' };
-const SPOT_NAMES: Record<string, string> = { tracks_green: 'The green', bridge_shallows: 'The bridge', sage_clearing: 'Behind the inn', orchard_wall: 'Below the orchard',
+const SPOT_NAMES: Record<string, string> = { marked_stone: 'The old ward ring', tracks_bank: 'The near bank of the river', stone_east: 'The far bank', yarrow_meadow: 'The south meadow', tracks_green: 'The green', bridge_shallows: 'The bridge', sage_clearing: 'Behind the inn', orchard_wall: 'Below the orchard',
   willow_bank: 'Over the bridge', hollow_log: 'The south meadow', mill_wall: 'Behind the mill', carved_tree: 'The old beech', stone_west: 'The west road', heron_reeds: 'The far bank', stone_north: 'The north road' };
 const HOURS: Record<string, string> = { heron: 'early morning, on the far bank', frogs: 'evening, under the bridge', fireflies: 'night, below the orchard' };
 
@@ -27,6 +33,8 @@ export function opportunities(s: RunState): Opportunity[] {
   const add = (x: Omit<Opportunity, 'place' | 'person'>, npc?: string) => {
     const n = npc ? s.npcs[npc] : undefined;
     const gone = npc && (!n || !n.alive || n.location !== 'millbrook');
+    // someone who is not here has nothing to offer: only what was already begun with them still shows
+    if (gone && x.state === 'open') return;
     out.push({ place: 'millbrook', ...(npc ? { person: person(npc) } : {}), ...x, ...(gone && x.state !== 'done' ? { state: 'locked' as const, requirement: `${person(npc).name} is no longer in Millbrook` } : {}) });
   };
   const { round, basket, wander } = o;
@@ -99,7 +107,12 @@ export function opportunities(s: RunState): Opportunity[] {
         hint: found?.done ? 'You have what was left there' : found ? 'Follow it up' : 'Take a closer look' });
     }
   }
-  const den = denRow(s, o); if (den) add(den);
+  const den = denRow(s, o);
+  if (den) {
+    const little = littleOpen(s, o), at = { map: 'millbrook', mark: 'den' };
+    add(little ? { ...den, state: 'open', where: 'Under the willow', hint: 'The little one has a problem', lead: 'The little one at your old den has a problem', at }
+      : { ...den, ...(o.den.step === 6 && o.den.let && !o.den.little ? { later: 'The little one may want you in a season or two' } : {}) });
+  }
   if (PERKS.some(k => holds(s, k) || EARNED[k](o))) {
     const held = PERKS.filter(k => holds(s, k)), waiting = Object.values(PERK_FROM).find(npc => regardAsks(s, o, npc).some(a => a.id.startsWith('regard_')));
     add({ id: 'regard', kind: 'errand', title: 'How Millbrook sees you', reward: held.length ? held.map(k => PERK_GIVES[k]).join(', ') : 'Something from the people you helped',
@@ -108,12 +121,22 @@ export function opportunities(s: RunState): Opportunity[] {
   }
   const wheel = wheelRow(s, o); if (wheel) add(wheel, wheel.where === 'At his stall' ? 'hl_miller_odo' : undefined);
   const job = townRow(s, o, spot => SPOT_NAMES[spot] ?? 'Around town'); if (job) add(job.row, job.npc);
+  const pool = otterRow(s, o); if (pool) add(pool.row, pool.npc);
+  // a matter of the town's: led to only when going there would really open it (something in hand at the same spot comes first)
+  const matter = o.sit?.cur ? beatById(o.sit.cur)?.beat : undefined;
+  if (matter && sitScene(s, o)) {
+    const opens = lookScene(s, matter.mark) === sitScene(s, o), map = matter.map ?? 'millbrook';
+    out.unshift({ place: 'millbrook', id: 'sit', kind: 'mystery', title: matter.title, reward: 'Your say in it', where: SPOT_NAMES[matter.mark] ?? (map === 'millbrook_road' ? 'The waystation on the east road' : 'Around town'), state: 'open', hint: matter.lead,
+      ...(opens && s.location === 'millbrook' ? { lead: matter.lead, at: { map, mark: matter.mark } } : {}) });
+  }
+  const follows = afterRow(s, o); if (follows) out.unshift({ place: 'millbrook', ...follows });   // what follows from the hero's own choices leads the list
   for (const t of tieRows(o, isChild(s), ventureReady(s, o), s.clock.turn, npc => SPOT_OF[npc])) add(t.row, t.npc);
   const road = o.road;
   if (road.miles.length) add({ id: 'road_miles', kind: 'mystery', title: 'What the milestones say', reward: 'Whatever was left behind',
     where: road.cache ? 'Done' : road.miles.length === MILES.length ? 'The waystation on the east road' : 'Along the east road',
     state: road.cache ? 'done' : 'active', hint: road.cache ? 'You have what was left' : road.miles.length === MILES.length ? 'Look where travellers sleep' : `${road.miles.length} of ${MILES.length} stones read` });
-  if (road.cart) add({ id: 'road_cart', kind: road.cart === 3 ? 'gathering' : 'errand', title: road.cart === 3 ? 'Left at the waystation' : 'A cart down', reward: road.cart === 3 ? 'A small something, once a season' : 'Coin, and a carter’s goodwill',
+  const henna = hennaRow(s, o); if (henna) add(henna);
+  else if (road.cart) add({ id: 'road_cart', kind: road.cart === 3 ? 'gathering' : 'errand', title: road.cart === 3 ? 'Left at the waystation' : 'A cart down', reward: road.cart === 3 ? 'A small something, once a season' : 'Coin, and a carter’s goodwill',
     where: road.cart === 1 ? 'The ford on the east road' : road.cart === 2 ? 'The cart on the east road' : 'The waystation on the east road',
     state: road.cart < 3 ? 'active' : road.gift === s.clock.turn ? 'waiting' : 'open',
     hint: road.cart === 1 ? 'Find a flat stone' : road.cart === 2 ? 'Wedge the wheel' : road.gift === s.clock.turn ? 'Nothing more this season' : 'Look on the hearth' });

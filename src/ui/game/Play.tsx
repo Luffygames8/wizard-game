@@ -25,6 +25,8 @@ import EventModal, { VictoryCard } from './EventModal';
 import { DialogueBox } from '../rpg/dialogue/DialogueBox';
 import { knownPlaces, type Place } from '../rpg/places/goTo';
 import { passedNotice } from './passed';
+import { changes, finished, laterLine, leadLine, noteOffered, offeredLeads, planLead, snapshot, type Snapshot } from '../onboarding/afterPlan';
+import { ARRIVE, walkFor } from '../rpg/opportunities/walk';
 import { firstDaysGoal } from '../onboarding/firstDays';
 import { talentLine } from '../rpg/talentLine';
 import { currentGoal } from '../onboarding/goal';
@@ -39,7 +41,7 @@ import { MapPage } from '../rpg/map/MapPage';
 import { JournalPage } from '../rpg/journal/JournalPage';
 import RecordsPage from '../rpg/RecordsPage';
 import OpportunitiesPage from '../rpg/opportunities/OpportunitiesPage';
-import { currentOpportunities } from '../rpg/opportunities/source';
+import { currentOpportunities, type Opportunity } from '../rpg/opportunities/source';
 import { installKeyRouting } from '../rpg/input';
 import { BottomPanel, ChoiceRows, type MenuEntry } from '../rpg/components';
 import { useToast } from './App';
@@ -86,6 +88,8 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   const looking = useRef(false);
   const [walkTo, setWalkTo] = useState<Place | null>(null);
   const walked = useCallback(() => setWalkTo(null), []);
+  /** the card after planned time or a finished outing: what changed, and the lead offered. It goes with the next action or a tap */
+  const [planned, setPlanned] = useState<{ title?: string; lines: string[]; leadId?: string }>();
   const [summary, setSummary] = useState<{ title: string; lines: string[] } | null>(null);
 
   /** Run an engine call safely, then save and re-render. */
@@ -124,9 +128,10 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   const told = (r: Driven | undefined) => { if (r && !r.ok) toast(r.msg ?? 'That cannot be done now.', 'bad'); };
   const perform = (id: string, params?: unknown) => act(() => {
     looking.current = id === 'spatial_look';
+    setPlanned(undefined);
     // learnt by doing: the hint about getting about has nothing left to say once someone or something has been walked up to
     if ((id === 'spatial_talk' || id === 'spatial_look') && !settings.seenHints.includes('move')) changeSettings({ ...settings, seenHints: [...settings.seenHints, 'move'] });
-    const before = activitySeq(s); const from = { minutes: totalMinutes(s), season: calendar(s).season };
+    const before = activitySeq(s); const earlier = id === 'end_season' ? snapshot(s) : undefined; const from = { minutes: totalMinutes(s), season: calendar(s).season };
     const r = drive({ kind: 'action', args: [id, params] });
     if (!r) { setPicker(null); return; }
     if (!r.ok) { toast(r.msg ?? 'You cannot do that now.', 'bad'); return; }
@@ -142,6 +147,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
       const said = passedNotice({ msg: r.msg, stored: r.stored || !!s.pending, minutes: totalMinutes(s) - from.minutes, seasonBefore: from.season, season: calendar(s).season });
       if (said) toast(said, 'info');
     }
+    if (earlier) afterTime(earlier);
     setPicker(null);
   });
   const onAction = (a: ActionMenuEntry) => {
@@ -215,10 +221,51 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
     told_goal.current = goal;
     if (goal) toast(`Next: ${goal}`, 'info');
   }, [goal, s.pending, covered, menuOpen, page, picker, s, toast]);
+  // an outing is finished inside its scenes: compare the list before the first of them with the list once they are all closed
+  const scene = useRef<{ before: Snapshot; rows: Opportunity[] }>();
+  useEffect(() => {
+    if (s.pending) { scene.current ??= { before: snapshot(s), rows: safe(() => currentOpportunities(s)) ?? [] }; return; }
+    const was = scene.current; scene.current = undefined;
+    const done = was && finished(was.rows, safe(() => currentOpportunities(s)) ?? [])[0];
+    if (was && done) { const after = laterLine(done); setPlanned({ title: `${done.state === 'done' ? 'Finished' : 'Done for now'}: ${done.title}`, lines: [...changes(was.before, s), ...(after ? [after] : [])] }); }
+  }, [s.pending, s]);
   const hint = settings.hints && !covered && !s.pending && !s.queue.length && !menuOpen && !page && !picker ? safe(() => nextHint(s, settings.seenHints)) : undefined;
   // one tap to go on with the routine last chosen; it stops for the same things and answers nothing
   const carry = !covered && !s.pending && !s.queue.length && !menuOpen && !page && !picker && !s.flags['plan:held'] && safe(() => routineOpen(s)) ? safe(() => lastRoutine(s)) : undefined;
-  const live = (id: 'child_week' | 'child_routine', p: WeekPlan | RoutinePlan) => act(() => { const r = drive({ kind: 'action', args: [id, p] }); if (r) toast(r.msg ?? 'You cannot do that now.', r.ok ? 'good' : 'bad'); });
+  /** the card after time has been let pass: a child's plan, or a grown character's season */
+  const afterTime = (before: Snapshot) => {
+    const lead = planLead(safe(() => currentOpportunities(s)) ?? [], s.location, offeredLeads(s.runId));
+    if (lead) noteOffered(s.runId, lead.id);
+    setPlanned({ lines: changes(before, s), leadId: lead?.id });
+  };
+  const live = (id: 'child_week' | 'child_routine', p: WeekPlan | RoutinePlan) => act(() => {
+    const before = snapshot(s); setPlanned(undefined);
+    const r = drive({ kind: 'action', args: [id, p] }); if (r) toast(r.msg ?? 'You cannot do that now.', r.ok ? 'good' : 'bad');
+    if (r?.ok) afterTime(before);
+  });
+  // looked up afresh each time, so it never points at something that has since closed
+  const lead = planned ? opportunities.find(o => o.id === planned.leadId && (o.state === 'open' || o.state === 'active')) : undefined;
+  const knowsWhere = (id: string) => knownPlaces(s.runId).some(k => k.kind === 'npc' && k.id === id);
+  const target = lead ? walkTarget(lead) : undefined;
+  /** set off for a place, waiting out the small hours first where the walk is meant for the morning */
+  const setOff = (place: Place, wait?: boolean) => { if (wait) perform('spatial_wait', { until: ARRIVE }); setWalkTo(place); };
+  /** where one tap takes them, if going would do something now */
+  function walkTarget(row: Opportunity): { place: Place; label: string; wait?: true } | undefined {
+    const walk = inWorld ? walkFor(s, row, knowsWhere) : undefined;
+    return walk && 'place' in walk ? walk : undefined;
+  }
+  // over the walkable town the card floats to one side; on a listed place it sits in the page, so it never covers a button
+  const afterCard = planned && (planned.lines.length > 0 || planned.title || lead) && !covered && !summary && !s.pending && !s.queue.length && !menuOpen && !page && !picker && (
+    <aside className={`lead-card${inWorld ? '' : ' inline'}`} aria-label="After your time">
+      <button className="lead-close" aria-label="Dismiss" onClick={() => setPlanned(undefined)}>×</button>
+      {planned.title && <p><b>{planned.title}</b></p>}
+      {planned.lines.map(line => <p key={line}>{line}</p>)}
+      {lead && <>
+        <p><b>{lead.title}</b>{leadLine(lead) ?? lead.hint ? `: ${leadLine(lead) ?? lead.hint}` : ''}</p>
+        <button className="btn small" onClick={() => { setPlanned(undefined); if (target) setOff(target.place, target.wait); else setPage('opportunities'); }}>{target ? target.label : 'See where'}</button>
+      </>}
+    </aside>
+  );
   const closeAll = () => { setMenuOpen(false); setPage(null); };
   const backToMenu = () => { setPage(null); setMenuOpen(true); };
 
@@ -230,6 +277,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
           <div className="fullpage transitional">
             <div className="fullpage-bar"><b className="grow">{delve ? delve.dungeon.name : loc?.name ?? s.location}</b><button className="btn small" onClick={() => setMenuOpen(true)}>Start</button></div>
             <div className="fullpage-body stack-s">
+              {!inWorld && afterCard}
               {delve && <DelveCard delve={delve} />}
               {campus?.studying && <button className="btn" onClick={() => setPage('campus')}>Academy life</button>}
               <section className="bars">
@@ -273,7 +321,10 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
       {!covered && summary && !s.pending && !s.queue.length && (
         <DialogueBox kind="report" title={summary.title} text={[]} aside={summary.lines} rows={[{ id: 'continue', label: 'Continue' }]} onPick={() => setSummary(null)} onCancel={() => setSummary(null)} />
       )}
-      {carry && <button className="carry-chip" onClick={() => live('child_routine', carry)}>Carry on as before</button>}
+      <div className="left-chips">
+        {carry && <button className="carry-chip" onClick={() => live('child_routine', carry)}>Carry on as before</button>}
+        {inWorld && afterCard}
+      </div>
       {owing && <DebtNotice s={s} kind={owing} canRepay={can('repay_debt')} onRepay={() => act(() => {
         // paying takes time, which can bring a season's end and what comes with it: so it goes the same way as any other decision
         const r = drive({ kind: 'action', args: ['repay_debt'] });
@@ -289,7 +340,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
       {!covered && page === 'character' && <CharacterPage s={s} onBack={backToMenu} perform={perform} />}
       {!covered && page === 'bag' && <BagPage s={s} onBack={backToMenu} perform={perform} view={settings.bagView} onView={v => { const next = { ...settings, bagView: v }; setSettings(next); saveSettings(next); }} />}
       {!covered && page === 'map' && <MapPage s={s} menu={menuList} mapped={inWorld} onTravel={(id, p) => perform(id, p)} onBack={backToMenu} />}
-      {!covered && page === 'opportunities' && <OpportunitiesPage s={s} list={opportunities} onBack={backToMenu} met={new Set(knownPlaces(s.runId).flatMap(k => (k.kind === 'npc' ? [k.id] : [])))} onWalk={inWorld ? id => { closeAll(); setWalkTo({ kind: 'npc', id }); } : undefined} />}
+      {!covered && page === 'opportunities' && <OpportunitiesPage s={s} list={opportunities} onBack={backToMenu} met={new Set(knownPlaces(s.runId).flatMap(k => (k.kind === 'npc' ? [k.id] : [])))} onWalk={inWorld ? (place, wait) => { closeAll(); setOff(place, wait); } : undefined} />}
       {!covered && page === 'journal' && <JournalPage s={s} onBack={backToMenu} />}
       {!covered && page === 'records' && <RecordsPage s={s} onBack={backToMenu} />}
       {!covered && page === 'save' && <SavePage s={s} onBack={backToMenu}

@@ -76,3 +76,24 @@ No new indoor places. Practice in a childhood interest is not tied to these (it 
 
 ## Old ties (childhood remembered after sixteen)
 What is done about town before sixteen is noted (`s.sys.outings.young`, additive; older child saves pick it up at their next outing step). After sixteen each noted deed opens one return, once: Odo (wheel story), Wren (night flower), Hollis (boundary story; millers' tallies), Bramble (the lost kid), and at eighteen the den classmate's crate venture, which can pay a share each season. Each offers a choice between two rewards. A childhood that was planned loses nothing; it simply has no such returns.
+
+## The mill race
+One short outing, once a life, for any age, from the fifth day after the first morning (or once the hero has done the town any turn). Ask Odo, look from the mill wall, decide: a holt by the pool, carry them to the willow, or have Odo clear the race. The first two bring Wren down to watch at dusk (17:00 to 21:00); the next season there is a return visit (or, after clearing, the rats). `Opportunity.lead` carries one line only while the next step can really be taken, for the after-planning prompt. No rounds, and no XP beyond a token.
+
+A finished seasonal job shows a neutral waiting row with no person, so the season turning cannot name the next job early.
+
+## East road carter and the den's little one
+Both follow the mill race shape: a choice, something to see, a return later. After the cart is mended Henna asks what the road should be to her (make the waystation a halt, carry Millbrook's goods, or take the fee); she is seen there by day if she stops, and a season later there is a payoff at the waystation (a carter gone quiet can be asked back). If the little one was let into the den they can be seen by it in the afternoon once it is handed on, and two seasons later have a trouble of their own (help, or let them find out). While Wren watches the otters she can be asked about them, with a line for each season. `WorldView.scenery` carries the art keys holt, slide, den_flag, waystation_camp and waystation_crates.
+
+## What comes of things
+Choices lead on. One situation is in front of the hero at a time and at most one new one arises per season; each happens once and nothing expires. Which arise depends on what was done: the otters (three different troubles, then high water), a carter who stops plus otters (a buyer from downriver), the den's little one plus the carter (a wish to travel, then a letter), and a few seasons of town jobs (two households). Some choices show only to a character with that strength (arcane, arms, beasts, or town knowledge). Table: `src/data/outings/after.table.ts`; rules: `src/systems/outings/after.ts`.
+
+## Matters that come back
+
+Twelve things that happen in Millbrook, three times each, seasons apart (`src/data/outings/sit.table.ts`, `src/systems/outings/sit.ts`). A later telling
+and its open answers depend on the earlier one, on whether the hero is a child or grown, on their calling and on older outings. One matter is in front at
+a time, chosen as the season turns from its own seeded stream; left for three seasons it steps back so another can come forward, and returns later unchanged ("Not today" costs nothing). An apprentice who takes over hears each ending as the predecessor's deed and is not told that story again, and pays no character experience. The third
+answer leaves a line that a townsperson says afterwards. A hero who never touched an outing gets nothing made for them. State: `s.sys.outings.sit`
+(additive; save version unchanged). Measured headlessly, a hero who answers each one gets a new scene in 30 of 40 seasons from age 10 and never waits
+more than one season; six of the 36 tellings remain after ten years. Finite by design: the twelve threads do not repeat. Not included: anything about the
+antagonist organisation, which has no code and is not authorised.
