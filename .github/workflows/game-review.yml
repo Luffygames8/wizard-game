@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [codex/mobile-review-kit, claude/spatial-prototype]
-    paths: ['src/**', 'tools/review/**', '.github/workflows/game-review.yml', 'package*.json', 'tests/**']
+    paths: ['src/**', 'tools/review/**', 'scripts/newlife-route.mjs', '.github/workflows/game-review.yml', 'package*.json', 'tests/**']
 permissions:
   contents: read
 concurrency:
@@ -12,7 +12,7 @@ concurrency:
 jobs:
   review:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a
         with:
@@ -29,6 +29,8 @@ jobs:
       - run: npm run build
       - run: tools/review/node_modules/.bin/playwright install --with-deps chromium webkit
       - run: node tools/review/phone.mjs --both 2>&1 | tee tools/review/reports/browser.log
+        shell: bash
+      - run: node scripts/newlife-route.mjs --both 2>&1 | tee tools/review/reports/newlife.log
         shell: bash
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
