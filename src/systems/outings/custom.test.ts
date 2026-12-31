@@ -6,7 +6,8 @@ import { metaFor } from '../../sim/sim';
 import { CUSTOMS } from '../../data/outings/custom.table';
 import { THREADS } from '../../data/outings/sit.table';
 import { mapById } from '../spatial';
-import { customScene, yearOf } from './custom';
+import { AFTERWARDS } from '../../data/outings/custom.after';
+import { customSaid, customScene, yearOf } from './custom';
 import { opportunities } from './list';
 import { apply, lookScene } from './rules';
 import { read } from './state';
@@ -23,6 +24,30 @@ describe('yearly customs', () => {
       expect(Object.keys(u.years[0].openings).sort()).toEqual(t.beats[2].choices.map(c => c.id).sort());
       for (let n = 0; n < 12; n++) for (const c of u.years[yearOf(n)].choices) expect(Object.keys(u.years[yearOf(n + 1)].openings), `${u.key} after ${n} ${c.id}`).toContain(c.id);
       for (const y of u.years) for (const c of y.choices) expect(c.rel).toBeLessThanOrEqual(3);
+    }
+  });
+  it('a choice pleases someone in particular, who brings it up once and only that year', () => {
+    const s = newRun({ mode: 'custom', seed: 5, class: 'wizard', race: 'human', startAge: 16 }, metaFor('all')); s.location = 'millbrook'; s.sys.outings = { v: 1 } as never;
+    s.flags['outing:sit:bridge'] = 'toll'; const u = CUSTOMS[0];
+    expect(u.key).toBe('bridge'); while (seasonName(s) !== u.season) season(s);
+    const before = s.relations.hl_miller_odo?.value ?? 0;
+    apply(s, 'custom.bridge.boards', newCtx({ source: 'test' }));
+    expect(s.relations.hl_miller_odo.value).toBeGreaterThan(before);
+    expect(customSaid(s, read(s), 'hl_miller_odo')).toBe('sp_custom_bridge_boards');
+    expect(customSaid(s, read(s), 'hl_reeve_hollis')).toBeUndefined();
+    apply(s, 'heard.bridge', newCtx({ source: 'test' }));
+    expect(customSaid(s, read(s), 'hl_miller_odo')).toBeUndefined();
+    for (let i = 0; i < 4; i++) season(s);
+    apply(s, 'custom.bridge.teach', newCtx({ source: 'test' })); expect(customSaid(s, read(s), 'hl_reeve_hollis')).toBe('sp_custom_bridge_teach');
+    for (let i = 0; i < 4; i++) season(s);
+    expect(customSaid(s, read(s), 'hl_reeve_hollis')).toBeUndefined();
+  });
+  it('every choice in the three deepened customs leads somewhere, and every line is a real choice', () => {
+    for (const [key, map] of Object.entries(AFTERWARDS)) {
+      const ids = new Set(CUSTOMS.find(u => u.key === key)!.years.flatMap(y => y.choices.map(c => c.id)));
+      expect(Object.keys(map).sort()).toEqual([...ids].sort());
+      expect(new Set(Object.values(map).map(v => v[0])).size).toBeGreaterThanOrEqual(3);
+      for (const pick of ids) expect(all('event').some(e => e.id === `sp_custom_${key}_${pick}`)).toBe(true);
     }
   });
   it('twelve finished matters still make at most one custom a season, and every one gets its turn', () => {
