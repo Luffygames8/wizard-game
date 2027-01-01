@@ -33,6 +33,12 @@ const custom = (s: RunState, n: number): string | undefined => {
   if (!u) return undefined;
   expect(lookScene(s, u.mark)).toBe(customScene(s, o, u));
   const before = o.custom?.[u.key]?.n ?? 0;
+  // once there is nothing new it asks whether to hand it on; both answers happen over a long life
+  if (customScene(s, o, u) === `ou_custom_${u.key}_handon`) {
+    apply(s, `custom.${u.key}.${n % 2 ? 'give' : 'keep'}`, newCtx({ source: 'test' })); finish(s);
+    expect(read(s).custom?.[u.key]?.end).toBeTruthy();
+    return u.key;
+  }
   const picks = [...new Set(u.years.flatMap(y => y.choices.map(c => c.id)))];
   for (let i = 0; i < picks.length; i++) {
     apply(s, `custom.${u.key}.${picks[(n + i) % picks.length]}`, newCtx({ source: 'test' })); finish(s);
