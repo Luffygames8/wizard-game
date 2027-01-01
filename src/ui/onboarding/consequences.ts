@@ -37,10 +37,16 @@ export function before(s: RunState): Before {
 const can = (state?: string) => state === 'open' || state === 'active';
 
 /** `talking`: the person answered, whose next line needs no announcing */
-export function consequences(b: Before, s: RunState, talking?: string): string[] {
+export function consequences(b: Before, s: RunState, talking?: string, notes: string[] = []): string[] {
   // how a story came out goes first: it is the part that stays
   const out = ended(s).filter(f => !b.ended.has(f)).map(f => OUTCOMES[f.slice(ENDED.length)]?.[String(s.flags[f])]).filter((line): line is string => !!line);
-  out.push(...changes(b.was, s));
+  // whoever the reply's own notes already name is not named again
+  const noted = new Set(notes.map(n => /^(.*): [+\u2212-]\d+$/.exec(n)?.[1]));
+  out.push(...changes(b.was, s).flatMap(line => {
+    const near = /^(Closer to|Further from) (.*)\.$/.exec(line); if (!near) return notes.includes(line) ? [] : [line];
+    const rest = near[2].split(', ').filter(name => !noted.has(name));
+    return rest.length ? [`${near[1]} ${rest.join(', ')}.`] : [];
+  }));
   const opened = rows(s).filter(o => can(o.state) && !can(b.rows.get(o.id)));
   if (opened.length) out.push(`New in Opportunities: ${opened.slice(0, 3).map(o => o.title).join(', ')}.`);
   const who = [...new Set([...waiting(s)].filter(w => !b.waiting.has(w)).map(w => w.split('\t')[0]))].filter(name => name !== talking).slice(0, 2);

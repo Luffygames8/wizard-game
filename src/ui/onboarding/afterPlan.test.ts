@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { boot } from '../../core/boot';
 import type { RunState } from '../../core';
 import type { Opportunity } from '../rpg/opportunities/source';
-import { changes, finished, noteOffered, offeredLeads, planLead, snapshot } from './afterPlan';
+import { changes, finished, noteOffered, offeredLeads, planLead, stepOf, snapshot } from './afterPlan';
 
 const row = (id: string, state: Opportunity['state'], extra: object = {}): Opportunity => ({ id, kind: 'job', title: id, place: 'millbrook', where: '', state, ...extra });
 const life = (value: number, gold = 0) => ({ flags: {}, sys: {}, hero: { startAge: 10 }, clock: { turn: 0 }, gold, inventory: [], relations: { a: { value } }, npcs: { a: { name: 'Wren' } } } as unknown as RunState);
@@ -28,5 +28,14 @@ describe('after planned time or an outing', () => {
   });
   it('notices an outing that has just finished', () => {
     expect(finished([row('a', 'active'), row('b', 'done')], [row('a', 'done'), row('b', 'done')]).map(o => o.id)).toEqual(['a']);
+  });
+});
+
+describe('a suggestion passed over', () => {
+  it('is made twice and then left to the list, until it has something new to say', () => {
+    const row = { id: 'otter', kind: 'mystery', title: 't', place: 'millbrook', where: 'w', state: 'open', hint: 'a' } as const;
+    expect(planLead([row], 'millbrook', [], { [stepOf(row)]: 1 })).toBe(row);
+    expect(planLead([row], 'millbrook', [], { [stepOf(row)]: 2 })).toBeUndefined();
+    expect(planLead([{ ...row, hint: 'b' }], 'millbrook', [], { [stepOf(row)]: 2 })).toBeDefined();
   });
 });
