@@ -72,6 +72,7 @@ function walkNow(s: RunState, row: Opportunity, knows: (npc: string) => boolean)
     return spot ? go({ kind: 'mark', map: mapOfSpot(spot), id: spot }, 'Walk there', 'There is no way there from here.') : { why: 'Nothing to see there at this hour.' };
   }
   const who = at ? s.npcs[at.npc] : rowPerson(s, row);
-  if (!who || !(knows(who.id) || isOpeningLife(s))) return undefined;
+  // someone who stayed after their own matter is known from it, however this life began
+  if (!who || !(knows(who.id) || isOpeningLife(s) || row.id.startsWith('folk_'))) return undefined;
   return go({ kind: 'npc', id: who.id }, `Walk to ${who.name}`, `${who.name} is not about at this hour.`);
 }

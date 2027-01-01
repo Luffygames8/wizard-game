@@ -57,3 +57,15 @@ describe('walking to something that only happens later in the day', () => {
     expect(JSON.stringify(s)).toBe(before);
   });
 });
+
+describe('walking to someone who stayed', () => {
+  beforeAll(() => { boot(); });
+  it('needs no earlier meeting, even in a life that did not start in Millbrook', () => {
+    const s = newRun({ mode: 'custom', seed: 7, class: 'wizard', race: 'human', startAge: 16 }, metaFor('all'));
+    s.location = 'millbrook'; s.sys.spatial = { map: 'millbrook', x: 10, y: 20 };
+    s.clock.slot = 0; s.clock.minute = 0; advanceMinutes(s, minutesUntilHour(s, 12));
+    const id = 'hl_miller_odo', row = { id: 'folk_x', kind: 'job' as const, title: 't', place: 'millbrook', where: 'Odo, by day', person: { id, name: 'Odo' }, state: 'open' as const };
+    expect(walkFor(s, row, () => false)).toMatchObject({ place: { kind: 'npc', id } });
+    expect(walkFor(s, { ...row, id: 'y' }, () => false)).toBeUndefined();
+  });
+});
