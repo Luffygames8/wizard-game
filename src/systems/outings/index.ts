@@ -4,7 +4,7 @@
  * Outcomes are fixed (no chance in any scene), and neither the menu nor the simulator ever sees these without a map position.
  */
 import { z } from 'zod';
-import { registerAction, registerActionOptions, registerCondition, registerEffect, registerLookProvider, registerModProvider, registerPresenceProvider, registerSeasonHook, registerTalkProvider, seasonName, startEvent, type RunState } from '../../core';
+import { registerAction, registerActionOptions, registerCondition, registerEffect, registerLookProvider, registerModProvider, registerPostAction, registerPresenceProvider, registerSeasonHook, registerTalkProvider, seasonName, startEvent, type RunState } from '../../core';
 import { npcsOnMap, spatial } from '../spatial';
 import { otterWatcher } from './otter';
 import { hennaStanding } from './henna';
@@ -16,7 +16,7 @@ import { holds, odoWary } from './regard';
 import { read } from './state';
 import { customSaid } from './custom';
 import { folkStanding, folkTalk } from './folk';
-import { gate, pickSit } from './sit';
+import { gate, pickSit, showSit } from './sit';
 import type { Gate } from '../../data/outings/sit.table';
 
 export type { Opportunity, OpportunityState } from './types';
@@ -33,6 +33,8 @@ export function install() {
   registerEffect('outing', (s, e, c) => apply(s, (e as { step: string }).step, c), { owner: 'outings', schema: z.object({ op: z.literal('outing'), step: z.string() }).strict() });
   // after ageing, standing and departures have settled for the season
   registerSeasonHook('outings:sit', 980, pickSit);
+  // so an older save shows what its finished matters left behind at the first thing done, not a season later
+  registerPostAction('outings:left', s => { if (s.status === 'active' && Object.keys(s.flags).some(k => k.startsWith('outing:sit:'))) showSit(s); });
   registerCondition('outingSit', (s, g: unknown) => gate(s, read(s), g as Gate), { owner: 'outings', schema: z.object({}).passthrough() });
   registerCondition('outingPath', (s, path: string) => canTake(s, path as WheelPath), { owner: 'outings', schema: z.string() });
   // what the town has agreed to: Millbrook prices only

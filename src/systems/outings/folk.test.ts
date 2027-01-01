@@ -40,7 +40,7 @@ describe('people a matter leaves behind', () => {
     let s = hero(); showSit(s); expect(folkStanding(s)).toEqual([]);
     s.flags[`outing:sit:${f.thread}`] = f.endings[0]; showSit(s); showSit(s);
     const id = s.flags[`folk:${f.key}`] as string;
-    expect(s.npcs[id].name).toBe(f.name); expect(Object.values(s.npcs).filter(n => n.name === f.name && n.role === f.role).length).toBe(1);
+    expect(s.npcs[id].name).toBe(f.name); expect(s.relations[id].value).toBeGreaterThanOrEqual(15); expect(Object.values(s.npcs).filter(n => n.name === f.name && n.role === f.role).length).toBe(1);
     expect(s.flags[`scenery:end_${f.thread}_${f.endings[0]}`]).toBe(true);
     expect(npcsOnMap(s, 'millbrook').some(n => n.id === id)).toBe(!f.summers?.includes(f.endings[0]));
     at(s, 22); expect(folkStanding(s)).toEqual([]); at(s, 10);

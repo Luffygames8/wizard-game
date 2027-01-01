@@ -2,7 +2,7 @@
  * People a finished matter leaves in town (src/data/outings/folk.table.ts). Who is here follows from the ending flags alone, so older saves and apprentices
  * get them too. Flags: `folk:<key>` the person's id, `folk:<key>:since` when they settled, `folk:<key>:said` what their one question was answered.
  */
-import { calendar, seasonName, withDerivedRng, type RunState } from '../../core';
+import { applyEffects, calendar, newCtx, seasonName, withDerivedRng, type RunState } from '../../core';
 import { FOLK, type Folk } from '../../data/outings/folk.table';
 import { LESSONS, type Teaching } from '../../data/outings/lessons.table';
 import type { OutingState } from './state';
@@ -19,6 +19,8 @@ export function settleFolk(s: RunState) {
       const n = generateNpc(s, { location: 'millbrook', age: 24 }); n.name = f.name; n.young = false; n.role = f.role; n.class = undefined; return n.id;
     });
     s.flags[`folk:${f.key}:since`] = s.clock.turn;
+    // they were known through their own story: an acquaintance, not a stranger
+    applyEffects(s, [{ op: 'rel', npc: s.flags[`folk:${f.key}`] as string, amount: 20 }], newCtx({ source: 'outings' }));
   }
 }
 
