@@ -103,3 +103,7 @@ Note: a child's planned time always ends at 06:00, so the route reaches midnight
 - bb10e39 (nine more): 1904 tests passed; by rules one custom a season, none crowded out. Two alternate endings were misstated (Joss "stay", Hazel "leave"). Both fixed in a1a7aa3 (merged on 382ad2b: build and 1904 tests passed).
 - 925ac4d (controls over a waiting pennant turn see-through; merged on 382ad2b: 1890 tests passed): orchard wall (Move right, both orientations, press still moves) and waystation (Go to, 664x390) behave as described. Minor: at 24% opacity with no background the "Go to" label is very hard to see.
 - Not run: WebKit, verify.mjs, physical device.
+
+## Customs by touch, and old saves (2027-01-01, on 353b5ec, emulated only)
+- `node scripts/customs-route.mjs [--both]`: all twelve customs, portrait and landscape. Chromium 192/192 (about 6 min). The matter's ending is set by hand; everything after is tapped.
+- `scripts/compat.qa.test.ts` (in `npm test`, about 35 s): saves written by a39566f, c189354 and 4c720af (`scripts/qa-saves`) load with nothing lost, live twenty more years, reload every season to the same bytes, and run all twelve customs. 18/18.
