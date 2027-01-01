@@ -26,6 +26,8 @@ export interface DialogueBoxProps<X = unknown> {
   text: string[];
   /** small supporting lines under the text (upkeep, a requirement) */
   aside?: string[];
+  /** said just above the choices: one of them cannot be taken back */
+  warn?: string;
   /** what the last answer changed, listed under the reply */
   changed?: string[];
   /** a one-line banner above the text (First clear, Victory secured) */
@@ -39,7 +41,7 @@ export interface DialogueBoxProps<X = unknown> {
   rowsKey?: string;
 }
 
-export function DialogueBox<X = unknown>({ title, tag, kind = 'event', portrait, bond, subtitle, text, aside, changed, banner, result, rows, onPick, onCancel, rowsKey }: DialogueBoxProps<X>) {
+export function DialogueBox<X = unknown>({ title, tag, kind = 'event', portrait, bond, subtitle, text, aside, warn, changed, banner, result, rows, onPick, onCancel, rowsKey }: DialogueBoxProps<X>) {
   const head: ReactNode = (portrait || subtitle || bond) && (
     <div className="rpg-dlg-head">
       {portrait && <div className="rpg-portrait" aria-hidden="true" data-testid="portrait-slot"><span>{portrait.name.trim().charAt(0).toUpperCase()}</span></div>}
@@ -56,6 +58,7 @@ export function DialogueBox<X = unknown>({ title, tag, kind = 'event', portrait,
         {banner && <div className={`tier tier-${banner.tier ?? 'crit'}`}>{banner.text}</div>}
         {text.map((p, i) => <p key={i} className="rpg-dialogue-text">{p}</p>)}
         {aside?.map((p, i) => <p key={i} className="small muted rpg-aside">{p}</p>)}
+        {warn && <p className="rpg-stakes">{warn}</p>}
         {result && (
           <>
             {result.tier && <div className={`tier tier-${result.tier}`}>{TIER_WORD[result.tier] ?? result.tier}</div>}

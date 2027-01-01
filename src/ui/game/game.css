@@ -224,3 +224,12 @@ body:has(.toasts .toast) .left-chips .lead-card { visibility: hidden; }
 /* what an answer changed, under its reply */
 .rpg-changed { margin: 8px 0 4px; padding: 6px 10px; border-left: 3px solid #b8923f; font-size: 14px; }
 @media (orientation: landscape) and (max-height: 480px) { .rpg-changed { margin: 4px 0; padding-block: 2px; font-size: 13px; } }
+/* before a choice that closes another */
+.rpg-stakes { margin: 8px 0; padding: 6px 10px; border-left: 3px solid #a0522d; font-size: 14px; font-weight: 600; }
+/* short landscape: a smaller speaker head and tighter rows, so the choices are on screen with the words */
+@media (orientation: landscape) and (max-height: 480px) {
+  .rpg-dlg .rpg-portrait { width: 32px; height: 32px; min-height: 0; font-size: 16px; }
+  .rpg-dlg .rpg-dlg-head { margin-bottom: 4px; }
+  .rpg-dlg .rpg-dialogue-text { margin: 4px 0; line-height: 1.35; }
+  .rpg-stakes { margin: 4px 0; padding-block: 2px; font-size: 13px; }
+}

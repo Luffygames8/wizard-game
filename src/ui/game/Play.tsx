@@ -27,7 +27,7 @@ import { knownPlaces, type Place } from '../rpg/places/goTo';
 import { passedNotice } from './passed';
 import { changes, finished, laterLine, leadLine, noteOffered, offeredLeads, planLead, snapshot, type Snapshot } from '../onboarding/afterPlan';
 import { before, consequences } from '../onboarding/consequences';
-import { ARRIVE, walkFor } from '../rpg/opportunities/walk';
+import { walkFor } from '../rpg/opportunities/walk';
 import { firstDaysGoal } from '../onboarding/firstDays';
 import { talentLine } from '../rpg/talentLine';
 import { currentGoal } from '../onboarding/goal';
@@ -254,9 +254,9 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   const knowsWhere = (id: string) => knownPlaces(s.runId).some(k => k.kind === 'npc' && k.id === id);
   const target = lead ? walkTarget(lead) : undefined;
   /** set off for a place, waiting out the small hours first where the walk is meant for the morning */
-  const setOff = (place: Place, wait?: boolean) => { if (wait) perform('spatial_wait', { until: ARRIVE }); setWalkTo(place); };
+  const setOff = (place: Place, until?: number) => { if (until !== undefined) perform('spatial_wait', { until }); setWalkTo(place); };
   /** where one tap takes them, if going would do something now */
-  function walkTarget(row: Opportunity): { place: Place; label: string; wait?: true } | undefined {
+  function walkTarget(row: Opportunity): { place: Place; label: string; until?: number } | undefined {
     const walk = inWorld ? walkFor(s, row, knowsWhere) : undefined;
     return walk && 'place' in walk ? walk : undefined;
   }
@@ -268,7 +268,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
       {planned.lines.map(line => <p key={line}>{line}</p>)}
       {lead && <>
         <p><b>{lead.title}</b>{leadLine(lead) ?? lead.hint ? `: ${leadLine(lead) ?? lead.hint}` : ''}</p>
-        <button className="btn small" onClick={() => { setPlanned(undefined); if (target) setOff(target.place, target.wait); else setPage('opportunities'); }}>{target ? target.label : 'See where'}</button>
+        <button className="btn small" onClick={() => { setPlanned(undefined); if (target) setOff(target.place, target.until); else setPage('opportunities'); }}>{target ? target.label : 'See where'}</button>
       </>}
     </aside>
   );
@@ -346,7 +346,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
       {!covered && page === 'character' && <CharacterPage s={s} onBack={backToMenu} perform={perform} />}
       {!covered && page === 'bag' && <BagPage s={s} onBack={backToMenu} perform={perform} view={settings.bagView} onView={v => { const next = { ...settings, bagView: v }; setSettings(next); saveSettings(next); }} />}
       {!covered && page === 'map' && <MapPage s={s} menu={menuList} mapped={inWorld} onTravel={(id, p) => perform(id, p)} onBack={backToMenu} />}
-      {!covered && page === 'opportunities' && <OpportunitiesPage s={s} list={opportunities} onBack={backToMenu} met={new Set(knownPlaces(s.runId).flatMap(k => (k.kind === 'npc' ? [k.id] : [])))} onWalk={inWorld ? (place, wait) => { closeAll(); setOff(place, wait); } : undefined} />}
+      {!covered && page === 'opportunities' && <OpportunitiesPage s={s} list={opportunities} onBack={backToMenu} met={new Set(knownPlaces(s.runId).flatMap(k => (k.kind === 'npc' ? [k.id] : [])))} onWalk={inWorld ? (place, until) => { closeAll(); setOff(place, until); } : undefined} />}
       {!covered && page === 'journal' && <JournalPage s={s} onBack={backToMenu} />}
       {!covered && page === 'records' && <RecordsPage s={s} onBack={backToMenu} />}
       {!covered && page === 'save' && <SavePage s={s} onBack={backToMenu}

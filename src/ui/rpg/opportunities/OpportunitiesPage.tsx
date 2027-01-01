@@ -6,7 +6,7 @@ import { PageFrame, Panel } from '../components';
 import { STATE_WORD, ordered, placeName, type Opportunity } from './source';
 
 /** `met` are the people the hero has already walked up to. */
-export default function OpportunitiesPage({ s, list, onBack, met, onWalk }: { s: RunState; list: Opportunity[]; onBack: () => void; met?: ReadonlySet<string>; onWalk?: (place: Place, wait?: boolean) => void }) {
+export default function OpportunitiesPage({ s, list, onBack, met, onWalk }: { s: RunState; list: Opportunity[]; onBack: () => void; met?: ReadonlySet<string>; onWalk?: (place: Place, until?: number) => void }) {
   return (
     <PageFrame title="Opportunities" icon="map" onBack={onBack}>
       <Panel>
@@ -23,7 +23,7 @@ export default function OpportunitiesPage({ s, list, onBack, met, onWalk }: { s:
                   // someone who grew up here knows where the townsfolk are to be found; anyone else has to have walked up to them once
                   const walk = onWalk ? walkFor(s, o, id => !!met?.has(id)) : undefined;
                   if (!walk) return null;
-                  return 'place' in walk ? <button className="btn rpg-walk" onClick={() => onWalk!(walk.place, walk.wait)}>{walk.label}</button> : <div className="small muted">{walk.why}</div>;
+                  return 'place' in walk ? <button className="btn rpg-walk" onClick={() => onWalk!(walk.place, walk.until)}>{walk.label}</button> : <div className="small muted">{walk.why}</div>;
                 })()}
               </li>
             ))}
