@@ -113,3 +113,7 @@ with an honest stall, Hazel by the orchard wall. They stand there by day, talk b
 changes what they say and who warms to you. Their lines credit nobody, so an apprentice hears the same. Every ending also sets `scenery:end_<thread>_<ending>`
 for the artwork, and has a player-facing sentence in `src/data/outings/outcomes.ts`. Every custom's choices now earn a particular person's goodwill and a line.
 State is flags only; no save change.
+
+Each of the four then has something to teach a grown hero (`lessons.table.ts`): three lessons, seasons apart, with two ways offered and the other closed
+once one is taken. Lessons give practice in a discipline (opening lives), once each, and goodwill; no gold, goods or price changes. A diary row leads to
+whoever is waiting. State: `s.sys.outings.train`, which an apprentice does not inherit.

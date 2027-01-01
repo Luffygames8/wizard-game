@@ -12,6 +12,8 @@ import { otterRow } from './otter';
 import { hennaRow } from './henna';
 import { littleOpen } from './little';
 import { customScene } from './custom';
+import { FOLK } from '../../data/outings/folk.table';
+import { folkAsking, folkStanding, lessonDue } from './folk';
 import { CUSTOMS } from '../../data/outings/custom.table';
 import { beatById, sitScene } from './sit';
 import { lookScene } from './rules';
@@ -137,6 +139,16 @@ export function opportunities(s: RunState): Opportunity[] {
     const opens = lookScene(s, u.mark) === scene;
     out.unshift({ place: 'millbrook', id: `custom_${u.key}`, kind: 'mystery', title: u.title, reward: 'Goodwill, once a year', where: SPOT_NAMES[u.mark] ?? (u.map === 'millbrook_road' ? 'The waystation on the east road' : 'Around town'), state: 'open', hint: u.lead,
       ...(opens && s.location === 'millbrook' ? { lead: u.lead, at: { map: u.map ?? 'millbrook', mark: u.mark } } : {}) });
+  }
+  // someone who stayed has something for this hero: led to only while they are out and about
+  const standing = new Set(folkStanding(s).map(w => w.id));
+  for (const f of FOLK) {
+    const id = s.flags[`folk:${f.key}`]; if (typeof id !== 'string' || !s.npcs[id]?.alive) continue;
+    const due = lessonDue(s, o, f), asking = standing.has(id) && folkAsking(s, f);
+    if (!due && !asking) continue;
+    const lead = asking ? `${f.name} wants to ask you something` : due!.lead, out_ = standing.has(id) && s.location === 'millbrook';
+    out.unshift({ place: 'millbrook', id: `folk_${f.key}`, kind: 'job', title: asking ? f.ask.title : due!.title, reward: asking ? 'Your say in it' : 'Practice and goodwill', where: `${f.name}, by day`, state: 'open', hint: lead,
+      person: { id, name: f.name }, ...(out_ ? { lead, at: { npc: id } } : {}) });
   }
   const follows = afterRow(s, o); if (follows) out.unshift({ place: 'millbrook', ...follows });   // what follows from the hero's own choices leads the list
   for (const t of tieRows(o, isChild(s), ventureReady(s, o), s.clock.turn, npc => SPOT_OF[npc])) add(t.row, t.npc);

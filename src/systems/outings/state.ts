@@ -44,6 +44,8 @@ export interface OutingState {
   sit?: { cur?: string; since?: number; last?: number; done: Record<string, { pick: string; at: number }> };
   /** yearly customs (custom.ts): times attended, the season of the last, and what was chosen then */
   custom?: Record<string, { n: number; at: number; pick: string }>;
+  /** lessons from the people who stayed (folk.ts): how many, which way was taken, and when the last was */
+  train?: Record<string, { n: number; way: string; at: number }>;
   grown: { ch: Partial<Record<StoryKey, 1 | 2 | 3>>; find?: { key: string; done?: boolean }; work: { n: number; stage?: 1 | 2; paid?: number } };
 }
 
@@ -100,6 +102,8 @@ export function read(s: RunState): OutingState {
   }
   if (b.custom) d.custom = Object.fromEntries(Object.entries(obj(b.custom)).map(([k, v]) => [k, obj(v)] as const)
     .filter(([, v]) => typeof v.n === 'number' && typeof v.at === 'number' && typeof v.pick === 'string').map(([k, v]) => [k, { n: v.n as number, at: v.at as number, pick: v.pick as string }]));
+  if (b.train) d.train = Object.fromEntries(Object.entries(obj(b.train)).map(([k, v]) => [k, obj(v)] as const)
+    .filter(([, v]) => typeof v.n === 'number' && typeof v.way === 'string' && typeof v.at === 'number').map(([k, v]) => [k, { n: v.n as number, way: v.way as string, at: v.at as number }]));
   const g = obj(b.grown), f = obj(g.find), j = obj(g.work);
   for (const k of ['odo', 'wren', 'bramble', 'hollis'] as const) {
     const v = obj(b.story)[k]; if (v === 1 || v === 2 || v === 3) d.story[k] = v;
