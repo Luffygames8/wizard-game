@@ -101,3 +101,6 @@
 
 ## Seventeenth slice (walk buttons for named places)
 - Diary rows for most calling finds, the ward ring, the tally search and the three sightings named a place the walk table did not know, so they had no Walk button. Added to `rpg/opportunities/walk.ts`; walk.test checks finds and wheel steps against their marks. Unit tests only, not tapped through.
+
+## Eighteenth slice (wait and walk)
+- A row whose place or person is only there later today offers "Wait until HH:00 and walk there". Checked by touch: nine new walk buttons and three waiting sightings reach and open their scene, both ways up (Chromium).
