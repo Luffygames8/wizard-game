@@ -23,6 +23,11 @@ export function gate(s: RunState, o: OutingState, g: Gate | undefined): boolean 
   if (!g) return true;
   if (g.here && !(s.npcs[g.here]?.alive && s.npcs[g.here].location === 'millbrook')) return false;
   if (g.child && !CHILD_UNTIL(s)) return false;
+  if (g.age && s.hero.ageSeasons < g.age * 4) return false;
+  if (g.settled) { const [k, n] = g.settled, id = s.flags[`folk:${k}`]; if (typeof id !== 'string' || !s.npcs[id]?.alive || s.clock.turn < Number(s.flags[`folk:${k}:since`]) + n) return false; }
+  if (g.lesson && o.train?.[g.lesson[0]]?.way !== g.lesson[1]) return false;
+  if (g.given && !Object.values(o.custom ?? {}).some(x => x.end === 'given')) return false;
+  if (g.apprentice && !Object.values(s.npcs).some(n => n.alive && n.mentor === 'hero')) return false;
   if (g.grown && CHILD_UNTIL(s)) return false;
   if (g.path && !canTake(s, g.path)) return false;
   if (g.season && !g.season.includes(seasonName(s))) return false;
@@ -39,7 +44,9 @@ export const beatById = (id: string): { thread: Thread; beat: Beat; n: number } 
   for (const thread of THREADS) { const n = thread.beats.findIndex(b => b.id === id); if (n >= 0) return { thread, beat: thread.beats[n], n }; }
   return undefined;
 };
-const tellerHere = (s: RunState, t: Thread) => !!s.npcs[t.teller]?.alive && s.npcs[t.teller].location === 'millbrook';
+/** A townsperson, or the settled person a `folk:` teller names; `town` needs no one in particular. */
+export const tellerNpc = (s: RunState, key: string) => (key.startsWith('folk:') ? String(s.flags[key]) : key);
+const tellerHere = (s: RunState, t: Thread) => t.teller === 'town' || (!!s.npcs[tellerNpc(s, t.teller)]?.alive && s.npcs[tellerNpc(s, t.teller)].location === 'millbrook');
 /** three to five seasons between one time and the next, the same every run for a given beat */
 export const gapFor = (id: string) => 3 + ([...id].reduce((n, ch) => n + ch.charCodeAt(0), 0) % 3);
 
@@ -52,7 +59,7 @@ export function pool(s: RunState, o: OutingState): { beat: Beat; weight: number 
     if (n === 0 && s.flags[`outing:sit:${t.key}`]) return [];
     const beat = t.beats[n];
     if (!gate(s, o, beat.when)) return [];
-    if (n > 0 && s.clock.turn < done[t.beats[n - 1].id].at + gapFor(beat.id)) return [];
+    if (n > 0 && s.clock.turn < done[t.beats[n - 1].id].at + (t.gap ?? gapFor(beat.id))) return [];
     if (n === 0 && open >= UNDER_WAY) return [];
     const same = lastThread && beatById(lastThread)?.thread.key === t.key;
     return [{ beat, weight: (n === 2 ? 300 : n === 1 ? 200 : 100) / (same ? 100 : 1) }];

@@ -13,10 +13,11 @@ import { DEN_KINDS, type DenKind } from './state';
 import { ALMANAC, ALMANAC_AT, MENDS, TOWN_JOBS, TOWN_PAY, townAsk, townJob, townLook } from './town';
 import { AFTERS, type AfterKey } from '../../data/outings/after.table';
 import { afterLook, current } from './after';
-import { customBy, customLook, customScene, pleased, yearOf } from './custom';
-import { beatById, gate, showSit, sitLook } from './sit';
+import { customBy, customLook, customScene, HAND_ON_AT, pleased, yearOf } from './custom';
+import { beatById, gate, showSit, sitLook, tellerNpc } from './sit';
 import { FOLK } from '../../data/outings/folk.table';
-import { folkAsking } from './folk';
+import { folkAsking, lessonDue } from './folk';
+import { LESSONS } from '../../data/outings/lessons.table';
 import { generateNpc } from '../social/npcs';
 import { hennaLook } from './henna';
 import { littleLook, littleOpen } from './little';
@@ -365,7 +366,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
     if (c.gold) fx({ op: 'gold', amount: Math.max(c.gold, -s.gold) });
     if (c.leaves) fx({ op: 'ingredient', id: 'silverleaf', qty: c.leaves });
     if (c.pearl) fx({ op: 'item', id: 'pearl', qty: 1 });
-    for (const [npc, amount] of Object.entries(c.rel ?? {})) if (here(s, npc)) bond(npc, amount);
+    for (const [key, amount] of Object.entries(c.rel ?? {})) { const npc = tellerNpc(s, key); if (here(s, npc)) bond(npc, amount); }
     if (found.n === 2) s.flags[`outing:sit:${found.thread.key}`] = c.id;
     update(s, u => { u.sit = { done: { ...u.sit?.done, [id]: { pick: c.id, at: s.clock.turn } }, last: s.clock.turn }; });
     showSit(s);
@@ -373,9 +374,17 @@ function take(s: RunState, step: string, ctx: Ctx) {
   /** a yearly custom: only when due, once */
   const customStep = (key: string, pick?: string) => {
     const u = customBy(key); if (!u || !customScene(s, o, u)) return;
-    const n = o.custom?.[key]?.n ?? 0, c = u.years[yearOf(n)].choices.find(x => x.id === pick); if (!c) return;
+    const st = o.custom?.[key], n = st?.n ?? 0;
+    if (st && n >= HAND_ON_AT && !st.end) {
+      if (pick !== 'give' && pick !== 'keep') return;
+      wait(HOUR); if (pick === 'give' && here(s, u.who)) bond(u.who, 4);
+      s.flags[`outing:heard:${key}`] = s.clock.turn;   // last year's remark is not made again
+      update(s, x => { x.custom = { ...x.custom, [key]: { ...st, at: s.clock.turn, end: pick === 'give' ? 'given' : 'kept' } }; });
+      showSit(s); return;
+    }
+    const c = u.years[yearOf(n)].choices.find(x => x.id === pick); if (!c) return;
     wait(HOUR); const who = pleased(u, c.id); if (here(s, who)) bond(who, c.rel);
-    update(s, x => { x.custom = { ...x.custom, [key]: { n: n + 1, at: s.clock.turn, pick: c.id } }; });
+    update(s, x => { x.custom = { ...x.custom, [key]: { n: n + 1, at: s.clock.turn, pick: c.id, ...(st?.end ? { end: st.end } : {}) } }; });
     showSit(s);
   };
   /** the one question a settled person has: once */
@@ -385,6 +394,17 @@ function take(s: RunState, step: string, ctx: Ctx) {
     wait(HOUR); s.flags[`folk:${key}:said`] = c.id;
     if (here(s, id)) bond(id, 4);
     if (here(s, c.also[0])) bond(c.also[0], c.also[1]);
+  };
+  /** a lesson: only the one that is due; the first choice of all picks the way, and the other is closed to this hero */
+  const lessonStep = (key: string, pick?: string) => {
+    const f = FOLK.find(x => x.key === key), id = s.flags[`folk:${key}`]; if (!f || typeof id !== 'string') return;
+    const due = lessonDue(s, o, f), t = LESSONS.find(x => x.key === key); if (!due || !t) return;
+    const st = o.train?.[key], way = t.ways.find(w => w.id === (st?.way ?? pick)); if (!way) return;
+    if (st && !(st.n === 1 ? way.second : way.third).choices.some(c => c[0] === pick)) return;
+    const n = (st?.n ?? 0) + 1;
+    wait(HOUR * 3); if (here(s, id)) bond(id, 3);
+    learn([way.practice, [20, 30, 40][n - 1]], 'once');
+    update(s, u => { u.train = { ...u.train, [key]: { n, way: way.id, at: s.clock.turn } }; });
   };
   const townStep = (what: string, id?: string) => {
     if (what === 'take') {
@@ -499,6 +519,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
       if (verb === 'sit') sitStep(what, ending);
       if (verb === 'custom') customStep(what, ending);
       if (verb === 'folk') folkStep(what, ending);
+      if (verb === 'lesson') lessonStep(what, ending);
       // said once: remember which year's choice it answered
       if (verb === 'heard' && o.custom?.[what]) s.flags[`outing:heard:${what}`] = o.custom[what].at;
       if (verb === 'little') littleStep(what);

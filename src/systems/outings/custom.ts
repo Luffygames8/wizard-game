@@ -12,12 +12,15 @@ const wait = (n: number) => (n >= 4 ? 12 : 4);
 export const customBy = (key: string) => CUSTOMS.find(u => u.key === key);
 const here = (s: RunState, id: string) => !!s.npcs[id]?.alive && s.npcs[id].location === 'millbrook';
 
+/** times attended after which there are no new words */
+export const HAND_ON_AT = 7;
 /** Which telling comes next: the four in order, then the last three round again (their openings answer the choice made before). */
 export const yearOf = (n: number) => (n < 4 ? n : 1 + ((n - 1) % 3));
 
 /** The scene this custom would open if it has its turn, ignoring the others due. */
 function dueScene(s: RunState, o: OutingState, u: Custom): string | undefined {
   const ending = s.flags[`outing:sit:${u.key}`];
+  if (o.custom?.[u.key]?.end === 'given') return undefined;
   if (typeof ending !== 'string' || seasonName(s) !== u.season || !here(s, u.who)) return undefined;
   const st = o.custom?.[u.key], over = o.sit?.done[`${u.key}3`]?.at;
   if (st ? s.clock.turn < st.at + wait(st.n) : over !== undefined && s.clock.turn <= over) return undefined;
@@ -25,6 +28,8 @@ function dueScene(s: RunState, o: OutingState, u: Custom): string | undefined {
   if (!(opening in u.years[year].openings)) return undefined;
   // an ending with no record of one's own was a predecessor's (D21)
   const times = st?.n ?? 0;
+  // nothing new left to say: ask, once, whether to hand it on
+  if (times >= HAND_ON_AT && !st!.end) return `ou_custom_${u.key}_handon`;
   if (times >= 4 && times - 4 < (u.later?.length ?? 0)) return `ou_custom_${u.key}_later_${times - 4}`;
   return `ou_custom_${u.key}_${year}_${!st && over === undefined ? 'before_' : ''}${opening}`;
 }
