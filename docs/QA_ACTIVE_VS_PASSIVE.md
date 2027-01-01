@@ -44,6 +44,11 @@ Run with `LATER=1 SEEDS=8 WORKERS=4 npx vite-node scripts/active-vs-passive.ts` 
 - Limits: the script walks to everyone and everything, so its taps are a ceiling. Discipline and character XP are different tallies.
 - Five later-life matters (`099df0d`): all reach their third part by 55 in forced states (matters ended, town settled, a custom handed on, an apprentice). Rules only, not touch-played; how often a real hero qualifies is untested.
 
+## Update 4: town experience and seasonal finds (world `6e59c7e`, 8 seeds, same script)
+Character XP per game year (16-22 / 22-35 / 35-45): desk only 555 / 419 / 360; once a season then pass 869 / 456 / 264; once a season then desk 1329 / 956 / 742; town every day 1106 / 583 / 337. A season visitor now out-earns the desk to 35; after 35 the desk alone is still ahead of a visitor who does not also study. Passing time still earns nothing.
+
+**Trap found (also in `claude/spatial-prototype`):** on `millbrook_road`, Henna stands at (32,7) from 08:00 to 19:00, the only way out of the waystation tile (32,6). A hero inside when she appears cannot walk out until she leaves or time is skipped from the menu. It stopped two of the eight daily-town lives.
+
 ## Method (measured)
 `npx vite-node scripts/active-vs-passive.ts`: 20 seeds, families rotating, 3 worker processes, about 4 minutes. Only player actions are used. Adults all start from the same sixteen-year-old as the `child: routine` run of that seed, with no calling taken.
 
