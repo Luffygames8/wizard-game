@@ -15,6 +15,8 @@ import { AFTERS, type AfterKey } from '../../data/outings/after.table';
 import { afterLook, current } from './after';
 import { customBy, customLook, customScene, pleased, yearOf } from './custom';
 import { beatById, gate, showSit, sitLook } from './sit';
+import { FOLK } from '../../data/outings/folk.table';
+import { folkAsking } from './folk';
 import { generateNpc } from '../social/npcs';
 import { hennaLook } from './henna';
 import { littleLook, littleOpen } from './little';
@@ -376,6 +378,14 @@ function take(s: RunState, step: string, ctx: Ctx) {
     update(s, x => { x.custom = { ...x.custom, [key]: { n: n + 1, at: s.clock.turn, pick: c.id } }; });
     showSit(s);
   };
+  /** the one question a settled person has: once */
+  const folkStep = (key: string, pick?: string) => {
+    const f = FOLK.find(x => x.key === key), c = f?.ask.choices.find(x => x.id === pick), id = s.flags[`folk:${key}`];
+    if (!f || !c || typeof id !== 'string' || !folkAsking(s, f)) return;
+    wait(HOUR); s.flags[`folk:${key}:said`] = c.id;
+    if (here(s, id)) bond(id, 4);
+    if (here(s, c.also[0])) bond(c.also[0], c.also[1]);
+  };
   const townStep = (what: string, id?: string) => {
     if (what === 'take') {
       const j = townJob(s, o);
@@ -488,6 +498,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
       if (verb === 'after') afterStep(what, ending);
       if (verb === 'sit') sitStep(what, ending);
       if (verb === 'custom') customStep(what, ending);
+      if (verb === 'folk') folkStep(what, ending);
       // said once: remember which year's choice it answered
       if (verb === 'heard' && o.custom?.[what]) s.flags[`outing:heard:${what}`] = o.custom[what].at;
       if (verb === 'little') littleStep(what);

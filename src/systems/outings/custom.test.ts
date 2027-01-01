@@ -42,7 +42,8 @@ describe('yearly customs', () => {
     for (let i = 0; i < 4; i++) season(s);
     expect(customSaid(s, read(s), 'hl_reeve_hollis')).toBeUndefined();
   });
-  it('every choice in the three deepened customs leads somewhere, and every line is a real choice', () => {
+  it('every choice in every custom leads somewhere, and every line is a real choice', () => {
+    expect(Object.keys(AFTERWARDS).sort()).toEqual(CUSTOMS.map(u => u.key).sort());
     for (const [key, map] of Object.entries(AFTERWARDS)) {
       const ids = new Set(CUSTOMS.find(u => u.key === key)!.years.flatMap(y => y.choices.map(c => c.id)));
       expect(Object.keys(map).sort()).toEqual([...ids].sort());

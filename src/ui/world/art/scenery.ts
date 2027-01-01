@@ -4,12 +4,19 @@
  */
 import type { ArtProp } from './artMaps';
 
-export type SceneryKey = 'holt' | 'slide' | 'den_flag' | 'waystation_camp' | 'waystation_crates' | 'story_pies';
+export type SceneryKey = 'holt' | 'slide' | 'den_flag' | 'waystation_camp' | 'waystation_crates' | 'story_pies' | EndKey;
+/** how a town story ended (`end_<thread>_<ending>`); endings not listed leave the map as it was */
+type EndKey = 'end_bridge_toll' | 'end_bridge_name' | 'end_marget_rig' | 'end_field_city' | 'end_field_common' | 'end_friend_here' | 'end_friend_buy' | 'end_friend_wren'
+  | 'end_cures_work' | 'end_cures_nurse' | 'end_pies_both' | 'end_pies_feed' | 'end_ring_bread' | 'end_water_maps';
 const at = (tx: number, ty: number) => (frame: string, ox = 0, oy = 0, atlas?: 'terrain' | 'interior'): ArtProp => ({ frame, tx, ty, ox, oy, layer: 'object', ...(atlas ? { atlas } : {}) });
 
 /** a piece placed from a mark of the map (`mark`), not from fixed tiles */
 type SceneryProp = ArtProp & { mark?: string };
 export const SCENERY: Record<SceneryKey, { map: string; parts: SceneryProp[] }> = (() => {
+  const town = (...parts: SceneryProp[]) => ({ map: 'millbrook', parts });
+  const cloths = town(at(29, 35)('drying_rack'));
+  const cures = town(at(3, 18)('counter', 0, 0, 'interior'), at(3, 18)('goods_potions', 0, -22));
+  const pies = town({ ...at(0, 0)('goods_bread', 13, -14), layer: 'overhead', mark: 'hollow_log' });
   const holt = at(26, 12), bank = at(29, 36), den = at(30, 37), way = at(33, 5);
   return {
     // a driftwood holt on the river by the mill
@@ -22,6 +29,16 @@ export const SCENERY: Record<SceneryKey, { map: string; parts: SceneryProp[] }> 
     waystation_camp: { map: 'millbrook_road', parts: [way('shelter', -4, 6), way('cart', 50, 14)] },
     // the carter has gone to town and left stacked crates behind
     waystation_crates: { map: 'millbrook_road', parts: [way('crates', 0, 6)] },
+    end_bridge_toll: town(at(21, 20)('crate'), at(21, 20)('signpost', 13, -2)),
+    end_bridge_name: town(at(22, 20)('flowers_white', -4, -2), at(22, 20)('flowers_yellow', 8, 0)),
+    end_marget_rig: town(at(20, 10)('hoist', 6, 0, 'interior')),
+    end_field_city: town(at(2, 19)('gate', 4, 0, 'interior')),
+    end_field_common: town(at(2, 20)('soil_box'), at(2, 20)('crop_cabbage', 20, -2), at(2, 20)('fence_post', -18, 0)),
+    end_friend_here: cloths, end_friend_buy: cloths, end_friend_wren: cloths,
+    end_cures_work: cures, end_cures_nurse: cures,
+    end_pies_both: pies, end_pies_feed: pies,
+    end_ring_bread: town({ ...at(0, 0)('goods_bread', 12, -2), mark: 'marked_stone' }),
+    end_water_maps: town(at(12, 18)('notice_board')),
     // the pie story: a small trestle with its baking, on the open grass by the orchard wall (the trees south of the wall itself would hide it)
     story_pies: { map: 'millbrook', parts: [{ ...at(0, 0)('table_round', 96, -32, 'interior'), mark: 'orchard_wall' }, { ...at(0, 0)('goods_bread', 96, -45), mark: 'orchard_wall' }] },
   };

@@ -7,7 +7,7 @@ import type { Layer } from './atlas';
 import type { GroundShape } from './ground';
 import type { ArtTarget } from './targets';
 import { villageArt } from './village';
-import { SCHOOL } from './school';
+import { INN, SCHOOL } from './school';
 
 export type Ground = 'grass' | 'soil' | 'path' | 'stone' | 'water';
 export interface ArtProp {
@@ -121,6 +121,7 @@ export const ART_MAPS: Record<string, ArtMap> = {
   millbrook_orchard: villageArt('millbrook_orchard', { orchard: true }),
   millbrook_road: villageArt('millbrook_road'),
   millbrook_school: SCHOOL,
+  millbrook_inn: INN,
   millbrook_mill: {
     mapId: 'millbrook_mill', tilePx: 32,
     ground: { g: 'grass', p: 'path', s: 'stone', w: 'water', b: 'water', c: 'soil', D: 'path', P: 'path', M: 'stone', J: 'stone', N: 'grass' },   // o, W, f, h, t take the ground around them
