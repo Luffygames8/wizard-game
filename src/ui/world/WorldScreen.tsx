@@ -17,6 +17,7 @@ import { livePanel, safeInteractAt, type Panel } from './panelState';
 import { InteractPanel, NoMapPanel, onlyTalk, PlacesPanel, TravelPanel } from './Panels';
 import { knownPlaces, knownWithSchool, listPlaces, nextLeg, placeAt, remember, type Place } from '../rpg/places/goTo';
 import { installTestHooks } from './testHooks';
+import { overlaps, pennantBox } from '../rpg/places/marker';
 import type { UiSettings } from '../settings';
 import { hasInputHandler, routeInput } from '../rpg/input';
 
@@ -90,6 +91,21 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (noticeTimer.current) clearTimeout(noticeTimer.current); }, []);
   const sayRef = useRef(say); sayRef.current = say;
+
+  // a control lying over a waiting pennant turns see-through (the camera eases, so it is looked at a few times a second)
+  useEffect(() => {
+    const clear = () => rootRef.current?.querySelectorAll('.under-mark').forEach(e => e.classList.remove('under-mark'));
+    const look = () => {
+      const root = rootRef.current, r = rend.current, cv = root?.querySelector('canvas'); if (!root || !r || !cv) return;
+      const st = L.current.p.s; const v = safeView(st); const marks = v ? [...v.map.byId.values()].filter(m => st.flags[`scenery:matter_${m.id}`]) : [];
+      if (!marks.length) { clear(); return; }
+      const { cam, tilePx, cssW, logicalW } = r.stats(); if (!cam || !tilePx || !cssW || !logicalW) return;
+      const boxes = marks.map(m => pennantBox(m, { cam, tilePx, cssW, logicalW }, cv.getBoundingClientRect()));
+      root.querySelectorAll<HTMLElement>('.pad-btn, .act-btn, .ctl-start, .world-places').forEach(e => { const b = e.getBoundingClientRect(); e.classList.toggle('under-mark', boxes.some(x => overlaps(x, b))); });
+    };
+    const id = setInterval(look, 200);
+    return () => { clearInterval(id); clear(); };
+  }, []);
 
   // keep the renderer's view in step with RunState after any re-render (an action may have moved time or NPCs)
   useEffect(() => { rend.current?.setView(view); });

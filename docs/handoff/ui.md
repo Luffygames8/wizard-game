@@ -90,3 +90,7 @@
 
 ## Fourteenth slice (day arrivals, walking to places)
 - `opportunities/walk.ts`: one rule for the list and the card. Rows about a place get "Walk there" when going would open something. Before 06:00 the walk waits for morning (the existing spatial_wait action, to 07:00) unless the thing only works at night. No day or season boundary is crossed, nothing is restored or paid.
+
+## Fifteenth slice (pennant under the controls)
+- Where a control covers a waiting pennant (camera stopped at a map edge), that control turns see-through; nothing on the map moves. `rpg/places/marker.ts` mirrors the offset in world/art/scenery.ts, with a test. A tap on a covered pennant still presses the control.
+- Checked: screenshots and class check at orchard wall (right arrow) and waystation (Go to, landscape) both ways up; tests, opening, s18, smoke, touch walkthroughs. Chromium only.

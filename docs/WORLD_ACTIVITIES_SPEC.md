@@ -97,3 +97,11 @@ answer leaves a line that a townsperson says afterwards. A hero who never touche
 (additive; save version unchanged). Measured headlessly, a hero who answers each one gets a new scene in 30 of 40 seasons from age 10 and never waits
 more than one season; six of the 36 tellings remain after ten years. Finite by design: the twelve threads do not repeat. Not included: anything about the
 antagonist organisation, which has no code and is not authorised.
+
+## Yearly town customs
+
+Each of the twelve matters, once finished, leaves one occasion a year in its season (`src/data/outings/custom.table.ts` and `custom.more.ts`,
+`src/systems/outings/custom.ts`). The first telling follows how the matter ended, the next three what was chosen the year before; the fifth to seventh
+times have their own words, after which the earlier ones come round again. At most one custom is in front in a season, the turn drawn afresh each year, so
+several never pile up. It comes every year for four times, then every third. Goodwill only (no gold or goods); a missed year loses nothing. An apprentice
+who takes over finds them still observed, credited to the one before. State: `s.sys.outings.custom` (additive).

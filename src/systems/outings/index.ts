@@ -14,6 +14,7 @@ import { canTake } from './wheel';
 import type { WheelPath } from './state';
 import { holds, odoWary } from './regard';
 import { read } from './state';
+import { customSaid } from './custom';
 import { gate, pickSit } from './sit';
 import type { Gate } from '../../data/outings/sit.table';
 
@@ -45,7 +46,7 @@ export function install() {
     const season = seasonName(s), odd = season === 'spring' || season === 'autumn';
     // every other season the talk turns on what the hero did; the rest of the year it is the weather and their own business
     if (npc === o.carter?.id) return `ou_talk_henna_${odd && o.carter.done ? (o.carter.back ? 'back' : 'stayed') : season}`;
-    if (npc !== o.den.littleId) return undefined;
+    if (npc !== o.den.littleId) return customSaid(s, o, npc);
     return `ou_talk_little_${o.den.little && season !== 'winter' ? o.den.little : odd && o.den.kind ? o.den.kind : season}`;
   });
   // the outings' visible results: someone where there was nobody before
