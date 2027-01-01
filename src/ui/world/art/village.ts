@@ -40,10 +40,10 @@ const MARK_PARTS: Record<string, ArtProp[]> = ((part: (frame: string, ox?: numbe
   yarrow_meadow: [part('bush_flowering_white'), part('flowers_white', -15, 2), part('flowers_white', 15, -1)],
   hollow_log: [part('log'), part('mushrooms_tan', 14, 3)],
   mile_one: [part('tablet')], mile_two: [part('tablet')], mile_three: [part('tablet')],
-  broken_cart: [part('cart'), part('branch', 14, 2, 'terrain'), part('grass_tuft', -12, 2, 'terrain')],
+  broken_cart: [part('cart'), part('sack_grain', -17, 4), part('crate', 19, -3), part('branch', 14, 6, 'terrain'), part('grass_tuft', -12, 8, 'terrain')],
   waystation: [part('rocks_cluster', 0, -4, 'terrain'), part('log_a', 0, -8, 'terrain')],
   road_lookout: [part('rocks_big'), part('rock_small', 0, -17), part('rock_tiny', 1, -29, 'terrain')],
-  stream_ford: [part('rock_pair', 0, -6, 'terrain')],
+  stream_ford: [part('rock_pair', 0, -6, 'terrain'), part('reed_m', -14, 0, 'terrain'), part('cattail_l', 14, -2, 'terrain')],
   den: [part('tree_yellow'), part('roots_b', -10, 2, 'terrain'), part('roots_b', 12, 0, 'terrain')],
 }))((frame, ox = 0, oy = 0, atlas) => ({ frame, tx: 0, ty: 0, ox, oy, layer: atlas ? 'decal' : 'object', ...(atlas ? { atlas } : {}) }));
 const TYPE_ART: Record<string, string> = { facility: 'notice_board', sign: 'signpost', look: 'rocks' };
@@ -166,6 +166,8 @@ export function villageProps(m: CompiledMap, opts: { orchard?: boolean } = {}): 
       let f = edge ? EDGE_TREES[Math.floor(r * EDGE_TREES.length)] : opts.orchard ? 'tree_apple' : INNER_TREES[Math.floor(r * INNER_TREES.length)];
       if (edge && r2 > 0.93) f = 'tree_ancient';
       P.push({ frame: f, tx: x, ty: y, ox: Math.round((hash(x, y, 4) - 0.5) * 10), layer: 'object', solid: { w: 1, h: 1 } });
+      // picking under way: fruit and crates set against some trunks (on the tree's own blocked tile)
+      if (opts.orchard && !edge && hash(x, y, 41) < 0.22) P.push({ frame: ['goods_apples', 'goods_apples', 'crate', 'sack_grain'][Math.floor(hash(x, y, 42) * 4)], tx: x, ty: y, ox: hash(x, y, 43) < 0.5 ? -13 : 13, oy: 2, layer: 'object' });
     } else if (c === 'h') P.push({ frame: BUSHES[Math.floor(r * BUSHES.length)], tx: x, ty: y, layer: 'object', solid: { w: 1, h: 1 } });
     else if (c === 'f') {
       const horiz = at(x - 1, y) === 'f' || at(x + 1, y) === 'f', vert = at(x, y - 1) === 'f' || at(x, y + 1) === 'f';
