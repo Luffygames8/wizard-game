@@ -10,9 +10,13 @@ import { currentOpportunities, rowPerson, type Opportunity } from './source';
 /** The look marks behind each place the list names. Where several could be meant, the one with something to see is taken. */
 const SPOTS: [starts: string, marks: string[]][] = [
   ['Behind the mill', ['mill_wall']], ['The mill wall', ['mill_wall']], ['Over the bridge', ['willow_bank']], ['Under the willow', ['den']],
-  ['Under the bridge', ['bridge_shallows']], ['The bridge', ['bridge_shallows']], ['The south meadow', ['yarrow_meadow', 'hollow_log']], ['The far bank', ['heron_reeds']],
+  ['Under the bridge', ['bridge_shallows']], ['The bridge', ['bridge_shallows']], ['The south meadow', ['yarrow_meadow', 'hollow_log']], ['The far bank', ['heron_reeds', 'stone_east']],
   ['Below the orchard', ['orchard_wall']], ['The north road', ['stone_north']], ['The west road', ['stone_west']], ['The old beech', ['carved_tree']],
   ['The green', ['tracks_green']], ['The edge of the green', ['tracks_green']], ['The near bank', ['tracks_bank']], ['The trees behind the inn', ['sage_clearing']], ['Behind the inn', ['sage_clearing']],
+  ['The old ward ring', ['marked_stone']], ['The stone beside the east road', ['stone_east']], ['The stone by the north road', ['stone_north']],
+  ['The old tree', ['carved_tree']], ['The soft bank', ['tracks_bank']], ['The soft edge', ['tracks_green']], ['The hollow log', ['hollow_log']],
+  ['The orchard wall', ['orchard_wall']], ['The clearing behind the inn', ['sage_clearing']], ['The back of the mill', ['mill_wall']],
+  ['Try early morning, on the far bank', ['heron_reeds']], ['Try evening, under the bridge', ['bridge_shallows']], ['Try night, below the orchard', ['orchard_wall']],
   ['Sage:', ['sage_clearing']], ['Yarrow:', ['yarrow_meadow']], ['Willow bark:', ['willow_bank']],
   ['The waystation', ['waystation']], ['The ford', ['stream_ford']], ['The cart', ['broken_cart']], ['Along the east road', ['mile_one', 'mile_two', 'mile_three']],
 ];

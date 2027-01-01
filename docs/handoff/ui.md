@@ -98,3 +98,6 @@
 ## Sixteenth slice (what an answer changed)
 - A "What changed" note under a reply: story ending (world `data/outings/outcomes.ts`, picked up by glob once present), gold, things, closeness, interests, newly open diary rows, who has something new. `onboarding/consequences.ts`; nothing saved. Quick replies put it in the notice.
 - Checked: unit tests, phone-size screenshots both ways up on one scene, opening, s18, smoke walkthroughs (run before the ending-sentence change). Chromium only; touch and full verify not run.
+
+## Seventeenth slice (walk buttons for named places)
+- Diary rows for most calling finds, the ward ring, the tally search and the three sightings named a place the walk table did not know, so they had no Walk button. Added to `rpg/opportunities/walk.ts`; walk.test checks finds and wheel steps against their marks. Unit tests only, not tapped through.
