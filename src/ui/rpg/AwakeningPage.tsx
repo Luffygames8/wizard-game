@@ -22,7 +22,7 @@ export default function AwakeningPage({ s, onBack }: { s: RunState; onBack: () =
           <Panel title="The last night of the year">
             <p>You awoke {WHERE[r.place.kind] ?? 'somewhere'}{r.place.kind === 'road' && r.place.from ? ` (travelling from ${r.place.from} to ${r.place.to})` : ''}. {r.ceremony === 'attended' ? 'You were at the ceremony.' : r.ceremony === 'transit' ? 'You were on the road, so you missed the ceremony.' : 'You were not at the ceremony.'}</p>
             <p>{r.witnesses.length ? `With you: ${r.witnesses.map(name).join(', ')}.` : 'No one was with you.'}</p>
-            <p className="small muted">{SPECTACLE[r.presentation.spectacle] ?? ''}. How grand the night looked is only ceremony: it has no effect on your power.</p>
+            <p className="small muted">{nice(SPECTACLE[r.presentation.spectacle] ?? 'a quiet night')}. How grand the night looked is only ceremony: it has no effect on your power.</p>
           </Panel>
           <Panel title="Your talents">
             {r.innate ? <ul className="plain">{Object.entries(r.innate.talent).map(([d, lvl]) => <li key={d}><b>{nice(d)}</b>: {TALENT_LEVELS[lvl] ?? lvl}</li>)}</ul> : <p>Not recorded.</p>}

@@ -27,3 +27,12 @@ describe('what an answer changed', () => {
     expect(text).not.toMatch(/Odo Brakes/);
   });
 });
+
+describe('a change the reply already states', () => {
+  it('is not said a second time', () => {
+    const s = life(); const b = before(s);
+    const npc = Object.values(s.npcs).find(n => n.alive)!;
+    s.relations[npc.id] = { ...(s.relations[npc.id] ?? {}), value: (s.relations[npc.id]?.value ?? 0) + 1 } as (typeof s.relations)[string];
+    expect(consequences(b, s, undefined, [`${npc.name}: +1`])).toEqual([]);
+  });
+});
