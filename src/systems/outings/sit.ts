@@ -9,6 +9,7 @@ import { THREADS, type Beat, type Gate, type Thread } from '../../data/outings/s
 import { current } from './after';
 import { CUSTOMS } from '../../data/outings/custom.table';
 import { customScene } from './custom';
+import { settleFolk } from './folk';
 import { read, update, type OutingState } from './state';
 import { canTake } from './wheel';
 
@@ -87,8 +88,11 @@ export function showSit(s: RunState) {
   const o = s.sys.outings ? read(s) : undefined;
   const found = o && sitScene(s, o) ? beatById(o.sit!.cur!) : undefined;
   const keys = found ? [`scenery:matter_${found.beat.mark}`, `scenery:story_${found.thread.key}`] : [];
+  // what an ending leaves to be seen, for the artwork to draw, and who it leaves to be spoken to
+  for (const t of THREADS) { const e = s.flags[`outing:sit:${t.key}`]; if (typeof e === 'string') keys.push(`scenery:end_${t.key}_${e}`); }
+  settleFolk(s);
   const all = read(s); for (const u of CUSTOMS) if (customScene(s, all, u)) keys.push(`scenery:matter_${u.mark}`);
-  for (const k of Object.keys(s.flags)) if (/^scenery:(matter|story)_/.test(k) && !keys.includes(k)) delete s.flags[k];
+  for (const k of Object.keys(s.flags)) if (/^scenery:(matter|story|end)_/.test(k) && !keys.includes(k)) delete s.flags[k];
   for (const k of keys) s.flags[k] = true;
 }
 

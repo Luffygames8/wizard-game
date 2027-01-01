@@ -105,3 +105,11 @@ Each of the twelve matters, once finished, leaves one occasion a year in its sea
 times have their own words, after which the earlier ones come round again. At most one custom is in front in a season, the turn drawn afresh each year, so
 several never pile up. It comes every year for four times, then every third. Goodwill only (no gold or goods); a missed year loses nothing. An apprentice
 who takes over finds them still observed, credited to the one before. State: `s.sys.outings.custom` (additive).
+
+## People a matter leaves in town
+
+After some endings someone stays (`src/data/outings/folk.table.ts`, `src/systems/outings/folk.ts`): Nan dyeing by the willows, Joss at the mill, Aldous
+with an honest stall, Hazel by the orchard wall. They stand there by day, talk by season and by how it ended, and two seasons on ask one thing whose answer
+changes what they say and who warms to you. Their lines credit nobody, so an apprentice hears the same. Every ending also sets `scenery:end_<thread>_<ending>`
+for the artwork, and has a player-facing sentence in `src/data/outings/outcomes.ts`. Every custom's choices now earn a particular person's goodwill and a line.
+State is flags only; no save change.
