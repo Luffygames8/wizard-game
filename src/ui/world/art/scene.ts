@@ -5,7 +5,7 @@
  * An actor whose tile row is north of a sprite's base row is drawn before it (it walks behind roofs, walls and canopies); in the same row or south, after.
  * Rows (not pixel offsets) decide, so a wide sprite never hides someone standing beside it.
  */
-import { sceneryProps } from './scenery';
+import { glintSize, glintSpots, sceneryProps } from './scenery';
 import type { CompiledMap } from '../../../systems/spatial';
 import { artMapFor, hash, type ArtMap, type ArtProp } from './artMaps';
 import { ENV_ANIMS, HERO_ANIMS, TILE_PX, type Atlas, type ArtPack, type Frame } from './atlas';
@@ -282,10 +282,11 @@ export class ArtScene {
     return { f, id: p.frame, x: ax - f.ax, y: ay - f.ay, sortY: rowKey(p.ty, T), layer: p.layer ?? f.layer ?? 'object', atlas: p.atlas ? this.pack[p.atlas] : undefined };
   }
   /** pieces added by what has happened in this life (scenery.ts): drawn live with the standing objects, never baked, not solid */
-  private extra: Drawable[] = []; private extraKey = '';
+  private extra: Drawable[] = []; private extraKey = ''; private glints: { x: number; y: number }[] = [];
   setScenery(keys: readonly string[]) {
     const key = keys.join(); if (key === this.extraKey) return; this.extraKey = key;
     this.extra = sceneryProps(this.map, keys).flatMap(p => this.drawable(p) ?? []);
+    this.glints = glintSpots(this.map, keys);
   }
   /** Replace the lighting (a future time-of-day or weather system calls this): shadow masks depend on it, so they and the baked chunks are rebuilt. */
   setLighting(l: Lighting) { this.lighting = l; this.maskCache.clear(); for (const c of this.chunks.values()) c.cv.width = c.cv.height = 0; this.chunks.clear(); this.bakedChunks = 0; this.onChunk?.(); }
@@ -407,6 +408,13 @@ export class ArtScene {
       // a little light goes with the hero, so they can still be picked out on a small screen at night
       if (hero) { c.globalAlpha = dark * 0.45; c.drawImage(this.glow(34) as CanvasImageSource, Math.round(hero.x - 34 - cx), Math.round(hero.y - 52 - cy)); }
       c.restore();
+    }
+    // something small catching the light where a find lies; with reduced motion it is a still speck
+    for (const g of this.glints) {
+      const T = this.art.tilePx, x = g.x * T + T - 8 - cx, y = g.y * T + T - 10 - cy, n = t ? glintSize(t, g.x, g.y) : 1;
+      if (!n || x < -4 || y < -4 || x > w + 4 || y > h + 4) continue;
+      c.fillStyle = 'rgba(255,236,150,0.85)'; c.fillRect(x - n - 1, y, n * 2 + 3, 1); c.fillRect(x, y - n - 1, 1, n * 2 + 3);
+      c.fillStyle = '#fffdf0'; c.fillRect(x - 1, y, 3, 1); c.fillRect(x, y - 1, 1, 3);
     }
     if (!t) return;   // reduced motion: no drifting things
     const night = dark > 0.6; if (!night && dark > 0) return;
