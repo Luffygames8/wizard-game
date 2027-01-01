@@ -11,6 +11,7 @@ import { deserialize, serialize } from '../src/core/save';
 import { CUSTOMS } from '../src/data/outings/custom.table';
 import { customScene } from '../src/systems/outings/custom';
 import { apply, lookScene } from '../src/systems/outings/rules';
+import { beatById, gate } from '../src/systems/outings/sit';
 import { read } from '../src/systems/outings/state';
 
 beforeAll(() => { boot(); });
@@ -31,8 +32,13 @@ const season = (s: RunState) => {
 const custom = (s: RunState, n: number): string | undefined => {
   const o = read(s); const u = CUSTOMS.find(x => customScene(s, o, x));
   if (!u) return undefined;
-  expect(lookScene(s, u.mark)).toBe(customScene(s, o, u));
-  const before = o.custom?.[u.key]?.n ?? 0;
+  // a matter waiting at the same spot comes first (by design): answer it, and the custom is there behind it
+  for (let i = 0; i < 3 && lookScene(s, u.mark)?.startsWith('ou_sit_'); i++) {
+    const b = beatById(read(s).sit!.cur!)!.beat;
+    apply(s, `sit.${b.id}.${b.choices.find(c => gate(s, read(s), c.if))!.id}`, newCtx({ source: 'test' })); finish(s);
+  }
+  expect(lookScene(s, u.mark)).toBe(customScene(s, read(s), u));
+  const before = read(s).custom?.[u.key]?.n ?? 0;
   // once there is nothing new it asks whether to hand it on; both answers happen over a long life
   if (customScene(s, o, u) === `ou_custom_${u.key}_handon`) {
     apply(s, `custom.${u.key}.${n % 2 ? 'give' : 'keep'}`, newCtx({ source: 'test' })); finish(s);
