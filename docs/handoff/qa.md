@@ -106,4 +106,5 @@ Note: a child's planned time always ends at 06:00, so the route reaches midnight
 
 ## Customs by touch, and old saves (2027-01-01, on 353b5ec, emulated only)
 - `node scripts/customs-route.mjs [--both]`: all twelve customs, portrait and landscape. Chromium 192/192 (about 6 min). The matter's ending is set by hand; everything after is tapped.
-- `scripts/compat.qa.test.ts` (in `npm test`, about 35 s): saves written by a39566f, c189354 and 4c720af (`scripts/qa-saves`) load with nothing lost, live twenty more years, reload every season to the same bytes, and run all twelve customs. 18/18.
+- `scripts/compat.qa.test.ts` (in `npm test`, about 35 s): saves written by a39566f, c189354 and 4c720af (`scripts/qa-saves`) load with nothing lost, live twenty more years, reload every season to the same values, and run all twelve customs. 18/18.
+- World b309acf (town residents): build and 1914 tests; with the compat test merged, 18/18 after it was changed to compare saved values (an NPC with an undefined faction writes that key in a new place after reload; not a game fault). Nan, Joss, Aldous and Hazel met, asked and answered by touch from a c189354 save (portrait), met in landscape. Successor carry-over checked by code read only. Notes sent to World: they show as "Stranger"; on an old save they appear after the next season.
