@@ -9,7 +9,7 @@ type Odds = NonNullable<ChoiceView['odds']>;
 const oddsWord = (o?: Odds) => (o ? (o.mode === 'exact' ? o.text : o.band) : undefined);
 
 /** An ordinary event: a named character speaking (portrait slot, bond tier) or plain narration, then the choices. */
-function Dialogue({ s, onChoose, onClose, onDecline }: { s: RunState; onChoose: (index: number) => void; onClose: () => void; onDecline: () => void }) {
+function Dialogue({ s, changed, onChoose, onClose, onDecline }: { s: RunState; changed?: string[]; onChoose: (index: number) => void; onClose: () => void; onDecline: () => void }) {
   const ev = get('event', s.pending!.id);
   const npc = s.pending!.npc ? s.npcs[s.pending!.npc] : undefined;
   const r = s.pending!.result;
@@ -29,19 +29,20 @@ function Dialogue({ s, onChoose, onClose, onDecline }: { s: RunState; onChoose: 
       portrait={npc ? { name: npc.name } : undefined}
       subtitle={npc ? ev.title : undefined}
       bond={npc && s.relations[npc.id] ? TIER_NAMES[tierOf(s, npc.id)] : undefined}
-      text={[ev.text]} result={r} rows={rows} rowsKey={r ? 'result' : stuck ? 'stuck' : 'choices'}
+      text={[ev.text]} changed={changed} result={r} rows={rows} rowsKey={r ? 'result' : stuck ? 'stuck' : 'choices'}
       onPick={row => { const a = row.data!; if (a.kind === 'leave') onDecline(); else if (a.kind === 'close') onClose(); else onChoose(a.index); }} />
   );
 }
 
 /** Returns null when there is nothing to show. */
-export default function EventModal({ s, onChoose, onClose, onDecline, onRoom, onRoomClose, onReport }: {
+export default function EventModal({ s, changed, onChoose, onClose, onDecline, onRoom, onRoomClose, onReport }: {
   s: RunState;
+  changed?: string[];
   onChoose: (index: number) => void; onClose: () => void; onDecline: () => void;
   onRoom: (key: number | string) => void; onRoomClose: () => void; onReport: () => void;
 }) {
   if (s.status !== 'active') return null;
-  if (s.pending) return <Dialogue s={s} onChoose={onChoose} onClose={onClose} onDecline={onDecline} />;
+  if (s.pending) return <Dialogue s={s} changed={changed} onChoose={onChoose} onClose={onClose} onDecline={onDecline} />;
   const room = s.sys.dungeons ? roomView(s) : undefined;
   if (room) {
     const d = ds(s).delve;
