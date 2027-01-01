@@ -43,6 +43,8 @@ export interface OutingState {
   /** matters that come back (sit.ts): the one in front, the season the last was settled, and what was chosen in each */
   sit?: { cur?: string; since?: number; last?: number; done: Record<string, { pick: string; at: number }> };
   /** yearly customs (custom.ts): times attended, the season of the last, and what was chosen then */
+  /** seasonal finds (wild.ts): who each was given to or 'keep', and whose shelf has been seen */
+  wild?: { got: Record<string, string>; shown?: string[] };
   custom?: Record<string, { n: number; at: number; pick: string; end?: 'given' | 'kept' }>;
   /** lessons from the people who stayed (folk.ts): how many, which way was taken, and when the last was */
   train?: Record<string, { n: number; way: string; at: number }>;
@@ -100,6 +102,7 @@ export function read(s: RunState): OutingState {
     const st = obj(b.sit), done = Object.entries(obj(st.done)).filter(([, v]) => typeof obj(v).pick === 'string' && typeof obj(v).at === 'number') as [string, { pick: string; at: number }][];
     d.sit = { done: Object.fromEntries(done.map(([k, v]) => [k, { pick: v.pick, at: v.at }])), ...(typeof st.cur === 'string' ? { cur: st.cur } : {}), ...(typeof st.since === 'number' ? { since: st.since } : {}), ...(typeof st.last === 'number' ? { last: st.last } : {}) };
   }
+  if (b.wild) { const w = obj(b.wild); d.wild = { got: Object.fromEntries(Object.entries(obj(w.got)).filter((e): e is [string, string] => typeof e[1] === 'string')), ...(Array.isArray(w.shown) ? { shown: w.shown.filter((x): x is string => typeof x === 'string') } : {}) }; }
   if (b.custom) d.custom = Object.fromEntries(Object.entries(obj(b.custom)).map(([k, v]) => [k, obj(v)] as const)
     .filter(([, v]) => typeof v.n === 'number' && typeof v.at === 'number' && typeof v.pick === 'string').map(([k, v]) => [k, { n: v.n as number, at: v.at as number, pick: v.pick as string, ...(v.end === 'given' || v.end === 'kept' ? { end: v.end } : {}) }]));
   if (b.train) d.train = Object.fromEntries(Object.entries(obj(b.train)).map(([k, v]) => [k, obj(v)] as const)

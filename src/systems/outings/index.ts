@@ -14,6 +14,7 @@ import { canTake } from './wheel';
 import type { WheelPath } from './state';
 import { holds, odoWary } from './regard';
 import { read } from './state';
+import { WILD } from '../../data/outings/wild.table';
 import { customSaid } from './custom';
 import { folkStanding, folkTalk } from './folk';
 import { gate, pickSit, showSit } from './sit';
@@ -35,6 +36,12 @@ export function install() {
   registerSeasonHook('outings:sit', 980, pickSit);
   // so an older save shows what its finished matters left behind at the first thing done, not a season later
   registerPostAction('outings:left', s => { if (s.status === 'active' && Object.keys(s.flags).some(k => k.startsWith('outing:sit:'))) showSit(s); });
+  // a glint on the map where a seasonal find is lying just now (drawn by the artwork layer); it follows the season and the hour
+  registerPostAction('outings:glint', s => {
+    const now = s.status === 'active' && s.location === 'millbrook' ? WILD.filter(w => lookScene(s, w.mark) === `ou_wild_${w.id}`).map(w => `scenery:glint_${w.mark}`) : [];
+    for (const k of Object.keys(s.flags)) if (k.startsWith('scenery:glint_') && !now.includes(k)) delete s.flags[k];
+    for (const k of now) s.flags[k] = true;
+  });
   registerCondition('outingSit', (s, g: unknown) => gate(s, read(s), g as Gate), { owner: 'outings', schema: z.object({}).passthrough() });
   registerCondition('outingPath', (s, path: string) => canTake(s, path as WheelPath), { owner: 'outings', schema: z.string() });
   // what the town has agreed to: Millbrook prices only
