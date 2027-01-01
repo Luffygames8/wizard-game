@@ -32,7 +32,7 @@ describe('small moments', () => {
     expect(MOMENTS.filter(m => m.age === undefined)).toHaveLength(13);   // the first year's; the older ones are covered in years.test.ts
     for (const m of MOMENTS.filter(m => !m.recall)) {
       const e = find('event', m.id)!; expect(e.choices.length, m.id).toBeGreaterThanOrEqual(2);
-      for (const c of e.choices) for (const o of c.outcomes as { effects?: { op: string }[] }[]) for (const fx of o.effects ?? []) expect(['routineRel', 'remember', 'temper'], m.id).toContain(fx.op);
+      for (const c of e.choices) for (const o of c.outcomes as { effects?: { op: string }[] }[]) for (const fx of o.effects ?? []) expect(['routineRel', 'remember', 'temper', 'temperPath'], m.id).toContain(fx.op);
     }
   });
   it('arrives at most once a week, never twice, and fits the household', () => {

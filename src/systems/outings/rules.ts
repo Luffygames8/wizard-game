@@ -15,6 +15,7 @@ import { AFTERS, type AfterKey } from '../../data/outings/after.table';
 import { afterLook, current } from './after';
 import { customBy, customLook, customScene, HAND_ON_AT, pleased, yearOf } from './custom';
 import { shelfDue, wildAt, wildLook } from './wild';
+import { GROWN_PATH, type PathWay } from '../../data/outings/temper.grown.content';
 import { SHELF, WILD, type Who } from '../../data/outings/wild.table';
 import { beatById, gate, showSit, sitLook, tellerNpc } from './sit';
 import { FOLK } from '../../data/outings/folk.table';
@@ -41,6 +42,7 @@ export const ROUND_PAY = { child: 1, grown: 4 } as const;
 export const KEPT_SILVER = 25, FINDER_SHARE = 10;
 export const ROUTINE_MAX = 60;
 
+const teacherOf = (s: RunState) => s.flags['morning:teacher'] as string | undefined;
 export const isChild = (s: RunState) => ageYears(s) < COMING_OF_AGE;
 export const paidThisSeason = (s: RunState, at: number | undefined) => at === s.clock.turn;
 export const herbFor = (o: OutingState) => HERBS[o.basket.n % HERBS.length][0];
@@ -84,6 +86,11 @@ export function asks(s: RunState, npc: string): Ask[] {
   const own = storyAsk(o, npc); if (own) add(own.id, own.label, own.scene);
   for (const g of grownAsks(s, o, npc)) add(g.id, g.label, g.scene);
   for (const g of regardAsks(s, o, npc)) add(g.id, g.label, g.scene);
+  // who they were as a child, come back to (data/outings/temper.grown.content.ts): only once grown, only for a yes
+  if (ageYears(s) >= COMING_OF_AGE) for (const way of Object.keys(GROWN_PATH) as PathWay[]) {
+    const g = GROWN_PATH[way], who = g.npc === 'teacher' ? teacherOf(s) : g.npc;
+    if (who === npc && s.flags[`temper:path:${way}`] && !s.flags[`temper:after:${way}`]) add(`path_${way}`, g.label, `ou_path_${way}`);
+  }
   const shelf = shelfDue(o, npc); if (shelf) add(`shelf_${shelf}`, 'See what they made of your finds', `ou_shelf_${shelf}`);
   return out;
 }
@@ -373,6 +380,12 @@ function take(s: RunState, step: string, ctx: Ctx) {
     if (npc) { bond(npc, 3); learn([w.craft, 12], 'once'); } else learn([w.craft, 20], 'once');
     update(s, u => { u.wild = { ...u.wild, got: { ...u.wild?.got, [id]: to } }; });
   };
+  const pathStep = (way: string, take?: string) => {
+    const g = GROWN_PATH[way as PathWay]; if (!g || child || !s.flags[`temper:path:${way}`] || s.flags[`temper:after:${way}`]) return;
+    const who = g.npc === 'teacher' ? teacherOf(s) : g.npc; if (!who || !here(s, who) || (take !== 'learn' && take !== 'tie')) return;
+    s.flags[`temper:after:${way}`] = take; wait(HOUR); grow(60);
+    if (take === 'learn') learn([g.craft, 60], 'once'); else bond(who, 12);
+  };
   /** what someone made of the finds they were given: once each */
   const shelfStep = (who: string) => {
     const v = SHELF[who as Who]; if (!v || shelfDue(o, v.npc) !== who || !here(s, v.npc)) return;
@@ -546,6 +559,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
       if (verb === 'sit') sitStep(what, ending);
       if (verb === 'wild') wildStep(what, ending);
       if (verb === 'shelf') shelfStep(what);
+      if (verb === 'path') pathStep(what, ending);
       if (verb === 'custom') customStep(what, ending);
       if (verb === 'folk') folkStep(what, ending);
       if (verb === 'lesson') lessonStep(what, ending);

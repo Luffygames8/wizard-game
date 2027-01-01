@@ -7,7 +7,8 @@ import type { OutingState } from './state';
 import type { Opportunity } from './types';
 
 /** where Henna waits when the waystation is a halt: a tile, and another if the hero is on it */
-const HALT = [[32, 7], [31, 7]] as const;
+/** where she stops: never a tile that is the only way past (standing.test.ts) */
+export const HALT = [[31, 7], [30, 7]] as const;
 const due = (s: RunState, o: OutingState) => !!o.carter && !o.carter.done && s.clock.turn > o.carter.at;
 
 export function hennaLook(s: RunState, o: OutingState, spot: string): string | undefined {

@@ -7,6 +7,7 @@ import { actionInFlight, addRel, ageYears, calendar, seasonName, isOpeningLife, 
 import { awakeningState, CEREMONY_SITE } from '../awakening';
 import { isChildTime } from './afterschool';
 import { ADULTS } from './people';
+import { ASKED } from '../../data/story/temper.later.content';
 import { TEMPERS, TEMPER_AT, TEMPER_NAME, type Temper } from '../../data/story/temper';
 
 export type Who = 'guardian' | 'teacher' | 'classmate' | `adult:${string}`;
@@ -35,6 +36,8 @@ export const MOMENTS: Moment[] = [
   { id: 'sm_asked', who: 'teacher', when: s => lesson(s) && Object.keys(s.flags).some(k => { const t = speakerOf(s, 'teacher'); return k.startsWith(`know:${t}:sessions:`) || k.startsWith(`know:${t}:interest:`); }) },
   { id: 'sm_rain', who: 'classmate', when: lesson },
   // S8: the years between. Those with a teacher need the schoolroom; the rest are open to a child who never sits a lesson
+  // what a leaning gets asked of it at fourteen (data/story/temper.later.ts)
+  ...TEMPERS.map(way => { const w = ASKED[way].adult; return { id: `asked_${way}`, age: 14, who: (w === 'teacher' ? 'teacher' : `adult:${adult(w)}`) as Who, when: (s: RunState) => !!s.flags[`temper:done:${way}`] && (w !== 'teacher' || lesson(s)) }; }),
   ...([
     ['yr_wall', 'guardian', 10], ['yr_den', 'classmate', 10], ['yr_river', 'odo', 10],
     ['yr_p_well', 'guardian', 11], ['yr_p_sick', 'classmate', 12], ['yr_p_fight', 'classmate', 13], ['yr_p_lost', 'guardian', 14],
@@ -96,6 +99,7 @@ export function installSmall(speaker: (s: RunState, who: Who) => string | undefi
     c.notes.push(`${TEMPER_NAME[way]} +${step} (${Math.min(n, TEMPER_AT)} of ${TEMPER_AT})`);
     if (n >= TEMPER_AT && !s.flags[`temper:done:${way}`]) { s.flags[`temper:done:${way}`] = true; s.queue.push(`temper_${way}`); }
   }, { owner: 'morning', schema: z.object({ op: z.literal('temper'), way: z.enum(TEMPERS as [Temper, ...Temper[]]), step: z.number().int().positive() }).strict() });
+  registerEffect('temperPath', (s, e) => { s.flags[`temper:path:${(e as unknown as { way: string }).way}`] = true; }, { owner: 'morning', schema: z.object({ op: z.literal('temperPath'), way: z.enum(TEMPERS as [Temper, ...Temper[]]) }).strict() });
   registerEffect('temperClose', s => { const id = awakeningState(s)?.household[0]; if (id && s.npcs[id]?.alive) addRel(s, id, 8); }, { owner: 'morning', schema: z.object({ op: z.literal('temperClose'), way: z.string() }).strict() });
   registerEffect('smallDay', s => smallDay(s), { owner: 'morning', schema: z.object({ op: z.literal('smallDay') }).strict() });
   registerPostAction('small', s => { if (WAKING.includes(actionInFlight()?.id ?? '')) smallDay(s); });

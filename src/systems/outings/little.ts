@@ -5,7 +5,7 @@
 import { calendar, type RunState } from '../../core';
 import type { OutingState } from './state';
 
-const BY_DEN = [[29, 38], [29, 36]] as const;
+export const BY_DEN = [[30, 40], [30, 35]] as const;   // never in the one-wide way down to the water (standing.test.ts)
 export const littleOpen = (s: RunState, o: OutingState) => {
   const d = o.den, since = d.done ?? d.gift;
   return d.step === 6 && !!d.let && !d.little && since !== undefined && s.clock.turn >= since + 2;
