@@ -7,7 +7,10 @@ import type { ArtProp } from './artMaps';
 export type SceneryKey = 'holt' | 'slide' | 'den_flag' | 'waystation_camp' | 'waystation_crates' | 'story_pies' | EndKey;
 /** how a town story ended (`end_<thread>_<ending>`); endings not listed leave the map as it was */
 type EndKey = 'end_bridge_toll' | 'end_bridge_name' | 'end_marget_rig' | 'end_field_city' | 'end_field_common' | 'end_friend_here' | 'end_friend_buy' | 'end_friend_wren'
-  | 'end_cures_work' | 'end_cures_nurse' | 'end_pies_both' | 'end_pies_feed' | 'end_ring_bread' | 'end_water_maps';
+  | 'end_cures_work' | 'end_cures_nurse' | 'end_pies_both' | 'end_pies_feed' | 'end_ring_bread' | 'end_water_maps'
+  // the later-life stories; `end_reeve_keep` has no piece that would say it, so it draws nothing
+  | 'end_colour_book' | 'end_colour_pupil' | 'end_colour_banks' | 'end_wheels_join' | 'end_wheels_charter' | 'end_wheels_rivals' | 'end_reeve_council' | 'end_reeve_open'
+  | 'end_newcomer_names' | 'end_newcomer_welcome' | 'end_newcomer_blank' | 'end_pupil_bless' | 'end_pupil_both' | 'end_pupil_argue';
 const at = (tx: number, ty: number) => (frame: string, ox = 0, oy = 0, atlas?: 'terrain' | 'interior'): ArtProp => ({ frame, tx, ty, ox, oy, layer: 'object', ...(atlas ? { atlas } : {}) });
 
 /** a piece placed from a mark of the map (`mark`), not from fixed tiles */
@@ -39,6 +42,20 @@ export const SCENERY: Record<SceneryKey, { map: string; parts: SceneryProp[] }> 
     end_pies_both: pies, end_pies_feed: pies,
     end_ring_bread: town({ ...at(0, 0)('goods_bread', 12, -2), mark: 'marked_stone' }),
     end_water_maps: town(at(12, 18)('notice_board')),
+    end_colour_book: town(at(29, 38)('notice_board')),
+    end_colour_pupil: town(at(29, 39)('drying_rack'), at(29, 38)('goods_cloth')),
+    end_colour_banks: town(at(29, 38)('barrel'), at(29, 39)('barrel_violet'), at(30, 39)('drying_rack')),
+    end_wheels_join: town(at(28, 14)('cart'), at(28, 15)('sack_flour'), at(28, 15)('sack_flour', 10, 5)),
+    end_wheels_charter: town(at(28, 15)('notice_board')),
+    end_wheels_rivals: town(at(27, 14)('signpost'), at(27, 18)('signpost')),
+    end_reeve_council: town(at(3, 44)('bench'), at(5, 44)('bench')),
+    end_reeve_open: town(at(3, 44)('bench')),
+    end_newcomer_names: town(at(22, 19)('tablet')),
+    end_newcomer_welcome: town(at(22, 19)('tablet'), at(22, 19)('flowers_yellow', 13, 4), at(22, 19)('flowers_white', -13, 4)),
+    end_newcomer_blank: town(at(22, 19)('tablet')),
+    end_pupil_bless: town(at(23, 44)('log')),
+    end_pupil_both: town(at(23, 44)('log'), at(24, 41)('log')),
+    end_pupil_argue: town(at(23, 44)('bench')),
     // the pie story: a small trestle with its baking, on the open grass by the orchard wall (the trees south of the wall itself would hide it)
     story_pies: { map: 'millbrook', parts: [{ ...at(0, 0)('table_round', 96, -32, 'interior'), mark: 'orchard_wall' }, { ...at(0, 0)('goods_bread', 96, -45), mark: 'orchard_wall' }] },
   };
