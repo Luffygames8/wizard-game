@@ -51,6 +51,17 @@ describe('yearly customs', () => {
       for (const pick of ids) expect(all('event').some(e => e.id === `sp_custom_${key}_${pick}`)).toBe(true);
     }
   });
+  it.each(['give', 'keep'])('when the words run out it asks once; %s', how => {
+    const s = newRun({ mode: 'custom', seed: 5, class: 'wizard', race: 'human', startAge: 16 }, metaFor('all')); s.location = 'millbrook';
+    s.flags['outing:sit:bridge'] = 'toll'; s.sys.outings = { v: 1, custom: { bridge: { n: 7, at: 0, pick: 'boards' } } } as never; const u = CUSTOMS[0];
+    for (let i = 0; i < 16 && !customScene(s, read(s), u); i++) season(s);
+    expect(customScene(s, read(s), u)).toBe('ou_custom_bridge_handon');
+    apply(s, 'custom.bridge.boards', newCtx({ source: 'test' })); expect(read(s).custom!.bridge.n).toBe(7);
+    apply(s, `custom.bridge.${how}`, newCtx({ source: 'test' }));
+    let later: string | undefined; for (let i = 0; i < 40; i++) { season(s); later ??= customScene(s, read(s), u); }
+    if (how === 'give') expect(later).toBeUndefined(); else { expect(later).toBeTruthy(); expect(later).not.toContain('handon'); }
+    for (const x of CUSTOMS) expect(all('event').some(e => e.id === `ou_custom_${x.key}_handon`)).toBe(true);
+  });
   it('twelve finished matters still make at most one custom a season, and every one gets its turn', () => {
     const s = newRun({ mode: 'custom', seed: 5, class: 'wizard', race: 'human', startAge: 16 }, metaFor('all')); s.location = 'millbrook'; s.sys.outings = { v: 1 } as never;
     for (const u of CUSTOMS) s.flags[`outing:sit:${u.key}`] = Object.keys(u.years[0].openings)[0];
@@ -60,7 +71,7 @@ describe('yearly customs', () => {
       const u = due[0]; if (!u) continue;
       const scene = customScene(s, read(s), u)!; expect(all('event').some(e => e.id === scene), scene).toBe(true);
       if (lookScene(s, u.mark) !== scene) continue;
-      const step = all('event').find(e => e.id === scene)!.choices[i % 3] as unknown as { outcomes: { effects: { step: string }[] }[] };
+      const real = all('event').find(e => e.id === scene)!.choices.filter(c => c.text !== 'Not today'); const step = real[i % real.length] as unknown as { outcomes: { effects: { step: string }[] }[] };
       apply(s, step.outcomes[0].effects[0].step, newCtx({ source: 'test' })); got.add(u.key); texts.add(scene);
     }
     expect(got.size).toBe(12); expect(texts.size).toBeGreaterThan(60);

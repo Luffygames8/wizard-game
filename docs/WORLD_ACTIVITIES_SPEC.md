@@ -102,7 +102,7 @@ antagonist organisation, which has no code and is not authorised.
 
 Each of the twelve matters, once finished, leaves one occasion a year in its season (`src/data/outings/custom.table.ts` and `custom.more.ts`,
 `src/systems/outings/custom.ts`). The first telling follows how the matter ended, the next three what was chosen the year before; the fifth to seventh
-times have their own words, after which the earlier ones come round again. At most one custom is in front in a season, the turn drawn afresh each year, so
+times have their own words, after which it asks once whether to hand the custom on: handed on it asks no more, kept it comes round as before. At most one custom is in front in a season, the turn drawn afresh each year, so
 several never pile up. It comes every year for four times, then every third. Goodwill only (no gold or goods); a missed year loses nothing. An apprentice
 who takes over finds them still observed, credited to the one before. State: `s.sys.outings.custom` (additive).
 
