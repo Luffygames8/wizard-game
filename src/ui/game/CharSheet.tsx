@@ -23,6 +23,7 @@ import { BOND_UNLOCKS, missingFor } from '../../systems/beasts/bonding';
 import type { InstState } from '../../systems/institutions/state';
 import { standingView } from '../../systems/standing';
 import { Bar } from './Sheet';
+import { shown } from '../rpg/shown';
 import { nameOf, nice } from './engine';
 
 const TABS = ['Self', 'Skills', 'Magic', 'Martial', 'Alchemy', 'Gear', 'Items', 'Journals', 'Marks', 'Business', 'Beasts', 'People', 'Orders', 'Standing'] as const;
@@ -193,7 +194,7 @@ function body(s: RunState, tab: T) {
       const rels = Object.entries(s.relations).filter(([id]) => s.npcs[id]).sort((a, b) => b[1].value - a[1].value);
       return rels.length ? <>{rels.slice(0, 60).map(([id, r]) => {
         const n = s.npcs[id];
-        return <div key={id} className="row between small person"><span><b>{n.name}</b> <span className="muted">{n.role}, {npcAge(s, n)}{n.location ? `, ${nameOf('location', n.location)}` : ''}{n.alive ? '' : ', dead'}</span></span><span>{TIER_NAMES[tierOf(s, id)]} ({r.value})</span></div>;
+        return <div key={id} className="row between small person"><span><b>{shown(s, n.name)}</b> <span className="muted">{n.role}, {npcAge(s, n)}{n.location ? `, ${nameOf('location', n.location)}` : ''}{n.alive ? '' : ', dead'}</span></span><span>{TIER_NAMES[tierOf(s, id)]} ({r.value})</span></div>;
       })}</> : <Empty text="You know no one yet." />;
     }
     case 'Orders': {

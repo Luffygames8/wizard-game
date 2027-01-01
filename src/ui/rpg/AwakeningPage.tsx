@@ -2,6 +2,7 @@
  * The awakening result: what happened on the last night of the year, kept for review after the notification has gone. It shows only what is really
  * implemented: when and where you were, who was with you, the ceremony's spectacle (presentation only) and the talent tiers.
  */
+import { shown } from './shown';
 import { TALENT_LEVELS, type RunState } from '../../core';
 import { PageFrame, Panel } from './components';
 import { awakeningState } from '../../systems/awakening';
@@ -12,7 +13,7 @@ const nice = (d: string) => d[0].toUpperCase() + d.slice(1);
 
 export default function AwakeningPage({ s, onBack }: { s: RunState; onBack: () => void }) {
   const st = awakeningState(s); const r = st?.people.hero;
-  const name = (id: string) => s.npcs[id]?.name ?? id;
+  const name = (id: string) => shown(s, s.npcs[id]?.name ?? id);
   return (
     <PageFrame title="Awakening" icon="journal" onBack={onBack}>
       {!r ? (

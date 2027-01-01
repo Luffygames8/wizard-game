@@ -111,3 +111,6 @@
 ## Twentieth slice (from a played new life, ages 10 to 13)
 - The after-time suggestion is made twice for a row and then left to the list (it repeated the same one for years). A change the reply already states is not said again. The awakening chip clears once the page is read by any way in; caption capitalised; the planning page no longer says to meet a teacher already met.
 - Found by touch on a simulated phone (Chromium, portrait only). Fixes checked by tests and walkthroughs, not replayed.
+
+## Twenty-first slice
+- Character, Gifts tab shows childhood leanings from the `temper:*` flags (6 is the mark; flags from world da0d978). Older New Life saves show "(your guardian)" instead of "(your parent)" in dialogue, change lines, People and the awakening page; display only. Unit tests and build; not looked at on screen.
