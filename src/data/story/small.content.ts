@@ -1,12 +1,15 @@
-/** S5 "Small Events" (opening-test lives only; docs/S5_SPEC.md). Never drawn from a pool: the morning system chooses one, at most weekly. A warm choice may add +1 routine time; nothing else is given or taken. */
+/** S5 "Small Events" (opening-test lives only; docs/S5_SPEC.md). Never drawn from a pool: the morning system chooses one, at most weekly. A warm choice brings that person closer; every choice also leans the child one way (temper.ts). */
 import { content } from '../schemas';
 import type { Effect } from '../schemas';
+import { leanOf } from './temper';
 
 type Way = [say: string, reply: string, warm?: boolean];
-const WARM: Effect = { op: 'routineRel', amount: 1 };
+const WARM: Effect = { op: 'routineRel', amount: 3 };
+/** every choice leans one way (temper.ts); a warm one leaves one mark and brings them closer, any other leaves two */
+const lean = (id: string, i: number, warm?: boolean): Effect[] => { const way = leanOf(id, i); return way ? [{ op: 'temper', way, step: warm ? 1 : 2 } as unknown as Effect] : []; };
 const moment = (id: string, title: string, text: string, ways: Way[]) => ({
   id, title, text, decks: ['opening:story'], kind: 'npc' as const,
-  choices: ways.map(([say, reply, warm]) => ({ text: say, outcomes: [{ text: reply, effects: warm ? [WARM] : [] }] })),
+  choices: ways.map(([say, reply, warm], i) => ({ text: say, outcomes: [{ text: reply, effects: [...(warm ? [WARM] : []), ...lean(id, i, warm)] }] })),
 });
 
 export default content('event', [

@@ -1,10 +1,10 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { all, advanceMinutes, calendar, HOUR, newCtx, newRun, seasonName, totalMinutes, type RunState } from '../../core';
+import { all, advanceMinutes, calendar, doAction, HOUR, newCtx, newRun, seasonName, totalMinutes, type RunState } from '../../core';
 import { boot } from '../../core/boot';
 import { deserialize, serialize } from '../../core/save';
 import { metaFor } from '../../sim/sim';
 import { newOpeningRun } from '../awakening/opening';
-import { mapById } from '../spatial';
+import { ensureSpatial, mapById, spatial } from '../spatial';
 import { SHELF, SHELF_AT, WILD } from '../../data/outings/wild.table';
 import { opportunities } from './list';
 import { apply, asks, lookScene } from './rules';
@@ -60,5 +60,14 @@ describe('town life makes a grown hero, not only a skilled one', () => {
     for (const [age, gained] of [[20, 50], [12, 30]] as const) {
       const s = adult(); s.hero.ageSeasons = age * 4; into(s, 'spring'); toHour(s, 12); const before = xpOf(s); go(s, 'wild.spawn.keep'); expect(xpOf(s) - before, `${age}`).toBe(gained);
     }
+  });
+});
+
+describe('the glint where a find lies', () => {
+  it('follows the season and goes once the find is had', () => {
+    const s = adult(); into(s, 'spring'); toHour(s, 12);
+    ensureSpatial(s); const t = spatial(s)!; t.map = 'millbrook'; t.x = 19; t.y = 17; t.facing = 's';
+    expect(doAction(s, 'spatial_wait', { hours: 1 }).ok).toBe(true); expect(s.flags['scenery:glint_bridge_shallows']).toBe(true);
+    go(s, 'wild.spawn.keep'); expect(doAction(s, 'spatial_wait', { hours: 1 }).ok).toBe(true); expect(s.flags['scenery:glint_bridge_shallows']).toBeUndefined();
   });
 });

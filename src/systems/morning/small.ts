@@ -3,10 +3,11 @@
  * the same one and no other stream moves. State is two flags; the pay is inside the scenes (+1 routine time at most).
  */
 import { z } from 'zod';
-import { actionInFlight, ageYears, calendar, seasonName, isOpeningLife, pick, chance, registerEffect, registerPostAction, startEvent, withDerivedRng, type RunState } from '../../core';
+import { actionInFlight, addRel, ageYears, calendar, seasonName, isOpeningLife, pick, chance, registerEffect, registerPostAction, startEvent, withDerivedRng, type RunState } from '../../core';
 import { awakeningState, CEREMONY_SITE } from '../awakening';
 import { isChildTime } from './afterschool';
 import { ADULTS } from './people';
+import { TEMPERS, TEMPER_AT, TEMPER_NAME, type Temper } from '../../data/story/temper';
 
 export type Who = 'guardian' | 'teacher' | 'classmate' | `adult:${string}`;
 export interface Moment { id: string; who: Who; when?: (s: RunState) => boolean; /** S8: opens from this age */ age?: number; /** S8: speaks from what this person kept under this key */ recall?: string }
@@ -49,7 +50,7 @@ export const MOMENTS: Moment[] = [
   }),
 ];
 /** The chance that a week with something possible brings it. */
-export const WEEKLY = 0.6;
+export const WEEKLY = 0.4;
 
 let speakerOf: (s: RunState, who: Who) => string | undefined = () => undefined;
 const dayOf = (s: RunState) => s.clock.turn * 90 + calendar(s).dayOfSeason;
@@ -88,6 +89,14 @@ export function smallDay(s: RunState) {
 const WAKING = ['opening_go_home', 'sleep', 'spatial_wait'];
 export function installSmall(speaker: (s: RunState, who: Who) => string | undefined) {
   speakerOf = speaker;
+  // who the child is growing into (data/story/temper.ts): counted in flags; at the mark, something comes of it once
+  registerEffect('temper', (s, e, c) => {
+    const { way, step } = e as unknown as { way: Temper; step: number }; if (!isOpeningLife(s) || !isChildTime(s)) return;
+    const k = `temper:${way}`, n = ((s.flags[k] as number | undefined) ?? 0) + step; s.flags[k] = n;
+    c.notes.push(`${TEMPER_NAME[way]} +${step} (${Math.min(n, TEMPER_AT)} of ${TEMPER_AT})`);
+    if (n >= TEMPER_AT && !s.flags[`temper:done:${way}`]) { s.flags[`temper:done:${way}`] = true; s.queue.push(`temper_${way}`); }
+  }, { owner: 'morning', schema: z.object({ op: z.literal('temper'), way: z.enum(TEMPERS as [Temper, ...Temper[]]), step: z.number().int().positive() }).strict() });
+  registerEffect('temperClose', s => { const id = awakeningState(s)?.household[0]; if (id && s.npcs[id]?.alive) addRel(s, id, 8); }, { owner: 'morning', schema: z.object({ op: z.literal('temperClose'), way: z.string() }).strict() });
   registerEffect('smallDay', s => smallDay(s), { owner: 'morning', schema: z.object({ op: z.literal('smallDay') }).strict() });
   registerPostAction('small', s => { if (WAKING.includes(actionInFlight()?.id ?? '')) smallDay(s); });
 }

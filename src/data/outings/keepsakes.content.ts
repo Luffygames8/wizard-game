@@ -2,6 +2,11 @@
 import { content } from '../schemas';
 
 export default content('armor', [
+  // from childhood (data/story/temper.content.ts)
+  { id: 'keepsake_child_ribbon', name: 'A Faded Ribbon', slot: 'accessory', grade: 'fine', defense: 0, value: 2, mods: [{ target: 'res:health:max', add: 3 }], desc: 'Your guardian’s mother’s. It has been tied and untied for forty years.' },
+  { id: 'keepsake_child_cord', name: 'Cracked Leather Cord', slot: 'accessory', grade: 'fine', defense: 0, value: 2, mods: [{ target: 'res:stamina:max', add: 4 }], desc: 'It has been over more walls than you have.' },
+  { id: 'keepsake_child_thimble', name: 'Horn Thimble', slot: 'accessory', grade: 'fine', defense: 0, value: 2, mods: [{ target: 'toxicity:tolerance', add: 5 }], desc: 'Worn thin at the tip by somebody who was careful for a very long time.' },
+  { id: 'keepsake_child_glass', name: 'Round Looking Glass', slot: 'accessory', grade: 'fine', defense: 0, value: 2, mods: [{ target: 'xp:research', mul: 1.05 }], desc: 'A small lens in a wooden rim. Everything repays a closer look.' },
   { id: 'keepsake_millers_weight', name: 'Miller’s Brass Weight', slot: 'accessory', grade: 'fine', defense: 0, value: 6, mods: [{ target: 'res:stamina:max', add: 4 }],
     desc: 'The smallest weight from Odo’s grandmother’s scales, worn smooth. Carrying it, you somehow stand a little squarer.' },
   { id: 'keepsake_gathering_gloves', name: 'Wren’s Gathering Gloves', slot: 'hands', grade: 'fine', defense: 1, value: 8, mods: [{ target: 'xp:alchemy', mul: 1.05 }],

@@ -132,3 +132,10 @@ once, with something back. A find waits behind anything else at its spot. There 
 Testing found that study at the schoolroom desk gave far more character experience than town life. Town now gives it too, only through things limited by a season or by once a life:
 rounds and basket 15 each, town work 25, the season's job 20, visits 5, a yearly custom 30 (the handing-on 40), a later matter 30, 30 and 80, a settled person's question 40, a lesson 50,
 a find 20 (on top of 30), a shelf 40 (on top of 40). Desk study is unchanged. Testing measures the result.
+
+## Who a child is growing into (`src/data/story/temper.ts`)
+Replaces the S5/S8 rule that a warm choice gives +1 closeness and nothing else differs. Every choice in the small and yearly moments leans the child kind, bold, careful or curious;
+a warm one brings that person closer (+3) and leaves one mark, any other leaves two. At six marks of a kind a scene follows once: keep a small thing for good, or grow closer to the guardian.
+The first year's moments now come at a chance of 0.4 a week (was 0.6). New lives call the household adult "your guardian". Counts are flags; no save change.
+
+Seasonal finds also set `scenery:glint_<mark>` while one is lying there (artwork draws a brief glint).
