@@ -177,7 +177,7 @@ export function install() {
   registerMode({
     id: 'childhood', name: 'Childhood', priority: 40, active: inChildhood,
     // from 10, children may apply to academies (by letter or referral)
-    allows: (s, a) => ((a.id === 'opening_wait_awakening' || a.id === 'opening_go_home') && !isOpeningLife(s) ? 'hidden' : openingAllows(s, a.id) || a.category === 'childhood' || (a.category === 'academy' && ageYears(s) >= 10 && (!s.flags['opening:short_steps'] || academyOpen(s, a.id))) || a.id === 'end_season' || a.id === 'use_item' || a.id === 'allocate_stat' || s.flags[`child_exception:${a.id}`]
+    allows: (s, a) => ((a.id === 'opening_wait_awakening' || a.id === 'opening_go_home') && !isOpeningLife(s) ? 'hidden' : openingAllows(s, a.id) || a.category === 'childhood' || (a.category === 'academy' && ageYears(s) >= 10 && (!s.flags['opening:short_steps'] || academyOpen(s, a.id))) || a.id === 'end_season' || a.id === 'use_item' || a.id === 'allocate_stat' || (isOpeningLife(s) && (a.id === 'smith_equip' || a.id === 'smith_unequip')) || s.flags[`child_exception:${a.id}`]
       ? true : 'Children cannot do that yet.'),
   });
   // S19: a supervised bout, for lives that fight by command. It costs time and pays nothing that could be farmed.

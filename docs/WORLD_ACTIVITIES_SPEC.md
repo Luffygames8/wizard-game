@@ -139,3 +139,6 @@ a warm one brings that person closer (+3) and leaves one mark, any other leaves 
 The first year's moments now come at a chance of 0.4 a week (was 0.6). New lives call the household adult "your guardian". Counts are flags; no save change.
 
 Seasonal finds also set `scenery:glint_<mark>` while one is lying there (artwork draws a brief glint).
+
+A child who showed a leaning is asked something of it at fourteen (`temper.later.content.ts`: Wren, Odo, the Reeve or the teacher); saying yes brings that person back at sixteen
+with a choice of learning from them or a closer tie (`data/outings/temper.grown.content.ts`). Children may wear what they are given.

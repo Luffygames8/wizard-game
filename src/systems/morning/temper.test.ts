@@ -1,13 +1,15 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { advanceMinutes, all, calendar, choiceViews, choose, closeEvent, HOUR, startEvent, type RunState } from '../../core';
+import { advanceMinutes, all, calendar, choiceViews, choose, closeEvent, doAction, HOUR, listActionOptions, newCtx, startEvent, type RunState } from '../../core';
 import { boot } from '../../core/boot';
 import { deserialize, serialize } from '../../core/save';
 import { metaFor } from '../../sim/sim';
 import { newOpeningRun } from '../awakening';
 import { LEANS, leanOf, TEMPER_AT } from '../../data/story/temper';
-import { MOMENTS } from './small';
-import { guardianId } from './index';
+import { eligible, MOMENTS } from './small';
+import { apply, asks } from '../outings/rules';
+import { guardianId, teacherId } from './index';
 
+const ASKED_NPC = { kind: () => 'hl_herbalist_wren', bold: () => 'hl_miller_odo', careful: () => 'hl_reeve_hollis', curious: (s: RunState) => teacherId(s)! } as Record<string, (s: RunState) => string>;
 beforeAll(() => { expect(boot()).toEqual([]); });
 const child = () => { const s = newOpeningRun({ seed: 11 }, metaFor('all')); s.location = 'millbrook'; return s; };
 const answer = (s: RunState, scene: string, i: number) => { startEvent(s, scene, guardianId(s)!); choose(s, choiceViews(s)[i].index); return s.pending!.result!.notes.join(' / '); };
@@ -19,7 +21,7 @@ describe('who a child is growing into', () => {
       const fx = (c.outcomes as { effects?: { op: string }[] }[])[0].effects ?? [];
       expect(fx.some(f => f.op === 'temper'), `${e.id} ${i}`).toBe(true);
     });
-    for (const m of MOMENTS.filter(m => !m.recall)) expect(leanOf(m.id, 0), m.id).toBeTruthy();
+    for (const m of MOMENTS.filter(m => !m.recall && !m.id.startsWith('asked_'))) expect(leanOf(m.id, 0), m.id).toBeTruthy();
     expect(Object.values(LEANS).every(v => /^[kbcq]{2,3}$/.test(v))).toBe(true);
   });
   it('a warm answer brings them closer and leaves one mark; another leaves two', () => {
@@ -36,5 +38,23 @@ describe('who a child is growing into', () => {
     s = deserialize(serialize(s, 0)); const before = closeness(s); choose(s, choiceViews(s)[pick].index); closeEvent(s);
     if (pick === 0) expect(JSON.stringify(s)).toContain('keepsake_child_thimble'); else expect(closeness(s)).toBe(before + 8);
     advanceMinutes(s, ((10 - calendar(s).hour + 24) % 24) * HOUR); answer(s, 'sm_loaf', 1); closeEvent(s); expect(s.pending).toBeFalsy();
+  });
+});
+
+describe('what the town does with it', () => {
+  const ways = ['kind', 'bold', 'careful', 'curious'] as const;
+  it('a child can wear what they were given', () => {
+    const s = child(); startEvent(s, 'temper_curious', guardianId(s)!); choose(s, choiceViews(s)[0].index); closeEvent(s);
+    const worn = listActionOptions(s, 'smith_equip').find(o => o.ok); expect(worn).toBeTruthy(); expect(doAction(s, 'smith_equip', worn!.params as never).ok).toBe(true);
+  });
+  it.each(ways)('%s: asked at fourteen only of a child who showed it, and come back to once grown', way => {
+    const s = child(); s.flags['morning:met'] = true; s.flags['morning:lesson'] = true; s.flags['morning:teacher'] ??= 'hl_herbalist_wren'; s.flags[`know:${ASKED_NPC[way](s)}:mem:x`] = '1'; s.hero.ageSeasons = 14 * 4;
+    const id = `asked_${way}`, has = () => eligible(s).some(m => m.id === id);
+    expect(has()).toBe(false); s.flags[`temper:done:${way}`] = true; expect(has()).toBe(true);
+    startEvent(s, id, ASKED_NPC[way](s)); choose(s, choiceViews(s)[0].index); closeEvent(s); expect(s.flags[`temper:path:${way}`]).toBe(true);
+    const npc = ASKED_NPC[way](s), offered = () => asks(s, npc).some(a => a.id === `path_${way}`);
+    expect(offered()).toBe(false); s.hero.ageSeasons = 16 * 4; expect(offered()).toBe(true);
+    const was = s.relations[npc]?.value ?? 0; apply(s, `path.${way}.tie`, newCtx({ source: 'test' }));
+    expect(s.relations[npc].value).toBeGreaterThan(was); expect(offered()).toBe(false);
   });
 });
