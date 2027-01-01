@@ -26,6 +26,7 @@ import { DialogueBox } from '../rpg/dialogue/DialogueBox';
 import { knownPlaces, type Place } from '../rpg/places/goTo';
 import { passedNotice } from './passed';
 import { changes, finished, laterLine, leadLine, noteOffered, offeredLeads, planLead, snapshot, type Snapshot } from '../onboarding/afterPlan';
+import { before, consequences } from '../onboarding/consequences';
 import { ARRIVE, walkFor } from '../rpg/opportunities/walk';
 import { firstDaysGoal } from '../onboarding/firstDays';
 import { talentLine } from '../rpg/talentLine';
@@ -194,13 +195,18 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
     const only = soleAnswer(choiceViews(s), get('event', s.pending.id).text);
     return only && { ...only, event: `scene:${s.pending.id}` };
   };
+  const [changed, setChanged] = useState<{ scene: string; lines: string[] }>();
   const answer = (i: number) => act(() => {
     const scene = s.pending?.id; const npc = s.pending?.npc ? s.npcs[s.pending.npc] : undefined;
+    const was = before(s);
     told(drive({ kind: 'choice', args: [i] }));
     const r = s.pending?.result;
+    // the engine's own notes are not said twice
+    const lines = r && scene ? consequences(was, s, npc?.name).filter(l => !r.notes.includes(l)) : [];
+    setChanged(lines.length ? { scene: scene!, lines } : undefined);
     // a reply already read, with nothing to report, does not need its page again
     if (scene && r && s.pending?.id === scene && replies.passes(scene, r) && settings.quickReplies) {
-      closeEvent(s); toast(`${npc?.name ?? get('event', scene).title}: ${r.text}`, 'info'); resumeTerm();
+      closeEvent(s); toast(`${npc?.name ?? get('event', scene).title}: ${[r.text, ...lines].join(' ')}`, 'info'); resumeTerm();
     }
   });
   // a scene with one possible answer, read and answered before in the same words, answers itself
@@ -351,7 +357,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
 
       {!covered && picker && <Picker entry={picker.id === 'come_of_age' ? { ...picker, desc: [picker.desc, talentLine(s)].filter(Boolean).join(' ') } : picker} onPick={o => perform(picker.id, o.params)} onBare={() => perform(picker.id)} onClose={() => setPicker(null)} />}
       {!covered && s.victoryChoice && !s.pending && s.victory && <VictoryCard text={s.victory.text} onEnd={() => perform('victory_end')} onContinue={() => perform('victory_continue')} />}
-      {!covered && <EventModal s={s}
+      {!covered && <EventModal s={s} changed={changed && s.pending?.result && s.pending.id === changed.scene ? changed.lines : undefined}
         onChoose={i => { const only = sole(); if (only) replies.passes(only.event, { text: only.key, notes: [] }); answer(i); }}
         onClose={() => act(() => { closeEvent(s); resumeTerm(); })}
         onDecline={() => act(() => declineEvent(s))}

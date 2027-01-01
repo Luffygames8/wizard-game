@@ -220,3 +220,7 @@ body:has(.toasts .toast) .left-chips .lead-card { visibility: hidden; }
 .rpg-goal { margin: 0 0 6px; padding: 6px 8px; font-size: 14px; line-height: 1.3; border-left: 3px solid #c9a64a; }
 .hint-chip { white-space: normal; text-align: left; line-height: 1.25; }
 .hint-chip::after { content: " \25B8"; }
+
+/* what an answer changed, under its reply */
+.rpg-changed { margin: 8px 0 4px; padding: 6px 10px; border-left: 3px solid #b8923f; font-size: 14px; }
+@media (orientation: landscape) and (max-height: 480px) { .rpg-changed { margin: 4px 0; padding-block: 2px; font-size: 13px; } }
