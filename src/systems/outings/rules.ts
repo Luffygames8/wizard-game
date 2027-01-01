@@ -14,7 +14,7 @@ import { ALMANAC, ALMANAC_AT, MENDS, TOWN_JOBS, TOWN_PAY, townAsk, townJob, town
 import { AFTERS, type AfterKey } from '../../data/outings/after.table';
 import { afterLook, current } from './after';
 import { customBy, customLook, customScene, HAND_ON_AT, pleased, yearOf } from './custom';
-import { beatById, gate, showSit, sitLook } from './sit';
+import { beatById, gate, showSit, sitLook, tellerNpc } from './sit';
 import { FOLK } from '../../data/outings/folk.table';
 import { folkAsking, lessonDue } from './folk';
 import { LESSONS } from '../../data/outings/lessons.table';
@@ -366,7 +366,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
     if (c.gold) fx({ op: 'gold', amount: Math.max(c.gold, -s.gold) });
     if (c.leaves) fx({ op: 'ingredient', id: 'silverleaf', qty: c.leaves });
     if (c.pearl) fx({ op: 'item', id: 'pearl', qty: 1 });
-    for (const [npc, amount] of Object.entries(c.rel ?? {})) if (here(s, npc)) bond(npc, amount);
+    for (const [key, amount] of Object.entries(c.rel ?? {})) { const npc = tellerNpc(s, key); if (here(s, npc)) bond(npc, amount); }
     if (found.n === 2) s.flags[`outing:sit:${found.thread.key}`] = c.id;
     update(s, u => { u.sit = { done: { ...u.sit?.done, [id]: { pick: c.id, at: s.clock.turn } }, last: s.clock.turn }; });
     showSit(s);

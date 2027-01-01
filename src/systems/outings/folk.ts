@@ -6,6 +6,7 @@ import { applyEffects, calendar, newCtx, seasonName, withDerivedRng, type RunSta
 import { FOLK, type Folk } from '../../data/outings/folk.table';
 import { LESSONS, type Teaching } from '../../data/outings/lessons.table';
 import type { OutingState } from './state';
+import { LATER } from '../../data/outings/sit.later';
 import { generateNpc } from '../social/npcs';
 
 const ending = (s: RunState, f: Folk) => { const e = s.flags[`outing:sit:${f.thread}`]; return typeof e === 'string' && f.endings.includes(e) ? e : undefined; };
@@ -55,6 +56,9 @@ export function folkTalk(s: RunState, o: OutingState, npc: string): string | und
   const due = lessonDue(s, o, f); if (due) return due.scene;
   const season = seasonName(s) as keyof Folk['seasons'], said = s.flags[`folk:${f.key}:said`];
   const way = o.train?.[f.key];
+  // a later matter of theirs, once settled, is what they talk about in the spring (to an apprentice, as the predecessor's doing)
+  const later = LATER.find(t => t.teller === `folk:${f.key}` && s.flags[`outing:sit:${t.key}`]);
+  if (later && season === 'spring') return `sp_sit_${o.sit?.done[later.beats[2].id] ? '' : 'before_'}${later.key}_${s.flags[`outing:sit:${later.key}`]}`;
   if (way && way.n >= 3 && season === 'summer') return `ou_folk_${f.key}_way_${way.way}`;
   // every other season the talk turns on what came of things; the rest of the year it is the weather and their own work
   if (season === 'spring' || season === 'autumn') return said ? `ou_folk_${f.key}_said_${said}` : `ou_folk_${f.key}_end_${e}`;

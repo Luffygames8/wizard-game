@@ -117,3 +117,8 @@ State is flags only; no save change.
 Each of the four then has something to teach a grown hero (`lessons.table.ts`): three lessons, seasons apart, with two ways offered and the other closed
 once one is taken. Lessons give practice in a discipline (opening lives), once each, and goodwill; no gold, goods or price changes. A diary row leads to
 whoever is waiting. State: `s.sys.outings.train`, which an apprentice does not inherit.
+
+## Later-life matters (`src/data/outings/sit.later.ts`)
+Five three-part matters on the same engine, each opening only from something settled before: Nan's red (`folk:nan`), a second mill (`folk:joss`), the Reeve's chair (`folk:hazel`),
+a newcomer (any custom handed on) and your apprentice's own method (a living apprentice). First parts wait for age 36, 38, 42, 46 and 50; ten seasons separate the parts.
+No rewards beyond regard, no deadline, no save change. A successor hears the endings as the predecessor's doing (D21) and is not offered them again.

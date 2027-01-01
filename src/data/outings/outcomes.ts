@@ -11,5 +11,10 @@ export const OUTCOMES: Record<string, Record<string, string>> = {
   field: { ilse: 'Ilse farms Crake’s field.', city: 'Crake’s field is behind a locked gate.', common: 'Crake’s field is common land.' },
   water: { mill: 'Sowerby works at the mill.', maps: 'A true map of the town’s water hangs in the Reeve’s room.', road: 'Sowerby has moved on to honest wages.' },
   school: { stand: 'Hazel keeps the Reeve’s second book, and can be found by the orchard wall.', name: 'Hazel keeps the Reeve’s second book, and can be found by the orchard wall.', send: 'Hazel studies in the city and comes home in summer.' },
+  colour: { book: 'Nan’s red is written in the town book.', pupil: 'Nan’s pupil holds the red.', banks: 'The red is taught on the bank each year.' },
+  wheels: { join: 'The two mills are one, with two wheels.', charter: 'A water rule for the two mills is in the town book.', rivals: 'The two mills compete, with a truce in dry years.' },
+  reeve: { council: 'Hazel governs with five who sit by turns.', open: 'Anyone can be heard by the orchard wall each month.', keep: 'Hazel is training the next Reeve early.' },
+  newcomer: { names: 'A stone by the bridge names who mended what.', welcome: 'A stone by the bridge says to come and hold something.', blank: 'A blank stone stands by the bridge.' },
+  pupil: { bless: 'Your apprentice teaches their own way.', both: 'Your way and your apprentice’s are both taught.', argue: 'You and your apprentice wrote the method together.' },
   ring: { bread: 'Bread is left at the ward ring again.', write: 'The longest night is written into the town book.', secret: 'The ring is a thing you and Wren keep.' },
 };

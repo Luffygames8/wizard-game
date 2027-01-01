@@ -2,9 +2,21 @@
  * Matters that come back (systems/outings/sit.ts): twelve things that happen in Millbrook, three times each, seasons apart. A later time reads what the hero
  * did before. All words are written whole; nothing is filled into a sentence. `if` hides a choice or a telling from a hero it does not fit.
  */
+import { LATER } from './sit.later';
+
 export interface Gate {
   /** this townsperson is in Millbrook */
   here?: string;
+  /** a settled person (folk.ts) has been here this many seasons */
+  settled?: readonly [string, number];
+  /** the way taken in that person's lessons */
+  lesson?: readonly [string, string];
+  /** a custom has been handed on */
+  given?: true;
+  /** the hero has an apprentice still living */
+  apprentice?: true;
+  /** the hero is at least this old, in years */
+  age?: number;
   child?: true; grown?: true; path?: 'arcane' | 'arms' | 'beast' | 'town';
   season?: readonly string[];
   /** beat id -> any of these earlier picks */
@@ -16,7 +28,9 @@ export interface Gate {
 }
 export interface SitChoice { id: string; say: string; reply: string; if?: Gate; gold?: number; leaves?: number; pearl?: true; rel?: Record<string, number>; trace?: string; /** the same ending, told to an apprentice who took over: the deed was the predecessor's (D21) */ before?: string }
 export interface Beat { id: string; title: string; lead: string; /** the diary line for a grown hero, where the childhood one would not fit */ grownLead?: string; mark: string; map?: string; when?: Gate; text: string; alt?: readonly (readonly [Gate, string])[]; choices: readonly SitChoice[] }
-export interface Thread { key: string; teller: string; beats: readonly [Beat, Beat, Beat] }
+export interface Thread {
+  /** seasons between one part and the next, if longer than usual */
+  gap?: number; key: string; teller: string; beats: readonly [Beat, Beat, Beat] }
 
 const O = 'hl_miller_odo', H = 'hl_reeve_hollis', W = 'hl_herbalist_wren', B = 'hl_tamer_bramble';
 type Extra = Omit<SitChoice, 'id' | 'say' | 'reply'>;
@@ -24,7 +38,7 @@ const c = (id: string, say: string, reply: string, extra: Extra = {}): SitChoice
 const CHILD: Gate = { child: true }, GROWN: Gate = { grown: true };
 const ARMS: Gate = { path: 'arms' }, ARCANE: Gate = { path: 'arcane' }, BEAST: Gate = { path: 'beast' }, TOWN: Gate = { path: 'town' };
 
-export const THREADS: readonly Thread[] = [
+const FIRST: readonly Thread[] = [
   { key: 'bridge', teller: H, beats: [
     { id: 'bridge1', title: 'A plank gone', lead: 'A cart wheel has gone through the bridge', mark: 'bridge_shallows',
       text: 'A plank has given way under a turnip cart. The carter is unhurt and loud. Reeve Hollis is looking at the other planks as though counting how many of them are also lying to her.',
@@ -350,3 +364,5 @@ export const THREADS: readonly Thread[] = [
       ] },
   ] },
 ];
+
+export const THREADS: readonly Thread[] = [...FIRST, ...LATER];

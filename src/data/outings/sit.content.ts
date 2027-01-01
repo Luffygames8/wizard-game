@@ -13,7 +13,7 @@ const scenes = THREADS.flatMap(t => t.beats.flatMap(b => {
 const traces = THREADS.flatMap(t => t.beats[2].choices.filter(c => c.trace).flatMap(c => {
   const flag: Cond = { flagIs: { id: `outing:sit:${t.key}`, value: c.id } }, own = { outingSit: { did: { [t.beats[2].id]: [c.id] } } } as unknown as Cond;
   return ([['', c.trace!, own], ['before_', c.before!, { not: own } as unknown as Cond]] as const).map(([k, text, who]) => ({
-    id: `sp_sit_${k}${t.key}_${c.id}`, title: t.beats[2].title, text, decks: [`talk:${t.teller}`], kind: 'npc' as const, cooldown: 1, cond: { all: [flag, who] } as unknown as Cond,
+    id: `sp_sit_${k}${t.key}_${c.id}`, title: t.beats[2].title, text, decks: [t.teller.startsWith('folk:') ? 'outing:scene' : `talk:${t.teller === 'town' ? 'hl_reeve_hollis' : t.teller}`], kind: 'npc' as const, cooldown: 1, cond: { all: [flag, who] } as unknown as Cond,
     choices: [{ text: 'Stay a moment', outcomes: [{ text: 'You do. It is easy company.', effects: [] }] }],
   }));
 }));
