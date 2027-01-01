@@ -9,7 +9,13 @@ import { read } from '../../systems/outings/state';
 import { currentOpportunities } from '../rpg/opportunities/source';
 import { changes, snapshot, type Snapshot } from './afterPlan';
 
-export interface Before { was: Snapshot; rows: Map<string, string>; waiting: Set<string> }
+export interface Before { was: Snapshot; rows: Map<string, string>; waiting: Set<string>; ended: Set<string> }
+
+/** The world's sentence for how each story ends (data/outings/outcomes.ts). Looked up by glob so this builds before that file arrives. */
+type Outcomes = Record<string, Record<string, string>>;
+const OUTCOMES: Outcomes = Object.values(import.meta.glob<{ OUTCOMES: Outcomes }>('../../data/outings/outcomes.ts', { eager: true }))[0]?.OUTCOMES ?? {};
+const ENDED = 'outing:sit:';
+const ended = (s: RunState) => Object.keys(s.flags).filter(f => f.startsWith(ENDED) && s.flags[f]);
 
 const safe = <T,>(f: () => T, or: T): T => { try { return f(); } catch { return or; } };
 const rows = (s: RunState) => safe(() => currentOpportunities(s), []);
@@ -25,14 +31,16 @@ function waiting(s: RunState): Set<string> {
 }
 
 export function before(s: RunState): Before {
-  return { was: snapshot(s), rows: new Map(rows(s).map(o => [o.id, o.state])), waiting: waiting(s) };
+  return { was: snapshot(s), rows: new Map(rows(s).map(o => [o.id, o.state])), waiting: waiting(s), ended: new Set(ended(s)) };
 }
 
 const can = (state?: string) => state === 'open' || state === 'active';
 
 /** `talking`: the person answered, whose next line needs no announcing */
 export function consequences(b: Before, s: RunState, talking?: string): string[] {
-  const out = changes(b.was, s);
+  // how a story came out goes first: it is the part that stays
+  const out = ended(s).filter(f => !b.ended.has(f)).map(f => OUTCOMES[f.slice(ENDED.length)]?.[String(s.flags[f])]).filter((line): line is string => !!line);
+  out.push(...changes(b.was, s));
   const opened = rows(s).filter(o => can(o.state) && !can(b.rows.get(o.id)));
   if (opened.length) out.push(`New in Opportunities: ${opened.slice(0, 3).map(o => o.title).join(', ')}.`);
   const who = [...new Set([...waiting(s)].filter(w => !b.waiting.has(w)).map(w => w.split('\t')[0]))].filter(name => name !== talking).slice(0, 2);

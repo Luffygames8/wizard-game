@@ -94,3 +94,7 @@
 ## Fifteenth slice (pennant under the controls)
 - Where a control covers a waiting pennant (camera stopped at a map edge), that control turns see-through; nothing on the map moves. `rpg/places/marker.ts` mirrors the offset in world/art/scenery.ts, with a test. A tap on a covered pennant still presses the control.
 - Checked: screenshots and class check at orchard wall (right arrow) and waystation (Go to, landscape) both ways up; tests, opening, s18, smoke, touch walkthroughs. Chromium only.
+
+## Sixteenth slice (what an answer changed)
+- A "What changed" note under a reply: story ending (world `data/outings/outcomes.ts`, picked up by glob once present), gold, things, closeness, interests, newly open diary rows, who has something new. `onboarding/consequences.ts`; nothing saved. Quick replies put it in the notice.
+- Checked: unit tests, phone-size screenshots both ways up on one scene, opening, s18, smoke walkthroughs (run before the ending-sentence change). Chromium only; touch and full verify not run.
