@@ -1,7 +1,9 @@
 /** The list the interface shows: only what the hero has come across, with the next thing to do. Pure. */
-import { find, isOpeningLife, type RunState } from '../../core';
+import { find, isOpeningLife, seasonName, type RunState } from '../../core';
 import { ventureReady, BRAMBLE, ODO, paidThisSeason, ROUND_PAY, roundFor, carrying, SIGHTINGS, STONES, WREN, isChild } from './rules';
-import { read } from './state';
+import { lying, WHEN, WHERE } from './wild';
+import { WILD } from '../../data/outings/wild.table';
+import { read, type OutingState } from './state';
 import { MILES } from './road';
 import { PRACTICE } from './practice';
 import { denRow } from './den';
@@ -125,6 +127,7 @@ export function opportunities(s: RunState): Opportunity[] {
   }
   const wheel = wheelRow(s, o); if (wheel) add(wheel, wheel.where === 'At his stall' ? 'hl_miller_odo' : undefined);
   const job = townRow(s, o, spot => SPOT_NAMES[spot] ?? 'Around town'); if (job) add(job.row, job.npc);
+  const wild = wildRow(s, o); if (wild) add(wild);
   const pool = otterRow(s, o); if (pool) add(pool.row, pool.npc);
   // a matter of the town's: led to only when going there would really open it (something in hand at the same spot comes first)
   const matter = o.sit?.cur ? beatById(o.sit.cur)?.beat : undefined;
@@ -162,4 +165,14 @@ export function opportunities(s: RunState): Opportunity[] {
     state: road.cart < 3 ? 'active' : road.gift === s.clock.turn ? 'waiting' : 'open',
     hint: road.cart === 1 ? 'Find a flat stone' : road.cart === 2 ? 'Wedge the wheel' : road.gift === s.clock.turn ? 'Nothing more this season' : 'Look on the hearth' });
   return out;
+}
+
+/** Seasonal finds: a word about one lying somewhere now. No marker: the going and looking is the point. */
+function wildRow(s: RunState, o: OutingState): Omit<Opportunity, 'person'> | undefined {
+  const got = Object.keys(o.wild?.got ?? {}).length;
+  if (!isOpeningLife(s) || (!got && !Object.keys(s.flags).some(k => k.startsWith('outing:helped:')))) return undefined;
+  const now = WILD.find(w => lying(s, o, w)), later = WILD.find(w => !o.wild?.got[w.id] && w.season === seasonName(s));
+  return { place: 'millbrook', id: 'wild', kind: 'mystery', title: 'Things the seasons leave', reward: `${got} of ${WILD.length} found`, where: now ? WHERE[now.mark] : 'Around town',
+    state: got === WILD.length ? 'done' : now ? 'open' : 'active',
+    hint: got === WILD.length ? 'You have turned up every one' : now ? `Something ${WHERE[now.mark]}` : later ? `Something ${WHERE[later.mark]}, ${WHEN[later.time!]}` : 'Nothing more this season' };
 }
