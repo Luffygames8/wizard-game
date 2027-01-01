@@ -15,6 +15,7 @@ import type { WheelPath } from './state';
 import { holds, odoWary } from './regard';
 import { read } from './state';
 import { customSaid } from './custom';
+import { folkStanding, folkTalk } from './folk';
 import { gate, pickSit } from './sit';
 import type { Gate } from '../../data/outings/sit.table';
 
@@ -46,14 +47,14 @@ export function install() {
     const season = seasonName(s), odd = season === 'spring' || season === 'autumn';
     // every other season the talk turns on what the hero did; the rest of the year it is the weather and their own business
     if (npc === o.carter?.id) return `ou_talk_henna_${odd && o.carter.done ? (o.carter.back ? 'back' : 'stayed') : season}`;
-    if (npc !== o.den.littleId) return customSaid(s, o, npc);
+    if (npc !== o.den.littleId) return folkTalk(s, npc) ?? customSaid(s, o, npc);
     return `ou_talk_little_${o.den.little && season !== 'winter' ? o.den.little : odd && o.den.kind ? o.den.kind : season}`;
   });
   // the outings' visible results: someone where there was nobody before
   registerPresenceProvider('outings', (s, mapId) => {
     if (s.location !== 'millbrook' || (mapId !== 'millbrook' && mapId !== 'millbrook_road')) return [];
     const o = read(s), sp = spatial(s);
-    const standing = mapId === 'millbrook' ? [otterWatcher(s, o), littleStanding(s, o)] : [hennaStanding(s, o)];
+    const standing = mapId === 'millbrook' ? [otterWatcher(s, o), littleStanding(s, o), ...folkStanding(s)] : [hennaStanding(s, o)];
     return standing.flatMap(w => {
       if (!w) return [];
       const [a, b] = w.at, [x, y] = sp?.map === mapId && sp.x === a[0] && sp.y === a[1] ? b : a, n = s.npcs[w.id];
