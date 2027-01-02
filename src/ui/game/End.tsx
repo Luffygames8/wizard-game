@@ -16,7 +16,7 @@ export default function End({ run: s, onDone, onLegacy, onSucceed }: { run: RunS
   const meta = getMeta();
   const heirs = useMemo(() => successors(s), [s]);
   return (
-    <div className="screen">
+    <div className="screen rpg rpg-front">
       <div className="pad stack">
         <div className={`end-banner ${r?.kind === 'win' ? 'win' : 'loss'}`}>
           <h1>{r?.kind === 'win' ? 'A legend is made' : 'A life ends'}</h1>

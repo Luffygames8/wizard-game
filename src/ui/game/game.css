@@ -16,7 +16,7 @@
   .chip { background: var(--chip); }
   .btn.primary { color: #fff; }
   .modal-back { background: #0006; }
-  .title-hero h1 { color: #3a2a10 !important; text-shadow: none !important; }
+  .screen:not(.rpg-front) .title-hero h1 { color: #3a2a10 !important; text-shadow: none !important; }
 }
 
 .screen { min-height: 100%; }
@@ -237,3 +237,27 @@ body:has(.toasts .toast) .left-chips .lead-card { visibility: hidden; }
   .rpg-dlg .rpg-dialogue-text { margin: 4px 0; line-height: 1.35; }
   .rpg-stakes { margin: 4px 0; padding-block: 2px; font-size: 13px; }
 }
+
+/* the first and last screens of a life wear the same green, parchment and gold as the town */
+.rpg.rpg-front { background: var(--tex-green-dark); min-height: 100dvh; }
+.rpg.rpg-front :is(.btn, .choice) { background: var(--tex-parch); color: var(--ink); border: 3px solid var(--gold1); border-radius: 3px; box-shadow: 0 0 0 1px var(--brown); }
+.rpg.rpg-front :is(.btn.primary, .choice.sel) { background: var(--sel); border-color: var(--gold2); box-shadow: 0 0 0 2px var(--gold0); font-weight: 700; }
+.rpg.rpg-front .btn.danger { background: #f0d2c4; border-color: var(--bad); }
+.rpg.rpg-front .card { background: var(--tex-parch); border: 3px solid var(--gold1); border-radius: 3px; color: var(--ink); }
+.rpg.rpg-front .tag { background: var(--parch2); color: var(--ink); }
+.rpg.rpg-front .tag.neg { background: #f0d2c4; color: var(--bad); }
+.rpg.rpg-front .seg { background: var(--parch2); border-color: var(--gold1); border-radius: 3px; }
+.rpg.rpg-front .seg button.on { background: var(--sel); color: var(--ink); }
+/* words that sit straight on the green */
+.rpg.rpg-front :is(.title-hero, .end-banner, .create-head), .rpg.rpg-front > .pad > :is(h2, h3, p) { color: #fbf1c9; }
+.rpg.rpg-front :is(.title-hero p, .end-banner p, .create-head p, .create-head .muted), .rpg.rpg-front > .pad > p.muted { color: #d9e6b8; }
+.rpg.rpg-front .title-hero h1 { font-family: var(--font-display); color: #fbf1c9; text-shadow: 0 3px 0 #0a1a0f; }
+.rpg.rpg-front .title-sigil { border-color: var(--gold1); box-shadow: 0 0 30px #d4a84366, inset 0 0 20px #d4a84355; }
+.rpg.rpg-front .create-head { border-bottom: 3px solid var(--gold1); background: var(--tex-green); }
+.rpg.rpg-front > .pad > :is(.muted, .small):not(.card) { color: #d9e6b8; }
+/* light words on the green, ink again on anything with a parchment face; and the green runs to the edges on a wide screen */
+:is(html, body, #root):has(.rpg-front) { background: #0f2916; }
+.rpg.rpg-front { --muted: #c8d6a8; --text: #fbf1c9; color: var(--text); }
+.rpg.rpg-front :is(.card, .btn, .choice, .seg, .slot-btn, input, .tag) { --muted: #6a5636; --text: var(--ink); }
+.rpg.rpg-front :is(.card, .slot-btn, input) { color: var(--ink); }
+.rpg.rpg-front .seg { flex: none; }

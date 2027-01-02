@@ -75,7 +75,7 @@ export default function Create({ onBack, onStart }: { onBack: () => void; onStar
   const race = find('race', pick.race);
 
   return (
-    <div className="screen">
+    <div className="screen rpg rpg-front">
       <div className="create-head">
         <button className="btn small" onClick={onBack}>Back</button>
         <h2 className="grow">A new life</h2>

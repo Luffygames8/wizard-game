@@ -156,3 +156,8 @@ Measured in Chromium with world 723e280 merged (568x320, 320x568, 664x390, 844x3
 - The Settings text size also applies to fights, notices, the walk card, the Start menu and the Character details.
 - Held sideways, the Start menu shows in two columns; on a 320-wide phone with large text it uses the width, and the Character title is no longer cut off.
 - The walk card hides while a person or counter is open. "Martial level" now reads "Standing in arms".
+
+## Thirtieth slice: menu pages on a small phone, and the front screens
+- Title, new life, end of life and Legacy use the game's green, parchment and gold instead of the old purple and system light/dark look.
+- The Legacy kind filter was squashed to a sliver; it shows again and reads "advanced class".
+- Saved-life tags no longer run off a 320-wide screen; the Bag's view toggle and "More details" are easier to hit.

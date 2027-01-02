@@ -26,7 +26,7 @@ export default function Title({ onNew, onContinue, onLegacy, onPrototype, onProt
   useEffect(() => { if (!armed) return; const t = setTimeout(() => setArmed(null), 6000); return () => clearTimeout(t); }, [armed]);
   if (saves) return <PageFrame title="Saved lives" icon="save" onBack={() => setSaves(false)}><SavesPanel onLoad={run => onLoadRun(run)} /></PageFrame>;
   return (
-    <div className="screen title-screen">
+    <div className="screen rpg rpg-front title-screen">
       <div className="title-hero">
         <div className="title-sigil" aria-hidden="true" />
         <h1>Arcane Life</h1>
