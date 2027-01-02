@@ -15,7 +15,9 @@ export const mendFlag = (key: Tie['key']) => `outing:heard:mend_${key}`;
 
 /** a deed that stands against you with this person, until put right */
 function wronged(s: RunState, o: OutingState, t: Tie): boolean {
-  if ((s.relations[t.npc]?.value ?? 0) <= COOL_AT) return true;
+  // a low number they brought about themselves (a betrayal) is not the hero's wrong to put right
+  const rel = s.relations[t.npc];
+  if ((rel?.value ?? 0) <= COOL_AT && !rel?.tags.includes('betrayed')) return true;
   return (DEEDS[t.key] ?? []).some(([beat, pick]) => o.sit?.done[beat]?.pick === pick) || (t.key === 'wren' && o.otter?.pick === 'flush');
 }
 /** choices in the town's matters that a person holds against you (data/outings/sit.table.ts) */

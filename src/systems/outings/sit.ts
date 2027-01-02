@@ -4,7 +4,7 @@
  * Nothing is timed out or lost: a matter left alone for a few seasons steps back so another can come forward, and returns later as it was.
  * A matter settled before this hero took over (its flag without their own record) is not told again.
  */
-import { ageYears, COMING_OF_AGE, isOpeningLife, log, rint, seasonName, withDerivedRng, type RunState } from '../../core';
+import { ageYears, isOpeningLife, log, rint, seasonName, withDerivedRng, type RunState } from '../../core';
 import { THREADS, type Beat, type Gate, type Thread } from '../../data/outings/sit.table';
 import { current } from './after';
 import { CUSTOMS } from '../../data/outings/custom.table';
@@ -18,6 +18,8 @@ const CHILD_UNTIL = (s: RunState) => s.hero.ageSeasons < 16 * 4;
 const UNDER_WAY = 4;
 /** seasons a matter stays in front unanswered, or waits behind an after-time scene, before others move */
 const PATIENCE = 3;
+/** old enough for the town to bring things to, errand or no errand */
+const KNOWN_FROM = 11;
 
 export function gate(s: RunState, o: OutingState, g: Gate | undefined): boolean {
   if (!g) return true;
@@ -69,8 +71,8 @@ export function pool(s: RunState, o: OutingState): { beat: Beat; weight: number 
 /** Put the next matter in front, if it is time and nothing else is waiting. Never creates the outings block: a hero the town does not know has none. */
 export function pickSit(s: RunState) {
   if (s.status !== 'active') return;
-  // a grown New Life hero living in Millbrook is known to the town whether or not they have run an errand yet
-  const known = s.location === 'millbrook' && isOpeningLife(s) && ageYears(s) >= COMING_OF_AGE;
+  // a New Life hero living in Millbrook, child or grown, is known to the town whether or not they have run an errand yet
+  const known = s.location === 'millbrook' && isOpeningLife(s) && ageYears(s) >= KNOWN_FROM;
   if (!s.sys.outings && !known) return showSit(s);
   const o = read(s), st = o.sit ?? { done: {} };
   const held = st.cur && !st.done[st.cur] ? beatById(st.cur) : undefined;

@@ -57,7 +57,7 @@ export const TWISTS: readonly Twist[] = [
       { say: 'Get Odo’s spare beam', reply: '“My spare. My one spare.” He brings the other end himself.', needs: { helped: 'odo' }, rel: { [H]: 4, [O]: 2 }, solves: true, hours: 3 }] },
   { key: 'work_sluice', title: 'What is in the sluice', text: 'It is not weed. It is a strongbox, rusted shut, with the mill’s old mark on the lid.',
     ways: [
-      { say: 'Carry it to Odo unopened', reply: 'He opens it alone and comes out blowing his nose. He will not say. He will not let you pay for anything all week.', rel: { [O]: 7 } },
+      { say: 'Carry it to Odo unopened', reply: 'He opens it alone and comes out blowing his nose. He will not say what was in it. He holds on to your hand for longer than a handshake needs.', rel: { [O]: 7 } },
       { say: 'Open it and count with a witness', reply: 'Old wage tokens. The Reeve redeems them, to everyone’s surprise, at par.', gold: 14, rel: { [H]: 3 }, solves: true, hours: 1 },
       { say: 'Clear round it and leave it', reply: 'Some things are doing no harm where they are.' }] },
   { key: 'work_sage', title: 'The schoolroom sage', text: 'Two children have got there first and are making a very poor job of it.',
