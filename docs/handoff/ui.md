@@ -114,3 +114,16 @@
 
 ## Twenty-first slice
 - Character, Gifts tab shows childhood leanings from the `temper:*` flags (6 is the mark; flags from world da0d978). Older New Life saves show "(your guardian)" instead of "(your parent)" in dialogue, change lines, People and the awakening page; display only. Unit tests and build; not looked at on screen.
+
+## Twenty-second slice (from a grown hero played by touch)
+- Filing labels (npc, class, social) no longer show as scene tags; a long action says what it gave beside the days; a place lists what can be done before what cannot; gold already in the reply is not repeated under it.
+- Found on a simulated phone (Chromium, portrait). Fixes checked by tests and walkthroughs, not replayed.
+
+## Twenty-third slice (ended life with an apprentice)
+- QA: the auto slot was cleared when a life ended, so a reload on the end screen lost the apprentice. It is now kept while there is a successor: Continue and Load open the end screen. Unit test only.
+
+## Twenty-fourth slice: fewer taps in a town day
+- Work just taken on, or moved to its next step, shows the "Next" card with a walk button where the hero stands (before: Start, Opportunities, the row's walk). The goal toast is not said on top of it.
+- A walk asked for to a person (card, Opportunities, Go to) speaks to them on arrival when gifts are the only other thing on offer.
+- One errand round by touch (Odo, Wren, Odo): 12 taps, against 16 going through Opportunities and 14 using Go to.
+- Left alone: desk study, XP, the menu when a person has work to hand over or take, reply pages that report a change.

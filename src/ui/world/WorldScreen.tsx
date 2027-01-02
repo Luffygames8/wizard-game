@@ -14,7 +14,7 @@ import Controls from './Controls';
 import { MoveDriver, type DriverFeedback } from './driver';
 import { resolveTap } from './tapResolve';
 import { livePanel, safeInteractAt, type Panel } from './panelState';
-import { InteractPanel, NoMapPanel, onlyTalk, PlacesPanel, TravelPanel } from './Panels';
+import { InteractPanel, NoMapPanel, onlyGifts, onlyTalk, PlacesPanel, TravelPanel } from './Panels';
 import { knownPlaces, knownWithSchool, listPlaces, nextLeg, placeAt, remember, type Place } from '../rpg/places/goTo';
 import { installTestHooks } from './testHooks';
 import { overlaps, pennantBox } from '../rpg/places/marker';
@@ -67,6 +67,8 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
   // latest props for the long-lived callbacks below (refreshed every render; never a source of truth for the game)
   // a walk to a known place: any other input gives it up
   const trip = useRef(0);
+  /** the person a walk was asked for: arriving there speaks to them, with no menu in between */
+  const seeking = useRef<string | null>(null);
   const goTo = useRef<(place: Place) => Promise<void>>(async () => undefined);
   const L = useRef({ p, panel, toast });
   L.current = { p, panel, toast };
@@ -133,7 +135,8 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
       const before = safeView(c.s);
       if (before) { const { x, y, facing } = before.player; const at = placeAt(before, x + DIRS[facing].dx, y + DIRS[facing].dy); if (at) remember(c.s.runId, at); }
       if (i.kind === 'look') { c.perform('spatial_look', { spot: i.spot }); return i.kind; }   // straight to the scene: no panel in between
-      if (i.kind === 'talk' && onlyTalk(i)) {
+      const sought = seeking.current; seeking.current = null;
+      if (i.kind === 'talk' && (onlyTalk(i) || (sought === i.npc.id && onlyGifts(i)))) {
         if (i.bark) L.current.toast(`${i.npc.name}: \u201c${i.bark}\u201d`, 'info');   // the passing remark the menu used to carry
         c.perform('spatial_talk', { npc: i.npc.id }); return i.kind;
       }
@@ -162,6 +165,7 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
     drv.current = d;
     goTo.current = async place => {
       const mine = ++trip.current;
+      seeking.current = place.kind === 'npc' ? place.id : null;
       for (let legs = 0; legs < 5; legs++) {
         const v = safeView(L.current.p.s); if (!v || blocked()) return;
         const leg = nextLeg(L.current.p.s, v.map.id, place);
@@ -190,7 +194,7 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
       // what the tap means: a person's figure, an artwork target (door, stall, bench, sign) or the tile under the finger
       const v = safeView(L.current.p.s); if (!v) return;
       const res = resolveTap({ px: pt.px, py: pt.py, tilePx: r.tilePx, npcs: v.npcs, targetAt: (x, y) => r.targetAt(x, y), markTile: id => { const m = v.map.byId.get(id); return m ? { x: m.x, y: m.y } : null; } });
-      trip.current++;
+      trip.current++; seeking.current = null;
       if (res.note) sayRef.current(res.note);   // an entrance the artwork shows but the game does not support yet: say so, and still walk to the front of it
       if (d.tap(res.x, res.y, res.intent)) r.ping(res.x, res.y);
     };
@@ -214,8 +218,8 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
       }
       const k = KEYS[e.key]; if (!k) return;
       if (blocked()) { if (e.type === 'keyup') { const j = pressed.indexOf(k as Facing); if (j >= 0) pressed.splice(j, 1); d.hold(null); } return; } // leave the keys alone while a panel or event is open
-      if (k === 'a') { if (tg?.tagName === 'BUTTON') return; e.preventDefault(); trip.current++; if (e.type === 'keydown' && !e.repeat) d.press(); return; }
-      e.preventDefault(); trip.current++;
+      if (k === 'a') { if (tg?.tagName === 'BUTTON') return; e.preventDefault(); trip.current++; seeking.current = null; if (e.type === 'keydown' && !e.repeat) d.press(); return; }
+      e.preventDefault(); trip.current++; seeking.current = null;
       if (e.type === 'keydown') { if (e.repeat) return; const i = pressed.indexOf(k); if (i >= 0) pressed.splice(i, 1); pressed.push(k); }
       else { const i = pressed.indexOf(k); if (i >= 0) pressed.splice(i, 1); }
       d.hold(pressed.length ? pressed[pressed.length - 1] : null);
@@ -290,9 +294,9 @@ function WorldStage(p: WorldProps & { view: WorldView }) {
       <Controls
         settings={p.settings.controls}
         // while a menu or page is open the same on-screen pad drives it (cursor, A, B, Start) instead of the hero
-        onHold={dir => { if (dir && routeInput(dir)) return; if (dir) trip.current++; if (!hasInputHandler() && drv.current) drv.current.hold(dir); else if (!dir) drv.current?.hold(null); }}
-        onA={() => { if (routeInput('a')) return; trip.current++; drv.current?.press(); }}
-        onB={() => { if (routeInput('b')) return; trip.current++; drv.current?.cancel(); if (L.current.panel) setPanel(null); }}
+        onHold={dir => { if (dir && routeInput(dir)) return; if (dir) { trip.current++; seeking.current = null; } if (!hasInputHandler() && drv.current) drv.current.hold(dir); else if (!dir) drv.current?.hold(null); }}
+        onA={() => { if (routeInput('a')) return; trip.current++; seeking.current = null; drv.current?.press(); }}
+        onB={() => { if (routeInput('b')) return; trip.current++; seeking.current = null; drv.current?.cancel(); if (L.current.panel) setPanel(null); }}
         onStart={() => { if (routeInput('start')) return; trip.current++; drv.current?.cancel(); setPanel(null); p.onStart(); }}
       />
 

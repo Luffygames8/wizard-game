@@ -36,3 +36,11 @@ describe('a change the reply already states', () => {
     expect(consequences(b, s, undefined, [`${npc.name}: +1`])).toEqual([]);
   });
 });
+
+describe('gold the reply already states', () => {
+  it('is not said a second time', () => {
+    const s = life(); const b = before(s); s.gold += 8;
+    expect(consequences(b, s, undefined, ['+8 gold'])).toEqual([]);
+    expect(consequences(b, s)).toEqual(['Gold +8.']);
+  });
+});
