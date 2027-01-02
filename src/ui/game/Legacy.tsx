@@ -20,7 +20,7 @@ export default function Legacy({ onBack }: { onBack: () => void }) {
     force();
   };
   return (
-    <div className="screen">
+    <div className="screen rpg rpg-front">
       <div className="create-head">
         <button className="btn small" onClick={onBack}>Back</button>
         <h2 className="grow">Legacy</h2>
@@ -32,7 +32,7 @@ export default function Legacy({ onBack }: { onBack: () => void }) {
         {tab === 'chronicle' && <Chronicle />}
         {tab === 'unlocks' && <>
         <p className="small muted">Most unlocks are discovered by what your characters do. Once discovered, Legacy (earned at the end of every life) is the last step. Unlocks carry over to all future lives.</p>
-        <div className="seg scroll-x">{kinds.map(k => <button key={k} className={kind === k ? 'on' : ''} onClick={() => setKind(k)}>{nice(k)}</button>)}</div>
+        <div className="seg scroll-x">{kinds.map(k => <button key={k} className={kind === k ? 'on' : ''} onClick={() => setKind(k)}>{nice(k.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase())}</button>)}</div>
         {shown.map(u => {
           const owned = meta.unlocks.includes(u.id);
           if (u.state === 'hidden') return (

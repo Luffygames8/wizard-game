@@ -103,7 +103,7 @@
 .rpg-sheet-body { overflow-y: auto; min-height: 0; -webkit-overflow-scrolling: touch; touch-action: pan-y; gap: 6px; }
 .rpg-sheet .rpg-head { padding: 4px 8px 3px; }
 .rpg-sheet .rpg-head h2 { font-size: 17px; }
-.rpg-tag { font-size: 12px; padding: 1px 8px; border: 1px solid var(--gold1); border-radius: 2px; background: #0c2314; color: #fbf1c9; text-transform: capitalize; }
+.rpg-tag { white-space: nowrap; font-size: 12px; padding: 1px 8px; border: 1px solid var(--gold1); border-radius: 2px; background: #0c2314; color: #fbf1c9; text-transform: capitalize; }
 .rpg-x { width: 36px; height: 32px; border: 2px solid var(--gold1); border-radius: 3px; background: #0c2314; color: #fbf1c9; font-size: 15px; cursor: pointer; }
 .rpg-quote { margin: 0; font-style: italic; font-size: 16px; line-height: 1.35; }
 .rpg-info { margin: 0; font-size: 14px; color: var(--muted); }
@@ -476,3 +476,7 @@ body:has(.world-screen .rpg-sheet-back) .lead-card:not(.inline) { visibility: hi
   .rpg-pagebar { gap: 4px; padding-left: 6px; padding-right: 6px; } .rpg-pagebar h1 { font-size: 15px; letter-spacing: 0; gap: 4px; } .rpg-pagebar h1 > :first-child:not(:only-child) { display: none; }
   .app:is([data-text="large"], [data-text="larger"]) .rpg-start { width: calc(100vw - 20px); right: 10px; }
 }
+/* saved-life names keep their tags inside the card on a narrow phone, and the Bag's small controls are big enough to hit */
+.rpg-slot-head { flex-wrap: wrap; }
+.rpg .rpg-more, .rpg .rpg-viewtoggle button { position: relative; }
+.rpg .rpg-more::after, .rpg .rpg-viewtoggle button::after { content: ""; position: absolute; inset: -9px -2px; }
