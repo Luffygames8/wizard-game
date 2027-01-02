@@ -16,3 +16,14 @@ export function currentGoal(s: RunState, opportunities: Opportunity[]): string |
   const open = opportunities.find(o => o.state === 'active');
   return open ? `${open.title}: ${open.hint ?? open.where}` : undefined;
 }
+
+/** Goals already announced, so one is not said again at every reload or whenever it comes back. Device preference only, never part of a save. */
+export const GOALS_KEY = 'arcane.ui.goals';
+export function firstTelling(runId: string, goal: string, store: Pick<Storage, 'getItem' | 'setItem'> | undefined = globalThis.localStorage): boolean {
+  let list: string[] = [];
+  try { const v: unknown = JSON.parse(store?.getItem(GOALS_KEY) ?? '[]'); if (Array.isArray(v)) list = v.filter((x): x is string => typeof x === 'string'); } catch { /* start empty */ }
+  const k = `${runId}|${goal}`;
+  if (list.includes(k)) return false;
+  try { store?.setItem(GOALS_KEY, JSON.stringify([...list, k].slice(-300))); } catch { /* said again next time */ }
+  return true;
+}
