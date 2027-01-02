@@ -125,3 +125,11 @@ Note: a child's planned time always ends at 06:00, so the route reaches midnight
 - Heir fix: with a calling, ended life keeps Continue and Load across two reloads, Legacy is counted once, and the heir can be chosen and survives reload. No apprentice: slot still cleared. Without a calling, choosing still throws "Choose a class" (bug A, open).
 - Cosmetic: a classless life reads "Human , age 19".
 - Not covered: the other answer in each new scene, landscape, WebKit.
+
+## 2027-01-02: world `b7f4428`/`723e280`, Chromium
+- Grown hero, no errands, 18-35, 8 seeds: no season without an open row, before or after. Seasons in a row with nothing new (no new row, no spoken notice): up to 67 on `f0ab59a`, at most 2 on `b7f4428`.
+- Trust: all 8 scenes (Odo, Wren, Hollis, Bramble; warm and cool) by touch, one answer each, reload, gone. A distrusted person still offers the same work and gifts; only the confrontation is added (borrow/invite follow closeness). Outside Wren (otter flush, beech) I found nothing in event data or outings rules that sours them.
+- Built works: tiles block; a hero saved on any of them is moved out and can reach town (the three verifier walks that stopped used the drawn map, not `asBuilt`). They are drawn only with art `345d6a9`; without it they are invisible walls. Art and world conflict in `src/ui/world/art/scenery.ts` (type line and added entries: take both).
+- Pupil and retirement scenes: 14 of 14 (8 pupil ways, 6 retirement answers), portrait and landscape, reload, not offered again.
+- Succession without a calling works with `56998f9` plus systems `6fb2ea2`, both by touch. `56998f9` alone still lacks the heir-slot fix.
+- Not covered: second answers in trust scenes, WebKit, winter "after" pupil lines.
