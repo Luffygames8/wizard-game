@@ -167,3 +167,12 @@ Measured in Chromium with world 723e280 merged (568x320, 320x568, 664x390, 844x3
 - Towns that are listed rather than walked (every town but Millbrook), and the screen inside a delve, now wear the game's green and gold.
 - Fixed a fault from the thirtieth slice: the choosing sheets on the new life screen had unreadable titles (ivory on parchment).
 - UI only. Checked in Chromium; no WebKit or physical phone.
+
+## Handoff: known interface limits (2027-01-02, thread stopped for the move to direct Claude Code)
+- No interface work is in progress. Everything through slice thirty-one is on claude/spatial-prototype.
+- Checked in Chromium by viewport emulation only; no WebKit run by this thread and no physical phone.
+- The delve screen's new colours were not checked by screenshot.
+- Fight gains are not shown if the fight's start was not seen (for example a save loaded mid-fight).
+- The Start menu scrolls on small screens and with large text, by design.
+- The Map page and other menu pages got no restyle beyond what the slices above list.
+- Figma rules are in docs/UI_FIGMA.md (limited read calls, no paid use).
