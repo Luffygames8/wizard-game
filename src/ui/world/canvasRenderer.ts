@@ -12,6 +12,7 @@ import { EMPTY_GEOMETRY, drawOverlay } from './overlay';
 import { cameraFor, computeScale, fitViewport, pointerToPoint, pointerToTile, type ScaleResult } from './viewport';
 import { artMapFor } from './art/artMaps';
 import { lookFor } from './art/villagers';
+import { loadTrial, trialKey, trialRequested, villagerTrial, type TrialArt } from './art/trial96';
 import { loadArt, type ArtPack } from './art/atlas';
 import { ArtScene, rowKey, type Actor } from './art/scene';
 
@@ -59,6 +60,11 @@ export class CanvasRenderer implements WorldRenderer {
   private resolveReady!: () => void; ready: Promise<void> = new Promise(r => { this.resolveReady = r; });
   private onVis = () => { if (document.visibilityState === 'visible') { this.lastFrameT = 0; this.wake(); } };
 
+  /** the 96x144 characters (trial96.ts): with ?hd=full, while its sprites are loaded, the backing picture is drawn at `res` device pixels per logical pixel */
+  private trial: TrialArt | null = null; private res = 1; private trialMode = trialRequested(); private trialVillagers = villagerTrial();
+  /** the sharper character layer laid over the world canvas (unless ?hd=0), and what was drawn on it last frame */
+  private chars: HTMLCanvasElement | null = null; private charsUsed: { x: number; y: number; w: number; h: number }[] = [];
+
   constructor(cfg: WorldConfig = DEFAULT_CONFIG) { this.cfg = { ...cfg }; this.baseTilePx = cfg.tilePx; }
 
   mount(el: HTMLElement) {
@@ -68,6 +74,11 @@ export class CanvasRenderer implements WorldRenderer {
     el.appendChild(c); this.canvas = c; this.ctx = c.getContext('2d', { alpha: false });
     this.layout();
     document.addEventListener('visibilitychange', this.onVis);
+    if (this.trialMode === 'layer') {
+      const o = document.createElement('canvas'); o.setAttribute('aria-hidden', 'true'); o.className = 'world-chars';
+      o.style.cssText = 'position:absolute;pointer-events:none;image-rendering:pixelated;display:none'; el.appendChild(o); this.chars = o;
+    }
+    if (this.trialMode) void loadTrial().then(a => { this.trial = a; this.dirty = true; if (this.running) this.wake(); });
     this.running = true; this.wake();
   }
 
@@ -76,7 +87,7 @@ export class CanvasRenderer implements WorldRenderer {
     if (this.raf) cancelAnimationFrame(this.raf); this.raf = 0;
     if (this.timer) clearTimeout(this.timer); this.timer = null;
     document.removeEventListener('visibilitychange', this.onVis);
-    this.canvas?.remove(); this.canvas = null; this.ctx = null;
+    this.chars?.remove(); this.chars = null; this.canvas?.remove(); this.canvas = null; this.ctx = null;
   }
 
   setSuspended(on: boolean) { if (this.suspended === on) return; this.suspended = on; if (!on) { this.lastFrameT = 0; this.dirty = true; } this.wake(); }
@@ -97,8 +108,8 @@ export class CanvasRenderer implements WorldRenderer {
     const c = this.canvas;
     // The backing store is the LOGICAL picture (about 200x330 pixels), not the device resolution: the browser scales it up with
     // nearest-neighbour by exactly k device pixels per source pixel. That is 30-40x fewer pixels to draw and composite per frame.
-    if (c.width !== this.lw) c.width = this.lw;
-    if (c.height !== this.lh) c.height = this.lh;
+    if (c.width !== this.lw * this.res) c.width = this.lw * this.res;
+    if (c.height !== this.lh * this.res) c.height = this.lh * this.res;
     c.style.width = `${this.sc.cssW}px`; c.style.height = `${this.sc.cssH}px`;
     this.dirty = true;
   }
@@ -159,7 +170,7 @@ export class CanvasRenderer implements WorldRenderer {
 
   stats(): RenderStats {
     const t = now(); const fps = this.stamps.filter(s => t - s < 1000).length;
-    const sc = this.lastScene; return { fps, art: sc ? { bakeMs: +sc.bakeMs.toFixed(1), chunks: sc.bakedChunks, totalChunks: sc.totalChunks, shadowMs: +sc.shadowMs.toFixed(1), setupMs: +sc.setupMs.toFixed(1), viewReady: sc.viewReady, live: sc.liveChunks, evicted: sc.evictedChunks, maxChunks: sc.maxChunks, estBytes: sc.estimatedBytes } : undefined, drawMs: this.drawMs.slice(), intervals: this.intervals.slice(), cam: { x: this.cam.x, y: this.cam.y }, tilePx: this.cfg.tilePx, scale: this.sc.k, rule: this.rule, cssW: this.sc.cssW, cssH: this.sc.cssH, logicalW: this.lw, logicalH: this.lh };
+    const sc = this.lastScene; return { fps, art: sc ? { bakeMs: +sc.bakeMs.toFixed(1), chunks: sc.bakedChunks, totalChunks: sc.totalChunks, shadowMs: +sc.shadowMs.toFixed(1), setupMs: +sc.setupMs.toFixed(1), viewReady: sc.viewReady, live: sc.liveChunks, evicted: sc.evictedChunks, maxChunks: sc.maxChunks, estBytes: sc.estimatedBytes } : undefined, drawMs: this.drawMs.slice(), intervals: this.intervals.slice(), cam: { x: this.cam.x, y: this.cam.y }, tilePx: this.cfg.tilePx, scale: this.sc.k, rule: this.rule, cssW: this.sc.cssW, cssH: this.sc.cssH, logicalW: this.lw, logicalH: this.lh, backingW: this.canvas?.width, backingH: this.canvas?.height, layerW: this.chars?.width, layerH: this.chars?.height };
   }
 
   // ------------------------------------------------------------------ loop
@@ -208,9 +219,13 @@ export class CanvasRenderer implements WorldRenderer {
   private draw(t: number, dt: number) {
     const ctx = this.ctx, v = this.view; if (!ctx || !this.canvas) return;
     const T = this.cfg.tilePx; const l = { w: this.lw, h: this.lh };
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+    // normally 1: the browser enlarges the logical picture. With the trial sprites on an art map it is the display scale, so their extra detail survives.
+    const res = this.trialMode === 'full' && this.trial && v && artMapFor(v.map.id) && this.art ? this.sc.k : 1;
+    if (this.canvas.width !== l.w * res || this.canvas.height !== l.h * res) { this.canvas.width = l.w * res; this.canvas.height = l.h * res; }
+    this.res = res;
+    ctx.setTransform(res, 0, 0, res, 0, 0); ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = '#0c0a14'; ctx.fillRect(0, 0, l.w, l.h);
-    if (!v) return;
+    if (!v) { if (this.chars) this.chars.style.display = 'none'; return; }
     // walk interpolation (presentation only; the logical position already changed)
     if (this.walk) {
       const f = Math.min(1, (t - this.walk.t0) / this.cfg.stepMs);
@@ -225,7 +240,9 @@ export class CanvasRenderer implements WorldRenderer {
     const cx = this.cam.x, cy = this.cam.y;
 
     const scene = this.sceneFor(v); if (this.lastScene && this.lastScene !== scene) this.lastScene.stopWorker(); this.lastScene = scene;   // a scene we have left releases its bake workers
-    if (scene) { this.drawArt(ctx as Ctx_, scene, v, cx, cy, l, t); } else {
+    const chars = scene && this.trial ? this.charLayer(l) : null;
+    if (!chars && this.chars) this.chars.style.display = 'none';
+    if (scene) { this.drawArt(ctx as Ctx_, scene, v, cx, cy, l, t, chars); } else {
     let layer = layers.get(v.map);
     if (!layer) { layer = renderMapLayer(v.map, makeCanvas); layers.set(v.map, layer); }
     ctx.drawImage(layer.canvas as CanvasImageSource, -cx, -cy);
@@ -256,25 +273,46 @@ export class CanvasRenderer implements WorldRenderer {
     // day/night tint, then the warp fade
     const tint = tintFor(v.hour, v.map.kind === 'interior');
     if (tint.a > 0.004) { ctx.fillStyle = tintCss(tint); ctx.fillRect(0, 0, l.w, l.h); }
-    scene?.drawLife(ctx as Ctx_, cx, cy, l.w, l.h, tint.a, this.cfg.reducedMotion ? 0 : t, { x: this.vis.x * T + T / 2, y: this.vis.y * T + T - 3 });
+    const foot = { x: this.vis.x * T + T / 2, y: this.vis.y * T + T - 3 };
+    scene?.drawLife(ctx as Ctx_, cx, cy, l.w, l.h, tint.a, this.cfg.reducedMotion ? 0 : t, foot);
+    // the character layer gets the same tint, lamplight and fade, only where something is drawn on it
+    const boxes = chars && scene ? scene.boxes : [];
+    const wash = (style: string) => { if (!chars || !boxes.length) return; chars.globalCompositeOperation = 'source-atop'; chars.fillStyle = style; chars.beginPath(); for (const b of boxes) chars.rect(b.x, b.y, b.w, b.h); chars.fill(); chars.globalCompositeOperation = 'source-over'; };
+    if (tint.a > 0.004) wash(tintCss(tint));
+    if (chars && scene) scene.lightCharacters(chars, cx, cy, l.w, l.h, tint.a, foot);
     if (this.fadeAt >= 0) {
       const f = (t - this.fadeAt) / this.cfg.fadeMs;
-      if (f >= 1) this.fadeAt = -1; else { ctx.fillStyle = `rgba(0,0,0,${(1 - f).toFixed(2)})`; ctx.fillRect(0, 0, l.w, l.h); }
+      if (f >= 1) this.fadeAt = -1; else { ctx.fillStyle = `rgba(0,0,0,${(1 - f).toFixed(2)})`; ctx.fillRect(0, 0, l.w, l.h); wash(ctx.fillStyle as string); }
     }
   }
 
+  /** Size and place the character layer exactly over the world canvas, wipe what it showed last frame, and hand it back in logical coordinates. */
+  private charLayer(l: { w: number; h: number }): CanvasRenderingContext2D | null {
+    const o = this.chars, c = this.canvas; if (!o || !c) return null;
+    const k = this.sc.k, ctx = o.getContext('2d'); if (!ctx) return null;
+    o.style.display = 'block';
+    const resized = o.width !== l.w * k || o.height !== l.h * k; if (resized) { o.width = l.w * k; o.height = l.h * k; }
+    const at = `${c.offsetLeft}px ${c.offsetTop}px ${c.style.width} ${c.style.height}`;
+    if (o.dataset.at !== at) { o.dataset.at = at; o.style.left = `${c.offsetLeft}px`; o.style.top = `${c.offsetTop}px`; o.style.width = c.style.width; o.style.height = c.style.height; }
+    ctx.setTransform(k, 0, 0, k, 0, 0); ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = 'source-over';
+    for (const b of this.charsUsed) ctx.clearRect(b.x, b.y, b.w, b.h);
+    return ctx;
+  }
+
   /** The art-dressed scene: ground, sprites sorted with the hero by their feet, animated water and mill wheel. */
-  private drawArt(ctx: Ctx, scene: ArtScene, v: WorldView, cx: number, cy: number, l: { w: number; h: number }, t: number) {
+  private drawArt(ctx: Ctx, scene: ArtScene, v: WorldView, cx: number, cy: number, l: { w: number; h: number }, t: number, chars: CanvasRenderingContext2D | null) {
     const T = this.cfg.tilePx; this.shimmer = !this.cfg.reducedMotion;
     const walk = this.walk ? { f: Math.min(1, (t - this.walk.t0) / this.cfg.stepMs), step: this.stepCount } : null;
     const foot = { x: this.vis.x * T + T / 2, y: this.vis.y * T + T - 3 };
     const actors: Actor[] = v.npcs.map(n => ({
       sortY: rowKey(n.y, T),
-      draw: (c: Ctx) => scene.drawVillager(c, cx, cy, n.x * T + T / 2, n.y * T + T - 3, this.npcFacing(n, v), lookFor(n)),
+      draw: (c: Ctx) => scene.drawVillager(c, cx, cy, n.x * T + T / 2, n.y * T + T - 3, this.npcFacing(n, v), lookFor(n), this.trialVillagers ? trialKey(n) : null),
     }));
     actors.push({ sortY: rowKey(this.walk && this.walk.ty > this.walk.fy ? this.walk.ty : this.vis.y, T), draw: (c: Ctx) => scene.drawHero(c, cx, cy, foot.x, foot.y, v.player.facing, walk) });
+    scene.trial = this.trial;
     scene.setScenery((v as WorldView & { scenery?: readonly string[] }).scenery ?? []);   // lasting changes the world names, if it names any
-    scene.draw(ctx, cx, cy, l.w, l.h, this.cfg.reducedMotion ? 0 : t, actors);
+    scene.draw(ctx, cx, cy, l.w, l.h, this.cfg.reducedMotion ? 0 : t, actors, chars ?? undefined);
+    this.charsUsed = chars ? scene.boxes : [];
   }
 
   private npcFacing(n: ViewNpc, v: WorldView): Facing {

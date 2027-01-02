@@ -1,0 +1,176 @@
+{
+  "map": "Millbrook",
+  "resolution": 3,
+  "cellWH": [
+    96,
+    144
+  ],
+  "logicalWH": [
+    32,
+    48
+  ],
+  "logicalAnchor": [
+    16,
+    46
+  ],
+  "lastOpaqueRow": 140,
+  "orientation": "south",
+  "footprint": [
+    1,
+    1
+  ],
+  "frames": [
+    {
+      "id": "hero_s_idle",
+      "file": "Hero.png",
+      "visibleWH": [
+        55,
+        108
+      ],
+      "status": "redraw for review",
+      "palette": [
+        "#1f1013",
+        "#fccd9a",
+        "#271516",
+        "#41221e",
+        "#2d1819",
+        "#753e2c",
+        "#1d0f12",
+        "#241315"
+      ]
+    },
+    {
+      "id": "martha_s_idle",
+      "file": "Martha.png",
+      "visibleWH": [
+        48,
+        123
+      ],
+      "status": "redraw for review",
+      "palette": [
+        "#fbcf9a",
+        "#27171d",
+        "#24141b",
+        "#25161c",
+        "#711d2d",
+        "#27151b",
+        "#2e1a21",
+        "#4c2d41"
+      ]
+    },
+    {
+      "id": "odo_s_idle",
+      "file": "Odo.png",
+      "visibleWH": [
+        78,
+        123
+      ],
+      "status": "redraw for review",
+      "palette": [
+        "#2b171a",
+        "#2a1619",
+        "#fbcb97",
+        "#fccf9c",
+        "#fbebd8",
+        "#2e191c",
+        "#281519",
+        "#220f15"
+      ]
+    },
+    {
+      "id": "bramble_s_idle",
+      "file": "Bramble.png",
+      "visibleWH": [
+        77,
+        129
+      ],
+      "status": "redraw for review",
+      "palette": [
+        "#261518",
+        "#281618",
+        "#291719",
+        "#2a1819",
+        "#2d1a1b",
+        "#512d22",
+        "#4e2d23",
+        "#251417"
+      ]
+    },
+    {
+      "id": "wren_s_idle",
+      "file": "Wren.png",
+      "visibleWH": [
+        53,
+        108
+      ],
+      "status": "redraw for review",
+      "palette": [
+        "#fccb94",
+        "#1c1214",
+        "#211516",
+        "#201215",
+        "#1e1416",
+        "#fbca93",
+        "#1a1214",
+        "#190e13"
+      ]
+    },
+    {
+      "id": "teacher_s_idle",
+      "file": "Teacher.png",
+      "visibleWH": [
+        44,
+        123
+      ],
+      "status": "approved design",
+      "palette": [
+        "#24181e",
+        "#3e3348",
+        "#251920",
+        "#2e2435",
+        "#524156",
+        "#3d3147",
+        "#22171e",
+        "#40354b"
+      ]
+    },
+    {
+      "id": "curious_s_idle",
+      "file": "Curious.png",
+      "visibleWH": [
+        50,
+        108
+      ],
+      "status": "approved design",
+      "palette": [
+        "#23171e",
+        "#25191f",
+        "#fbcd98",
+        "#281b22",
+        "#261a21",
+        "#2f2028",
+        "#22161c",
+        "#47353a"
+      ]
+    },
+    {
+      "id": "cheerful_s_idle",
+      "file": "Cheerful.png",
+      "visibleWH": [
+        47,
+        108
+      ],
+      "status": "approved design",
+      "palette": [
+        "#392121",
+        "#21161d",
+        "#fbcc98",
+        "#1e141c",
+        "#24181f",
+        "#b37948",
+        "#27191d",
+        "#291b1f"
+      ]
+    }
+  ]
+}

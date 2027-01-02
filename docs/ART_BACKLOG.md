@@ -47,10 +47,10 @@ The waystation is a ruin built from the stone wall sprite; past the edge of a sm
 ## Brief 1b: walking, side and back frames at 96x144 and 64x96
 The owner approved the higher-resolution direction and supplied south-facing idles (`src/art/trial96/`). Brief 1 below is superseded by this:
 12 frames per character (down, left, right, up; step left, stand, step right) at 96x144 (last opaque row 140, centre x 48), plus the same set drawn
-natively at 64x96 (last opaque row 93, centre x 32) for 2x screens. Left and right are drawn separately, never mirrored. Full prompts are in the
-project files, `art/briefs/walking-frames-brief.md`.
+natively at 64x96 (last opaque row 93, centre x 32) for 2x screens. Left and right are drawn separately, never mirrored. The current, prioritised
+prompts for every request are in the project files, `art/briefs/current-briefs.md`.
 
-## Brief 1: villagers
+## Brief 1: villagers (outdated: replaced by Brief 1b)
 Attach `art/source/sheet06_character.png`. Send the first message, then one message per person in the same chat.
 
 ```
