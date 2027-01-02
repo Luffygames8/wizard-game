@@ -4,7 +4,7 @@
  */
 import type { ArtProp } from './artMaps';
 
-export type SceneryKey = 'holt' | 'slide' | 'den_flag' | 'waystation_camp' | 'waystation_crates' | 'story_pies' | EndKey;
+export type SceneryKey = 'holt' | 'slide' | 'den_flag' | 'waystation_camp' | 'waystation_crates' | 'story_pies' | 'custom_bridge_lamps' | EndKey;
 /** how a town story ended (`end_<thread>_<ending>`); endings not listed leave the map as it was */
 type EndKey = 'end_bridge_toll' | 'end_bridge_name' | 'end_marget_rig' | 'end_field_city' | 'end_field_common' | 'end_friend_here' | 'end_friend_buy' | 'end_friend_wren'
   | 'end_cures_work' | 'end_cures_nurse' | 'end_pies_both' | 'end_pies_feed' | 'end_ring_bread' | 'end_water_maps'
@@ -56,6 +56,8 @@ export const SCENERY: Record<SceneryKey, { map: string; parts: SceneryProp[] }> 
     end_pupil_bless: town(at(23, 44)('log')),
     end_pupil_both: town(at(23, 44)('log'), at(24, 41)('log')),
     end_pupil_argue: town(at(23, 44)('bench')),
+    // the lamps chosen on bridge day: one at each bank; like every lamp they light as it gets dark
+    custom_bridge_lamps: town(at(23, 20)('lamp_post', 8, 4), at(27, 20)('lamp_post', -6, 4)),
     // the pie story: a small trestle with its baking, on the open grass by the orchard wall (the trees south of the wall itself would hide it)
     story_pies: { map: 'millbrook', parts: [{ ...at(0, 0)('table_round', 96, -32, 'interior'), mark: 'orchard_wall' }, { ...at(0, 0)('goods_bread', 96, -45), mark: 'orchard_wall' }] },
   };
