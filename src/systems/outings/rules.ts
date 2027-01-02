@@ -22,6 +22,7 @@ import { heirId, newcomerKey } from './heirs';
 import { hasPupil } from './pupil';
 import { bringerOf, lateAnswered, lateDue } from './late';
 import { innAsks, innStep } from './inn';
+import { eyeLook, eyeStep } from './eye';
 import { threadAsks, threadLook, threadStep } from './thread';
 import { TWISTS } from '../../data/outings/twist.table';
 import { backers, HOLLIS_ID, mendFlag, pupilDue, retireDue, trustDue, trustFlag } from './trust';
@@ -130,7 +131,7 @@ function bridgeLook(s: RunState, spot: string): string | undefined {
 export function lookScene(s: RunState, spot: string): string | undefined {
   const got = outingScene(s, spot);
   // a matter of the town’s waits behind anything in hand, but not behind a leaving, a sighting or a stone that will still be there tomorrow
-  return got && !/^ou_(left_|see_|hint_|den_left|stone_|find_)/.test(got) ? got : sitLook(s, read(s), spot) ?? customLook(s, read(s), spot) ?? (got && !/^ou_(hint|see)_/.test(got) ? got : bridgeLook(s, spot) ?? (got && !got.startsWith('ou_hint_') ? got : wildLook(s, read(s), spot) ?? threadLook(s, spot) ?? got));
+  return got && !/^ou_(left_|see_|hint_|den_left|stone_|find_)/.test(got) ? got : sitLook(s, read(s), spot) ?? customLook(s, read(s), spot) ?? (got && !/^ou_(hint|see)_/.test(got) ? got : bridgeLook(s, spot) ?? (got && !got.startsWith('ou_hint_') ? got : wildLook(s, read(s), spot) ?? threadLook(s, spot) ?? eyeLook(s, spot) ?? got));
 }
 function outingScene(s: RunState, spot: string): string | undefined {
   const carter = hennaLook(s, read(s), spot); if (carter) return carter;
@@ -715,6 +716,12 @@ function take(s: RunState, step: string, ctx: Ctx) {
           if (g.practice) learn(g.practice, 'once');
           grow(20);
         }
+      } });
+      // what training lets a grown hero see (eye.ts): practice each time, something to keep at the end of a trail
+      if (verb === 'eye') eyeStep(s, what, ending, { find: (n, key, who) => {
+        learn([key, [20, 35, 50][n - 1]], 'once'); grow([15, 30, 60][n - 1]);
+        if (n === 2) fx(key === 'alchemy' ? { op: 'ingredient', id: 'silverleaf', qty: 3 } : { op: 'potion', id: 'healing_draught', qty: 1 });
+        if (n === 3) { if (here(s, who)) bond(who, 10); fx({ op: 'gold', amount: 60 }); }
       } });
       if (verb === 'thread') threadStep(s, what, ending, step.split('.')[3], { bond: (npc, by) => { if (here(s, npc)) bond(npc, by); }, grow, gold: n => { if (n) fx({ op: 'gold', amount: n }); }, note: line => ctx.notes.push(line) });
       if (verb === 'retire') retireStep(ending);

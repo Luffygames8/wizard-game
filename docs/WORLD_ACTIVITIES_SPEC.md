@@ -110,6 +110,11 @@ New Life, age 11 and up. One of eight travellers lodges each season, in from fiv
 for a hero with that gift), and passes through once more, at least six seasons later, with what came of it. Going round is fixed by the seed, and one not
 yet met comes again, so staying away loses nothing. Finite: sixteen evenings. Code: `src/systems/outings/inn.ts`, `src/data/outings/inn.*.ts`.
 
+## What training lets you notice
+New Life, grown. Five trails (ward ring, old watch, river keeper, millwright, physic garden) of three finds each. A find shows only at rank 1, 2 then 3
+in that discipline and after the one before, at a fixed place, so training done elsewhere is a reason to walk the town again. Practice each time, something
+kept at the end. No expiry, no chance. Code: `src/systems/outings/eye.ts`, `src/data/outings/eye.*.ts`.
+
 ## Yearly town customs
 
 Each of the twelve matters, once finished, leaves one occasion a year in its season (`src/data/outings/custom.table.ts` and `custom.more.ts`,

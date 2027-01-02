@@ -5,6 +5,7 @@ import { bringer, caseDue, workDue } from './roles';
 import { trustDue } from './trust';
 import { bringerOf, lateDue } from './late';
 import { innRow } from './inn';
+import { eyeRow } from './eye';
 import { threadRow } from './thread';
 import { lying, WHEN, WHERE } from './wild';
 import { WILD } from '../../data/outings/wild.table';
@@ -133,6 +134,7 @@ export function opportunities(s: RunState): Opportunity[] {
       where: waiting ? SPOT_OF[waiting] : 'Around town', state: holds(s, 'own') ? 'done' : waiting ? 'open' : 'active',
       hint: waiting ? `${person(waiting).name} wants a word` : holds(s, 'own') ? 'You are one of the town’s own' : 'They are still making up their minds' });
   }
+  const eye = eyeRow(s); if (eye) add(eye);
   const inn = innRow(s); if (inn) add(inn);
   const thread = threadRow(s); if (thread) add(thread);
   const wheel = wheelRow(s, o); if (wheel) add(wheel, wheel.where === 'At his stall' ? 'hl_miller_odo' : undefined);
