@@ -33,5 +33,5 @@ export default function HeroSprite({ scale = 4, bust = false }: { scale?: number
   }, [hero, f, w, h, bust]);
   // the same height either way, so nothing jumps when the artwork arrives
   const tall = (bust ? BUST : 16) * scale;
-  return <canvas ref={ref} className="rpg-hero-sprite" width={w} height={h} style={{ height: tall, width: Math.round(tall * w / h) }} aria-label={bust ? 'Portrait' : 'Your character'} role="img" />;
+  return <canvas ref={ref} className={bust ? 'rpg-hero-bust' : 'rpg-hero-sprite'} width={w} height={h} style={{ height: tall, width: Math.round(tall * w / h) }} aria-label={bust ? 'Portrait' : 'Your character'} role="img" />;
 }

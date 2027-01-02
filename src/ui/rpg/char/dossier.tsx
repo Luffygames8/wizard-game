@@ -60,7 +60,7 @@ function Abilities({ s }: { s: RunState }) {
       <Row k={disciplineName(r.key)} v={r.rankName} sub={toNext(r)} />
       <div className="rpg-track-bar" role="meter" aria-label={`${disciplineName(r.key)} progress`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share(r) * 100)}><i style={{ width: `${share(r) * 100}%` }} /></div>
     </div>) : <Empty text="No training yet." />}
-    {martialLevel(s) > 0 && <Row k="Martial level" v={martialLevel(s)} sub={realmName(s)} />}
+    {martialLevel(s) > 0 && <Row k="Standing in arms" v={realmName(s)} sub={`martial level ${martialLevel(s)}`} />}
     <SectionHead>Magic</SectionHead>
     {schools.length ? schools.map(k => <Row key={k.id} k={schoolName(k.id)} v={rankLabel(k.rank)} sub={`tier ${k.tier}`} />) : <Empty text="You know no magic." />}
     {spells.map(sp => <div key={sp.id} className="rpg-dossier-card"><b>{sp.name}</b><small>{schoolName(sp.school)} · {sp.cost} mana</small></div>)}
