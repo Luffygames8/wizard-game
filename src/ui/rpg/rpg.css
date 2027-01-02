@@ -451,3 +451,7 @@
 .rpg-bag-detail .rpg-detail-foot { position: sticky; bottom: -8px; background: var(--tex-parch); padding: 4px 0; }
 /* a long answer scrolls behind its Continue button, which stays under the thumb */
 .rpg-dlg:has(.rpg-result) > .rpg-list { position: sticky; bottom: 0; background: var(--tex-parch); padding-top: 4px; z-index: 1; }
+
+/* how far a discipline is toward its next rank */
+.rpg-track-bar { height: 5px; margin: -2px 0 4px; border: 1px solid #c9a95c; border-radius: 3px; background: #fbf3d8; overflow: hidden; }
+.rpg-track-bar > i { display: block; height: 100%; background: var(--good); }

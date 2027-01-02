@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { onlyGifts, talkRows } from '../world/Panels';
+import { foldRefused, onlyGifts, talkRows } from '../world/Panels';
 
 describe('arriving where a walk was asked for', () => {
   const at = (entries: object[]) => ({ kind: 'talk', npc: { id: 'a', name: 'A' }, entries }) as never;
@@ -17,5 +17,18 @@ describe('a person\u2019s menu', () => {
   it('lists gifts last and leaves off what cannot be afforded while something can', () => {
     const inter = { kind: 'talk', npc: { id: 'a', name: 'A' }, entries: [gift, work] } as never;
     expect(talkRows(inter, () => undefined).rows.map(r => r.label)).toEqual(['Ask for town work', 'small']);
+  });
+});
+
+describe('a long board', () => {
+  const row = (id: string, disabled?: boolean) => ({ id, label: id, disabled, go: () => undefined });
+  it('folds three or more refusals behind one row, and shows them when asked', () => {
+    const rows = [row('no1', true), row('yes'), row('no2', true), row('no3', true)];
+    expect(foldRefused(rows, false, () => undefined).map(r => r.label)).toEqual(['yes', 'Show 3 you cannot do yet']);
+    expect(foldRefused(rows, true, () => undefined)).toHaveLength(4);
+  });
+  it('folds nothing when the refusals are few or nothing at all can be done', () => {
+    expect(foldRefused([row('yes'), row('no', true)], false, () => undefined)).toHaveLength(2);
+    expect(foldRefused([row('a', true), row('b', true), row('c', true)], false, () => undefined)).toHaveLength(3);
   });
 });
