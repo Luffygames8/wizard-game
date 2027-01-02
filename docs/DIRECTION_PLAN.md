@@ -4,7 +4,7 @@
 
 *Last updated: 2026-12-29, after ChatGPT's review round.*
 
-**Now (2027-01-02):** D51 plus the owner decisions and workflow rules of 2027-01-02 in `CLAUDE.md` (hero V8 adopted, repository stays public, Brief 2 interiors, first antagonist piece authorised). Integration works in substantial batches with one full verification each. In the batch in progress: the antagonist piece, later-life matters and interface progress lines; V8 and interiors follow from the art lane. The history of earlier rounds is on GitHub issue #2.
+**Now (2027-01-02):** D51 plus the owner decisions and workflow rules of 2027-01-02 in `CLAUDE.md` (hero V8 adopted, repository stays public, Brief 2 interiors, first antagonist piece authorised). Integration works in substantial batches with one full verification each. Latest batch: the antagonist piece ("A careful hand"), later-life matters, interface progress lines, the V8 hero (villager trial sprites stay behind `?hd=1`) and the Brief 2 inn and schoolroom. The history of earlier rounds is on GitHub issue #2.
 
 **S13 (D44, 2026-12-26):** spec `docs/S13_SPEC.md` (section 11 = as built), report `docs/S13_REPORT.md` (verification, balance, audit and limitations). The other seven academies are unchanged; no new art, combat, succession, romance, marriage or children. Unverified: a hand playthrough of four years and a physical phone. Open for the owner: whether the academy should be harsher (a diligent student almost always graduates); which academy, or what system, comes next. **S12.1** accepted at `f86f3e3`; its audit fixes and threshold change were re-audited before S13 delivery.
 
