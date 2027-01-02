@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { onlyGifts } from '../world/Panels';
+import { onlyGifts, talkRows } from '../world/Panels';
 
 describe('arriving where a walk was asked for', () => {
   const at = (entries: object[]) => ({ kind: 'talk', npc: { id: 'a', name: 'A' }, entries }) as never;
@@ -8,5 +8,14 @@ describe('arriving where a walk was asked for', () => {
     expect(onlyGifts(at([gift]))).toBe(true);
     expect(onlyGifts(at([]))).toBe(true);
     expect(onlyGifts(at([gift, { id: 'town_ask', name: 'Ask for town work', ok: true, minutes: 0 }]))).toBe(false);
+  });
+});
+
+describe('a person\u2019s menu', () => {
+  const gift = { id: 'social_gift', name: 'Give a gift', ok: true, minutes: 15, options: [{ label: 'small', ok: true, minutes: 15, params: {} }, { label: 'large', ok: false, why: 'Not enough gold', minutes: 15, params: {} }] };
+  const work = { id: 'town_ask', name: 'Ask for town work', ok: true, minutes: 0 };
+  it('lists gifts last and leaves off what cannot be afforded while something can', () => {
+    const inter = { kind: 'talk', npc: { id: 'a', name: 'A' }, entries: [gift, work] } as never;
+    expect(talkRows(inter, () => undefined).rows.map(r => r.label)).toEqual(['Ask for town work', 'small']);
   });
 });

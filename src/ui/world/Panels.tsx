@@ -42,7 +42,10 @@ export function talkRows(inter: Extract<Interaction, { kind: 'talk' }>, perform:
     else if (!e.ok && e.why === CHILD_REFUSAL) folded++;
     else rows.push({ id: e.id, label: e.name, meta: cost(e.minutes) || undefined, disabled: !e.ok, why: e.why, go: () => perform(e.id) });
   }
-  return { rows, folded };
+  // gifts come last, and one that cannot be afforded is left off while another can
+  const gift = (r: { id: string }) => r.id.startsWith('social_gift');
+  const canGive = rows.some(r => gift(r) && !r.disabled);
+  return { rows: [...rows.filter(r => !gift(r)), ...rows.filter(r => gift(r) && !(canGive && r.disabled))], folded };
 }
 /** Gifts are the only other thing on offer: someone who set out to speak to this person can be taken straight to it. */
 export const onlyGifts = (inter: Extract<Interaction, { kind: 'talk' }>) => talkRows(inter, () => undefined).rows.every(r => r.id.startsWith('social_gift'));

@@ -134,3 +134,9 @@ Measured in Chromium with world 723e280 merged (568x320, 320x568, 664x390, 844x3
 - A long answer keeps Continue on screen.
 - End of life: who carries on sits right under the cause of death (it was below the fold at every size).
 - Walk card, warning line and person menus were sound. The Start menu and Saved lives scroll as lists.
+
+## Twenty-sixth slice: testing's whole-life findings (interface part)
+- "Take a promising youngster as apprentice" is in the Start menu when the engine allows it (still needs Expert rank, which is balance and not changed here).
+- The "Sixteen" hint is only for the young; each "Next:" goal is announced once per life, also across reloads.
+- Person menus list gifts last and leave off an unaffordable one while another can be given.
+- World's: diary hints worded differently from the menu row they point at.

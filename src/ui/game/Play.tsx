@@ -30,7 +30,7 @@ import { before, consequences } from '../onboarding/consequences';
 import { walkFor } from '../rpg/opportunities/walk';
 import { firstDaysGoal } from '../onboarding/firstDays';
 import { talentLine } from '../rpg/talentLine';
-import { currentGoal } from '../onboarding/goal';
+import { currentGoal, firstTelling } from '../onboarding/goal';
 import { replyMemory, soleAnswer } from '../rpg/dialogue/seenReplies';
 import Sheet, { Bar } from './Sheet';
 import { foldChildRefusals } from './childActions';
@@ -62,8 +62,8 @@ type Page = null | StartPage;
 const SUMMED_UP = ['end_season', 'come_of_age'];
 
 /** Start-menu entries that run an ordinary action, for opening-test lives in the walking world. */
-const FROM_MENU = { apply: 'academy_send_application', trial: 'academy_trial', accept_offer: 'academy_set_out', decline: 'academy_decline', travel_back: 'academy_travel_back', calling: 'come_of_age', deliver: 'career_deliver', visit: 'career_visit', lead: 'career_lead', conclude: 'career_conclude', drop: 'career_drop', rest: 'rest', season: 'end_season', repay: 'repay_debt', spar: 'child_spar' } as const;
-const FROM_MENU_LABELS: Record<keyof typeof FROM_MENU, string> = { apply: 'Apply to an academy', trial: 'Sit an academy’s trial', decline: 'Turn down an offer', accept_offer: 'Accept an offer of a place', travel_back: 'Travel back to the academy', calling: 'Take up a calling', deliver: 'Deliver work you were asked for', visit: 'Work with the animal in your care', lead: 'Follow a lead', conclude: 'Give your answer', drop: 'Give up a piece of work', rest: 'Rest', season: 'Let the season pass', repay: 'Repay what you owe', spar: 'Spar under watch' };
+const FROM_MENU = { apply: 'academy_send_application', trial: 'academy_trial', accept_offer: 'academy_set_out', decline: 'academy_decline', travel_back: 'academy_travel_back', calling: 'come_of_age', deliver: 'career_deliver', visit: 'career_visit', lead: 'career_lead', conclude: 'career_conclude', drop: 'career_drop', rest: 'rest', season: 'end_season', repay: 'repay_debt', spar: 'child_spar', apprentice: 'appr_take' } as const;
+const FROM_MENU_LABELS: Record<keyof typeof FROM_MENU, string> = { apply: 'Apply to an academy', trial: 'Sit an academy’s trial', decline: 'Turn down an offer', accept_offer: 'Accept an offer of a place', travel_back: 'Travel back to the academy', calling: 'Take up a calling', deliver: 'Deliver work you were asked for', visit: 'Work with the animal in your care', lead: 'Follow a lead', conclude: 'Give your answer', drop: 'Give up a piece of work', rest: 'Rest', season: 'Let the season pass', repay: 'Repay what you owe', spar: 'Spar under watch', apprentice: 'Take a promising youngster as apprentice' };
 
 export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunState; onEnd: (s: RunState) => void; onQuit: () => void; onLoadRun: (run: RunState) => void }) {
   const [, force] = useReducer((x: number) => x + 1, 0);
@@ -240,7 +240,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
     // not over an open menu or page, where it would sit on the way out (the menu shows the goal itself)
     if (s.pending || covered || menuOpen || page || picker || goal === told_goal.current) return;
     told_goal.current = goal;
-    if (goal && !offering.current) toast(`Next: ${goal}`, 'info');   // not said twice: the card with its walk button says it
+    if (goal && !offering.current && firstTelling(s.runId, goal)) toast(`Next: ${goal}`, 'info');   // not said twice: the card with its walk button says it
   }, [goal, s.pending, covered, menuOpen, page, picker, s, toast]);
   const hint = settings.hints && !covered && !s.pending && !s.queue.length && !menuOpen && !page && !picker ? safe(() => nextHint(s, settings.seenHints)) : undefined;
   /** work just taken on, or moved to its next step, offers the walk where the hero stands (not back to whoever they are with) */
