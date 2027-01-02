@@ -176,3 +176,7 @@ matters; mean of 8 seeds):
 - Apprentice from town play to heir: works by touch, reloads kept.
 - Successor memory rows (weir, town seal): gone on 4771ca0.
 - Key moments 18/18 in Chromium on 3ec6156. Still open: quiet years after about 50.
+
+## 2027-01-02: late-life matters (85b5337)
+Outings tests 239/239; "For the town book" by touch works, kept after reload. Five real life saves run to about 225: 3 to 7 matters each,
+never bridge, school, toll, marker or round; for four of five all arrive between 50 and 80. Wording: memoir's "forty years your junior" is often false.
