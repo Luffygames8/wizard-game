@@ -3,6 +3,7 @@
  * and town work that changes from season to season. Rules only; the words are in src/data/outings/grown.content.ts.
  * Chapters and finds pay once a life, work once a season, all on foot. Nothing expires.
  */
+import { twisted } from './twist';
 import { ageYears, calendar, COMING_OF_AGE, type RunState } from '../../core';
 import type { OutingState, StoryKey } from './state';
 import { STORIES, within } from './stories';
@@ -72,7 +73,7 @@ export function errandLook(s: RunState, o: OutingState, spot: string): string | 
   const c = CHAPTERS.find(x => x.spot === spot && chapterStage(o, x.key) === 1 && open(s, x.hours));
   if (c) return `ou_ch_${c.key}_there`;
   const w = workNow(o);
-  return o.grown.work.stage === 1 && w.spot === spot && open(s, w.hours) ? `ou_work_${w.id}_there` : undefined;
+  return o.grown.work.stage === 1 && w.spot === spot && open(s, w.hours) ? twisted(s, `work_${w.id}`, `ou_work_${w.id}_there`) : undefined;
 }
 /** The calling's find is noticed once the hero has walked the town as a grown person (one piece of town work done), or if there is no Reeve to give any. */
 export const findOpen = (s: RunState, o: OutingState) => !!o.grown.find || o.grown.work.n >= 1 || !s.npcs[HOLLIS]?.alive || s.npcs[HOLLIS].location !== 'millbrook';

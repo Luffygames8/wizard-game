@@ -11,6 +11,7 @@ import { hennaStanding } from './henna';
 import { littleStanding } from './little';
 import { apply, asks, lookScene } from './rules';
 import { canTake } from './wheel';
+import { able } from './twist';
 import { tellTrust } from './trust';
 import type { WheelPath } from './state';
 import { holds, odoWary } from './regard';
@@ -45,6 +46,7 @@ export function install() {
     for (const k of now) s.flags[k] = true;
   });
   registerCondition('outingSit', (s, g: unknown) => gate(s, read(s), g as Gate), { owner: 'outings', schema: z.object({}).passthrough() });
+  registerCondition('outingAble', (s, n: unknown) => able(s, n as never), { owner: 'outings', schema: z.object({}).passthrough() });
   registerCondition('outingPath', (s, path: string) => canTake(s, path as WheelPath), { owner: 'outings', schema: z.string() });
   // what the town has agreed to: Millbrook prices only
   registerModProvider('outings:regard', s => (s.location !== 'millbrook' ? [] : [

@@ -17,6 +17,8 @@ import { customBy, customLook, customScene, HAND_ON_AT, pleased, yearOf } from '
 import { shelfDue, wildAt, wildLook } from './wild';
 import { HOW } from '../../data/outings/roles.table';
 import { bringer, caseDue, HOW_COIN, workDue } from './roles';
+import { settle, twisted } from './twist';
+import { TWISTS } from '../../data/outings/twist.table';
 import { backers, HOLLIS_ID, mendFlag, pupilDue, retireDue, trustDue, trustFlag } from './trust';
 import { TIES } from '../../data/outings/trust.table';
 import { GROWN_PATH, type PathWay } from '../../data/outings/temper.grown.content';
@@ -70,7 +72,7 @@ export function asks(s: RunState, npc: string): Ask[] {
     else if (!to && next && !paidThisSeason(s, round.paid)) add('round', 'Ask for something to carry', `ou_round_${SHORT[next]}`);
     if (o.box === 'kept' && !o.owned) add('silver', 'Tell him about the silver', 'ou_silver');
   }
-  if (to === npc && !round.given) add('round_give', 'Hand over Odo’s parcel', `ou_give_${SHORT[npc]}`);
+  if (to === npc && !round.given) add('round_give', 'Hand over Odo’s parcel', twisted(s, `round_${SHORT[npc]}`, `ou_give_${SHORT[npc]}`));
   if (npc === WREN) {
     if (basket.want && basket.got) add('basket_give', 'Give Wren the herbs', `ou_thanks_${basket.want}`);
     else if (!basket.want && !paidThisSeason(s, basket.paid)) add('basket', 'Offer to gather for her basket', `ou_basket_${herbFor(o)}`);
@@ -142,7 +144,7 @@ function outingScene(s: RunState, spot: string): string | undefined {
 function jobScene(s: RunState, spot: string): string | undefined {
   const o = read(s);
   const herb = HERBS.find(h => h[1] === spot);
-  if (herb) return o.basket.want === herb[0] && !o.basket.got ? `ou_pick_${herb[0]}` : undefined;
+  if (herb) return o.basket.want === herb[0] && !o.basket.got ? twisted(s, `pick_${herb[0]}`, `ou_pick_${herb[0]}`) : undefined;
   if (spot === 'hollow_log') {
     if (o.wander.stage === 1) return 'ou_found';
     return o.wander.stage === 3 && o.wander.how === 'coaxed' && !paidThisSeason(s, o.wander.visited) ? 'ou_visit' : undefined;
@@ -429,6 +431,22 @@ function take(s: RunState, step: string, ctx: Ctx) {
     else if (way === 'watch') bond(tie.npc, 12);
     else if (way === 'learn') { learn(PRACTICE.story.bramble, 'discovery'); bond(tie.npc, 8); }
   };
+  /** a complication: its own result, then the job goes on as it would have */
+  const twistStep = (key: string, pick?: string) => {
+    const t = TWISTS.find(x => x.key === key), w = t?.ways[Number(pick)]; if (!t || !w) return;
+    const [job, what] = key.split('_'), now = read(s);
+    const npc = job === 'round' ? now.round.to : undefined;
+    const open = job === 'round' ? !!npc && SHORT[npc] === what && !now.round.given : job === 'pick' ? now.basket.want === what && !now.basket.got : now.grown.work.stage === 1;
+    if (!open) return;
+    settle(s, key, w);
+    if (w.hours) wait(w.hours * HOUR);
+    if (w.gold) fx({ op: 'gold', amount: Math.max(w.gold, -s.gold) });
+    for (const [who, amount] of Object.entries(w.rel ?? {})) if (here(s, who)) bond(who, amount);
+    if (w.draught) fx({ op: 'potion', id: 'healing_draught', qty: 1 });
+    if (w.flag) s.flags[w.flag] = true;
+    if (w.hint && !now.hints.includes(w.hint)) update(s, u => { u.hints.push(w.hint!); });
+    take(s, job === 'round' ? 'round.give' : job === 'pick' ? 'basket.pick' : 'work.do', ctx);
+  };
   const pupilStep = (key: string, pick?: string) => {
     const p = pupilDue(s, read(s)).find(x => x.key === key); if (!p || (pick !== 'take' && pick !== 'more')) return;
     wait(2 * HOUR); grow(40); s.flags[`outing:heard:pupil_${key}`] = pick;
@@ -658,6 +676,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
       if (verb === 'bridge') bridgeStep(what, ending);
       if (verb === 'trust') trustStep(what, ending);
       if (verb === 'pupil') pupilStep(what, ending);
+      if (verb === 'twist') twistStep(what, ending);
       if (verb === 'retire') retireStep(ending);
       if (verb === 'work') workStep(what, ending);
       if (verb === 'path') pathStep(what, ending);
