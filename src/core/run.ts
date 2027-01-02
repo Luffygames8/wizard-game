@@ -36,6 +36,8 @@ export interface NewRunOpts {
   ascension?: number;
   /** continue the family of a previous character (EchoRecord.runId) */
   heirOf?: string;
+  /** an adult who never took up a calling (a successor of one): no class attributes, resources or kit */
+  noCalling?: boolean;
   startYear?: number;
   /**
    * Age in years the life starts at. Every real life starts at birth (0, the default); a profession (the old class) is
@@ -105,7 +107,7 @@ export function resolveCreation(o: NewRunOpts, meta: MetaState, rngHolder: { rng
     };
   }
   const adult = (o.startAge ?? DEFAULT_START_AGE) >= COMING_OF_AGE;
-  if (!adult) c.class = undefined; // a newborn has no profession
+  if (!adult || o.noCalling) c.class = undefined; // a newborn has no profession, and a calling is optional
   else if (!c.class || !find('class', c.class)) throw new Error('Choose a class');
   if (!c.race || !find('race', c.race)) throw new Error('Choose a race');
   for (const [type, id] of [['class', c.class], ['race', c.race], ['background', c.background], ['gift', c.gift]] as const) {
@@ -148,7 +150,7 @@ export function newRun(o: NewRunOpts, meta: MetaState = newMeta()): RunState {
   const c = resolveCreation(o, meta, holder);
   const adult = (o.startAge ?? DEFAULT_START_AGE) >= COMING_OF_AGE;
   const startAge = Math.max(0, Math.floor(o.startAge ?? DEFAULT_START_AGE));
-  const cls = adult ? get('class', c.class!) : CHILD_CLASS, race = get('race', c.race!);
+  const cls = adult && c.class ? get('class', c.class) : CHILD_CLASS, race = get('race', c.race!);
   const lineage = race.lineages?.find(l => l.id === c.lineage);
 
   const attrs = {} as Record<Attr, number>;
@@ -174,7 +176,7 @@ export function newRun(o: NewRunOpts, meta: MetaState = newMeta()): RunState {
     version: 13, runId: `r${(seed >>> 0).toString(36)}${Date.now().toString(36)}`, seed, rng: holder.rng, mode: o.mode, status: 'active',
     clock: { turn: 0, slot: 0, minute: 0, startYear: o.startYear ?? 1200 + rint(holder, 0, 300) }, gameMode: 'world',
     hero: {
-      name: o.name?.trim() || pick(holder, NAMES), class: adult ? cls.id : '', race: race.id, lineage: lineage?.id, background: c.background, family: c.family,
+      name: o.name?.trim() || pick(holder, NAMES), class: cls.id, race: race.id, lineage: lineage?.id, background: c.background, family: c.family,
       gift: c.gift, flaw: c.flaw, birthplace: home.id, ageSeasons: startAge * 4, attrs,
       beastSlots: Math.min(6, cls.beastSlots + race.beastSlots + (lineage?.beastSlots ?? 0)),
       char: newCharacter(),
@@ -208,7 +210,7 @@ export function newRun(o: NewRunOpts, meta: MetaState = newMeta()): RunState {
   if (o.heirOf) applyHeir(s, meta, o.heirOf);
   for (const h of REG.runStart) h.fn(s);
   syncMode(s);
-  log(s, adult ? `${s.hero.name}, a ${race.name} ${cls.name}, sets out from ${home.name}.` : `${s.hero.name}, a ${race.name} child, is born in ${home.name}.`, 'info');
+  log(s, adult ? `${s.hero.name}, a ${race.name}${c.class ? ` ${cls.name}` : ''}, sets out from ${home.name}.` : `${s.hero.name}, a ${race.name} child, is born in ${home.name}.`, 'info');
   return s;
 }
 

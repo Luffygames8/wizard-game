@@ -102,6 +102,13 @@ describe('succession (Phase 11)', () => {
     h.clock.turn += 8; endRun(h, 'loss', 'death');
     expect(h.result!.legacy.parts.years).toBe(4);
   });
+  it('lets the apprentice of a hero with no calling take up the work, with no calling of their own', () => {
+    const s = founder(); const n = grownApprentice(s);
+    s.hero.class = ''; n.class = undefined;
+    endRun(s, 'loss', 'death');
+    const h = succeed(s, n.id);
+    expect(h.status).toBe('active'); expect(h.hero.class).toBe(''); expect(h.hero.name).toBe(n.name);
+  });
   it("keeps what was done with the millers' box, so it cannot be found again, and none of the mentor's errands", () => {
     const s = founder(); const n = grownApprentice(s);
     s.sys.outings = { v: 1, box: 'kept', owned: true, seen: ['heron_reeds'], round: { n: 3 } };
