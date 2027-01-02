@@ -19,7 +19,7 @@ const beats = THREADS.flatMap(t => t.beats);
 
 describe('the matters table', () => {
   it('is whole: ids once, marks real, three open answers, every final answer remembered', () => {
-    expect(new Set(beats.map(b => b.id)).size).toBe(36);
+    expect(new Set(beats.map(b => b.id)).size).toBe(THREADS.length * 3);
     for (const b of beats) {
       expect(mapById(b.map ?? 'millbrook')!.byId.has(b.mark), `${b.id} ${b.mark}`).toBe(true);
       for (const who of ['child', 'grown'] as const) expect(b.choices.filter(c => !c.if || c.if[who]).length, `${b.id} ${who}`).toBeGreaterThanOrEqual(b.when?.child && who === 'grown' ? 0 : 3);
@@ -118,5 +118,35 @@ describe('leaving a matter, and coming after someone', () => {
   });
   it('every ending has both tellings', () => {
     for (const t of THREADS) for (const c of t.beats[2].choices) expect(c.before, `${t.key}.${c.id}`).toBeTruthy();
+  });
+});
+
+describe('matters for later life', () => {
+  const LATE = ['colour', 'wheels', 'reeve', 'newcomer', 'pupil'];
+  const lived = () => {
+    const s = adult(7, 'wizard'); s.location = 'millbrook'; s.sys.outings = { v: 1, custom: { bridge: { n: 7, at: 0, pick: 'boards', end: 'given' } } } as never;
+    for (const [t, e] of [['friend', 'here'], ['joss', 'home'], ['school', 'stand']]) s.flags[`outing:sit:${t}`] = e;
+    const pupil = Object.values(s.npcs)[0]; pupil.mentor = 'hero'; s.hero.ageSeasons = 55 * 4; return s;
+  };
+  it('none opens for a hero with nothing behind them, or too soon', () => {
+    const s = adult(7, 'wizard'); s.location = 'millbrook'; s.sys.outings = { v: 1 } as never;
+    for (let i = 0; i < 12; i++) { season(s); s.location = 'millbrook'; expect(LATE).not.toContain(beatById(read(s).sit!.cur ?? 'bridge1')!.thread.key); }
+  });
+  it('they wait for later life, and leave years between their parts', () => {
+    const s = lived(); for (let i = 0; i < 32; i++) season(s); s.location = 'millbrook';
+    const o = () => read(s);
+    for (const key of LATE) { const t = THREADS.find(x => x.key === key)!; s.hero.ageSeasons = 30 * 4; expect(gate(s, o(), t.beats[0].when), key).toBe(false); expect(t.gap).toBeGreaterThanOrEqual(8); }
+  });
+  it.each(LATE)('%s opens from what was done, runs its three parts and is remembered', key => {
+    const s = lived(), t = THREADS.find(x => x.key === key)!;
+    for (let i = 0; i < 32; i++) season(s); s.location = 'millbrook';
+    for (const b of t.beats) {
+      s.sys.outings = { ...(s.sys.outings as object), sit: { ...read(s).sit, done: read(s).sit?.done ?? {}, cur: b.id } } as never;
+      expect(gate(s, read(s), b.when), b.id).toBe(true);
+      const scene = sitScene(s, read(s))!; expect(all('event').some(e => e.id === scene), scene).toBe(true);
+      apply(s, `sit.${b.id}.${b.choices[0].id}`, newCtx({ source: 'test' })); expect(read(s).sit!.done[b.id], b.id).toBeTruthy();
+    }
+    expect(s.flags[`outing:sit:${key}`]).toBe(t.beats[2].choices[0].id);
+    for (const ch of t.beats[2].choices) for (const k of ['', 'before_']) expect(all('event').some(e => e.id === `sp_sit_${k}${key}_${ch.id}`)).toBe(true);
   });
 });

@@ -43,7 +43,7 @@ export default function WeekPage({ s, onBack, onLive }: { s: RunState; onBack: (
     <PageFrame title="Plan your time" icon="star" onBack={onBack} ownInput>
       <Panel title="Your days">
         <p className="small muted">You learn the same as by hand. Time stops passing the moment something needs you.</p>
-        {!blocked && empty && <p className="small">You have no lessons or interests to plan yet. Meet your teacher first, or let the time pass.</p>}
+        {!blocked && empty && <p className="small">Nothing to plan yet. Take a first lesson at your seat in the schoolroom, or let the time pass.</p>}
         {blocked ? <p>{blocked}</p>
           : <MenuList items={rows} index={index} onIndex={setIndex} onChoose={e => choose(rows.findIndex(r => r.id === e.id))} iconPx={24} />}
       </Panel>

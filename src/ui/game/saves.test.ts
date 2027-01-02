@@ -6,7 +6,7 @@ import { describe, it, expect } from 'vitest';
 import { memoryStorage, newRun, saveRun, serialize, slotKey, exportCode, SAVE_VERSION, type RunState, type Slot } from '../../core';
 import { metaFor } from '../../sim/sim';
 import { boot } from '../../core/boot';
-import { ACTIVE_KEY, MAX_IMPORT_CHARS, continueSlot, describeSlots, exportText, loadSlot, previewImport } from './saves';
+import { ACTIVE_KEY, MAX_IMPORT_CHARS, continueSlot, describeSlots, lifeLine, exportText, loadSlot, previewImport } from './saves';
 import { autosave, getActiveSlot, loadChosen, saveToSlot, setActiveSlot, store, autoHoldsLife } from './engine';
 
 boot();
@@ -112,6 +112,11 @@ describe('autosave goes to the active slot only (engine)', () => {
     clear(); const b = life(25); saveToSlot(b, '3'); setActiveSlot('3'); b.status = 'ended'; autosave(b);
     expect(describeSlots(store)[3].state).toBe('ended'); expect(continueSlot(store)).toBeNull();
   });
+  it('a life with a grown apprentice stays reachable after it ends, so the apprentice can still be chosen', () => {
+    clear(); const a = life(26); const n = Object.values(a.npcs).find(x => x.alive)!; n.mentor = 'hero'; n.young = false;
+    autosave(a); a.status = 'ended'; autosave(a);
+    expect(describeSlots(store)[0]).toMatchObject({ state: 'ended', heirs: true }); expect(continueSlot(store)?.slot).toBe('auto');
+  });
   it('a successor replaces only the dead life\'s slot, never a different living life in the autosave', () => {
     clear(); const alice = life(30, 'Alice'); autosave(alice);
     const bob = life(31, 'Bob'); saveToSlot(bob, '1'); loadChosen('1'); bob.status = 'ended'; autosave(bob);
@@ -132,5 +137,11 @@ describe('autosave goes to the active slot only (engine)', () => {
     const orig = store.set; store.set = () => { throw new Error('quota'); };
     try { expect(saveToSlot(life(28), '1')).toMatch(/Could not save/); } finally { store.set = orig; }
     expect(describeSlots(store)[1].name).toBe('Safe');
+  });
+});
+
+describe('a life with no calling', () => {
+  it('leaves the calling out of its line', () => {
+    expect(lifeLine({ name: 'Maren', race: 'Human', className: '', ageYears: 19 })).toBe('Maren, Human, age 19');
   });
 });

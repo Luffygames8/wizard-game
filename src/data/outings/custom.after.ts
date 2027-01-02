@@ -1,5 +1,5 @@
 /**
- * What this year's choice at a custom leads to, for the three customs people meet first and care most about: whose goodwill it earns, and what that person
+ * What this year's choice at a custom leads to, for every custom: whose goodwill it earns, and what that person
  * brings up the next time they are spoken to (once, within the year). Keyed by choice id; the fourth year's choices share the first year's.
  */
 const O = 'hl_miller_odo', H = 'hl_reeve_hollis', W = 'hl_herbalist_wren', B = 'hl_tamer_bramble';
@@ -36,5 +36,77 @@ export const AFTERWARDS: Record<string, Record<string, readonly [who: string, sa
     each: [O, '“I said my knees,” says Odo. “What I meant was that they still go. Somebody ought to know I meant it.”'],
     far: [W, '“There is watercress at the end of your path to the river,” says Wren. “There was none. I am not saying anything. Have some.”'],
     pass: [H, '“The girl who laid the bread has asked me for the town book, to see how it is properly done. You have made me a successor.”'],
+  },
+  marget: {
+    grace: [O, '“All that standing up and saying things,” says Odo. He grinds for a while. “I have been thinking of what I ought to have said. It is longer.”'],
+    sacks: [H, '“I hear there was carrying,” says Hollis. “Odo did not have to mention his knees once. That is a municipal achievement.”'],
+    neighbours: [W, '“I only meant to walk past that mill,” says Wren. “I ate two helpings. I have not sat at a table with that many people since spring.”'],
+    bill: [O, '“Found the flour bill under my pillow this morning. There was a second page. You were spared.”'],
+    wheel: [B, '“Wheel stopped,” says Bramble. “I thought I had gone deaf. Then I heard the pair of them laughing, which I had not heard before either.”'],
+    cloth: [H, '“Marget asked me where one gets a second cloth,” says Hollis. “She made it sound like a question about drains.”'],
+  },
+  joss: {
+    news: [O, '“Is it true about the calf?” Odo will not let you past until he has heard it twice.'],
+    fire: [W, '“You smell like a smoked eel,” says Wren, approvingly. “Nobody on that hearth coughed. I asked them.”'],
+    empty: [B, '“I hear there was a cup left full,” says Bramble. “There is a name I might give you for it, next winter. Not today.”'],
+    song: [O, '“That mule,” says Odo. “One of the carters sang him to me over a sack. All of him. I blame you.”'],
+    mend: [B, '“A carter tells me you can stitch a collar.” Bramble holds out something that was once a halter. “No hurry. By noon.”'],
+    road: [H, '“You were seen standing in the road at night doing nothing,” says Hollis. “I do it myself. It is not in the book.”'],
+  },
+  pies: {
+    serve: [B, '“You left a pie on my step and did not stay to be thanked,” says Bramble. “Cowardly. It was a good pie.”'],
+    contest: [O, '“Mine was robbed,” says Odo, who did not bake. “I ground the flour. I am considering that an entry.”'],
+    tales: [W, '“My youngest neighbour finished their crusts,” says Wren. “Asked what else people ate, that winter. I showed them some of it.”'],
+    jar: [H, '“The jar,” says Hollis, and rattles it without looking. “I count it on bad days. It is the one sum in this office that only goes up.”'],
+    children: [O, '“A child gave me a pie with a button in it,” says Odo. “I have the button. I ate the rest out of manners.”'],
+    moon: [B, '“Stood out in the frost eating cold pie,” says Bramble. “I could not see a single star and I would not have missed it.”'],
+  },
+  friend: {
+    hang: [H, '“You have purple thumbs,” says Hollis, as you sign nothing in particular. “Nan has had extra hands this summer, I see.”'],
+    colour: [O, '“I bought a cloth off that girl and my wife’s chair is now the colour of a bruise. I am very fond of it. Say nothing.”'],
+    show: [B, '“Somebody dragged me down to smell the vats,” says Bramble. “I know them all by nose now. The green is the worst.”'],
+    teach: [H, '“A child has dyed my doorstep blue,” says Hollis, “in the course of an education I am told you arranged.”'],
+    peter: [O, '“Peter came for meal with sawdust to his elbows, asking after you. Says you asked after him first.”'],
+    rain: [B, '“You called the rain,” says Bramble. “I called it an hour before. I did not care to spoil your moment.”'],
+  },
+  cures: {
+    queue: [H, '“Nobody was struck,” says Hollis, ticking something. “First physic morning without a blow. I have noted who kept the line.”'],
+    gather: [O, '“Whatever you picked for her, my chest has stopped whistling. The wheel sounds louder without it.”'],
+    taste: [B, '“You drank it first and lived,” says Bramble. “That is why I drank mine. Do not die now; I have a second bottle.”'],
+    book: [H, '“There is a remedy in your book for ink on the fingers,” says Hollis. “It does not work. I have annotated.”'],
+    garden: [B, '“New bed by the stone,” says Bramble. “I know. My goats found it on Tuesday. Wren and I are not speaking.”'],
+    visit: [O, '“The old fellow at the end house says you brought nothing he needed and stayed an hour. He has mentioned it four times.”'],
+  },
+  eyes: {
+    count: [W, '“He gave me the heron count twice over breakfast,” says Wren. “He has not been so pleased with a number since he sold that ram.”'],
+    wade: [O, '“Somebody came past my wheel wet to the neck, holding a plant,” says Odo. “I did not ask. I am asking now.”'],
+    goats: [H, '“I have had a formal objection to herons,” says Hollis, “lodged on behalf of some goats. Your name is on it as witness.”'],
+    nest: [W, '“You found a nest and told only Bramble,” says Wren. “Good. He told only me. I am telling only you.”'],
+    stories: [H, '“He gave me the old course of the river yesterday, reed by reed. I wrote it down. Nobody else living had it.”'],
+    hand: [O, '“The old man came in feeling every sack,” says Odo. “Told me which was damp. Right, too. Who has been encouraging him?”'],
+  },
+  dog: {
+    buckets: [H, '“The bucket line took a breath and a half less than last time,” says Hollis. “I have a glass for timing it. Do not ask why.”'],
+    dog: [B, '“She came by,” says Bramble. “Somebody has been making a fuss of her. She expects it of me now.”'],
+    lamps: [O, '“One of my lamps had a crack you could post a letter through. Found, reported and replaced. I slept.”'],
+    children: [W, '“A very small person threw a very small bucket over my drying shelf. They tell me it was practice.”'],
+    supper: [B, '“There was soup,” says Bramble. “I have not attended a fire drill in my life. I shall be attending this one.”'],
+    stairs: [O, '“You went up and looked at the beam.” Odo is busy with a knot. “Most will not. I look at it every morning.”'],
+  },
+  field: {
+    lead: [B, '“That ox came past telling me all about you,” says Bramble. “None of it good. He will have you back, though.”'],
+    stones: [O, '“A cart of stones off that field,” says Odo. “I have had two for sack weights. Did not think you would mind.”'],
+    dinner: [W, '“Bread and onions on a basket,” says Wren. “I have eaten at the inn and I have eaten there. There was no contest.”'],
+    hedge: [B, '“Your hedge,” says Bramble, “is delicious. The goat wishes you to know she thinks so.”'],
+    path: [W, '“I walked your path to the spring herbs in half the time,” says Wren. “I had forgotten it was ever a way through.”'],
+    seed: [H, '“The seed crock is listed as town property,” says Hollis. “I had to invent a page for it. I enjoyed that very much.”'],
+  },
+  water: {
+    cord: [W, '“You went in up to the waist in thaw water,” says Wren, and hands you something that steams. “Drink all of it. I am not asking.”'],
+    marks: [O, '“I went and put my hand on the new notch. My grandfather’s is a finger above it. I had never looked.”'],
+    fish: [B, '“More fish, they tell me,” says Bramble. “I could have said. The herons have been unbearable.”'],
+    weir: [O, '“Wheel has not run so sweet in years. Somebody got a boot out of the weir. I believe the boot was mine.”'],
+    record: [H, '“A buyer asked about the river on market day,” says Hollis. “I opened the book and let him read. He did not stay for lunch.”'],
+    share: [H, '“The downriver reeve has written,” says Hollis. “Politely. That family of words has not been used between us since a pig, before my time.”'],
   },
 };

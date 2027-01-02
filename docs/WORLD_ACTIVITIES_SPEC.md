@@ -102,6 +102,58 @@ antagonist organisation, which has no code and is not authorised.
 
 Each of the twelve matters, once finished, leaves one occasion a year in its season (`src/data/outings/custom.table.ts` and `custom.more.ts`,
 `src/systems/outings/custom.ts`). The first telling follows how the matter ended, the next three what was chosen the year before; the fifth to seventh
-times have their own words, after which the earlier ones come round again. At most one custom is in front in a season, the turn drawn afresh each year, so
+times have their own words, after which it asks once whether to hand the custom on: handed on it asks no more, kept it comes round as before. At most one custom is in front in a season, the turn drawn afresh each year, so
 several never pile up. It comes every year for four times, then every third. Goodwill only (no gold or goods); a missed year loses nothing. An apprentice
 who takes over finds them still observed, credited to the one before. State: `s.sys.outings.custom` (additive).
+
+## People a matter leaves in town
+
+After some endings someone stays (`src/data/outings/folk.table.ts`, `src/systems/outings/folk.ts`): Nan dyeing by the willows, Joss at the mill, Aldous
+with an honest stall, Hazel by the orchard wall. They stand there by day, talk by season and by how it ended, and two seasons on ask one thing whose answer
+changes what they say and who warms to you. Their lines credit nobody, so an apprentice hears the same. Every ending also sets `scenery:end_<thread>_<ending>`
+for the artwork, and has a player-facing sentence in `src/data/outings/outcomes.ts`. Every custom's choices now earn a particular person's goodwill and a line.
+State is flags only; no save change.
+
+Each of the four then has something to teach a grown hero (`lessons.table.ts`): three lessons, seasons apart, with two ways offered and the other closed
+once one is taken. Lessons give practice in a discipline (opening lives), once each, and goodwill; no gold, goods or price changes. A diary row leads to
+whoever is waiting. State: `s.sys.outings.train`, which an apprentice does not inherit.
+
+## Later-life matters (`src/data/outings/sit.later.ts`)
+Five three-part matters on the same engine, each opening only from something settled before: Nan's red (`folk:nan`), a second mill (`folk:joss`), the Reeve's chair (`folk:hazel`),
+a newcomer (any custom handed on) and your apprentice's own method (a living apprentice). First parts wait for age 36, 38, 42, 46 and 50; ten seasons separate the parts.
+No rewards beyond regard, no deadline, no save change. A successor hears the endings as the predecessor's doing (D21) and is not offered them again.
+
+## What the seasons leave (`src/data/outings/wild.table.ts`)
+Twenty finds, five a season, each at one place, some only at dawn, dusk or night. Found once in a life by going there (New Life heroes only); one missed returns next year.
+Each is given to one of two people, who each make something different of it, or kept (more practice). Four given to one person and they show what they have made of them,
+once, with something back. A find waits behind anything else at its spot. There is no map marker: the diary says only roughly where.
+
+## Character experience from town (grown New Life)
+Testing found that study at the schoolroom desk gave far more character experience than town life. Town now gives it too, only through things limited by a season or by once a life:
+rounds and basket 15 each, town work 25, the season's job 20, visits 5, a yearly custom 30 (the handing-on 40), a later matter 30, 30 and 80, a settled person's question 40, a lesson 50,
+a find 20 (on top of 30), a shelf 40 (on top of 40). Desk study is unchanged. Testing measures the result.
+
+## Who a child is growing into (`src/data/story/temper.ts`)
+Replaces the S5/S8 rule that a warm choice gives +1 closeness and nothing else differs. Every choice in the small and yearly moments leans the child kind, bold, careful or curious;
+a warm one brings that person closer (+3) and leaves one mark, any other leaves two. At six marks of a kind a scene follows once: keep a small thing for good, or grow closer to the guardian.
+The first year's moments now come at a chance of 0.4 a week (was 0.6). New lives call the household adult "your guardian". Counts are flags; no save change.
+
+Seasonal finds also set `scenery:glint_<mark>` while one is lying there (artwork draws a brief glint).
+
+A child who showed a leaning is asked something of it at fourteen (`temper.later.content.ts`: Wren, Odo, the Reeve or the teacher); saying yes brings that person back at sixteen
+with a choice of learning from them or a closer tie (`data/outings/temper.grown.content.ts`). Children may wear what they are given.
+
+## The settled years (`src/data/outings/roles.table.ts`)
+For a New Life hero of 33 or more whom the town has reason to know. Cases: a villager brings a matter to decide, every other season, 18 reachable in a life (some follow from an earlier ruling).
+Works: five public works (bridge, schoolroom, water, orchard, meeting roof), each planned, built (paid, by hand, or with the neighbours) and opened over separate seasons; what is built sets
+`scenery:work_<id>_<plan>` and `outing:work:<id>`, which a successor inherits. Nothing expires; whoever is left brings the matter if the first is gone. Desk study is unchanged.
+
+Bridge day leaves things to see: after the lamps choice, `scenery:custom_bridge_lamps` stays and at dusk there are moths with Wren; after mending the boards, `scenery:bridge_mended` and an old mark to find. Each once.
+
+## How you have treated people
+Each of Odo, Wren, Hollis and Bramble can, once, show a grown New Life hero something they keep for those they trust (standing 30 and help actually given), with two different results. Someone wronged (standing -5 or lower, or a deed: signing Sowerby’s paper for Odo and Hollis, telling Wren about Bramble’s eyes for Bramble, flushing the otters or felling the beech for Wren) has it out instead, and Wren and Bramble keep back their draught and goats: amends take a day and clear it; standing by the deed means trust later needs standing 50. Two who have let you in turn out for a public work: half the price or half the hours.
+
+Nan, Joss, Aldous and Hazel each have something for a pupil who saw all three lessons through, different for each way taught, and talk differently to them every winter after. If Reeve Hollis retires (the business rule), the town is told once: she holds the seal because nobody will take it, and what she offers follows your history with her; taking the second chair makes later cases worth a little more.
+
+## Complications in the seasonal jobs
+For a grown New Life hero, about every other season one of Odo's rounds, Wren's basket or the Reeve's town work turns up a complication in place of the plain scene (same number of taps, no extra experience). Twelve in all (data/outings/twist.table.ts). Some ways need a skill at rank 1 or help once given; a way that solves it ends it for good, a muddle can recur after two years. Results: coin, draughts, regard, a sighting to look for, or the old mark under the bridge.

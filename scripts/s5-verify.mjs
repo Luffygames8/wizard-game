@@ -14,7 +14,7 @@ try {
     await enterByPad(page, [[18, 10], [13, 10]]); await teacher(page); await choose(page, /Just say hello/);
     await seat(page); await takeLesson(page); await choose(page, /No, not me/); await leaveSchool(page);
     let id;
-    for (let week = 0; week < 6 && !/^(sm|yr)_/.test(id ?? ''); week++) {
+    for (let week = 0; week < 14 && !/^(sm|yr)_/.test(id ?? ''); week++) {   // a week brings one 40% of the time (small.ts): 6 tries missed about 1 run in 20
       await menu(page, 'Plan your time'); await page.getByRole('menuitem', { name: /Live the week/ }).click(); await t.sleep(900); id = await scene(page);
     }
     check(`${T} a small moment arrives in a planned week`, /^(sm|yr)_/.test(id ?? ''), `${id}`); await settle(page, T, `${orient}_1_moment`);
