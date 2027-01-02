@@ -147,3 +147,10 @@ with a choice of learning from them or a closer tie (`data/outings/temper.grown.
 For a New Life hero of 33 or more whom the town has reason to know. Cases: a villager brings a matter to decide, every other season, 18 reachable in a life (some follow from an earlier ruling).
 Works: five public works (bridge, schoolroom, water, orchard, meeting roof), each planned, built (paid, by hand, or with the neighbours) and opened over separate seasons; what is built sets
 `scenery:work_<id>_<plan>` and `outing:work:<id>`, which a successor inherits. Nothing expires; whoever is left brings the matter if the first is gone. Desk study is unchanged.
+
+Bridge day leaves things to see: after the lamps choice, `scenery:custom_bridge_lamps` stays and at dusk there are moths with Wren; after mending the boards, `scenery:bridge_mended` and an old mark to find. Each once.
+
+## How you have treated people
+Each of Odo, Wren, Hollis and Bramble can, once, show a grown New Life hero something they keep for those they trust (standing 30 and help actually given), with two different results. Someone wronged (standing -5 or lower; for Wren also flushing the otters or felling the beech) has it out instead: amends take a day and clear it; standing by the deed means trust later needs standing 50. Two who have let you in turn out for a public work: half the price or half the hours.
+
+Nan, Joss, Aldous and Hazel each have something for a pupil who saw all three lessons through, different for each way taught, and talk differently to them every winter after. If Reeve Hollis retires (the business rule), the town is told once: she holds the seal because nobody will take it, and what she offers follows your history with her; taking the second chair makes later cases worth a little more.

@@ -1,6 +1,6 @@
 /** The hero's tile: the only thing this system saves. It lives in `s.sys.spatial`, created lazily (no save bump: see CLAUDE.md). */
 import type { RunState } from '../../core';
-import { arrivalAt, compileMap, entryMapFor, inBounds, isSolid, mapDef, mapsOf, nearestWalkable, spawnOf } from './maps';
+import { arrivalAt, asBuilt, compileMap, entryMapFor, inBounds, isSolid, mapDef, mapsOf, nearestWalkable, spawnOf } from './maps';
 import type { CompiledMap, Placement, SpatialState } from './types';
 
 export const SYS = 'spatial';
@@ -15,8 +15,8 @@ function sane(st: unknown): st is SpatialState {
 }
 const fresh = (s: RunState): SpatialState => { const st: SpatialState = { v: 1, map: '', x: 0, y: 0, facing: 's', loc: '' }; s.sys[SYS] = st; return st; };
 
-function place(st: SpatialState, m: CompiledMap, p: Placement) {
-  const w = nearestWalkable(m, p);
+function place(st: SpatialState, m: CompiledMap, p: Placement, flags: Record<string, unknown>) {
+  const w = nearestWalkable(asBuilt(m, flags), p);
   st.map = m.id; st.x = w.x; st.y = w.y; st.facing = p.facing;
 }
 
@@ -31,7 +31,7 @@ export function reconcile(s: RunState) {
   const here = mapDef(st.map);
   if (st.loc === s.location && here && here.location === s.location) {
     // the block is consistent; make sure the tile still is (a reshaped map must not leave an old position in a wall or off the map)
-    const m = compileMap(here);
+    const m = asBuilt(compileMap(here), s.flags);
     if (!inBounds(m, st.x, st.y)) { const p = spawnOf(m); st.x = p.x; st.y = p.y; }
     else if (isSolid(m, st.x, st.y)) { const p = nearestWalkable(m, { x: st.x, y: st.y }); st.x = p.x; st.y = p.y; }
     return;
@@ -43,9 +43,9 @@ export function reconcile(s: RunState) {
   const maps = [entry, ...mapsOf(s.location).filter(m => m.id !== entry.id)];
   for (const m of prev ? maps : []) {
     const gate = m.marks.find(k => k.def.type === 'exit' && (k.def as { travel: string }).travel === prev);
-    if (gate) { place(st, m, arrivalAt(m, gate)); return; }
+    if (gate) { place(st, m, arrivalAt(m, gate), s.flags); return; }
   }
-  place(st, entry, spawnOf(entry));
+  place(st, entry, spawnOf(entry), s.flags);
 }
 
 /**
@@ -54,7 +54,7 @@ export function reconcile(s: RunState) {
  */
 export function enterMap(s: RunState, mapId: string): boolean {
   const def = mapDef(mapId); if (!def || def.location !== s.location) return false;
-  const st = ensureSpatial(s); place(st, compileMap(def), spawnOf(compileMap(def))); st.loc = s.location; return true;
+  const st = ensureSpatial(s); place(st, compileMap(def), spawnOf(compileMap(def)), s.flags); st.loc = s.location; return true;
 }
 
 /** Create the spatial state from `s.location` if it is missing (older saves, a first visit), then reconcile. */

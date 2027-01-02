@@ -56,6 +56,8 @@ export function folkTalk(s: RunState, o: OutingState, npc: string): string | und
   const due = lessonDue(s, o, f); if (due) return due.scene;
   const season = seasonName(s) as keyof Folk['seasons'], said = s.flags[`folk:${f.key}:said`];
   const way = o.train?.[f.key];
+  // in winter they talk to a pupil who saw it through as to nobody else
+  if (way && s.flags[`outing:heard:pupil_${f.key}`] && season === 'winter') return `ou_pupil_${f.key}_${way.way}_after`;
   // a later matter of theirs, once settled, is what they talk about in the spring (to an apprentice, as the predecessor's doing)
   const later = LATER.find(t => t.teller === `folk:${f.key}` && s.flags[`outing:sit:${t.key}`]);
   if (later && season === 'spring') return `sp_sit_${o.sit?.done[later.beats[2].id] ? '' : 'before_'}${later.key}_${s.flags[`outing:sit:${later.key}`]}`;

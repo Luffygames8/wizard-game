@@ -2,6 +2,7 @@
 import { find, isOpeningLife, seasonName, type RunState } from '../../core';
 import { ventureReady, BRAMBLE, ODO, paidThisSeason, ROUND_PAY, roundFor, carrying, SIGHTINGS, STONES, WREN, isChild } from './rules';
 import { bringer, caseDue, workDue } from './roles';
+import { trustDue } from './trust';
 import { lying, WHEN, WHERE } from './wild';
 import { WILD } from '../../data/outings/wild.table';
 import { read, type OutingState } from './state';
@@ -45,6 +46,8 @@ export function opportunities(s: RunState): Opportunity[] {
     out.push({ place: 'millbrook', ...(npc ? { person: person(npc) } : {}), ...x, ...(gone && x.state !== 'done' ? { state: 'locked' as const, requirement: `${person(npc).name} is no longer in Millbrook` } : {}) });
   };
   const { round, basket, wander } = o;
+  for (const { tie, side } of trustDue(s, o)) add({ id: `trust_${tie.key}`, kind: 'errand', title: tie[side].title, where: SPOT_OF[tie.npc], state: 'open', hint: tie[side].label,
+    reward: side === 'warm' ? 'Something kept for those they trust' : 'A chance to have it out' }, tie.npc);
   // a grown New Life character is told who has work, taken before or not: a planned childhood can pass without meeting any of it
   const openly = isGrown(s) && isOpeningLife(s);
   const next = carrying(s, o) ?? roundFor(s, o);

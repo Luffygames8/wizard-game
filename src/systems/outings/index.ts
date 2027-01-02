@@ -11,6 +11,7 @@ import { hennaStanding } from './henna';
 import { littleStanding } from './little';
 import { apply, asks, lookScene } from './rules';
 import { canTake } from './wheel';
+import { tellTrust } from './trust';
 import type { WheelPath } from './state';
 import { holds, odoWary } from './regard';
 import { read } from './state';
@@ -34,6 +35,7 @@ export function install() {
   registerEffect('outing', (s, e, c) => apply(s, (e as { step: string }).step, c), { owner: 'outings', schema: z.object({ op: z.literal('outing'), step: z.string() }).strict() });
   // after ageing, standing and departures have settled for the season
   registerSeasonHook('outings:sit', 980, pickSit);
+  registerSeasonHook('outings:trust', 985, s => tellTrust(s, read(s)));
   // so an older save shows what its finished matters left behind at the first thing done, not a season later
   registerPostAction('outings:left', s => { if (s.status === 'active' && Object.keys(s.flags).some(k => k.startsWith('outing:sit:'))) showSit(s); });
   // a glint on the map where a seasonal find is lying just now (drawn by the artwork layer); it follows the season and the hour

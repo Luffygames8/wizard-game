@@ -2,7 +2,7 @@
  * What each outing offers now, and what each step of it does. Pure reads of the run, plus one `apply` for the `outing` effect.
  * Rules (docs/WORLD_ACTIVITIES_SPEC.md): nothing expires; a repeatable job pays at most once a season; one-off finds pay once per life.
  */
-import { advanceMinutes, ageYears, applyEffects, withDerivedRng, calendar, COMING_OF_AGE, gainCharXp, HOUR, seasonName, type Ctx, type RunState, isOpeningLife } from '../../core';
+import { advanceMinutes, log, ageYears, applyEffects, withDerivedRng, calendar, COMING_OF_AGE, gainCharXp, HOUR, seasonName, type Ctx, type RunState, isOpeningLife } from '../../core';
 import type { Effect } from '../../data/schemas';
 import { read, update, type OutingState, type StoryKey } from './state';
 import { CHAPTERS, chapterStage, FINDS, findOf, errandLook, findLook, grownAsks, npcOf, WORK, WORK_BONUS, WORK_PAY } from './grown';
@@ -17,6 +17,8 @@ import { customBy, customLook, customScene, HAND_ON_AT, pleased, yearOf } from '
 import { shelfDue, wildAt, wildLook } from './wild';
 import { HOW } from '../../data/outings/roles.table';
 import { bringer, caseDue, HOW_COIN, workDue } from './roles';
+import { backers, HOLLIS_ID, mendFlag, pupilDue, retireDue, trustDue, trustFlag } from './trust';
+import { TIES } from '../../data/outings/trust.table';
 import { GROWN_PATH, type PathWay } from '../../data/outings/temper.grown.content';
 import { SHELF, WILD, type Who } from '../../data/outings/wild.table';
 import { beatById, gate, showSit, sitLook, tellerNpc } from './sit';
@@ -95,6 +97,9 @@ export function asks(s: RunState, npc: string): Ask[] {
   }
   const matter = caseDue(s, o); if (matter && bringer(s, matter.by) === npc) add(`case_${matter.id}`, `Hear them out: ${matter.title.toLowerCase()}`, `ou_case_${matter.id}`);
   const work = workDue(s, o); if (work?.ready && bringer(s, 'hl_reeve_hollis') === npc) add(`work_${work.work.id}`, work.work.title, `ou_work_${work.work.id}_${work.stage}`);
+  for (const d of trustDue(s, o)) if (d.tie.npc === npc) add(`trust_${d.tie.key}`, d.tie[d.side].label, `ou_trust_${d.tie.key}_${d.side}`);
+  for (const p of pupilDue(s, o)) if (p.npc === npc) add(`pupil_${p.key}`, 'Hear what they put by', `ou_pupil_${p.key}_${p.way}`);
+  const retired = npc === HOLLIS_ID ? retireDue(s, o) : undefined; if (retired) add('retire', 'Ask about the seal', `ou_retire_${retired}`);
   const shelf = shelfDue(o, npc); if (shelf) add(`shelf_${shelf}`, 'See what they made of your finds', `ou_shelf_${shelf}`);
   return out;
 }
@@ -103,11 +108,18 @@ export function asks(s: RunState, npc: string): Ask[] {
 export const ventureReady = (s: RunState, o: OutingState) => ageYears(s) >= VENTURE_AGE && !!o.den.friend && here(s, o.den.friend);
 
 /** The scene looking at this spot opens now, if any. Pure. */
+/** what bridge day left to be found: once each */
+function bridgeLook(s: RunState, spot: string): string | undefined {
+  if (spot !== 'bridge_shallows') return undefined;
+  const h = calendar(s).hour;
+  if (s.flags['scenery:custom_bridge_lamps'] && !s.flags['outing:heard:moths'] && (h >= 17 || h < 2) && here(s, WREN)) return 'ou_bridge_moths';
+  return s.flags['scenery:bridge_mended'] && !s.flags['outing:heard:mark'] ? 'ou_bridge_mark' : undefined;
+}
 /** a seasonal find lies at a spot only when nothing else is to be done there (a hint that something comes at another hour can wait) */
 export function lookScene(s: RunState, spot: string): string | undefined {
   const got = outingScene(s, spot);
   // a matter of the town’s waits behind anything in hand, but not behind a leaving, a sighting or a stone that will still be there tomorrow
-  return got && !/^ou_(left_|see_|hint_|den_left|stone_|find_)/.test(got) ? got : sitLook(s, read(s), spot) ?? customLook(s, read(s), spot) ?? (got && !got.startsWith('ou_hint_') ? got : wildLook(s, read(s), spot) ?? got);
+  return got && !/^ou_(left_|see_|hint_|den_left|stone_|find_)/.test(got) ? got : sitLook(s, read(s), spot) ?? customLook(s, read(s), spot) ?? (got && !/^ou_(hint|see)_/.test(got) ? got : bridgeLook(s, spot) ?? (got && !got.startsWith('ou_hint_') ? got : wildLook(s, read(s), spot) ?? got));
 }
 function outingScene(s: RunState, spot: string): string | undefined {
   const carter = hennaLook(s, read(s), spot); if (carter) return carter;
@@ -390,11 +402,55 @@ function take(s: RunState, step: string, ctx: Ctx) {
     s.flags[`temper:after:${way}`] = take; wait(HOUR); grow(60);
     if (take === 'learn') learn([g.craft, 60], 'once'); else bond(who, 12);
   };
+  /** the moths and the mark: a first finding, once */
+  const bridgeStep = (what: string, pick?: string) => {
+    if (bridgeLook(s, 'bridge_shallows') !== `ou_bridge_${what}`) return;
+    if (what === 'moths' && (pick === 'learn' || pick === 'watch')) { wait(2 * HOUR); xp(20); if (pick === 'learn') learn(['alchemy', 30], 'once'); else bond(WREN, 6); }
+    else if (what === 'mark' && (pick === 'show' || pick === 'own')) { wait(HOUR); xp(20); if (pick === 'show') { if (here(s, HOLLIS)) bond(HOLLIS, 6); } else learn(['smithing', 30], 'once'); }
+    else return;
+    s.flags[`outing:heard:${what}`] = s.clock.turn;
+  };
+  /** something offered by one who trusts you, or a thing had out with one who does not */
+  const trustStep = (key: string, way?: string) => {
+    const d = trustDue(s, read(s)).find(x => x.tie.key === key); const tie = TIES.find(t => t.key === key);
+    if (!d || !tie || !d.tie[d.side].ways.some(w => w.id === way)) return;
+    if (d.side === 'cool') {
+      wait(way === 'amends' ? 6 * HOUR : HOUR / 2); s.flags[mendFlag(tie.key)] = way!;
+      if (way === 'amends') bond(tie.npc, 20);
+      return;
+    }
+    wait(3 * HOUR); grow(40); s.flags[trustFlag(tie.key)] = way!;
+    if (way === 'share') { fx({ op: 'gold', amount: 45 }); bond(tie.npc, 5); }
+    else if (way === 'teach') { learn(['smithing', 40], 'discovery'); bond(tie.npc, 8); }
+    else if (way === 'cutting') { fx({ op: 'ingredient', id: 'silverleaf', qty: 3 }); bond(tie.npc, 5); }
+    else if (way === 'lore') { learn(['alchemy', 40], 'discovery'); bond(tie.npc, 8); }
+    else if (way === 'debts') { fx({ op: 'gold', amount: 45 }); bond(tie.npc, 5); }
+    else if (way === 'words') { grow(30); bond(tie.npc, 10); }
+    else if (way === 'watch') bond(tie.npc, 12);
+    else if (way === 'learn') { learn(PRACTICE.story.bramble, 'discovery'); bond(tie.npc, 8); }
+  };
+  const pupilStep = (key: string, pick?: string) => {
+    const p = pupilDue(s, read(s)).find(x => x.key === key); if (!p || (pick !== 'take' && pick !== 'more')) return;
+    wait(2 * HOUR); grow(40); s.flags[`outing:heard:pupil_${key}`] = pick;
+    const way = LESSONS.find(l => l.key === key)?.ways.find(w => w.id === p.way);
+    if (pick === 'take') { fx({ op: 'gold', amount: 45 }); bond(p.npc, 4); }
+    else { if (way) learn([way.practice, 40], 'discovery'); bond(p.npc, 10); }
+  };
+  const retireStep = (way?: string) => {
+    const side = retireDue(s, read(s));
+    const ways = { trusted: ['chair', 'keys'], plain: ['help', 'wish'], cool: ['side', 'on'] };
+    if (!side || !way || !ways[side].includes(way)) return;
+    wait(way === 'help' ? 6 * HOUR : HOUR); s.flags['outing:heard:retire'] = way;
+    if (way === 'chair') { grow(40); bond(HOLLIS_ID, 8); }
+    else if (way === 'keys') fx({ op: 'gold', amount: 60 });
+    else if (way === 'help') { grow(30); bond(HOLLIS_ID, 10); }
+    else if (way === 'side') { s.flags[mendFlag('hollis')] = 'amends'; bond(HOLLIS_ID, 20); }
+  };
   /** a case brought to a settled adult: once each, one a season */
   const caseStep = (id: string, pick?: string) => {
     const c = caseDue(s, o); if (!c || c.id !== id) return;
     const x = c.choices.find(v => v.id === pick); if (!x) return;
-    wait(HOUR); grow(45);
+    wait(HOUR); grow(s.flags['outing:heard:retire'] === 'chair' ? 60 : 45);   // more is brought to the second chair
     if (x.gold) fx({ op: 'gold', amount: Math.max(x.gold, -s.gold) });   // a light purse pays what it holds
     for (const [npc, amount] of Object.entries(x.rel ?? {})) if (here(s, npc)) bond(npc, amount);
     update(s, u => { u.roles = { ...u.roles, cases: { ...u.roles?.cases, [id]: x.id }, at: s.clock.turn }; });
@@ -407,8 +463,11 @@ function take(s: RunState, step: string, ctx: Ctx) {
     const st = o.roles!.work!;
     if (d.stage === 'build') {
       if (!HOW.some(h => h[0] === pick)) return;
-      if (pick === 'coin') { if (s.gold < HOW_COIN) return; fx({ op: 'gold', amount: -HOW_COIN }); grow(40); }
-      else if (pick === 'hands') { wait(6 * HOUR); grow(90); learn([PRACTICE.work.plank[0], 40], 'once'); }
+      // two who have let you in turn out to help: half the price, half the hours
+      const help = backers(s), backed = help.length >= 2, price = backed ? HOW_COIN / 2 : HOW_COIN;
+      if (backed && (pick === 'coin' ? s.gold >= price : pick === 'hands')) ctx.notes.push(`${help.slice(0, 2).map(t => s.npcs[t.npc].name).join(' and ')} turn out to help`);
+      if (pick === 'coin') { if (s.gold < price) return; fx({ op: 'gold', amount: -price }); grow(40); }
+      else if (pick === 'hands') { wait((backed ? 3 : 6) * HOUR); grow(90); learn([PRACTICE.work.plank[0], 40], 'once'); }
       else { for (const npc of [HOLLIS, ODO, WREN, BRAMBLE]) if (here(s, npc)) bond(npc, 2); grow(60); }
       set({ ...st, how: pick!, at: s.clock.turn }); return;
     }
@@ -454,6 +513,10 @@ function take(s: RunState, step: string, ctx: Ctx) {
       showSit(s); return;
     }
     const c = u.years[yearOf(n)].choices.find(x => x.id === pick); if (!c) return;
+    // what the bridge is given stays to be seen
+    // and a word said in passing, once, so there is a reason to go and look
+    if (key === 'bridge' && c.id === 'boards') { if (!s.flags['scenery:bridge_mended']) log(s, 'Someone mentions that one of the old boards turned over when the pegs went in, and there is something cut on the underside.', 'info'); s.flags['scenery:bridge_mended'] = true; }
+    if (key === 'bridge' && c.id === 'lamps') { if (!s.flags['scenery:custom_bridge_lamps'] && here(s, WREN)) log(s, '“If those are staying up,” says Wren, “you want to see who turns up to them once it is dusk.”', 'info'); s.flags['scenery:custom_bridge_lamps'] = true; }
     wait(HOUR); grow(30); const who = pleased(u, c.id); if (here(s, who)) bond(who, c.rel);
     update(s, x => { x.custom = { ...x.custom, [key]: { n: n + 1, at: s.clock.turn, pick: c.id, ...(st?.end ? { end: st.end } : {}) } }; });
     showSit(s);
@@ -592,6 +655,10 @@ function take(s: RunState, step: string, ctx: Ctx) {
       if (verb === 'wild') wildStep(what, ending);
       if (verb === 'shelf') shelfStep(what);
       if (verb === 'case') caseStep(what, ending);
+      if (verb === 'bridge') bridgeStep(what, ending);
+      if (verb === 'trust') trustStep(what, ending);
+      if (verb === 'pupil') pupilStep(what, ending);
+      if (verb === 'retire') retireStep(ending);
       if (verb === 'work') workStep(what, ending);
       if (verb === 'path') pathStep(what, ending);
       if (verb === 'custom') customStep(what, ending);

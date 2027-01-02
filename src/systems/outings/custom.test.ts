@@ -106,3 +106,14 @@ describe('yearly customs', () => {
     expect(seen.map(x => x.split('_')[3])).toEqual(['0', '1', '2', '3']);
   });
 });
+
+describe('what bridge day leaves to be seen', () => {
+  it.each([['boards', 'scenery:bridge_mended', 'ou_bridge_mark', 'mark.show', 12], ['lamps', 'scenery:custom_bridge_lamps', 'ou_bridge_moths', 'moths.watch', 19]] as const)('%s', (pick, flag, scene, step, hour) => {
+    const s = newRun({ mode: 'custom', seed: 5, class: 'wizard', race: 'human', startAge: 16 }, metaFor('all')); s.location = 'millbrook';
+    s.flags['outing:sit:bridge'] = 'toll'; s.sys.outings = { v: 1, custom: { bridge: pick === 'boards' ? { n: 0, at: -9 } : { n: 1, at: -9, pick: 'boards' } } } as never; const u = CUSTOMS[0];
+    for (let i = 0; i < 16 && !customScene(s, read(s), u); i++) season(s);
+    apply(s, `custom.bridge.${pick}`, newCtx({ source: 'test' })); expect(s.flags[flag]).toBe(true);
+    advanceMinutes(s, ((hour - calendar(s).hour + 24) % 24) * HOUR); expect(lookScene(s, 'bridge_shallows')).toBe(scene); expect(s.log.some(l => (pick === 'lamps' ? /turns up to them once it is dusk/ : /cut on the underside/).test(l.text))).toBe(true);
+    apply(s, `bridge.${step}`, newCtx({ source: 'test' })); expect(lookScene(s, 'bridge_shallows')).not.toBe(scene);
+  });
+});
