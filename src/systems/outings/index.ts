@@ -14,6 +14,7 @@ import { canTake } from './wheel';
 import { able } from './twist';
 import { succeedTown } from './heirs';
 import { askToTeach } from './pupil';
+import { pickLate } from './late';
 import { tellTrust } from './trust';
 import type { WheelPath } from './state';
 import { holds, odoWary } from './regard';
@@ -39,6 +40,7 @@ export function install() {
   // after ageing, standing and departures have settled for the season
   registerSeasonHook('outings:heirs', 970, succeedTown);   // before anything asks who is here
   registerSeasonHook('outings:sit', 980, pickSit);
+  registerSeasonHook('outings:late', 987, s => pickLate(s, read(s)));
   registerSeasonHook('outings:pupil', 986, s => askToTeach(s, read(s)));
   registerSeasonHook('outings:trust', 985, s => tellTrust(s, read(s)));
   // so an older save shows what its finished matters left behind at the first thing done, not a season later
