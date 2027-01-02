@@ -261,3 +261,11 @@ body:has(.toasts .toast) .left-chips .lead-card { visibility: hidden; }
 .rpg.rpg-front :is(.card, .btn, .choice, .seg, .slot-btn, input, .tag) { --muted: #6a5636; --text: var(--ink); }
 .rpg.rpg-front :is(.card, .slot-btn, input) { color: var(--ink); }
 .rpg.rpg-front .seg { flex: none; }
+/* the choosing sheets are parchment with a green head, so their words are ink and their title ivory */
+.rpg.rpg-front .sheet { --muted: #6a5636; --text: var(--ink); background: var(--tex-parch); color: var(--ink); border: 3px solid var(--gold1); }
+.rpg.rpg-front .sheet-head { background: var(--tex-green); color: #fbf1c9; border-bottom: 3px solid var(--gold1); }
+/* towns that are listed rather than walked wear the same colours */
+.rpg.rpg-front .action-row { --muted: #6a5636; --text: var(--ink); color: var(--ink); background: var(--tex-parch); border: 3px solid var(--gold1); border-radius: 3px; }
+.rpg.rpg-front .action-row.blocked { opacity: .65; }
+.rpg.rpg-front .fullpage-bar { background: var(--tex-green); color: #fbf1c9; border-bottom: 3px solid var(--gold1); }
+.rpg.rpg-front .fullpage-body :is(.cat-head, .bar-name, p.muted) { color: #d9e6b8; }

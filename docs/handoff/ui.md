@@ -161,3 +161,9 @@ Measured in Chromium with world 723e280 merged (568x320, 320x568, 664x390, 844x3
 - Title, new life, end of life and Legacy use the game's green, parchment and gold instead of the old purple and system light/dark look.
 - The Legacy kind filter was squashed to a sliver; it shows again and reads "advanced class".
 - Saved-life tags no longer run off a 320-wide screen; the Bag's view toggle and "More details" are easier to hit.
+
+## Thirty-first slice
+
+- Towns that are listed rather than walked (every town but Millbrook), and the screen inside a delve, now wear the game's green and gold.
+- Fixed a fault from the thirtieth slice: the choosing sheets on the new life screen had unreadable titles (ivory on parchment).
+- UI only. Checked in Chromium; no WebKit or physical phone.
