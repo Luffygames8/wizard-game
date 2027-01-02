@@ -5,6 +5,7 @@ import { bringer, caseDue, workDue } from './roles';
 import { trustDue } from './trust';
 import { bringerOf, lateDue } from './late';
 import { innRow } from './inn';
+import { schoolRow } from './school';
 import { eyeRow } from './eye';
 import { threadRow } from './thread';
 import { lying, WHEN, WHERE } from './wild';
@@ -61,7 +62,7 @@ export function opportunities(s: RunState): Opportunity[] {
     add({ id: 'round', kind: 'job', title: 'Odo’s rounds', reward: `${isChild(s) ? `${ROUND_PAY.child} gold and goodwill` : `${ROUND_PAY.grown} gold, goodwill${isOpeningLife(s) ? ' and exploration practice' : ''}`}, once a season`,
       where: held && !round.given ? `Take the parcel to ${person(to).name}` : 'At his stall',
       state: held ? 'active' : paidThisSeason(s, round.paid) ? 'waiting' : 'open',
-      hint: held ? (round.given ? 'Tell Odo it arrived' : `Carry it to ${person(to).name}`) : paidThisSeason(s, round.paid) ? 'Nothing more to carry this season' : 'Ask Odo for something to carry' }, ODO);
+      hint: held ? (round.given ? 'Tell Odo it is delivered' : `Carry it to ${person(to).name}`) : paidThisSeason(s, round.paid) ? 'Nothing more to carry this season' : 'Ask Odo for something to carry' }, ODO);
   }
   if (basket.n || basket.want || openly) {
     add({ id: 'basket', kind: 'gathering', title: 'Wren’s basket', reward: isChild(s) ? 'Wren’s goodwill, once a season' : `Silverleaf${isOpeningLife(s) ? ', alchemy practice' : ''} and goodwill, once a season`,
@@ -135,6 +136,7 @@ export function opportunities(s: RunState): Opportunity[] {
       hint: waiting ? `${person(waiting).name} wants a word` : holds(s, 'own') ? 'You are one of the town’s own' : 'They are still making up their minds' });
   }
   const eye = eyeRow(s); if (eye) add(eye);
+  const school = schoolRow(s); if (school) add(school);
   const inn = innRow(s); if (inn) add(inn);
   const thread = threadRow(s); if (thread) add(thread);
   const wheel = wheelRow(s, o); if (wheel) add(wheel, wheel.where === 'At his stall' ? 'hl_miller_odo' : undefined);
