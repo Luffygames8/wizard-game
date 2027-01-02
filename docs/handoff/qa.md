@@ -110,3 +110,18 @@ Note: a child's planned time always ends at 06:00, so the route reaches midnight
 - World b309acf (town residents): build and 1914 tests; with the compat test merged, 18/18 after it was changed to compare saved values (an NPC with an undefined faction writes that key in a new place after reload; not a game fault). Nan, Joss, Aldous and Hazel met, asked and answered by touch from a c189354 save (portrait), met in landscape. Successor carry-over checked by code read only. Notes sent to World: they show as "Stranger"; on an old save they appear after the next season.
 - World d91cc7e merged with Systems f46bb9c: build, 1947 tests. The compat test now answers the custom hand-over (it had stopped on it: 18/18 after). By touch: all four lesson chains (three steps each, Nan and Joss portrait, Aldous and Hazel landscape) and both hand-over answers pass. Remarks: a diary walk to a lesson ends on the person's menu, so one more tap on Talk; portrait landscape coverage is split, not doubled.
 - Open: WebKit for customs-route.mjs (needs adding to .github/workflows/game-review.yml, the integrator's file).
+
+## 2027-01-02: callbacks, season cutoff, succession (`claude/spatial-prototype` f0ab59a, Chromium, iPhone 13 portrait viewport)
+- Custom callback (Bridge day "boards", Odo): chosen by touch, reload, heard once, no closeness from hearing it (2 to 2; the next visit's ordinary Talk added 1), no repeat on the following visits. A scene with one answer already read on the device passes as a toast (intended, `seenReplies.ts`).
+- Cutoff (season of the choice set by hand): heard at 3 seasons old, not at 4 or 5.
+- Succession, **bug A**: a hero with no calling cannot be succeeded. `succeed()` (`src/systems/succession`) passes class `''` to `newRun`, which throws "Choose a class"; the "Continue as" button does nothing. Repro: any opening life without a calling, take an apprentice, end the life.
+- Succession, **bug B**: `autosave` (`src/ui/game/engine.ts`) discards the auto slot when a life ends. Closing or reloading on the end screen leaves no Continue and no load button, so the heir can no longer be chosen. A manual slot keeps the ended life but cannot load it either (`saves.ts`).
+- With a calling: successor keeps the ended matter, is told it was the predecessor's, drops `town:` perks and custom history. Seen once by touch.
+
+## 2027-01-02: bridge outcomes (world `a601118`) and the heir fix (systems `eb0a62a`), Chromium, portrait
+- Boards: bridge choice by touch, then the old mark is there at once (A at the shallows). "Not today" keeps it, it survives reload, answering it (showed the Reeve, Hollis +6) ends it for good.
+- Lamps: by day the shallows give the frog hint; at 18:00 the moth walk with Wren. "Not today", reload and reload with the scene open all keep it; answered once (learn), gone after reload.
+- Neither change draws anything: `scenery:bridge_mended` and `scenery:custom_bridge_lamps` have no entry in `src/ui/world/art/scenery.ts`. Neither has a row in Opportunities or any pointer to it.
+- Heir fix: with a calling, ended life keeps Continue and Load across two reloads, Legacy is counted once, and the heir can be chosen and survives reload. No apprentice: slot still cleared. Without a calling, choosing still throws "Choose a class" (bug A, open).
+- Cosmetic: a classless life reads "Human , age 19".
+- Not covered: the other answer in each new scene, landscape, WebKit.
