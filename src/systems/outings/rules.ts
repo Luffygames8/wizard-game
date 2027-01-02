@@ -103,11 +103,18 @@ export function asks(s: RunState, npc: string): Ask[] {
 export const ventureReady = (s: RunState, o: OutingState) => ageYears(s) >= VENTURE_AGE && !!o.den.friend && here(s, o.den.friend);
 
 /** The scene looking at this spot opens now, if any. Pure. */
+/** what bridge day left to be found: once each */
+function bridgeLook(s: RunState, spot: string): string | undefined {
+  if (spot !== 'bridge_shallows') return undefined;
+  const h = calendar(s).hour;
+  if (s.flags['scenery:custom_bridge_lamps'] && !s.flags['outing:heard:moths'] && (h >= 17 || h < 2) && here(s, WREN)) return 'ou_bridge_moths';
+  return s.flags['scenery:bridge_mended'] && !s.flags['outing:heard:mark'] ? 'ou_bridge_mark' : undefined;
+}
 /** a seasonal find lies at a spot only when nothing else is to be done there (a hint that something comes at another hour can wait) */
 export function lookScene(s: RunState, spot: string): string | undefined {
   const got = outingScene(s, spot);
   // a matter of the town’s waits behind anything in hand, but not behind a leaving, a sighting or a stone that will still be there tomorrow
-  return got && !/^ou_(left_|see_|hint_|den_left|stone_|find_)/.test(got) ? got : sitLook(s, read(s), spot) ?? customLook(s, read(s), spot) ?? (got && !got.startsWith('ou_hint_') ? got : wildLook(s, read(s), spot) ?? got);
+  return got && !/^ou_(left_|see_|hint_|den_left|stone_|find_)/.test(got) ? got : sitLook(s, read(s), spot) ?? customLook(s, read(s), spot) ?? (got && !/^ou_(hint|see)_/.test(got) ? got : bridgeLook(s, spot) ?? (got && !got.startsWith('ou_hint_') ? got : wildLook(s, read(s), spot) ?? got));
 }
 function outingScene(s: RunState, spot: string): string | undefined {
   const carter = hennaLook(s, read(s), spot); if (carter) return carter;
@@ -390,6 +397,14 @@ function take(s: RunState, step: string, ctx: Ctx) {
     s.flags[`temper:after:${way}`] = take; wait(HOUR); grow(60);
     if (take === 'learn') learn([g.craft, 60], 'once'); else bond(who, 12);
   };
+  /** the moths and the mark: a first finding, once */
+  const bridgeStep = (what: string, pick?: string) => {
+    if (bridgeLook(s, 'bridge_shallows') !== `ou_bridge_${what}`) return;
+    if (what === 'moths' && (pick === 'learn' || pick === 'watch')) { wait(2 * HOUR); xp(20); if (pick === 'learn') learn(['alchemy', 30], 'once'); else bond(WREN, 6); }
+    else if (what === 'mark' && (pick === 'show' || pick === 'own')) { wait(HOUR); xp(20); if (pick === 'show') { if (here(s, HOLLIS)) bond(HOLLIS, 6); } else learn(['smithing', 30], 'once'); }
+    else return;
+    s.flags[`outing:heard:${what}`] = s.clock.turn;
+  };
   /** a case brought to a settled adult: once each, one a season */
   const caseStep = (id: string, pick?: string) => {
     const c = caseDue(s, o); if (!c || c.id !== id) return;
@@ -454,6 +469,9 @@ function take(s: RunState, step: string, ctx: Ctx) {
       showSit(s); return;
     }
     const c = u.years[yearOf(n)].choices.find(x => x.id === pick); if (!c) return;
+    // what the bridge is given stays to be seen
+    if (key === 'bridge' && c.id === 'boards') s.flags['scenery:bridge_mended'] = true;
+    if (key === 'bridge' && c.id === 'lamps') s.flags['scenery:custom_bridge_lamps'] = true;
     wait(HOUR); grow(30); const who = pleased(u, c.id); if (here(s, who)) bond(who, c.rel);
     update(s, x => { x.custom = { ...x.custom, [key]: { n: n + 1, at: s.clock.turn, pick: c.id, ...(st?.end ? { end: st.end } : {}) } }; });
     showSit(s);
@@ -592,6 +610,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
       if (verb === 'wild') wildStep(what, ending);
       if (verb === 'shelf') shelfStep(what);
       if (verb === 'case') caseStep(what, ending);
+      if (verb === 'bridge') bridgeStep(what, ending);
       if (verb === 'work') workStep(what, ending);
       if (verb === 'path') pathStep(what, ending);
       if (verb === 'custom') customStep(what, ending);

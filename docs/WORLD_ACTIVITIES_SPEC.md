@@ -147,3 +147,5 @@ with a choice of learning from them or a closer tie (`data/outings/temper.grown.
 For a New Life hero of 33 or more whom the town has reason to know. Cases: a villager brings a matter to decide, every other season, 18 reachable in a life (some follow from an earlier ruling).
 Works: five public works (bridge, schoolroom, water, orchard, meeting roof), each planned, built (paid, by hand, or with the neighbours) and opened over separate seasons; what is built sets
 `scenery:work_<id>_<plan>` and `outing:work:<id>`, which a successor inherits. Nothing expires; whoever is left brings the matter if the first is gone. Desk study is unchanged.
+
+Bridge day leaves things to see: after the lamps choice, `scenery:custom_bridge_lamps` stays and at dusk there are moths with Wren; after mending the boards, `scenery:bridge_mended` and an old mark to find. Each once.
