@@ -25,7 +25,7 @@ export const getActiveSlot = () => activeSlot;
 export const setActiveSlot = (slot: Slot) => { activeSlot = slot; store.keep(ACTIVE_KEY, slot); };
 
 export function hasContinue(): boolean { return !!continueSlot(store); }
-export function continueSummary() { const c = continueSlot(store); return c && { name: c.name!, race: c.race!, className: c.className!, ageYears: c.ageYears!, slot: c.slot }; }
+export function continueSummary() { const c = continueSlot(store); return c && { name: c.name!, race: c.race!, className: c.className!, ageYears: c.ageYears!, slot: c.slot, heirs: !!c.heirs }; }
 /** Loads the slot Continue points at and makes it the active slot. */
 export function loadAuto(): RunState | null { const c = continueSlot(store); if (!c) return null; const s = loadSlot(store, c.slot); setActiveSlot(c.slot); return s; }
 /** Loads a chosen slot and makes it the active slot. Throws a readable error and changes nothing if it cannot be loaded. */
