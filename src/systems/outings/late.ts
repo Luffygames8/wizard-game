@@ -17,7 +17,7 @@ const pupils = (s: RunState) => Object.values(s.npcs).filter(n => n.alive && n.m
 const has = (s: RunState, ...flags: string[]) => flags.some(f => !!s.flags[f]);
 /** what in the hero's own history each matter grows from */
 /** the youngest age each may come at, so a long life does not spend them all before eighty */
-const FROM: Record<string, number> = { firstone: 60, seed: 65, ledger: 80, memoir: 70, marker: 90, round: 115, elders: 135, tree: 165, stay: 200 };
+const FROM: Record<string, number> = { firstone: 60, seed: 65, ledger: 80, memoir: 70, marker: 100, elders: 125, round: 150, tree: 175, stay: 190 };
 const ROOT: Record<string, (s: RunState, o: OutingState) => boolean> = {
   bridge: s => has(s, 'outing:work:bridge'),
   schoolname: s => has(s, 'outing:work:school'),
