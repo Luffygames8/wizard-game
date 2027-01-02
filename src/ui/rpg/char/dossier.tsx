@@ -23,9 +23,9 @@ const TEMPERS = ['kind', 'bold', 'careful', 'curious'] as const, TEMPER_AT = 6;
 export const TABS = ['Gifts', 'Abilities', 'Learning', 'Standing', 'Conditions', 'More'] as const;
 export type DossierTab = (typeof TABS)[number];
 const peek = <X,>(s: RunState, key: string) => s.sys[key] as X | undefined;
+import { disciplineName, share, toNext } from '../../onboarding/progress';
 const Row = ({ k, v, sub }: { k: string; v?: string | number; sub?: string }) => <div className="rpg-kv rpg-dossier-row"><span>{k}{sub && <small>{sub}</small>}</span>{v !== undefined && <b>{v}</b>}</div>;
 const Empty = ({ text }: { text: string }) => <p className="rpg-sub">{text}</p>;
-const disciplineName = (id: string) => id.startsWith('school:') ? `${schoolName(id.slice(7))} magic` : id.startsWith('style:') ? `${nameOf('martialStyle', id.slice(6))} style` : find('powerSystem', id)?.name ?? nice(id);
 const strengthWord = (v: number) => (v >= 80 ? 'Exceptional' : v >= 60 ? 'Strong' : v >= 40 ? 'Steady' : v >= 20 ? 'Faint' : 'Slight');
 const modText = (m: { target: string; add?: number; mul?: number }) => `${m.target.replace(/:/g, ' ')} ${m.add !== undefined ? (m.add >= 0 ? `+${m.add}` : m.add) : ''}${m.mul !== undefined ? `×${m.mul}` : ''}`.trim();
 
@@ -56,7 +56,10 @@ function Abilities({ s }: { s: RunState }) {
   const techs = m ? knownTechniques(s) : [];
   return <>
     <SectionHead>Disciplines</SectionHead>
-    {rows.length ? rows.map(r => <Row key={r.key} k={disciplineName(r.key)} v={r.rankName} sub={r.ready ? 'breakthrough ready' : r.role} />) : <Empty text="No training yet." />}
+    {rows.length ? rows.map(r => <div key={r.key} className="rpg-track">
+      <Row k={disciplineName(r.key)} v={r.rankName} sub={toNext(r)} />
+      <div className="rpg-track-bar" role="meter" aria-label={`${disciplineName(r.key)} progress`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share(r) * 100)}><i style={{ width: `${share(r) * 100}%` }} /></div>
+    </div>) : <Empty text="No training yet." />}
     {martialLevel(s) > 0 && <Row k="Martial level" v={martialLevel(s)} sub={realmName(s)} />}
     <SectionHead>Magic</SectionHead>
     {schools.length ? schools.map(k => <Row key={k.id} k={schoolName(k.id)} v={rankLabel(k.rank)} sub={`tier ${k.tier}`} />) : <Empty text="You know no magic." />}

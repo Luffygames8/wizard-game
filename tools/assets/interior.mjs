@@ -25,6 +25,13 @@ for (const [id, [sheet, [x0, y0, x1, y1], width, turn]] of Object.entries(PIECES
   if (turn) { const o = blank(src.h, src.w); for (let y = 0; y < src.h; y++) for (let x = 0; x < src.w; x++) o.d.set(src.d.subarray((y * src.w + x) * 4, (y * src.w + x) * 4 + 4), (x * o.w + (o.w - 1 - y)) * 4); src = o; }
   cut[id] = sharpen(resizeArea(src, width, Math.max(1, Math.round(src.h * width / src.w)), { mask: true }), 0.4);
 }
+// Brief 2 (art/source/brief2): finished pieces at game size, used as delivered apart from two cuts: the mat without its door, and one desk of the pair.
+const B2 = { floor_wood: 0, floor_stone: 0, wall: 0, wall_window: 0, low_wall: 0, bar: 0, keg_shelf: 0, hearth: 0, round_table: 0, stool: 0, bed: 0, rug: 0,
+  teacher_desk: 0, chalkboard: 0, pupil_desk: [0, 0, 40, 53], pupil_stool: 0, bookcase: 0, wall_map: 0, globe: 0, candles: 0, door_mat: [0, 52, 45, 63] };
+for (const [name, part] of Object.entries(B2)) {
+  let img = await readImage(`art/source/brief2/${name}.png`); if (part) img = crop(img, part);
+  cut[`b2_${name}`] = name.startsWith('floor') ? img : crop(img, alphaBox(img));
+}
 const W = 256; let x = 1, y = 1, rowH = 0; const pos = {};
 for (const [id, img] of Object.entries(cut).sort((a, b) => b[1].h - a[1].h || a[0].localeCompare(b[0]))) { if (x + img.w + 1 > W) { x = 1; y += rowH + 1; rowH = 0; } pos[id] = [x, y]; x += img.w + 1; rowH = Math.max(rowH, img.h); }
 const H = y + rowH + 1, atlas = blank(W, H), frames = {};

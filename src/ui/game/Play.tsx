@@ -30,6 +30,7 @@ import { before, consequences } from '../onboarding/consequences';
 import { walkFor } from '../rpg/opportunities/walk';
 import { firstDaysGoal } from '../onboarding/firstDays';
 import { talentLine } from '../rpg/talentLine';
+import { progressLines, progressSnap, type ProgressSnap } from '../onboarding/progress';
 import { currentGoal, firstTelling } from '../onboarding/goal';
 import { replyMemory, soleAnswer } from '../rpg/dialogue/seenReplies';
 import Sheet, { Bar } from './Sheet';
@@ -113,10 +114,13 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   const reportDue = useRef(false);   // a result is waiting to be read: the end screen waits for it
   const setFight = (f: FightState | null) => { if (!f) read.current = 0; reportDue.current = !!f?.report && f.report.length > read.current; setFightState(f); };
   const unread = fight?.report?.slice(read.current) ?? [];
-  useEffect(() => { const r = reopen(s); if (r) { setFight(r.fight); if (r.done && !r.done.ok) toast(r.done.msg ?? 'That fight could not be restored.', 'bad'); try { autosave(s); } catch { /* ignore */ } force(); } }, [s, toast]);
+  /** how things stood when the fight on screen began, to say at the end what it brought */
+  const fightStart = useRef<{ state: Snapshot; progress: ProgressSnap }>();
+  useEffect(() => { const was = { state: snapshot(s), progress: progressSnap(s) }; const r = reopen(s); if (r) { fightStart.current ??= was; setFight(r.fight); if (r.done && !r.done.ok) toast(r.done.msg ?? 'That fight could not be restored.', 'bad'); try { autosave(s); } catch { /* ignore */ } force(); } }, [s, toast]);
   /** Every decision that may lead to a fight goes through here. Undefined means a fight has begun and will finish it. */
   const drive = (t: Trigger): (Driven & { stored: boolean }) | undefined => {
-    const r = decide(s, t); if (r.fight) setFight(r.fight);
+    const was = { state: snapshot(s), progress: progressSnap(s) };
+    const r = decide(s, t); if (r.fight) { fightStart.current ??= was; setFight(r.fight); }
     return r.done && { ...r.done, stored: r.stored };
   };
   const send = (c: Parameters<typeof command>[2]) => act(() => {
@@ -134,6 +138,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
     if ((id === 'spatial_talk' || id === 'spatial_look') && !settings.seenHints.includes('move')) changeSettings({ ...settings, seenHints: [...settings.seenHints, 'move'] });
     const before = activitySeq(s); const earlier = id === 'end_season' ? snapshot(s) : undefined; const from = { minutes: totalMinutes(s), season: calendar(s).season };
     const had = safe(() => currentOpportunities(s)) ?? [];
+    const grew = progressSnap(s);
     const r = drive({ kind: 'action', args: [id, params] });
     if (!r) { setPicker(null); return; }
     if (!r.ok) { toast(r.msg ?? 'You cannot do that now.', 'bad'); return; }
@@ -147,9 +152,11 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
     } else {
       // days can go by inside one action (tales, drill, a week of study): say what came of it and how long it took
       const said = passedNotice({ msg: r.msg, notes: r.notes, stored: r.stored || !!s.pending, minutes: totalMinutes(s) - from.minutes, seasonBefore: from.season, season: calendar(s).season });
-      if (said) toast(said, 'info');
+      // what the practice did for the discipline behind it, so effort is seen to count
+      const gained = s.pending ? [] : progressLines(grew, s);
+      if (said || gained.length) toast([said, ...gained].filter(Boolean).join(' '), 'info');
     }
-    if (earlier) afterTime(earlier);
+    if (earlier) afterTime(earlier, grew);
     else if (!s.pending) offerNext(had, (params as { npc?: string } | undefined)?.npc);
     setPicker(null);
   });
@@ -252,15 +259,15 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   // one tap to go on with the routine last chosen; it stops for the same things and answers nothing
   const carry = !covered && !s.pending && !s.queue.length && !menuOpen && !page && !picker && !s.flags['plan:held'] && safe(() => routineOpen(s)) ? safe(() => lastRoutine(s)) : undefined;
   /** the card after time has been let pass: a child's plan, or a grown character's season */
-  const afterTime = (before: Snapshot) => {
+  const afterTime = (before: Snapshot, grew?: ProgressSnap) => {
     const lead = planLead(safe(() => currentOpportunities(s)) ?? [], s.location, offeredLeads(s.runId), offerTimes(s.runId));
     if (lead) { noteOffered(s.runId, lead.id); countOffer(s.runId, stepOf(lead)); }
-    setPlanned({ lines: changes(before, s), leadId: lead?.id });
+    setPlanned({ lines: [...changes(before, s), ...(grew ? progressLines(grew, s) : [])], leadId: lead?.id });
   };
   const live = (id: 'child_week' | 'child_routine', p: WeekPlan | RoutinePlan) => act(() => {
-    const before = snapshot(s); setPlanned(undefined);
+    const before = snapshot(s), grew = progressSnap(s); setPlanned(undefined);
     const r = drive({ kind: 'action', args: [id, p] }); if (r) toast(r.msg ?? 'You cannot do that now.', r.ok ? 'good' : 'bad');
-    if (r?.ok) afterTime(before);
+    if (r?.ok) afterTime(before, grew);
   });
   // looked up afresh each time, so it never points at something that has since closed
   const lead = planned ? opportunities.find(o => o.id === planned.leadId && (o.state === 'open' || o.state === 'active')) : undefined;
@@ -331,9 +338,9 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
 
       {!unread.length && fight?.view?.kind === 'prepare' && <PrepareScreen key={fight.index} view={fight.view} send={send} />}
       {!unread.length && fight?.view?.kind === 'fight' && <RoundScreen view={fight.view} send={send} />}
-      {unread.length > 0 && <FightReport fights={unread} onClose={() => {
+      {unread.length > 0 && <FightReport fights={unread} gains={fightStart.current && [...changes(fightStart.current.state, s), ...progressLines(fightStart.current.progress, s)]} onClose={() => {
         if (fight!.view) { read.current = fight!.report!.length; reportDue.current = false; force(); return; }
-        setFight(null);
+        setFight(null); fightStart.current = undefined;
         if (s.status === 'ended') onEnd(s); else act(() => resumeTerm());
       }} />}
       {freshlyAwake === s.clock.turn && !covered && !s.pending && !menuOpen && !page && <button className="carry-chip awake-chip" onClick={() => { setFreshlyAwake(undefined); setPage('awakening'); }}>You have awakened. See what woke</button>}

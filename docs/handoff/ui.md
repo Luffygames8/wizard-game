@@ -140,3 +140,8 @@ Measured in Chromium with world 723e280 merged (568x320, 320x568, 664x390, 844x3
 - The "Sixteen" hint is only for the young; each "Next:" goal is announced once per life, also across reloads.
 - Person menus list gifts last and leave off an unaffordable one while another can be given.
 - World's: diary hints worded differently from the menu row they point at.
+
+## Twenty-seventh slice: progress you can see
+- After practice, a season or planned weeks, the notice says what the discipline now stands at toward its next rank; Character > Abilities shows a bar for each.
+- "How the fight ended" lists what changed (gold, items, closeness, level, discipline). Nothing is listed if the start of the fight was not seen.
+- Boards and person menus fold three or more refusals behind "Show N you cannot do yet".
