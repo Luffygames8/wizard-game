@@ -301,7 +301,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
       {covered && !inWorld ? null : inWorld
         ? <WorldScreen walkTo={walkTo} onWalked={walked} s={s} perform={perform} onAction={onAction} act={act} paused={pausedWorld} settings={settings} onStart={() => setMenuOpen(true)} onShowActions={() => setMenuOpen(true)} />
         : (
-          <div className="fullpage transitional">
+          <div className="fullpage transitional rpg rpg-front">
             <div className="fullpage-bar"><b className="grow">{delve ? delve.dungeon.name : loc?.name ?? s.location}</b><button className="btn small" onClick={() => setMenuOpen(true)}>Start</button></div>
             <div className="fullpage-body stack-s">
               {!inWorld && afterCard}
