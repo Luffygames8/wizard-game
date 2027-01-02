@@ -19,6 +19,7 @@ import { HOW } from '../../data/outings/roles.table';
 import { bringer, caseDue, HOW_COIN, workDue } from './roles';
 import { settle, twisted } from './twist';
 import { heirId, newcomerKey } from './heirs';
+import { hasPupil } from './pupil';
 import { TWISTS } from '../../data/outings/twist.table';
 import { backers, HOLLIS_ID, mendFlag, pupilDue, retireDue, trustDue, trustFlag } from './trust';
 import { TIES } from '../../data/outings/trust.table';
@@ -104,6 +105,7 @@ export function asks(s: RunState, npc: string): Ask[] {
   for (const p of pupilDue(s, o)) if (p.npc === npc) add(`pupil_${p.key}`, 'Hear what they put by', `ou_pupil_${p.key}_${p.way}`);
   const retired = npc === HOLLIS_ID ? retireDue(s, o) : undefined; if (retired) add('retire', 'Ask about the seal', `ou_retire_${retired}`);
   const heir = ageYears(s) >= COMING_OF_AGE ? newcomerKey(s, npc) : undefined; if (heir) add(`heir_${heir}`, 'Ask how they are getting on', `ou_heir_${heir}`);
+  if (npc === HOLLIS && s.flags['town:takes_pupil'] && !hasPupil(s)) add('teach', 'Ask about the child at the door', 'ou_pupil_take');
   const shelf = shelfDue(o, npc); if (shelf) add(`shelf_${shelf}`, 'See what they made of your finds', `ou_shelf_${shelf}`);
   return out;
 }

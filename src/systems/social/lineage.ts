@@ -32,10 +32,21 @@ export function heroRank(s: RunState, skill: string): number {
 }
 export const founded = (s: RunState) => typeof s.flags.founded === 'string' && !!soc(s).institution;
 
+/** The town has asked a hero who has served it to teach one of its young (flag set by systems/outings): one apprentice, with no Expert rank needed. */
+export const townAsked = (s: RunState) => !!s.flags['town:takes_pupil'];
+/** what such a hero passes on: whatever they are best at */
+function teachable(s: RunState): ExpertTrack[] {
+  const ex = expertTracks(s);
+  if (ex.length || !townAsked(s)) return ex;
+  const best = Object.entries(tracks(s)).filter(([key]) => EXPERT_RULES.some(r => r.match(key))).sort((a, b) => b[1].rank - a[1].rank || b[1].xp - a[1].xp || a[0].localeCompare(b[0]))[0];
+  const skill = best ? EXPERT_RULES.find(r => r.match(best[0]))!.skill(best[0]) : 'alchemy';
+  return [{ key: best?.[0] ?? 'alchemy', rank: Math.max(1, best?.[1].rank ?? 1), min: 1, skill }];
+}
+
 /** Apprentice capacity: 1 at Expert, +1 per rank beyond (max 4), +1 per extra Expert track; ×2+1 with an institution. */
 export function capacity(s: RunState): number {
   const ex = expertTracks(s);
-  if (!ex.length) return 0;
+  if (!ex.length) return townAsked(s) ? 1 : 0;
   let cap = Math.min(4, 1 + (ex[0].rank - ex[0].min)) + (ex.length - 1);
   if (founded(s)) cap = cap * 2 + 1;
   return Math.max(0, Math.floor(modded(s, 'apprentices:cap', cap)));
@@ -75,7 +86,7 @@ const SIDE_SKILLS = ['martial', 'alchemy', 'smith', 'tamer', 'faith', 'trade', '
 
 /** Can the hero take this NPC (or a fresh recruit when id is omitted)? Returns why not. */
 export function canTake(s: RunState, id?: string): true | string {
-  if (!expertTracks(s).length) return 'You must reach Expert in some discipline first';
+  if (!teachable(s).length) return 'You must reach Expert in some discipline first';
   if (directApprentices(s).length >= capacity(s)) return 'No room for another apprentice';
   if (id) {
     const n = s.npcs[id];
@@ -84,7 +95,7 @@ export function canTake(s: RunState, id?: string): true | string {
     if (n.echo) return 'An echo cannot be taught';
     if ((s.relations[id]?.value ?? 0) < 6) return 'They do not know you well enough';
     const best = Math.max(0, ...Object.values(n.skills));
-    if (best >= expertTracks(s)[0].rank) return 'They have nothing to learn from you';
+    if (best >= teachable(s)[0].rank) return 'They have nothing to learn from you';
   }
   return true;
 }
@@ -92,7 +103,7 @@ export function canTake(s: RunState, id?: string): true | string {
 /** Take an apprentice. Without an id a promising youngster is found at the current location. */
 export function takeApprentice(s: RunState, id?: string, opts: { track?: string } = {}): NpcRuntime | undefined {
   if (canTake(s, id) !== true) return undefined;
-  const ex = expertTracks(s);
+  const ex = teachable(s);
   const n = id ? s.npcs[id] : generateNpc(s, { role: 'apprentice', young: true, location: s.location });
   let track = opts.track && ex.some(e => e.skill === opts.track) ? opts.track : undefined;
   track ??= ex.find(e => (n.skills[e.skill] ?? 0) > 0)?.skill ?? ex[0].skill;
@@ -107,6 +118,8 @@ export function takeApprentice(s: RunState, id?: string, opts: { track?: string 
   if (!r.tags.includes('apprentice')) r.tags.push('apprentice');
   delete soc(s).transient[n.id];
   s.stats.apprentices = (s.stats.apprentices ?? 0) + 1;
+  // a child of the town taken on this way sleeps and eats at home: no stipend is owed
+  if (!expertTracks(s).length) s.flags[`town:pupil:${n.id}`] = true;
   log(s, `${n.name} becomes your apprentice (${track}).`, 'good');
   return n;
 }
@@ -167,6 +180,7 @@ export function upkeep(s: RunState) {
   const st = soc(s);
   for (const n of directApprentices(s)) {
     const r = st.appr[n.id];
+    if (s.flags[`town:pupil:${n.id}`]) continue;
     if (s.gold >= STIPEND) { s.gold -= STIPEND; r.unpaid = 0; }
     else { r.unpaid++; const rel = relation(s, n.id); rel.loyalty = Math.max(0, rel.loyalty - 10); rel.value = Math.max(-100, rel.value - 5); log(s, `You could not pay ${n.name}'s stipend.`, 'bad'); }
   }
