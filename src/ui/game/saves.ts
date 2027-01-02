@@ -3,6 +3,7 @@
  * function takes the storage, so it is tested with an in-memory store. The save format itself is untouched (core/save.ts); this reads it only
  * through the real loader, so an old save is migrated exactly as it is when the game loads it.
  */
+import { successors } from '../../systems/succession';
 import { deserialize, importCode, slotKey, SLOTS, find, formatTime, type Slot, type RunState, type Storage } from '../../core';
 
 export const SLOT_NAMES: Record<Slot, string> = { auto: 'Autosave', '1': 'Slot 1', '2': 'Slot 2', '3': 'Slot 3' };
@@ -14,7 +15,7 @@ const KEY = slotKey;
 export const MAX_IMPORT_CHARS = 8_000_000;
 
 /** What a life looks like on a slot card. Everything comes from the saved state itself; nothing is invented. */
-export interface LifeInfo { name: string; race: string; className: string; ageYears: number; location: string; when: string; runId: string; ended: boolean }
+export interface LifeInfo { name: string; race: string; className: string; ageYears: number; location: string; when: string; runId: string; ended: boolean; /** the life is over but an apprentice can still take it on */ heirs?: boolean }
 export interface SlotInfo extends Partial<LifeInfo> { slot: Slot; state: 'empty' | 'ok' | 'ended' | 'damaged'; savedAt?: number; error?: string }
 
 const display = (type: 'race' | 'class' | 'location', id: string) => (find(type, id) as { name?: string } | undefined)?.name ?? id.replace(/_/g, ' ');
@@ -24,7 +25,7 @@ export function describeRun(s: RunState): LifeInfo {
   if (!s || typeof s.runId !== 'string' || typeof s.hero?.name !== 'string' || typeof s.clock?.turn !== 'number') throw new Error('The save is missing parts of the character.');
   return {
     name: s.hero.name, race: display('race', s.hero.race), className: display('class', s.hero.class), ageYears: Math.floor(s.hero.ageSeasons / 4),
-    location: display('location', s.location), when: formatTime(s), runId: s.runId, ended: s.status === 'ended',
+    location: display('location', s.location), when: formatTime(s), runId: s.runId, ended: s.status === 'ended', ...(s.status === 'ended' && successors(s).length ? { heirs: true } : {}),
   };
 }
 
@@ -48,9 +49,9 @@ export function describeSlots(store: Storage): SlotInfo[] {
   });
 }
 
-/** The slot Continue loads: the most recently written life that can still be played. */
+/** The slot Continue loads: the most recently written life that can still be played, or carried on by an apprentice. */
 export function continueSlot(store: Storage): SlotInfo | null {
-  const ok = describeSlots(store).filter(x => x.state === 'ok');
+  const ok = describeSlots(store).filter(x => x.state === 'ok' || x.heirs);
   if (!ok.length) return null;
   const pref = ok.find(x => x.slot === store.get(ACTIVE_KEY));
   if (pref) return pref;

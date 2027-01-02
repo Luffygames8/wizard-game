@@ -6,6 +6,7 @@ import {
 import { boot } from '../../core/boot';
 import { continueSlot, loadSlot, describeSlots, ACTIVE_KEY } from './saves';
 import { formatDuration, SLOT_MINUTES } from '../../core/clock';
+import { successors } from '../../systems/succession';
 
 export const bootIssues = boot();
 export const store = browserStorage();
@@ -37,10 +38,10 @@ const nothingStored = () => store.health() === 'unavailable';
 /** Returns whether the moment reached the browser. When it did not, it is held in memory and the storage notice says so. */
 export function autosave(s: RunState): boolean {
   try {
-    // A finished life clears the autosave; in a manual slot the ended state is written, so the dead life shows as ended and cannot be continued.
+    // A finished life clears the autosave unless an apprentice can still carry it on (the end screen is where that is chosen); in a manual slot the ended state is written, so the dead life shows as ended and cannot be continued.
     const saved = store.keep(slotKey(activeSlot), serialize(s));
     // only once the browser is known to be accepting writes: otherwise the last saved moment stays where it is
-    return s.status === 'ended' && activeSlot === 'auto' && (saved || nothingStored()) ? store.discard(slotKey('auto')) : saved;
+    return s.status === 'ended' && activeSlot === 'auto' && !successors(s).length && (saved || nothingStored()) ? store.discard(slotKey('auto')) : saved;
   } catch (e) { console.error(e); return false; }
 }
 /** Writes the current moment to a manual slot as a checkpoint; the active slot does not change. Returns an error text, or null on success. */
@@ -51,7 +52,7 @@ export function saveToSlot(s: RunState, slot: Slot): string | null {
 export function finishLife(s: RunState): number {
   const n = recordRun(meta, s);
   // the autosave goes only once the Legacy it earned is safely stored
-  if ((persistMeta() || nothingStored()) && activeSlot === 'auto') store.discard(slotKey('auto'));
+  if ((persistMeta() || nothingStored()) && activeSlot === 'auto' && !successors(s).length) store.discard(slotKey('auto'));
   return n;
 }
 

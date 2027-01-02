@@ -112,6 +112,11 @@ describe('autosave goes to the active slot only (engine)', () => {
     clear(); const b = life(25); saveToSlot(b, '3'); setActiveSlot('3'); b.status = 'ended'; autosave(b);
     expect(describeSlots(store)[3].state).toBe('ended'); expect(continueSlot(store)).toBeNull();
   });
+  it('a life with a grown apprentice stays reachable after it ends, so the apprentice can still be chosen', () => {
+    clear(); const a = life(26); const n = Object.values(a.npcs).find(x => x.alive)!; n.mentor = 'hero'; n.young = false;
+    autosave(a); a.status = 'ended'; autosave(a);
+    expect(describeSlots(store)[0]).toMatchObject({ state: 'ended', heirs: true }); expect(continueSlot(store)?.slot).toBe('auto');
+  });
   it('a successor replaces only the dead life\'s slot, never a different living life in the autosave', () => {
     clear(); const alice = life(30, 'Alice'); autosave(alice);
     const bob = life(31, 'Bob'); saveToSlot(bob, '1'); loadChosen('1'); bob.status = 'ended'; autosave(bob);

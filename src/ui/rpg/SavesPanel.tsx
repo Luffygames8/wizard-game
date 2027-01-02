@@ -25,7 +25,7 @@ function SlotBody({ i, held }: { i: SlotInfo; held: boolean }) {
     <>
       <div className="rpg-slot-main">{lifeLine(i)}</div>
       <div className="small">{placeLine(i)}</div>
-      <div className={`small ${held ? 'bad' : 'muted'}`}>{held ? 'Memory only, not saved' : 'Saved'} {when(i.savedAt)}{i.state === 'ended' ? ' · this life has ended' : ''}</div>
+      <div className={`small ${held ? 'bad' : 'muted'}`}>{held ? 'Memory only, not saved' : 'Saved'} {when(i.savedAt)}{i.state === 'ended' ? (i.heirs ? ' · this life has ended; an apprentice can carry it on' : ' · this life has ended') : ''}</div>
     </>
   );
 }
@@ -94,7 +94,7 @@ export function SavesPanel({ s, onLoad }: { s?: RunState; onLoad: (run: RunState
                 <SlotBody i={i} held={store.held(slotKey(slot))} />
                 <div className="rpg-slot-btns">
                   {s && slot !== 'auto' && <RpgButton kind="primary" ariaLabel={`Save to ${SLOT_NAMES[slot]}`} onClick={() => (i.state === 'empty' ? doSave(slot) : setAsk({ kind: 'save', slot }))}>Save here</RpgButton>}
-                  {i.state === 'ok' && <RpgButton ariaLabel={`Load ${SLOT_NAMES[slot]}`} onClick={() => setAsk({ kind: 'load', slot })}>Load</RpgButton>}
+                  {(i.state === 'ok' || i.heirs) && <RpgButton ariaLabel={`Load ${SLOT_NAMES[slot]}`} onClick={() => setAsk({ kind: 'load', slot })}>Load</RpgButton>}
                   {i.state !== 'empty' && <RpgButton ariaLabel={`Export ${SLOT_NAMES[slot]}`} onClick={() => { const text = exportText(store, slot); setExp(text ? { slot, text, n: ++opened.current } : null); }}>Export</RpgButton>}
                   {i.state !== 'empty' && <RpgButton kind="danger" ariaLabel={`Delete ${SLOT_NAMES[slot]}`} onClick={() => (isActive ? setNote({ text: `${SLOT_NAMES[slot]} holds the life you are playing, so it cannot be deleted now. Load or start another life first.`, bad: true }) : setAsk({ kind: 'delete', slot }))}>Delete</RpgButton>}
                 </div>

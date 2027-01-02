@@ -118,3 +118,6 @@
 ## Twenty-second slice (from a grown hero played by touch)
 - Filing labels (npc, class, social) no longer show as scene tags; a long action says what it gave beside the days; a place lists what can be done before what cannot; gold already in the reply is not repeated under it.
 - Found on a simulated phone (Chromium, portrait). Fixes checked by tests and walkthroughs, not replayed.
+
+## Twenty-third slice (ended life with an apprentice)
+- QA: the auto slot was cleared when a life ended, so a reload on the end screen lost the apprentice. It is now kept while there is a successor: Continue and Load open the end screen. Unit test only.
