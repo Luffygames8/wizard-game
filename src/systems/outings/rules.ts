@@ -20,6 +20,7 @@ import { bringer, caseDue, HOW_COIN, workDue } from './roles';
 import { settle, twisted } from './twist';
 import { heirId, newcomerKey } from './heirs';
 import { hasPupil } from './pupil';
+import { bringerOf, lateAnswered, lateDue } from './late';
 import { TWISTS } from '../../data/outings/twist.table';
 import { backers, HOLLIS_ID, mendFlag, pupilDue, retireDue, trustDue, trustFlag } from './trust';
 import { TIES } from '../../data/outings/trust.table';
@@ -106,6 +107,7 @@ export function asks(s: RunState, npc: string): Ask[] {
   const retired = npc === HOLLIS_ID ? retireDue(s, o) : undefined; if (retired) add('retire', 'Ask about the seal', `ou_retire_${retired}`);
   const heir = ageYears(s) >= COMING_OF_AGE ? newcomerKey(s, npc) : undefined; if (heir) add(`heir_${heir}`, 'Ask how they are getting on', `ou_heir_${heir}`);
   if (npc === HOLLIS && s.flags['town:takes_pupil'] && !hasPupil(s)) add('teach', 'Ask about the child at the door', 'ou_pupil_take');
+  const late = lateDue(s); if (late && bringerOf(s, late) === npc) add(`late_${late.id}`, late.title, `ou_late_${late.id}`);
   const shelf = shelfDue(o, npc); if (shelf) add(`shelf_${shelf}`, 'See what they made of your finds', `ou_shelf_${shelf}`);
   return out;
 }
@@ -435,6 +437,15 @@ function take(s: RunState, step: string, ctx: Ctx) {
     else if (way === 'watch') bond(tie.npc, 12);
     else if (way === 'learn') { learn(PRACTICE.story.bramble, 'discovery'); bond(tie.npc, 8); }
   };
+  /** one of a long life's weighty matters, answered once */
+  const lateStep = (id: string, pick?: string) => {
+    const m = lateDue(s), w = m?.ways.find(x => x.id === pick); if (!m || m.id !== id || !w) return;
+    wait(3 * HOUR); grow(60);
+    if (w.gold) fx({ op: 'gold', amount: w.gold });
+    for (const [who, amount] of Object.entries(w.rel ?? {})) if (here(s, who)) bond(who, amount);
+    if (w.keepsake) fx({ op: 'weapon', id: w.keepsake });
+    lateAnswered(s, id, w.id);
+  };
   /** how the one before is spoken of to the one who has their place */
   const heirStep = (key: string, way?: string) => {
     const id = heirId(key); if (!id || newcomerKey(s, id) !== key || (way !== 'old' && way !== 'own')) return;
@@ -689,6 +700,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
       if (verb === 'pupil') pupilStep(what, ending);
       if (verb === 'twist') twistStep(what, ending);
       if (verb === 'heir') heirStep(what, ending);
+      if (verb === 'late') lateStep(what, ending);
       if (verb === 'retire') retireStep(ending);
       if (verb === 'work') workStep(what, ending);
       if (verb === 'path') pathStep(what, ending);

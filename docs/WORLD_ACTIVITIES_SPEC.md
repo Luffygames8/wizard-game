@@ -157,3 +157,6 @@ Nan, Joss, Aldous and Hazel each have something for a pupil who saw all three le
 
 ## Complications in the seasonal jobs
 For a grown New Life hero, about every other season one of Odo's rounds, Wren's basket or the Reeve's town work turns up a complication in place of the plain scene (same number of taps, no extra experience). Twelve in all (data/outings/twist.table.ts). Some ways need a skill at rank 1 or help once given; a way that solves it ends it for good, a muddle can recur after two years. Results: coin, draughts, regard, a sighting to look for, or the old mark under the bridge.
+
+## The weighty matters of a long life
+From fifty, a New Life hero is brought one at a time of thirteen matters, each once and each rooted in their own history (works they saw built, a toll they set, a pupil, a successor in town, trust, their own age). The next waits five years below 80, nine below 130, sixteen after. Nothing expires and nothing is lost by passing time. data/outings/late.table.ts.
