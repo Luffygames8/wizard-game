@@ -121,7 +121,8 @@ function MerchantPanel({ s, title, onClose, perform }: { s: RunState; title: str
 
 /** Anything else a facility offers: the engine's entries, each option a row. */
 function GenericFacility({ inter, onClose, perform }: { inter: Extract<Interaction, { kind: 'facility' }>; onClose: () => void; perform: Perform }) {
-  const rows = entryRows(inter.entries, perform);
+  // what can be done now comes first; a long board of refusals reads after it
+  const rows = entryRows(inter.entries, perform).sort((a, b) => Number(!!a.disabled) - Number(!!b.disabled));
   return (
     <BottomPanel title={inter.facility.label ?? inter.facility.name} tag={inter.facility.name} onClose={onClose}>
       {inter.facility.note && <p className="rpg-info">{inter.facility.note}</p>}

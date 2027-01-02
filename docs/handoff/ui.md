@@ -114,3 +114,7 @@
 
 ## Twenty-first slice
 - Character, Gifts tab shows childhood leanings from the `temper:*` flags (6 is the mark; flags from world da0d978). Older New Life saves show "(your guardian)" instead of "(your parent)" in dialogue, change lines, People and the awakening page; display only. Unit tests and build; not looked at on screen.
+
+## Twenty-second slice (from a grown hero played by touch)
+- Filing labels (npc, class, social) no longer show as scene tags; a long action says what it gave beside the days; a place lists what can be done before what cannot; gold already in the reply is not repeated under it.
+- Found on a simulated phone (Chromium, portrait). Fixes checked by tests and walkthroughs, not replayed.

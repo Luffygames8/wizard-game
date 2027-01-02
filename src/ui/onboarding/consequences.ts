@@ -43,6 +43,7 @@ export function consequences(b: Before, s: RunState, talking?: string, notes: st
   // whoever the reply's own notes already name is not named again
   const noted = new Set(notes.map(n => /^(.*): [+\u2212-]\d+$/.exec(n)?.[1]));
   out.push(...changes(b.was, s).flatMap(line => {
+    if (line.startsWith('Gold ') && notes.some(n => /^[+\u2212-]\d+ gold$/.test(n))) return [];
     const near = /^(Closer to|Further from) (.*)\.$/.exec(line); if (!near) return notes.includes(line) ? [] : [line];
     const rest = near[2].split(', ').filter(name => !noted.has(name));
     return rest.length ? [`${near[1]} ${rest.join(', ')}.`] : [];

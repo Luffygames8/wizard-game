@@ -145,7 +145,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
       else { const said = passedNotice({ msg: r.msg, stored: false, minutes: totalMinutes(s) - from.minutes, seasonBefore: from.season, season: calendar(s).season }); if (said) toast(said, 'info'); }
     } else {
       // days can go by inside one action (tales, drill, a week of study): say what came of it and how long it took
-      const said = passedNotice({ msg: r.msg, stored: r.stored || !!s.pending, minutes: totalMinutes(s) - from.minutes, seasonBefore: from.season, season: calendar(s).season });
+      const said = passedNotice({ msg: r.msg, notes: r.notes, stored: r.stored || !!s.pending, minutes: totalMinutes(s) - from.minutes, seasonBefore: from.season, season: calendar(s).season });
       if (said) toast(said, 'info');
     }
     if (earlier) afterTime(earlier);

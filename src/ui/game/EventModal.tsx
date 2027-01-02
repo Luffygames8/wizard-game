@@ -7,6 +7,9 @@ import { DialogueBox, type DialogueRow } from '../rpg/dialogue/DialogueBox';
 import { stakes } from '../onboarding/stakes';
 import { shown } from '../rpg/shown';
 
+/** kinds that are filing labels, not something to tell a player */
+const PLAIN = new Set<string>(['npc', 'class', 'social']);
+
 type Odds = NonNullable<ChoiceView['odds']>;
 const oddsWord = (o?: Odds) => (o ? (o.mode === 'exact' ? o.text : o.band) : undefined);
 
@@ -27,7 +30,7 @@ function Dialogue({ s, changed, onChoose, onClose, onDecline }: { s: RunState; c
     }), ...(stuck ? [{ id: 'leave', label: cs.length ? 'Leave it for now' : 'Continue', data: { kind: 'leave' } as Act }] : [])];
   return (
     <DialogueBox<Act>
-      kind={npc ? 'dialogue' : 'event'} title={npc ? shown(s, npc.name) : ev.title} tag={npc ? (s.flags['opening:life'] && npc.young && npc.role !== 'child' ? 'classmate' : npc.role) : ev.decks.includes('opening:story') ? undefined : ev.kind}
+      kind={npc ? 'dialogue' : 'event'} title={npc ? shown(s, npc.name) : ev.title} tag={npc ? (s.flags['opening:life'] && npc.young && npc.role !== 'child' ? 'classmate' : npc.role) : ev.decks.includes('opening:story') || PLAIN.has(ev.kind) ? undefined : ev.kind}
       portrait={npc ? { name: npc.name } : undefined}
       subtitle={npc ? ev.title : undefined}
       bond={npc && s.relations[npc.id] ? TIER_NAMES[tierOf(s, npc.id)] : undefined}
