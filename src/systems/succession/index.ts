@@ -56,7 +56,7 @@ export function succeed(prev: RunState, npcId: string, meta?: MetaState): RunSta
   const race = find('race', n.race) ? n.race : prev.hero.race;
   const age = npcAge(old, n);
   // a fresh adult of their own race and calling: their own attributes, resources and starting kit
-  const s = newRun({ mode: 'custom', class: cls, race, name: n.name, seed: `${prev.seed}:succession:${npcId}`, startAge: age, startYear: prev.clock.startYear }, meta);
+  const s = newRun({ mode: 'custom', class: cls || undefined, noCalling: !cls, race, name: n.name, seed: `${prev.seed}:succession:${npcId}`, startAge: age, startYear: prev.clock.startYear }, meta);
   s.runId = `${prev.runId}~${npcId}`;
   s.hero.ageSeasons = age * 4;
   s.hero.birthplace = n.location;
