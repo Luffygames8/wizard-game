@@ -34,6 +34,13 @@ describe('the town goes on', () => {
     expect(trustDue(s, read(s)).filter(d => d.side === 'cool' && d.tie.key === 'odo')).toEqual([]);
     die(s, id); season(s); season(s); expect(s.npcs[id].name).toBe('Odo Brakes');
   });
+  it('offers no memory shared with the one before', () => {
+    const s = adult(), id = 'hl_miller_odo'; s.sys.outings = { v: 1, story: { odo: 3 } } as never; s.flags['temper:path:bold'] = true; s.flags['outing:story:odo'] = 'first';
+    expect(asks(s, id).map(a => a.id)).toEqual(expect.arrayContaining(['path_bold', 'chapter_odo']));
+    die(s, id); season(s); season(s);
+    for (const a of asks(s, id).map(x => x.id)) expect(a).not.toMatch(/^(path_|chapter_)/);
+    expect(s.flags['outing:story:odo']).toBeUndefined();
+  });
   it('old lives keep their dead', () => {
     const s = newRun({ mode: 'custom', seed: 5, class: 'wizard', race: 'human', startAge: 16 }, metaFor('all')); s.location = 'millbrook'; newCtx({ source: 'test' });
     die(s, H); season(s); season(s); season(s); expect(s.npcs[H].alive).toBe(false);

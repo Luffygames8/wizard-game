@@ -5,6 +5,7 @@
  */
 import { find, isOpeningLife, log, type RunState } from '../../core';
 import { FOLK } from '../../data/outings/folk.table';
+import { GROWN_PATH } from '../../data/outings/temper.grown.content';
 
 /** how long a place stands empty */
 const EMPTY = 2;
@@ -36,7 +37,12 @@ export function succeedTown(s: RunState) {
     if (s.flags.custodian === p.id) delete s.flags.custodian;
     if (s.flags.duel_challenge === p.id) delete s.flags.duel_challenge;
     for (const k of Object.keys(s.flags)) if (k === `vouch:${p.id}` || k.startsWith(`know:${p.id}:`)) delete s.flags[k];
-    if (CORE.some(c => c.key === p.key)) s.flags[`outing:heard:new_${p.key}`] = 'due';
+    if (CORE.some(c => c.key === p.key)) {
+      s.flags[`outing:heard:new_${p.key}`] = 'due';
+      // what was shared with the one before is not this one's to remember
+      delete s.flags[`outing:story:${p.key}`]; delete s.flags[`outing:chapter:${p.key}`];
+      for (const [way, g] of Object.entries(GROWN_PATH)) if (g.npc === p.id) s.flags[`temper:after:${way}`] = 'heir';
+    }
     if (p.key === 'hollis') { delete s.flags['outing:heard:retire']; delete s.flags['outing:heard:retire_told']; }
     if (s.location === 'millbrook') log(s, `${name}, who grew up at ${before}’s elbow, has taken over ${p.keeps}.`, 'info');
   }
