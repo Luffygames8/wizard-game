@@ -19,7 +19,10 @@ export function currentGoal(s: RunState, opportunities: Opportunity[]): string |
 
 /** Goals already announced, so one is not said again at every reload or whenever it comes back. Device preference only, never part of a save. */
 export const GOALS_KEY = 'arcane.ui.goals';
-export function firstTelling(runId: string, goal: string, store: Pick<Storage, 'getItem' | 'setItem'> | undefined = globalThis.localStorage): boolean {
+type GoalStore = Pick<Storage, 'getItem' | 'setItem'>;
+// where a browser blocks storage, merely reading `localStorage` throws
+const defaultStore = (): GoalStore | undefined => { try { return globalThis.localStorage; } catch { return undefined; } };
+export function firstTelling(runId: string, goal: string, store: GoalStore | undefined = defaultStore()): boolean {
   let list: string[] = [];
   try { const v: unknown = JSON.parse(store?.getItem(GOALS_KEY) ?? '[]'); if (Array.isArray(v)) list = v.filter((x): x is string => typeof x === 'string'); } catch { /* start empty */ }
   const k = `${runId}|${goal}`;

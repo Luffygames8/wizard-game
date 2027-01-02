@@ -34,3 +34,10 @@ describe('announcing a goal', () => {
     expect(firstTelling('other', 'Meet your teacher', store)).toBe(true);
   });
 });
+
+it('still announces a goal where the browser blocks storage', () => {
+  const had = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new Error('blocked'); } });
+  try { expect(firstTelling('r', 'g')).toBe(true); }
+  finally { if (had) Object.defineProperty(globalThis, 'localStorage', had); else delete (globalThis as { localStorage?: unknown }).localStorage; }
+});
