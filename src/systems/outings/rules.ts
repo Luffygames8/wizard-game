@@ -17,7 +17,7 @@ import { customBy, customLook, customScene, HAND_ON_AT, pleased, yearOf } from '
 import { shelfDue, wildAt, wildLook } from './wild';
 import { HOW } from '../../data/outings/roles.table';
 import { bringer, caseDue, HOW_COIN, workDue } from './roles';
-import { backers, mendFlag, trustDue, trustFlag } from './trust';
+import { backers, HOLLIS_ID, mendFlag, pupilDue, retireDue, trustDue, trustFlag } from './trust';
 import { TIES } from '../../data/outings/trust.table';
 import { GROWN_PATH, type PathWay } from '../../data/outings/temper.grown.content';
 import { SHELF, WILD, type Who } from '../../data/outings/wild.table';
@@ -98,6 +98,8 @@ export function asks(s: RunState, npc: string): Ask[] {
   const matter = caseDue(s, o); if (matter && bringer(s, matter.by) === npc) add(`case_${matter.id}`, `Hear them out: ${matter.title.toLowerCase()}`, `ou_case_${matter.id}`);
   const work = workDue(s, o); if (work?.ready && bringer(s, 'hl_reeve_hollis') === npc) add(`work_${work.work.id}`, work.work.title, `ou_work_${work.work.id}_${work.stage}`);
   for (const d of trustDue(s, o)) if (d.tie.npc === npc) add(`trust_${d.tie.key}`, d.tie[d.side].label, `ou_trust_${d.tie.key}_${d.side}`);
+  for (const p of pupilDue(s, o)) if (p.npc === npc) add(`pupil_${p.key}`, 'Hear what they put by', `ou_pupil_${p.key}_${p.way}`);
+  const retired = npc === HOLLIS_ID ? retireDue(s, o) : undefined; if (retired) add('retire', 'Ask about the seal', `ou_retire_${retired}`);
   const shelf = shelfDue(o, npc); if (shelf) add(`shelf_${shelf}`, 'See what they made of your finds', `ou_shelf_${shelf}`);
   return out;
 }
@@ -427,11 +429,28 @@ function take(s: RunState, step: string, ctx: Ctx) {
     else if (way === 'watch') bond(tie.npc, 12);
     else if (way === 'learn') { learn(PRACTICE.story.bramble, 'discovery'); bond(tie.npc, 8); }
   };
+  const pupilStep = (key: string, pick?: string) => {
+    const p = pupilDue(s, read(s)).find(x => x.key === key); if (!p || (pick !== 'take' && pick !== 'more')) return;
+    wait(2 * HOUR); grow(40); s.flags[`outing:heard:pupil_${key}`] = pick;
+    const way = LESSONS.find(l => l.key === key)?.ways.find(w => w.id === p.way);
+    if (pick === 'take') { fx({ op: 'gold', amount: 45 }); bond(p.npc, 4); }
+    else { if (way) learn([way.practice, 40], 'discovery'); bond(p.npc, 10); }
+  };
+  const retireStep = (way?: string) => {
+    const side = retireDue(s, read(s));
+    const ways = { trusted: ['chair', 'keys'], plain: ['help', 'wish'], cool: ['side', 'on'] };
+    if (!side || !way || !ways[side].includes(way)) return;
+    wait(way === 'help' ? 6 * HOUR : HOUR); s.flags['outing:heard:retire'] = way;
+    if (way === 'chair') { grow(40); bond(HOLLIS_ID, 8); }
+    else if (way === 'keys') fx({ op: 'gold', amount: 60 });
+    else if (way === 'help') { grow(30); bond(HOLLIS_ID, 10); }
+    else if (way === 'side') { s.flags[mendFlag('hollis')] = 'amends'; bond(HOLLIS_ID, 20); }
+  };
   /** a case brought to a settled adult: once each, one a season */
   const caseStep = (id: string, pick?: string) => {
     const c = caseDue(s, o); if (!c || c.id !== id) return;
     const x = c.choices.find(v => v.id === pick); if (!x) return;
-    wait(HOUR); grow(45);
+    wait(HOUR); grow(s.flags['outing:heard:retire'] === 'chair' ? 60 : 45);   // more is brought to the second chair
     if (x.gold) fx({ op: 'gold', amount: Math.max(x.gold, -s.gold) });   // a light purse pays what it holds
     for (const [npc, amount] of Object.entries(x.rel ?? {})) if (here(s, npc)) bond(npc, amount);
     update(s, u => { u.roles = { ...u.roles, cases: { ...u.roles?.cases, [id]: x.id }, at: s.clock.turn }; });
@@ -638,6 +657,8 @@ function take(s: RunState, step: string, ctx: Ctx) {
       if (verb === 'case') caseStep(what, ending);
       if (verb === 'bridge') bridgeStep(what, ending);
       if (verb === 'trust') trustStep(what, ending);
+      if (verb === 'pupil') pupilStep(what, ending);
+      if (verb === 'retire') retireStep(ending);
       if (verb === 'work') workStep(what, ending);
       if (verb === 'path') pathStep(what, ending);
       if (verb === 'custom') customStep(what, ending);

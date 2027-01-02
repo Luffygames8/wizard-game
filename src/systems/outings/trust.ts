@@ -32,9 +32,36 @@ export const trustDue = (s: RunState, o: OutingState) => TIES.flatMap(t => { con
 /** who will turn out to help with a public work: those who have let you in */
 export const backers = (s: RunState) => TIES.filter(t => s.flags[trustFlag(t.key)] && s.npcs[t.npc]?.alive && s.npcs[t.npc].location === 'millbrook');
 
+export const PUPILS = ['nan', 'joss', 'aldous', 'hazel'] as const;
+const grownNew = (s: RunState) => isOpeningLife(s) && ageYears(s) >= COMING_OF_AGE;
+export const HOLLIS_ID = 'hl_reeve_hollis';
+/** someone whose lessons were seen through has something for their pupil: which way was learnt decides what */
+export function pupilDue(s: RunState, o: OutingState): { key: (typeof PUPILS)[number]; npc: string; way: string }[] {
+  if (!grownNew(s)) return [];
+  return PUPILS.flatMap(key => {
+    const npc = s.flags[`folk:${key}`], t = o.train?.[key];
+    return typeof npc === 'string' && s.npcs[npc]?.alive && t && t.n >= 3 && !s.flags[`outing:heard:pupil_${key}`] ? [{ key, npc, way: t.way }] : [];
+  });
+}
+/** Hollis retiring, and how that falls on you: `undefined` until it happens or once answered */
+export function retireDue(s: RunState, o: OutingState): 'trusted' | 'plain' | 'cool' | undefined {
+  const n = s.npcs[HOLLIS_ID];
+  if (!grownNew(s) || !n?.alive || n.role !== 'retired' || s.flags['outing:heard:retire']) return undefined;
+  const tie = TIES.find(t => t.key === 'hollis')!;
+  if (standingWith(s, o, tie) === 'cool' || s.flags[mendFlag('hollis')] === 'stand') return 'cool';
+  return s.flags[trustFlag('hollis')] || standingWith(s, o, tie) === 'warm' ? 'trusted' : 'plain';
+}
 /** say once that someone has something for you (or against you) */
 export function tellTrust(s: RunState, o: OutingState) {
   if (s.status !== 'active' || s.location !== 'millbrook') return;
+  if (s.npcs[HOLLIS_ID]?.role === 'retired' && grownNew(s) && !s.flags['outing:heard:retire_told']) {
+    s.flags['outing:heard:retire_told'] = true;
+    log(s, `${s.npcs[HOLLIS_ID].name} has handed in notice. Nobody will take the seal, so the town still finds her at the same table, retired and holding it.`, 'info');
+  }
+  for (const p of pupilDue(s, o)) {
+    if (s.flags[`outing:heard:told_${p.key}`]) continue;
+    s.flags[`outing:heard:told_${p.key}`] = true; log(s, `${s.npcs[p.npc].name} has something put by for the one they taught.`, 'info');
+  }
   for (const { tie, side } of trustDue(s, o)) {
     const flag = `outing:heard:told_${tie.key}`; if (s.flags[flag] === side) continue;
     s.flags[flag] = side; const name = s.npcs[tie.npc].name;

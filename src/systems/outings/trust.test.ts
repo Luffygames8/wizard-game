@@ -7,7 +7,8 @@ import { newOpeningRun } from '../awakening/opening';
 import { TIES } from '../../data/outings/trust.table';
 import { opportunities } from './list';
 import { apply, asks } from './rules';
-import { backers, mendFlag, trustDue, trustFlag } from './trust';
+import { backers, mendFlag, retireDue, tellTrust, trustDue, trustFlag } from './trust';
+import { LESSONS } from '../../data/outings/lessons.table';
 import { HOW_COIN } from './roles';
 import { read } from './state';
 
@@ -59,4 +60,28 @@ describe('word reaches a grown hero who has done nothing yet', () => {
     feel(s, 'hl_miller_odo', 45); s.flags['outing:helped:odo'] = true; season(); season();
     expect(s.log.filter(l => /has something to ask you/.test(l.text))).toHaveLength(1);
   });
+});
+
+describe('pupils and a retirement', () => {
+  const H = 'hl_reeve_hollis';
+  const taught = (key: string, way: string) => {
+    const s = adult(); s.flags[`folk:${key}`] = 'hl_miller_odo'; s.flags[`folk:${key}:since`] = 0; s.sys.outings = { v: 1, train: { [key]: { n: 3, way, at: 0 } } } as never; return s;
+  };
+  it('what a pupil is given follows the way learnt, once', () => {
+    for (const key of ['nan', 'joss', 'aldous', 'hazel']) for (const way of LESSONS.find(l => l.key === key)!.ways) for (const pick of ['take', 'more']) {
+      const s = taught(key, way.id), scene = `ou_pupil_${key}_${way.id}`;
+      expect(all('event').some(e => e.id === scene) && all('event').some(e => e.id === `${scene}_after`), scene).toBe(true);
+      expect(asks(s, 'hl_miller_odo').map(a => a.scene)).toContain(scene);
+      const gold = s.gold; go(s, `pupil.${key}.${pick}`); expect(s.flags[`outing:heard:pupil_${key}`]).toBe(pick); expect(s.gold - gold).toBe(pick === 'take' ? 45 : 0);
+      expect(asks(s, 'hl_miller_odo').map(a => a.scene)).not.toContain(scene);
+    }
+  });
+  const retired = () => { const s = adult(); s.npcs[H].role = 'retired'; return s; };
+  it.each([['trusted', 'chair'], ['plain', 'help'], ['cool', 'side']] as const)('the retirement falls %s', (side, way) => {
+    const s = retired(); if (side === 'trusted') s.flags[trustFlag('hollis')] = 'debts'; if (side === 'cool') feel(s, H, -10);
+    expect(retireDue(s, read(s))).toBe(side); expect(asks(s, H).map(a => a.scene)).toContain(`ou_retire_${side}`);
+    tellTrust(s, read(s)); tellTrust(s, read(s)); expect(s.log.filter(l => /handed in notice/.test(l.text))).toHaveLength(1);
+    go(s, `retire.hollis.${way}`); expect(s.flags['outing:heard:retire']).toBe(way); expect(retireDue(deserialize(serialize(s, 0)), read(s))).toBeUndefined();
+  });
+  it('nothing is said while she holds office', () => { const s = adult(); expect(retireDue(s, read(s))).toBeUndefined(); });
 });

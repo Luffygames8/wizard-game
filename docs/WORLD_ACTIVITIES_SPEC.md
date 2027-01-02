@@ -152,3 +152,5 @@ Bridge day leaves things to see: after the lamps choice, `scenery:custom_bridge_
 
 ## How you have treated people
 Each of Odo, Wren, Hollis and Bramble can, once, show a grown New Life hero something they keep for those they trust (standing 30 and help actually given), with two different results. Someone wronged (standing -5 or lower; for Wren also flushing the otters or felling the beech) has it out instead: amends take a day and clear it; standing by the deed means trust later needs standing 50. Two who have let you in turn out for a public work: half the price or half the hours.
+
+Nan, Joss, Aldous and Hazel each have something for a pupil who saw all three lessons through, different for each way taught, and talk differently to them every winter after. If Reeve Hollis retires (the business rule), the town is told once: she holds the seal because nobody will take it, and what she offers follows your history with her; taking the second chair makes later cases worth a little more.
