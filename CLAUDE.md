@@ -114,6 +114,14 @@ requirements and quality standards are unchanged.
   lost by ageing, no automatic morality; leave room for infiltration, cooperation, betrayal and opposition, and keep apprentice succession and
   indefinite play. Do **not** define the whole organisation, its leader, ideology or final storyline without further creative review.
 
+## Figma (owner, 2027-01-02)
+Figma is connected (free Starter plan, View seat) for interface design, visual references and implementation. ChatGPT remains design advisor,
+art director and independent quality reviewer; Claude implements, preserving the existing architecture and functionality.
+- Never start a paid subscription or purchase, and do not use Figma's AI generation tools (they draw on credits).
+- Read calls are limited (Figma lists up to 20 a month, shared by every thread), so the systems and interface thread owns Figma use: read a
+  design only when the owner or ChatGPT supplies a specific link, take what is needed in one pass and save it in the repository.
+- Designs are references to adapt. Development never waits for them unless the owner says so.
+
 ## Parallel development (owner, 2026-12-28)
 
 Four project threads work on their own branches: art (`claude/art-development`), world (`claude/world-development`), systems and interface
