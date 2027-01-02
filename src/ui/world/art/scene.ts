@@ -23,7 +23,7 @@ const make = (w: number, h: number): Canvas => { if (typeof OffscreenCanvas !== 
 
 /** Where each sprite gives light, as [x, y, radius] in its own pixels: lanterns and lit windows. */
 export const LIGHTS: Record<string, [number, number, number][]> = {
-  lamp_post: [[6, 11, 44]], lamp_banner: [[6, 11, 44]], shelter: [[71, 30, 34]], hearth: [[25, 42, 40]], shrine: [[17, 36, 18], [47, 36, 18]],
+  lamp_post: [[6, 11, 44]], lamp_banner: [[6, 11, 44]], shelter: [[71, 30, 34]], hearth: [[25, 42, 40]], b2_hearth: [[40, 55, 44]], b2_bar: [[12, 10, 22]], b2_candles: [[10, 8, 22]], shrine: [[17, 36, 18], [47, 36, 18]],
   inn: [[65, 140, 28], [122, 140, 28], [44, 95, 14], [140, 95, 14], [44, 142, 14], [140, 142, 14], [92, 88, 14], [44, 71, 10], [139, 71, 10]],
   cottage: [[61, 115, 18], [105, 108, 16]], mill_body: [[57, 140, 15], [83, 140, 15], [77, 83, 13], [32, 67, 10], [123, 98, 12]],
 };
@@ -399,7 +399,7 @@ export class ArtScene {
     this.drawActorShadow(c, cx, cy, px, py);
     c.drawImage(this.pack.hero.img, f.x, f.y, f.w, f.h, Math.round(px - f.ax - cx), Math.round(py - f.ay - cy), f.w, f.h);
   }
-  /** Set by the renderer only when the 96x144 trial is asked for (trial96.ts). */
+  /** The 96x144 characters (trial96.ts), once loaded; until then, and with ?hd=0, the small art is drawn. */
   trial: TrialArt | null = null;
   private drawTrial(c: Ctx, cx: number, cy: number, px: number, py: number, key: TrialKey): boolean {
     if (!this.trial) return false;

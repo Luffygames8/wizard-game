@@ -1,0 +1,405 @@
+{
+  "tilePixels": 32,
+  "status": "private test candidate",
+  "assets": [
+    {
+      "id": "mb_in_floor_wood",
+      "file": "sprites/floor_wood.png",
+      "width": 32,
+      "height": 32,
+      "anchor": "top-left",
+      "sourceRect": [
+        54,
+        58,
+        158,
+        162
+      ],
+      "atlasRect": [
+        21,
+        22,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "mb_in_floor_stone",
+      "file": "sprites/floor_stone.png",
+      "width": 32,
+      "height": 32,
+      "anchor": "top-left",
+      "sourceRect": [
+        272,
+        58,
+        156,
+        162
+      ],
+      "atlasRect": [
+        74,
+        22,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "mb_in_wall",
+      "file": "sprites/wall.png",
+      "width": 64,
+      "height": 64,
+      "anchor": "bottom-center",
+      "sourceRect": [
+        491,
+        31,
+        196,
+        199
+      ],
+      "atlasRect": [
+        127,
+        6,
+        64,
+        64
+      ]
+    },
+    {
+      "id": "mb_in_wall_window",
+      "file": "sprites/wall_window.png",
+      "width": 64,
+      "height": 64,
+      "anchor": "bottom-center",
+      "sourceRect": [
+        755,
+        31,
+        197,
+        199
+      ],
+      "atlasRect": [
+        212,
+        6,
+        64,
+        64
+      ]
+    },
+    {
+      "id": "mb_in_door_mat",
+      "file": "sprites/door_mat.png",
+      "width": 45,
+      "height": 63,
+      "anchor": "bottom-center",
+      "sourceRect": [
+        1025,
+        35,
+        154,
+        215
+      ],
+      "atlasRect": [
+        297,
+        6,
+        45,
+        63
+      ]
+    },
+    {
+      "id": "mb_in_low_wall",
+      "file": "sprites/low_wall.png",
+      "width": 64,
+      "height": 23,
+      "anchor": "bottom-center",
+      "sourceRect": [
+        1245,
+        134,
+        242,
+        86
+      ],
+      "atlasRect": [
+        363,
+        26,
+        64,
+        23
+      ]
+    },
+    {
+      "id": "mb_in_bar",
+      "file": "sprites/bar.png",
+      "width": 128,
+      "height": 55,
+      "anchor": "bottom-center",
+      "sourceRect": [
+        109,
+        315,
+        462,
+        198
+      ],
+      "atlasRect": [
+        36,
+        92,
+        128,
+        55
+      ]
+    },
+    {
+      "id": "mb_in_keg_shelf",
+      "file": "sprites/keg_shelf.png",
+      "width": 96,
+      "height": 56,
+      "anchor": "bottom-center",
+      "sourceRect": [
+        654,
+        309,
+        348,
+        204
+      ],
+      "atlasRect": [
+        200,
+        92,
+        96,
+        56
+      ]
+    },
+    {
+      "id": "mb_in_hearth",
+      "file": "sprites/hearth.png",
+      "width": 80,
+      "height": 73,
+      "anchor": "bottom-center",
+      "sourceRect": [
+        1111,
+        278,
+        280,
+        256
+      ],
+      "atlasRect": [
+        332,
+        83,
+        80,
+        73
+      ]
+    },
+    {
+      "id": "mb_in_round_table",
+      "file": "sprites/round_table.png",
+      "width": 64,
+      "height": 54,
+      "anchor": "bottom-center",
+      "sourceRect": [
+        44,
+        592,
+        172,
+        146
+      ],
+      "atlasRect": [
+        8,
+        175,
+        64,
+        54
+      ]
+    },
+    {
+      "id": "mb_in_stool",
+      "file": "sprites/stool.png",
+      "width": 22,
+      "height": 25,
+      "anchor": "bottom-center",
+      "sourceRect": [
+        298,
+        627,
+        78,
+        90
+      ],
+      "atlasRect": [
+        79,
+        189,
+        22,
+        25
+      ]
+    },
+    {
+      "id": "mb_in_bed",
+      "file": "sprites/bed.png",
+      "width": 48,
+      "height": 61,
+      "anchor": "bottom-center",
+      "sourceRect": [
+        459,
+        566,
+        145,
+        184
+      ],
+      "atlasRect": [
+        109,
+        171,
+        48,
+        61
+      ]
+    },
+    {
+      "id": "mb_in_rug",
+      "file": "sprites/rug.png",
+      "width": 96,
+      "height": 51,
+      "anchor": "bottom-center",
+      "sourceRect": [
+        672,
+        607,
+        230,
+        121
+      ],
+      "atlasRect": [
+        165,
+        176,
+        96,
+        51
+      ]
+    },
+    {
+      "id": "mb_in_teacher_desk",
+      "file": "sprites/teacher_desk.png",
+      "width": 84,
+      "height": 57,
+      "anchor": "bottom-center",
+      "sourceRect": [
+        965,
+        580,
+        241,
+        164
+      ],
+      "atlasRect": [
+        269,
+        173,
+        84,
+        57
+      ]
+    },
+    {
+      "id": "mb_in_chalkboard",
+      "file": "sprites/chalkboard.png",
+      "width": 80,
+      "height": 59,
+      "anchor": "bottom-center",
+      "sourceRect": [
+        1266,
+        576,
+        231,
+        170
+      ],
+      "atlasRect": [
+        360,
+        172,
+        80,
+        59
+      ]
+    },
+    {
+      "id": "mb_in_pupil_desk",
+      "file": "sprites/pupil_desk.png",
+      "width": 80,
+      "height": 53,
+      "anchor": "bottom-center",
+      "sourceRect": [
+        52,
+        823,
+        242,
+        159
+      ],
+      "atlasRect": [
+        24,
+        245,
+        80,
+        53
+      ]
+    },
+    {
+      "id": "mb_in_pupil_stool",
+      "file": "sprites/pupil_stool.png",
+      "width": 20,
+      "height": 23,
+      "anchor": "bottom-center",
+      "sourceRect": [
+        364,
+        865,
+        71,
+        83
+      ],
+      "atlasRect": [
+        129,
+        260,
+        20,
+        23
+      ]
+    },
+    {
+      "id": "mb_in_bookcase",
+      "file": "sprites/bookcase.png",
+      "width": 62,
+      "height": 70,
+      "anchor": "bottom-center",
+      "sourceRect": [
+        508,
+        788,
+        181,
+        204
+      ],
+      "atlasRect": [
+        173,
+        237,
+        62,
+        70
+      ]
+    },
+    {
+      "id": "mb_in_wall_map",
+      "file": "sprites/wall_map.png",
+      "width": 60,
+      "height": 46,
+      "anchor": "bottom-center",
+      "sourceRect": [
+        767,
+        797,
+        229,
+        176
+      ],
+      "atlasRect": [
+        259,
+        249,
+        60,
+        46
+      ]
+    },
+    {
+      "id": "mb_in_globe",
+      "file": "sprites/globe.png",
+      "width": 30,
+      "height": 43,
+      "anchor": "bottom-center",
+      "sourceRect": [
+        1083,
+        808,
+        126,
+        181
+      ],
+      "atlasRect": [
+        343,
+        250,
+        30,
+        43
+      ]
+    },
+    {
+      "id": "mb_in_candles",
+      "file": "sprites/candles.png",
+      "width": 26,
+      "height": 49,
+      "anchor": "bottom-center",
+      "sourceRect": [
+        1330,
+        791,
+        102,
+        194
+      ],
+      "atlasRect": [
+        398,
+        247,
+        26,
+        49
+      ]
+    }
+  ]
+}

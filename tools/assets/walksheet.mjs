@@ -1,6 +1,6 @@
 /**
  * One-step check of a delivered walk sheet: cuts it, measures turning alignment, stride and arm swing, and draws it walking at game size.
- * Development only; writes into --out, and into the off-by-default ?hd experiment only with --install.
+ * Development only; writes into --out, and replaces the standard hero only with --install.
  *
  *   node tools/assets/walksheet.mjs --out OUT --sheet walk.png            one sheet, rows down,left,right,up (change with --rows)
  *   node tools/assets/walksheet.mjs --out OUT --down d.png --left l.png --right r.png --up u.png      one strip per direction
@@ -75,10 +75,10 @@ for (const [name, delay] of [['game-size', 70], ['slowed', 350]]) {
   await sharp(Buffer.concat(raw), { raw: { width: pictures[0].w, height: pictures[0].h * pictures.length, channels: 4, pageHeight: pictures[0].h } }).webp({ lossless: true, delay: pictures.map(() => delay), loop: 0 }).toFile(`${out}/${name}.webp`);
 }
 
-if (process.argv.includes('--install')) {   // into the ?hd experiment only: the same files the trial already reads
-  const dir = 'src/art/trial96/walk'; const get = (d, p) => frames[d].find(x => x.pose === p).img;
-  for (const [d, side] of [['left', 'left'], ['right', 'right']]) for (const [p, n] of [['A', 'stepA'], ['I', 'stand'], ['B', 'stepB']]) await writePng(get(d, p), `${dir}/${side}_${n}.png`);
-  for (const [d, n] of [['down', 'front'], ['up', 'back']]) { for (const [i, p] of ['A', 'A', 'I', 'I', 'B', 'B', 'I', 'I'].entries()) await writePng(get(d, p), `${dir}/${n}_${i}.png`); await writePng(get(d, 'I'), `${dir}/${n}_stand.png`); }
-  console.log('installed into the ?hd experiment; review with git diff before keeping it');
+if (process.argv.includes('--install')) {   // the standard hero (src/art/hero), three frames a direction
+  const FACE = { down: 's', left: 'w', right: 'e', up: 'n' };
+  if (cw !== 96) throw new Error('--install takes 96x144 cells');
+  for (const d of DIRS) for (const [p, n] of [['A', 'stepA'], ['I', 'idle'], ['B', 'stepB']]) await writePng(frames[d].find(x => x.pose === p).img, `src/art/hero/hero_${FACE[d]}_${n}.png`);
+  console.log('installed as the hero; review with git diff before keeping it');
 }
 console.log(report.warnings.length ? report.warnings.join('\n') : 'no measured problems; watch the previews');

@@ -12,7 +12,7 @@ import { EMPTY_GEOMETRY, drawOverlay } from './overlay';
 import { cameraFor, computeScale, fitViewport, pointerToPoint, pointerToTile, type ScaleResult } from './viewport';
 import { artMapFor } from './art/artMaps';
 import { lookFor } from './art/villagers';
-import { loadTrial, trialKey, trialRequested, type TrialArt } from './art/trial96';
+import { loadTrial, trialKey, trialRequested, villagerTrial, type TrialArt } from './art/trial96';
 import { loadArt, type ArtPack } from './art/atlas';
 import { ArtScene, rowKey, type Actor } from './art/scene';
 
@@ -60,9 +60,9 @@ export class CanvasRenderer implements WorldRenderer {
   private resolveReady!: () => void; ready: Promise<void> = new Promise(r => { this.resolveReady = r; });
   private onVis = () => { if (document.visibilityState === 'visible') { this.lastFrameT = 0; this.wake(); } };
 
-  /** the 96x144 sprite trial (?hd=1): while its sprites are loaded, the backing picture is drawn at `res` device pixels per logical pixel */
-  private trial: TrialArt | null = null; private res = 1; private trialMode = trialRequested();
-  /** the sharper character layer laid over the world canvas (?hd=1 only), and what was drawn on it last frame */
+  /** the 96x144 characters (trial96.ts): with ?hd=full, while its sprites are loaded, the backing picture is drawn at `res` device pixels per logical pixel */
+  private trial: TrialArt | null = null; private res = 1; private trialMode = trialRequested(); private trialVillagers = villagerTrial();
+  /** the sharper character layer laid over the world canvas (unless ?hd=0), and what was drawn on it last frame */
   private chars: HTMLCanvasElement | null = null; private charsUsed: { x: number; y: number; w: number; h: number }[] = [];
 
   constructor(cfg: WorldConfig = DEFAULT_CONFIG) { this.cfg = { ...cfg }; this.baseTilePx = cfg.tilePx; }
@@ -306,7 +306,7 @@ export class CanvasRenderer implements WorldRenderer {
     const foot = { x: this.vis.x * T + T / 2, y: this.vis.y * T + T - 3 };
     const actors: Actor[] = v.npcs.map(n => ({
       sortY: rowKey(n.y, T),
-      draw: (c: Ctx) => scene.drawVillager(c, cx, cy, n.x * T + T / 2, n.y * T + T - 3, this.npcFacing(n, v), lookFor(n), trialKey(n)),
+      draw: (c: Ctx) => scene.drawVillager(c, cx, cy, n.x * T + T / 2, n.y * T + T - 3, this.npcFacing(n, v), lookFor(n), this.trialVillagers ? trialKey(n) : null),
     }));
     actors.push({ sortY: rowKey(this.walk && this.walk.ty > this.walk.fy ? this.walk.ty : this.vis.y, T), draw: (c: Ctx) => scene.drawHero(c, cx, cy, foot.x, foot.y, v.player.facing, walk) });
     scene.trial = this.trial;
