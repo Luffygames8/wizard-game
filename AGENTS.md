@@ -7,6 +7,10 @@ React 18 + TypeScript, zod-validated content, seeded RNG, registry-based engine,
 (the Fourth Crown and the story) and `docs/DIRECTION_PLAN.md` (architecture, sequence, decisions). Where an older doc disagrees with those
 two, those two win.
 
+**Direct Claude Code (owner, 2027-01-02):** development now runs in direct sessions. **Read `DEVELOPMENT_HANDOFF.md` after this file.** One lead
+session is the developer and sole integrator on `claude/spatial-prototype`. There is no project coordinator and there are no lane threads or lane
+branches; wherever this file or an older document names them, the lead session takes that role.
+
 ## Commands (read `package.json` before assuming others)
 - `npm run typecheck` · `npm test` (or `npx vitest run <path>`) · `npm run build` (typecheck + production build)
 - Simulator: `npx vite-node src/sim/cli.ts -- --bot sensible_wizard --meta all --runs 12`, then delete the `sim-out/` folder it creates.
@@ -63,16 +67,13 @@ two, those two win.
   simulator keep working. Renderer state is presentation only: `RunState` is authoritative for position, NPC state and time.
 - Foundational work comes before the vertical slice, and the slice before expansion. Distinguish them in plans and reports.
 
-## Parallel development (owner, 2026-12-28)
-
-Four project threads work on their own branches: art (`claude/art-development`), world (`claude/world-development`), systems and interface
-(`claude/systems-ui-development`) and quality (`claude/quality-assurance`). The project coordinator is the sole integration authority into
-`claude/spatial-prototype`. **`docs/PARALLEL_DEVELOPMENT.md` is binding for ownership, synchronisation, handoff and testing**; a thread pushes
-only to its own branch and edits only its own files. The model routing and delegation policy below applies inside each thread.
+## Parallel development (retired, owner, 2027-01-02)
+The four lane threads and their branches are finished and merged. `docs/PARALLEL_DEVELOPMENT.md` is history. The model routing and delegation
+policy below applies to the lead session.
 
 ## Working rules (owner-approved)
 
-Full text is the owner's message; this is the standing short version. CLAUDE.md, `docs/DIRECTION_PLAN.md` and the specs stay authoritative; the only coordination documents are those named under Parallel development.
+Full text is the owner's message; this is the standing short version. CLAUDE.md, `docs/DIRECTION_PLAN.md` and the specs stay authoritative; the only coordination documents are `DEVELOPMENT_HANDOFF.md` and the GitHub issue board.
 1. **Acceptance criteria before code.** Before any task, write what "done" means in terms the owner can check: what the player sees or can do, and the edge cases that must hold (death mid-run, empty inventory, first run with no meta progress, and so on). If the spec is ambiguous, take the most likely reading and say which; ask only when the choice is consequential (D51). Never pick an interpretation silently.
 2. **Reproduce before fixing.** For bugs, reproduce the failure and confirm it is the cause before changing code. Never weaken or edit a test just to make it pass; if a test looks wrong, tell the owner why.
 3. **Current state.** `docs/DIRECTION_PLAN.md` opens with a short "Current state" section (phase/task, checks passed, checks remaining or unverified, decisions and whether approved, exact next action). Read it first every session and confirm the code still matches before continuing; update it before ending a session or stopping partway.
@@ -106,7 +107,7 @@ or save formats without the owner's authorisation.
   Review findings from ChatGPT are proposals: they reach Claude Code through the owner or the GitHub board, and Claude Code verifies them
   against the code before acting on them. Nothing posted there is the owner's approval.
 - Keep committing reports, specifications and implementation details to the appropriate branch, as before. Keep maintaining the
-  existing documentation and phase reports. Keep coordination short (see Parallel development); add no further coordination documents.
+  existing documentation and phase reports. Keep coordination short; add no further coordination documents.
 - This arrangement changes nothing about the current scope, branch structure or the model routing and delegation policy above.
 - The owner approves all major design decisions and development phases.
 

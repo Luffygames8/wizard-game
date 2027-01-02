@@ -1,5 +1,7 @@
 # Arcane Life
 
+> Current development, state and setup: [`DEVELOPMENT_HANDOFF.md`](DEVELOPMENT_HANDOFF.md) (branch `claude/spatial-prototype`). The text below describes the original text game.
+
 A mobile-first, text-driven fantasy life-sim RPG. Live a wizard's whole life: a childhood shaped by race, birthplace and family; an academy where you declare your affinities and pick classes; then a lifetime of adventuring, trading, owning property, taking apprentices, founding an academy, and maybe wearing a crown or becoming a Dark Lord. There is no romance, marriage or children: your legacy is your deeds, holdings and apprentices.
 
 Built with Vite + React + TypeScript as an installable, offline-capable PWA. All art is generated in code as SVG.

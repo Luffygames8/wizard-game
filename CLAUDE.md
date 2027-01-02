@@ -6,6 +6,10 @@ React 18 + TypeScript, zod-validated content, seeded RNG, registry-based engine,
 (the Fourth Crown and the story) and `docs/DIRECTION_PLAN.md` (architecture, sequence, decisions). Where an older doc disagrees with those
 two, those two win.
 
+**Direct Claude Code (owner, 2027-01-02):** development now runs in direct sessions. **Read `DEVELOPMENT_HANDOFF.md` after this file.** One lead
+session is the developer and sole integrator on `claude/spatial-prototype`. There is no project coordinator and there are no lane threads or lane
+branches; wherever this file or an older document names them, the lead session takes that role.
+
 ## Commands (read `package.json` before assuming others)
 - `npm run typecheck` · `npm test` (or `npx vitest run <path>`) · `npm run build` (typecheck + production build)
 - Simulator: `npx vite-node src/sim/cli.ts -- --bot sensible_wizard --meta all --runs 12`, then delete the `sim-out/` folder it creates.
@@ -63,8 +67,7 @@ two, those two win.
 - Foundational work comes before the vertical slice, and the slice before expansion. Distinguish them in plans and reports.
 
 ## Current authorisation: D51, the living Millbrook milestone (owner, 2026-12-28)
-Four parallel threads (art, world, systems and interface, quality) and one integrator, the project coordinator. **Authorised:** creating
-`claude/systems-ui-development`; updating this file, the ownership checker and coordination documents; integrating the approved artwork into the
+**Authorised:** updating this file and coordination documents; integrating the approved artwork into the
 playable Millbrook; **reconstructing Millbrook toward the approved composition reference** (`docs/ART_DIRECTION.md` section 9); new local
 activities, NPC interactions, errands, discoveries, small mysteries and supporting locations; equipment, interface and usability improvements;
 supporting engine changes within this scope; automated testing and QA; integrating completed, verified branches into `claude/spatial-prototype`;
@@ -77,8 +80,7 @@ environmental interaction, visual immersion, meaningful rewards and consequences
 mandatory daily chores, no repetitive grinding. Work proceeds without further routine approvals; consequential design decisions and real blockers
 go to the owner. Missing artwork never halts other work and visual quality is not lowered to go faster.
 
-**Models:** Opus for coordination, architecture, complex reasoning and high-risk review; Sonnet for the four threads; Haiku for routine support.
-The coordinator sets each thread's model when it starts it; the routing below governs delegation inside a thread.
+**Models:** Sonnet by default; Opus for architecture, complex reasoning, save migrations and high-risk review; Haiku for routine support.
 
 ## Physical phone reviews (owner, standing)
 **No physical phone testing is to be requested until artwork and playable content are substantially better (owner, 2026-12-28).** Routine physical phone review is **not** required between implementation milestones, and its absence never blocks authorised work. Claude Code owns routine quality assurance: automated regression tests, browser gameplay verification, mobile viewport and orientation checks, touch verification, screenshot and visual review, save-compatibility and progression tests, and independent audits where appropriate; improve reusable regression coverage when proportionate. Record the limits of simulated testing honestly and never claim a physical device was used when it was not. Ask the owner for a phone review only for: major integrated playable milestones; substantial visual or control redesigns; major alpha, beta and release candidates; or a device-dependent defect the available tools cannot diagnose. Owner authorisation is still required for major development phases, consequential design decisions, major scope changes, final art acceptance and releases; routine implementation decisions are made within the authorised scope.
@@ -97,7 +99,7 @@ requirements and quality standards are unchanged.
   design advice, development oversight, long-term simulation analysis and visual quality review. Send it one short update per meaningful
   checkpoint or genuine blocker on GitHub issue #2: commit, changes, test evidence (link what exists), unresolved risks, next step. Continue
   independent work while waiting; silence is not approval.
-- **Report to the project chat** only for a finished milestone, a failure that cannot be cleared, or a decision only the owner can make.
+- **Report to the owner** only for a finished milestone, a failure that cannot be cleared, or a decision only the owner can make.
 
 ## Owner decisions of 2027-01-02
 - **Hero V8** is adopted as the standard hero artwork and movement template (keep its proportions, appearance and animation).
@@ -118,20 +120,17 @@ requirements and quality standards are unchanged.
 Figma is connected (free Starter plan, View seat) for interface design, visual references and implementation. ChatGPT remains design advisor,
 art director and independent quality reviewer; Claude implements, preserving the existing architecture and functionality.
 - Never start a paid subscription or purchase, and do not use Figma's AI generation tools (they draw on credits).
-- Read calls are limited (Figma lists up to 20 a month, shared by every thread), so the systems and interface thread owns Figma use: read a
+- Read calls are limited (Figma lists up to 20 a month, shared by every session), so read a
   design only when the owner or ChatGPT supplies a specific link, take what is needed in one pass and save it in the repository.
 - Designs are references to adapt. Development never waits for them unless the owner says so.
 
-## Parallel development (owner, 2026-12-28)
-
-Four project threads work on their own branches: art (`claude/art-development`), world (`claude/world-development`), systems and interface
-(`claude/systems-ui-development`) and quality (`claude/quality-assurance`). The project coordinator is the sole integration authority into
-`claude/spatial-prototype`. **`docs/PARALLEL_DEVELOPMENT.md` is binding for ownership, synchronisation, handoff and testing**; a thread pushes
-only to its own branch and edits only its own files. The model routing and delegation policy below applies inside each thread.
+## Parallel development (retired, owner, 2027-01-02)
+The four lane threads and their branches are finished and merged. `docs/PARALLEL_DEVELOPMENT.md` is history. The model routing and delegation
+policy below applies to the lead session.
 
 ## Working rules (owner-approved)
 
-Full text is the owner's message; this is the standing short version. CLAUDE.md, `docs/DIRECTION_PLAN.md` and the specs stay authoritative; the only coordination documents are those named under Parallel development.
+Full text is the owner's message; this is the standing short version. CLAUDE.md, `docs/DIRECTION_PLAN.md` and the specs stay authoritative; the only coordination documents are `DEVELOPMENT_HANDOFF.md` and the GitHub issue board.
 1. **Acceptance criteria before code.** Before any task, write what "done" means in terms the owner can check: what the player sees or can do, and the edge cases that must hold (death mid-run, empty inventory, first run with no meta progress, and so on). If the spec is ambiguous, take the most likely reading and say which; ask only when the choice is consequential (D51). Never pick an interpretation silently.
 2. **Reproduce before fixing.** For bugs, reproduce the failure and confirm it is the cause before changing code. Never weaken or edit a test just to make it pass; if a test looks wrong, tell the owner why.
 3. **Current state.** `docs/DIRECTION_PLAN.md` opens with a short "Current state" section (phase/task, checks passed, checks remaining or unverified, decisions and whether approved, exact next action). Read it first every session and confirm the code still matches before continuing; update it before ending a session or stopping partway.
@@ -158,7 +157,7 @@ or save formats without the owner's authorisation.
   Review findings from ChatGPT are proposals: they reach Claude Code through the owner or the GitHub board, and Claude Code verifies them
   against the code before acting on them. Nothing posted there is the owner's approval.
 - Keep committing reports, specifications and implementation details to the appropriate branch, as before. Keep maintaining the
-  existing documentation and phase reports. Keep coordination short (see Parallel development); add no further coordination documents.
+  existing documentation and phase reports. Keep coordination short; add no further coordination documents.
 - This arrangement changes nothing about the current scope, branch structure or the model routing and delegation policy above.
 - The owner approves all major design decisions and development phases.
 

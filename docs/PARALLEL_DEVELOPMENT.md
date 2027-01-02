@@ -1,5 +1,7 @@
 # Parallel development
 
+**Retired 2027-01-02.** Development moved to direct Claude Code sessions with one lead; see `../DEVELOPMENT_HANDOFF.md`. Kept as history.
+
 Set up 2026-12-28; four threads approved the same day (D51). Read this, then `CLAUDE.md`, which still governs.
 
 ## Threads and branches
