@@ -127,3 +127,10 @@
 - A walk asked for to a person (card, Opportunities, Go to) speaks to them on arrival when gifts are the only other thing on offer.
 - One errand round by touch (Odo, Wren, Odo): 12 taps, against 16 going through Opportunities and 14 using Go to.
 - Left alone: desk study, XP, the menu when a person has work to hand over or take, reply pages that report a change.
+
+## Twenty-fifth slice: small and sideways screens
+Measured in Chromium with world 723e280 merged (568x320, 320x568, 664x390, 844x390).
+- Conversations: the 70 longest scenes show every choice without scrolling on small phones (very short landscape splits text and answers into two columns).
+- A long answer keeps Continue on screen.
+- End of life: who carries on sits right under the cause of death (it was below the fold at every size).
+- Walk card, warning line and person menus were sound. The Start menu and Saved lives scroll as lists.
