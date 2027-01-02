@@ -121,3 +121,9 @@
 
 ## Twenty-third slice (ended life with an apprentice)
 - QA: the auto slot was cleared when a life ended, so a reload on the end screen lost the apprentice. It is now kept while there is a successor: Continue and Load open the end screen. Unit test only.
+
+## Twenty-fourth slice: fewer taps in a town day
+- Work just taken on, or moved to its next step, shows the "Next" card with a walk button where the hero stands (before: Start, Opportunities, the row's walk). The goal toast is not said on top of it.
+- A walk asked for to a person (card, Opportunities, Go to) speaks to them on arrival when gifts are the only other thing on offer.
+- One errand round by touch (Odo, Wren, Odo): 12 taps, against 16 going through Opportunities and 14 using Go to.
+- Left alone: desk study, XP, the menu when a person has work to hand over or take, reply pages that report a change.

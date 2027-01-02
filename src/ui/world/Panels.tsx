@@ -44,6 +44,8 @@ export function talkRows(inter: Extract<Interaction, { kind: 'talk' }>, perform:
   }
   return { rows, folded };
 }
+/** Gifts are the only other thing on offer: someone who set out to speak to this person can be taken straight to it. */
+export const onlyGifts = (inter: Extract<Interaction, { kind: 'talk' }>) => talkRows(inter, () => undefined).rows.every(r => r.id.startsWith('social_gift'));
 /** Nothing to choose but talking: a menu with one button is only an extra tap. */
 export const onlyTalk = (inter: Extract<Interaction, { kind: 'talk' }>) => talkRows(inter, () => undefined).rows.length === 0;
 

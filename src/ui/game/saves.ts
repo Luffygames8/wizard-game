@@ -24,7 +24,7 @@ const display = (type: 'race' | 'class' | 'location', id: string) => (find(type,
 export function describeRun(s: RunState): LifeInfo {
   if (!s || typeof s.runId !== 'string' || typeof s.hero?.name !== 'string' || typeof s.clock?.turn !== 'number') throw new Error('The save is missing parts of the character.');
   return {
-    name: s.hero.name, race: display('race', s.hero.race), className: display('class', s.hero.class), ageYears: Math.floor(s.hero.ageSeasons / 4),
+    name: s.hero.name, race: display('race', s.hero.race), className: s.hero.class ? display('class', s.hero.class) : '', ageYears: Math.floor(s.hero.ageSeasons / 4),
     location: display('location', s.location), when: formatTime(s), runId: s.runId, ended: s.status === 'ended', ...(s.status === 'ended' && successors(s).length ? { heirs: true } : {}),
   };
 }
@@ -84,5 +84,5 @@ export function previewImport(text: string): ImportPreview {
 }
 
 /** Sentence for a slot card: who, where, when. */
-export function lifeLine(i: Partial<LifeInfo>): string { return `${i.name}, ${i.race} ${i.className}, age ${i.ageYears}`; }
+export function lifeLine(i: Partial<LifeInfo>): string { return `${i.name}, ${[i.race, i.className].filter(Boolean).join(' ')}, age ${i.ageYears}`; }
 export function placeLine(i: Partial<LifeInfo>): string { return `${i.location} · ${i.when}`; }

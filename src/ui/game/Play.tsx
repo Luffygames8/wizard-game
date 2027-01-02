@@ -25,7 +25,7 @@ import EventModal, { VictoryCard } from './EventModal';
 import { DialogueBox } from '../rpg/dialogue/DialogueBox';
 import { knownPlaces, type Place } from '../rpg/places/goTo';
 import { passedNotice } from './passed';
-import { changes, finished, laterLine, leadLine, noteOffered, offeredLeads, planLead, snapshot, type Snapshot, offerTimes, countOffer, stepOf } from '../onboarding/afterPlan';
+import { changes, finished, movedOn, laterLine, leadLine, noteOffered, offeredLeads, planLead, snapshot, type Snapshot, offerTimes, countOffer, stepOf } from '../onboarding/afterPlan';
 import { before, consequences } from '../onboarding/consequences';
 import { walkFor } from '../rpg/opportunities/walk';
 import { firstDaysGoal } from '../onboarding/firstDays';
@@ -42,7 +42,7 @@ import { MapPage } from '../rpg/map/MapPage';
 import { JournalPage } from '../rpg/journal/JournalPage';
 import RecordsPage from '../rpg/RecordsPage';
 import OpportunitiesPage from '../rpg/opportunities/OpportunitiesPage';
-import { currentOpportunities, type Opportunity } from '../rpg/opportunities/source';
+import { currentOpportunities, rowPerson, type Opportunity } from '../rpg/opportunities/source';
 import { installKeyRouting } from '../rpg/input';
 import { BottomPanel, ChoiceRows, type MenuEntry } from '../rpg/components';
 import { useToast } from './App';
@@ -133,6 +133,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
     // learnt by doing: the hint about getting about has nothing left to say once someone or something has been walked up to
     if ((id === 'spatial_talk' || id === 'spatial_look') && !settings.seenHints.includes('move')) changeSettings({ ...settings, seenHints: [...settings.seenHints, 'move'] });
     const before = activitySeq(s); const earlier = id === 'end_season' ? snapshot(s) : undefined; const from = { minutes: totalMinutes(s), season: calendar(s).season };
+    const had = safe(() => currentOpportunities(s)) ?? [];
     const r = drive({ kind: 'action', args: [id, params] });
     if (!r) { setPicker(null); return; }
     if (!r.ok) { toast(r.msg ?? 'You cannot do that now.', 'bad'); return; }
@@ -149,6 +150,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
       if (said) toast(said, 'info');
     }
     if (earlier) afterTime(earlier);
+    else if (!s.pending) offerNext(had, (params as { npc?: string } | undefined)?.npc);
     setPicker(null);
   });
   const onAction = (a: ActionMenuEntry) => {
@@ -220,24 +222,33 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   });
   // while the first days are still being found, skipping time and leaving for an academy are not the first things offered
   const later = (id: string) => (id === 'week' || id === 'apply') && !!safe(() => firstDaysGoal(s));
+  // an outing is finished inside its scenes: compare the list before the first of them with the list once they are all closed
+  const scene = useRef<{ before: Snapshot; rows: Opportunity[]; npc?: string }>();
+  useEffect(() => {
+    if (s.pending) { scene.current ??= { before: snapshot(s), rows: safe(() => currentOpportunities(s)) ?? [], npc: s.pending.npc }; return; }
+    const was = scene.current; scene.current = undefined;
+    const done = was && finished(was.rows, safe(() => currentOpportunities(s)) ?? [])[0];
+    if (was && !done) offerNext(was.rows, was.npc);
+    if (was && done) { const after = laterLine(done); setPlanned({ title: `${done.state === 'done' ? 'Finished' : 'Done for now'}: ${done.title}`, lines: [...changes(was.before, s), ...(after ? [after] : [])] }); }
+  }, [s.pending, s]);
   // a new goal is announced once, when the screen is free; the Start menu keeps it in view
   const goal = safe(() => currentGoal(s, opportunities));
   const told_goal = useRef<string | undefined>(undefined);
+  /** set while a card offering the next walk is up */
+  const offering = useRef(false);
   useEffect(() => {
     // not over an open menu or page, where it would sit on the way out (the menu shows the goal itself)
     if (s.pending || covered || menuOpen || page || picker || goal === told_goal.current) return;
     told_goal.current = goal;
-    if (goal) toast(`Next: ${goal}`, 'info');
+    if (goal && !offering.current) toast(`Next: ${goal}`, 'info');   // not said twice: the card with its walk button says it
   }, [goal, s.pending, covered, menuOpen, page, picker, s, toast]);
-  // an outing is finished inside its scenes: compare the list before the first of them with the list once they are all closed
-  const scene = useRef<{ before: Snapshot; rows: Opportunity[] }>();
-  useEffect(() => {
-    if (s.pending) { scene.current ??= { before: snapshot(s), rows: safe(() => currentOpportunities(s)) ?? [] }; return; }
-    const was = scene.current; scene.current = undefined;
-    const done = was && finished(was.rows, safe(() => currentOpportunities(s)) ?? [])[0];
-    if (was && done) { const after = laterLine(done); setPlanned({ title: `${done.state === 'done' ? 'Finished' : 'Done for now'}: ${done.title}`, lines: [...changes(was.before, s), ...(after ? [after] : [])] }); }
-  }, [s.pending, s]);
   const hint = settings.hints && !covered && !s.pending && !s.queue.length && !menuOpen && !page && !picker ? safe(() => nextHint(s, settings.seenHints)) : undefined;
+  /** work just taken on, or moved to its next step, offers the walk where the hero stands (not back to whoever they are with) */
+  function offerNext(had: Opportunity[], with_?: string) {
+    const next = movedOn(had, safe(() => currentOpportunities(s)) ?? []);
+    offering.current = !!next && !!walkTarget(next) && rowPerson(s, next)?.id !== with_;
+    if (offering.current) setPlanned({ title: 'Next', lines: [], leadId: next!.id });
+  }
   // one tap to go on with the routine last chosen; it stops for the same things and answers nothing
   const carry = !covered && !s.pending && !s.queue.length && !menuOpen && !page && !picker && !s.flags['plan:held'] && safe(() => routineOpen(s)) ? safe(() => lastRoutine(s)) : undefined;
   /** the card after time has been let pass: a child's plan, or a grown character's season */

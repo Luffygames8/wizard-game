@@ -1,3 +1,4 @@
+import { lifeLine } from './saves';
 import { useEffect, useMemo, useState } from 'react';
 import type { RunState } from '../../core';
 import { autoHoldsLife, continueSummary, getMeta, hasContinue, nameOf, bootIssues } from './engine';
@@ -35,7 +36,7 @@ export default function Title({ onNew, onContinue, onLegacy, onPrototype, onProt
         {can && sum && (
           <button className="btn primary big" onClick={onContinue}>
             Continue
-            <span className="btn-sub">{sum.name}, {sum.race} {sum.className}, age {sum.ageYears}{sum.heirs ? '. Choose who carries on.' : ''}</span>
+            <span className="btn-sub">{lifeLine(sum)}{sum.heirs ? '. Choose who carries on.' : ''}</span>
           </button>
         )}
         <button className={`btn big ${can ? '' : 'primary'}${armedWhich === 'new' ? ' armed' : ''}`} onClick={() => { if (autoFull && armedWhich !== 'new') { setArmed('new'); return; } onNew(); }}>{armedWhich === 'new' ? 'Tap again to replace your autosave' : 'New life'}{armedWhich === 'new' && <span className="btn-sub">The life in your Autosave slot will be overwritten. Lives in Slots 1 to 3 are safe.</span>}</button>

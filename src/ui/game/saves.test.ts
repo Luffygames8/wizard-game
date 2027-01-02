@@ -6,7 +6,7 @@ import { describe, it, expect } from 'vitest';
 import { memoryStorage, newRun, saveRun, serialize, slotKey, exportCode, SAVE_VERSION, type RunState, type Slot } from '../../core';
 import { metaFor } from '../../sim/sim';
 import { boot } from '../../core/boot';
-import { ACTIVE_KEY, MAX_IMPORT_CHARS, continueSlot, describeSlots, exportText, loadSlot, previewImport } from './saves';
+import { ACTIVE_KEY, MAX_IMPORT_CHARS, continueSlot, describeSlots, lifeLine, exportText, loadSlot, previewImport } from './saves';
 import { autosave, getActiveSlot, loadChosen, saveToSlot, setActiveSlot, store, autoHoldsLife } from './engine';
 
 boot();
@@ -137,5 +137,11 @@ describe('autosave goes to the active slot only (engine)', () => {
     const orig = store.set; store.set = () => { throw new Error('quota'); };
     try { expect(saveToSlot(life(28), '1')).toMatch(/Could not save/); } finally { store.set = orig; }
     expect(describeSlots(store)[1].name).toBe('Safe');
+  });
+});
+
+describe('a life with no calling', () => {
+  it('leaves the calling out of its line', () => {
+    expect(lifeLine({ name: 'Maren', race: 'Human', className: '', ageYears: 19 })).toBe('Maren, Human, age 19');
   });
 });

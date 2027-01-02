@@ -45,6 +45,11 @@ export function finished(before: Opportunity[], after: Opportunity[]): Opportuni
   return after.filter(o => (o.state === 'done' || o.state === 'waiting') && before.some(b => b.id === o.id && (b.state === 'open' || b.state === 'active')));
 }
 
+/** A row that has just come under way, or whose next step has moved somewhere else: worth offering to walk to. */
+export function movedOn(before: Opportunity[], after: Opportunity[]): Opportunity | undefined {
+  return after.find(o => o.state === 'active' && !before.some(b => b.id === o.id && b.state === 'active' && b.where === o.where));
+}
+
 const TIMES = 2;
 /** A row at its present step. */
 export const stepOf = (o: Opportunity) => `${o.id}|${leadLine(o) ?? o.hint ?? ''}`;

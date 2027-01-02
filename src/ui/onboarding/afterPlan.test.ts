@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { boot } from '../../core/boot';
 import type { RunState } from '../../core';
 import type { Opportunity } from '../rpg/opportunities/source';
-import { changes, finished, noteOffered, offeredLeads, planLead, stepOf, snapshot } from './afterPlan';
+import { changes, finished, movedOn, noteOffered, offeredLeads, planLead, stepOf, snapshot } from './afterPlan';
 
 const row = (id: string, state: Opportunity['state'], extra: object = {}): Opportunity => ({ id, kind: 'job', title: id, place: 'millbrook', where: '', state, ...extra });
 const life = (value: number, gold = 0) => ({ flags: {}, sys: {}, hero: { startAge: 10 }, clock: { turn: 0 }, gold, inventory: [], relations: { a: { value } }, npcs: { a: { name: 'Wren' } } } as unknown as RunState);
@@ -37,5 +37,15 @@ describe('a suggestion passed over', () => {
     expect(planLead([row], 'millbrook', [], { [stepOf(row)]: 1 })).toBe(row);
     expect(planLead([row], 'millbrook', [], { [stepOf(row)]: 2 })).toBeUndefined();
     expect(planLead([{ ...row, hint: 'b' }], 'millbrook', [], { [stepOf(row)]: 2 })).toBeDefined();
+  });
+});
+
+describe('work that has just come under way', () => {
+  const at = (id: string, state: 'open' | 'active', where: string) => ({ ...row(id, state), where });
+  it('is noticed when taken on or when its next step moves, and not when nothing changed', () => {
+    expect(movedOn([at('a', 'open', 'Odo')], [at('a', 'active', 'Nan')])?.id).toBe('a');
+    expect(movedOn([at('a', 'active', 'Nan')], [at('a', 'active', 'Joss')])?.id).toBe('a');
+    expect(movedOn([at('a', 'active', 'Nan')], [at('a', 'active', 'Nan')])).toBeUndefined();
+    expect(movedOn([], [at('a', 'open', 'Nan')])).toBeUndefined();
   });
 });
