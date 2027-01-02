@@ -15,6 +15,8 @@ import { AFTERS, type AfterKey } from '../../data/outings/after.table';
 import { afterLook, current } from './after';
 import { customBy, customLook, customScene, HAND_ON_AT, pleased, yearOf } from './custom';
 import { shelfDue, wildAt, wildLook } from './wild';
+import { HOW } from '../../data/outings/roles.table';
+import { bringer, caseDue, HOW_COIN, workDue } from './roles';
 import { GROWN_PATH, type PathWay } from '../../data/outings/temper.grown.content';
 import { SHELF, WILD, type Who } from '../../data/outings/wild.table';
 import { beatById, gate, showSit, sitLook, tellerNpc } from './sit';
@@ -91,6 +93,8 @@ export function asks(s: RunState, npc: string): Ask[] {
     const g = GROWN_PATH[way], who = g.npc === 'teacher' ? teacherOf(s) : g.npc;
     if (who === npc && s.flags[`temper:path:${way}`] && !s.flags[`temper:after:${way}`]) add(`path_${way}`, g.label, `ou_path_${way}`);
   }
+  const matter = caseDue(s, o); if (matter && bringer(s, matter.by) === npc) add(`case_${matter.id}`, `Hear them out: ${matter.title.toLowerCase()}`, `ou_case_${matter.id}`);
+  const work = workDue(s, o); if (work?.ready && bringer(s, 'hl_reeve_hollis') === npc) add(`work_${work.work.id}`, work.work.title, `ou_work_${work.work.id}_${work.stage}`);
   const shelf = shelfDue(o, npc); if (shelf) add(`shelf_${shelf}`, 'See what they made of your finds', `ou_shelf_${shelf}`);
   return out;
 }
@@ -386,6 +390,34 @@ function take(s: RunState, step: string, ctx: Ctx) {
     s.flags[`temper:after:${way}`] = take; wait(HOUR); grow(60);
     if (take === 'learn') learn([g.craft, 60], 'once'); else bond(who, 12);
   };
+  /** a case brought to a settled adult: once each, one a season */
+  const caseStep = (id: string, pick?: string) => {
+    const c = caseDue(s, o); if (!c || c.id !== id) return;
+    const x = c.choices.find(v => v.id === pick); if (!x) return;
+    wait(HOUR); grow(45);
+    if (x.gold) fx({ op: 'gold', amount: Math.max(x.gold, -s.gold) });   // a light purse pays what it holds
+    for (const [npc, amount] of Object.entries(x.rel ?? {})) if (here(s, npc)) bond(npc, amount);
+    update(s, u => { u.roles = { ...u.roles, cases: { ...u.roles?.cases, [id]: x.id }, at: s.clock.turn }; });
+  };
+  /** a public work: the plan, the building a season later, the opening after that. What is built stays built. */
+  const workStep = (id: string, pick?: string) => {
+    const d = workDue(s, o); if (!d?.ready || d.work.id !== id) return;
+    const set = (work: NonNullable<OutingState['roles']>['work']) => update(s, u => { u.roles = { ...u.roles, cases: u.roles?.cases ?? {}, work }; });
+    if (d.stage === 'plan') { if (!d.work.plan.some(p => p[0] === pick)) return; wait(HOUR); grow(40); set({ id, plan: pick!, at: s.clock.turn }); return; }
+    const st = o.roles!.work!;
+    if (d.stage === 'build') {
+      if (!HOW.some(h => h[0] === pick)) return;
+      if (pick === 'coin') { if (s.gold < HOW_COIN) return; fx({ op: 'gold', amount: -HOW_COIN }); grow(40); }
+      else if (pick === 'hands') { wait(6 * HOUR); grow(90); learn([PRACTICE.work.plank[0], 40], 'once'); }
+      else { for (const npc of [HOLLIS, ODO, WREN, BRAMBLE]) if (here(s, npc)) bond(npc, 2); grow(60); }
+      set({ ...st, how: pick!, at: s.clock.turn }); return;
+    }
+    if (pick !== 'words' && pick !== 'child') return;
+    wait(2 * HOUR); grow(120);
+    if (pick === 'words') { for (const npc of [HOLLIS, ODO]) if (here(s, npc)) bond(npc, 5); } else for (const npc of [WREN, BRAMBLE]) if (here(s, npc)) bond(npc, 5);
+    s.flags[`outing:work:${id}`] = st.plan; s.flags[`scenery:work_${id}_${st.plan}`] = true;
+    update(s, u => { u.roles = { cases: u.roles?.cases ?? {}, ...(u.roles?.at !== undefined ? { at: u.roles.at } : {}), built: s.clock.turn }; });
+  };
   /** what someone made of the finds they were given: once each */
   const shelfStep = (who: string) => {
     const v = SHELF[who as Who]; if (!v || shelfDue(o, v.npc) !== who || !here(s, v.npc)) return;
@@ -559,6 +591,8 @@ function take(s: RunState, step: string, ctx: Ctx) {
       if (verb === 'sit') sitStep(what, ending);
       if (verb === 'wild') wildStep(what, ending);
       if (verb === 'shelf') shelfStep(what);
+      if (verb === 'case') caseStep(what, ending);
+      if (verb === 'work') workStep(what, ending);
       if (verb === 'path') pathStep(what, ending);
       if (verb === 'custom') customStep(what, ending);
       if (verb === 'folk') folkStep(what, ending);
