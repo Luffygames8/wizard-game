@@ -133,3 +133,23 @@ Note: a child's planned time always ends at 06:00, so the route reaches midnight
 - Pupil and retirement scenes: 14 of 14 (8 pupil ways, 6 retirement answers), portrait and landscape, reload, not offered again.
 - Succession without a calling works with `56998f9` plus systems `6fb2ea2`, both by touch. `56998f9` alone still lacks the heir-slot fix.
 - Not covered: second answers in trust scenes, WebKit, winter "after" pupil lines.
+
+## 2027-01-02: one whole life by touch on 1e89f2c (Chromium, not a physical phone)
+
+Creation, childhood, adulthood, natural death at 241, heir chosen, heir's first year, reload checks along the way (all unchanged, no page errors).
+`scripts/keymoments.mjs` (old save; end of life; app closed; heir chosen; reload) passes 18/18 in Chromium, both orientations.
+**Not run in WebKit:** it is not installed here. Ask: add `node scripts/keymoments.mjs --both` to `game-review.yml` after the build.
+
+Ranked problems (owner in brackets):
+1. [integration: social + world trust] Townspeople betray a grown hero at random (Odo at 16, Wren at 17; `betrayalRoll`, any relation >= 6 with
+   loyalty < 25). Relation drops to <= -45, so `trust.wronged` then treats the hero as the wrongdoer ("You know what you did").
+2. [world] The town dies and is not replaced (Hollis ~26, all four long before the elf's death; town work ends with Hollis), yet "Word in Millbrook"
+   keeps announcing the dead (Nan's dye works, next Reeve) every few seasons for about 150 years.
+3. [world] Dull stretches: after about 35, little but "Let the season pass"; 11 to 15 offered one errand only.
+4. [ui + integration] Apprenticeship and so succession is out of reach from town play: 19 years of errands gave rank 1; apprentices need 4 or 5;
+   "Take an apprentice" is not in the Millbrook menu. (An apprentice added by hand sent assassins repeatedly over an unpaid stipend.)
+5. [ui] Confusions: the 29-year-old heir gets the "Sixteen" hint; "Next: Meet your teacher" repeats for years and after reloads; diary wording
+   differs from the menu row; 8 to 10 row menus.
+
+Job complications (world 5ce31b5): `twist.test.ts` passes; three met by touch and resolved. One unkept promise: sluice "carry it to Odo" says
+"He will not let you pay for anything all week", and nothing gives that.

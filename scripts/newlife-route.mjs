@@ -2,6 +2,7 @@
 // usage: npm run build && node scripts/newlife-route.mjs [--both] [--webkit]    (CHROME_PATH for a preinstalled Chromium)
 // `window.__arcane.snapshot()` and the autosave are only READ; every input is a tap on a visible control.
 import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { preview } from 'vite';
 const req = createRequire(import.meta.url);
@@ -154,4 +155,8 @@ try {
   await new Promise(done => server.httpServer.close(done));
 }
 console.log(`${results.filter(r => r.ok).length} passed, ${failed} failed`);
+// QA: the key moments (old save, end of life, heir after reload) run in the same engines, so CI covers them in WebKit too
+if (process.argv.includes('--both')) {
+  try { execFileSync('node', [new URL('./keymoments.mjs', import.meta.url).pathname, '--both'], { stdio: 'inherit' }); } catch { failed++; }
+}
 process.exit(failed ? 1 : 0);
