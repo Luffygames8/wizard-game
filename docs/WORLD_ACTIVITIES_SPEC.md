@@ -96,7 +96,14 @@ a time, chosen as the season turns from its own seeded stream; left for three se
 answer leaves a line that a townsperson says afterwards. A hero who never touched an outing gets nothing made for them. State: `s.sys.outings.sit`
 (additive; save version unchanged). Measured headlessly, a hero who answers each one gets a new scene in 30 of 40 seasons from age 10 and never waits
 more than one season; six of the 36 tellings remain after ten years. Finite by design: the twelve threads do not repeat. Not included: anything about the
-antagonist organisation, which has no code and is not authorised.
+antagonist organisation (its first local piece is described below).
+
+## A careful hand (first local piece of the antagonist organisation, DJ 2027-01-02)
+A courteous clerk at the east-road waystation pays small debts in exchange for notes about children. New Life, age 11 and up. Quiet until looked into;
+nothing is timed. Any three of five clues (milestone, west stone, lookout, miller, gardener) bring him; up to four ways to look closer; five ways to
+settle it (read aloud, ask each child first, help place one, talk him round, change the page). One matter a year later; one thread to Aldermere's
+letter-office. The town keeps what was done (`org:*`); a successor hears it without credit. Deliberately open for creative review: the organisation's
+name, leader, creed and ending. Code: `src/systems/outings/thread.ts`, `src/data/outings/thread.*.ts`.
 
 ## Yearly town customs
 
@@ -159,4 +166,4 @@ Nan, Joss, Aldous and Hazel each have something for a pupil who saw all three le
 For a grown New Life hero, about every other season one of Odo's rounds, Wren's basket or the Reeve's town work turns up a complication in place of the plain scene (same number of taps, no extra experience). Twelve in all (data/outings/twist.table.ts). Some ways need a skill at rank 1 or help once given; a way that solves it ends it for good, a muddle can recur after two years. Results: coin, draughts, regard, a sighting to look for, or the old mark under the bridge.
 
 ## The weighty matters of a long life
-From fifty, a New Life hero is brought one at a time of thirteen matters, each once and each rooted in their own history (works they saw built, a toll they set, a pupil, a successor in town, trust, their own age). The next waits five years below 80, nine below 130, sixteen after. Nothing expires and nothing is lost by passing time. data/outings/late.table.ts.
+From fifty, a New Life hero is brought one at a time, out of sixteen matters, each once and rooted in their history or, for the oldest, their great age; several may not come before a set age so they spread to about two hundred. The next waits five years below 80, nine below 130, sixteen after. Nothing expires and nothing is lost by passing time. data/outings/late.table.ts.

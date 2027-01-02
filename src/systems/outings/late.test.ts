@@ -33,11 +33,14 @@ describe('the weighty matters of a long life', () => {
     }
   });
   it('comes seldom, seldomer with age, waits when ignored, and never repeats', () => {
-    const s = full(49); season(s); expect(lateDue(s)).toBeUndefined();
+    const s = full(49); s.hero.race = 'elf';   // only the long-lived see two hundred
+    season(s); expect(lateDue(s)).toBeUndefined();
     for (let i = 0; i < 4; i++) season(s); const first = lateDue(s)!.id; for (let i = 0; i < 40; i++) season(s); expect(lateDue(s)!.id).toBe(first);
     const seen: { id: string; age: number }[] = [];
     for (let i = 0; i < 160 * 4; i++) { const m = lateDue(s); if (m) { seen.push({ id: m.id, age: s.hero.ageSeasons / 4 }); answer(s, 0); } season(s); }
-    expect(new Set(seen.map(x => x.id)).size).toBe(seen.length); expect(seen.length).toBeGreaterThanOrEqual(8);
+    expect(new Set(seen.map(x => x.id)).size).toBe(seen.length); expect(seen.length).toBeGreaterThanOrEqual(11);
+    // spread over the whole life: something still comes in each later half-century
+    for (const from of [80, 130, 170]) expect(seen.some(x => x.age >= from && x.age < from + 50), `after ${from}`).toBe(true);
     seen.slice(1).forEach((x, i) => expect(x.age - seen[i].age).toBeGreaterThanOrEqual(lateGap(seen[i].age)));
   });
   it('grows from history: a hero with none is brought little, and old lives nothing', () => {
