@@ -64,6 +64,18 @@ export const SCENERY: Record<SceneryKey, { map: string; parts: SceneryProp[] }> 
 /** a pennant above the place where a matter is waiting (`matter_<mark id>`), drawn over everything: trees stand in front of several of these places */
 const waiting = (mark: string): SceneryProp => ({ ...at(0, 0)('banner_purple', 13, -12), layer: 'overhead', mark });
 
+/** Where something small lies waiting to be noticed (`glint_<mark id>`): the marks named that this map has. No sprite; the renderer twinkles there now and then. */
+export function glintSpots(map: { byPos: ReadonlyMap<number, { id: string; x: number; y: number }> }, keys: readonly string[]): { x: number; y: number }[] {
+  const ids = new Set(keys.filter(k => k.startsWith('glint_')).map(k => k.slice(6)));
+  return ids.size ? [...map.byPos.values()].filter(m => ids.has(m.id)).map(({ x, y }) => ({ x, y })) : [];
+}
+/** One twinkle every GLINT_EVERY ms, GLINT_FOR ms long: 0 for nothing, 1 small, 2 full. Each spot has its own offset. */
+export const GLINT_EVERY = 3600, GLINT_FOR = 480;
+export function glintSize(t: number, x: number, y: number): 0 | 1 | 2 {
+  const p = (t + ((x * 977 + y * 613) % GLINT_EVERY)) % GLINT_EVERY;
+  return p >= GLINT_FOR ? 0 : p < GLINT_FOR / 4 || p >= (GLINT_FOR * 3) / 4 ? 1 : 2;
+}
+
 /** The pieces to draw on a map for the changes named; unknown names, and marks the map does not have, are ignored. */
 export function sceneryProps(map: { id: string; byPos: ReadonlyMap<number, { id: string; x: number; y: number }> }, keys: readonly string[]): ArtProp[] {
   const marks = new Map([...map.byPos.values()].map(m => [m.id, m]));

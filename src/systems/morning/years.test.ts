@@ -56,7 +56,7 @@ describe('the years between', () => {
     for (let seed = 1; seed <= 6; seed++) {
       const s = morning(seed);
       const got = childhood(s); for (const age of [12, 13, 14, 15]) expect(got.filter(g => g.age === age).length, `seed ${seed} age ${age}`).toBeGreaterThan(0);
-      expect(got.every(g => g.id.startsWith('yr_'))).toBe(true); expect(got.some(g => /question|teach_me/.test(g.id))).toBe(false);
+      expect(got.every(g => /^(yr|temper|asked)_/.test(g.id))).toBe(true); expect(got.some(g => /question|teach_me/.test(g.id))).toBe(false);
     }
   });
   it('speaks from what was chosen', () => {

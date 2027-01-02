@@ -36,7 +36,7 @@ const DAY = 24 * 60;
 // ------------------------------------------------------------------ one life and its counters
 interface Life { s: RunState; taps: number; walk: number; opened: number; ids: Set<string>; chosen: Map<string, number>; fights: number; stuck: Record<string, number>; by: Record<string, number>; looking?: boolean; replies?: ReturnType<typeof memory>; known: Set<string> }
 const life = (s: RunState): Life => ({ s, known: new Set(), replies: CUTS ? memory() : undefined, taps: 0, walk: 0, opened: 0, ids: new Set(), chosen: new Map(), fights: 0, stuck: {}, by: {} });
-const REFUSE = /^(Not |No,|I have to go|See you|Let me think)|Still thinking/;
+const REFUSE = /^(Not |No,|I have to go|See you|Let me think|Leave it for now|Another time)|Still thinking/;
 type Answer = 'explore' | 'plain';
 
 /** Answer whatever is open: one tap per choice, one per Continue. `explore` takes the least-taken answer that is not a refusal; `plain` the simulator driver's neutral answer. */
@@ -70,7 +70,7 @@ function settle(l: Life, mode: Answer, mine?: string) {
 const pos = (s: RunState) => { ensureSpatial(s); return spatial(s)!; };
 function walkTo(l: Life, x: number, y: number): boolean {
   const s = l.s, map = pos(s).map;
-  for (let hop = 0; hop < 8; hop++) {
+  for (let hop = 0; hop < 20; hop++) {
     const p = pos(s), m = mapById(p.map)!;
     const left = Math.max(0, Math.min(m.width - VIEW.w, p.x - VIEW.w / 2)), top = Math.max(0, Math.min(m.height - VIEW.h, p.y - VIEW.h / 2));
     const onScreen = x >= left && x < left + VIEW.w && y >= top && y < top + VIEW.h;
@@ -108,7 +108,7 @@ function goMap(l: Life, to: string): boolean {
   }
   return pos(l.s).map === to;
 }
-const MAPS = ['millbrook', 'millbrook_school', 'millbrook_inn'];
+const MAPS = ['millbrook', 'millbrook_school', 'millbrook_inn', 'millbrook_road'];
 /** Who can be spoken to now, without moving anyone. */
 function people(s: RunState): { id: string; map: string }[] { ensureSpatial(s); return MAPS.flatMap(map => npcsOnMap(s, map).map(n => ({ id: n.id, map }))); }
 /** Walk up to a person (tap on them), then tap Talk. */
@@ -413,7 +413,7 @@ function later(seed: number) {
       const before = snap(l);
       try { f(l); } catch (e) { notes.push(`seed ${seed} ${name} to ${UNTIL}: ${(e as Error).message}`); }
       const o = (l.s.sys.outings ?? {}) as { sit?: { done?: object }; train?: Record<string, { n: number }>; custom?: Record<string, { n: number }> };
-      push(`${name} | ${i ? STAGES[i - 1] : 16}-${STAGES[i]}`, { ...measure(l, before, 'adult'), matters: Object.keys(o.sit?.done ?? {}).length, customs: Object.values(o.custom ?? {}).reduce((a, c) => a + c.n, 0), lessons: Object.values(o.train ?? {}).reduce((a, c) => a + c.n, 0) });
+      push(`${name} | ${i ? STAGES[i - 1] : 16}-${STAGES[i]}`, { ...measure(l, before, 'adult'), matters: Object.keys(o.sit?.done ?? {}).length, customs: Object.values(o.custom ?? {}).reduce((a, c) => a + c.n, 0), lessons: Object.values(o.train ?? {}).reduce((a, c) => a + c.n, 0), finds: Object.keys((o as { wild?: { got?: object } }).wild?.got ?? {}).length });
       if (ageYears(l.s) < UNTIL) { notes.push(`seed ${seed} ${name}: stopped at ${ageYears(l.s)} (${l.s.status}, ${l.s.location})`); break; }
     }
   }
@@ -481,7 +481,7 @@ const ORDER = ['child: idle', 'child: routine', 'child: active', 'child: active 
 function report() {
 if (LATER) {
   const mean = (rows: Row[], k: string) => rows.reduce((a, r) => a + r[k], 0) / rows.length;
-  const cols = ['days', 'taps', 'disc', 'xp', 'level', 'gold', 'items', 'rel', 'net', 'distinct', 'matters', 'customs', 'lessons'];
+  const cols = ['days', 'taps', 'disc', 'xp', 'level', 'gold', 'items', 'rel', 'net', 'distinct', 'matters', 'customs', 'lessons', 'finds'];
   console.log(`\n${SEEDS.length} seeds. Means per stretch; matters, customs and lessons are running totals since birth.\n`);
   console.log(`| strategy | ages | ${cols.join(' | ')} | lives |\n|${'---|'.repeat(cols.length + 3)}`);
   for (const k of Object.keys(results).sort((a, b) => a.split(' | ')[1].localeCompare(b.split(' | ')[1]))) console.log(`| ${k} | ${cols.map(c => Math.round(mean(results[k], c))).join(' | ')} | ${results[k].length} |`);

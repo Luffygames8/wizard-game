@@ -2,7 +2,7 @@
  * What each outing offers now, and what each step of it does. Pure reads of the run, plus one `apply` for the `outing` effect.
  * Rules (docs/WORLD_ACTIVITIES_SPEC.md): nothing expires; a repeatable job pays at most once a season; one-off finds pay once per life.
  */
-import { advanceMinutes, ageYears, applyEffects, withDerivedRng, calendar, COMING_OF_AGE, gainCharXp, HOUR, seasonName, type Ctx, type RunState } from '../../core';
+import { advanceMinutes, ageYears, applyEffects, withDerivedRng, calendar, COMING_OF_AGE, gainCharXp, HOUR, seasonName, type Ctx, type RunState, isOpeningLife } from '../../core';
 import type { Effect } from '../../data/schemas';
 import { read, update, type OutingState, type StoryKey } from './state';
 import { CHAPTERS, chapterStage, FINDS, findOf, errandLook, findLook, grownAsks, npcOf, WORK, WORK_BONUS, WORK_PAY } from './grown';
@@ -14,6 +14,9 @@ import { ALMANAC, ALMANAC_AT, MENDS, TOWN_JOBS, TOWN_PAY, townAsk, townJob, town
 import { AFTERS, type AfterKey } from '../../data/outings/after.table';
 import { afterLook, current } from './after';
 import { customBy, customLook, customScene, HAND_ON_AT, pleased, yearOf } from './custom';
+import { shelfDue, wildAt, wildLook } from './wild';
+import { GROWN_PATH, type PathWay } from '../../data/outings/temper.grown.content';
+import { SHELF, WILD, type Who } from '../../data/outings/wild.table';
 import { beatById, gate, showSit, sitLook, tellerNpc } from './sit';
 import { FOLK } from '../../data/outings/folk.table';
 import { folkAsking, lessonDue } from './folk';
@@ -39,6 +42,7 @@ export const ROUND_PAY = { child: 1, grown: 4 } as const;
 export const KEPT_SILVER = 25, FINDER_SHARE = 10;
 export const ROUTINE_MAX = 60;
 
+const teacherOf = (s: RunState) => s.flags['morning:teacher'] as string | undefined;
 export const isChild = (s: RunState) => ageYears(s) < COMING_OF_AGE;
 export const paidThisSeason = (s: RunState, at: number | undefined) => at === s.clock.turn;
 export const herbFor = (o: OutingState) => HERBS[o.basket.n % HERBS.length][0];
@@ -82,6 +86,12 @@ export function asks(s: RunState, npc: string): Ask[] {
   const own = storyAsk(o, npc); if (own) add(own.id, own.label, own.scene);
   for (const g of grownAsks(s, o, npc)) add(g.id, g.label, g.scene);
   for (const g of regardAsks(s, o, npc)) add(g.id, g.label, g.scene);
+  // who they were as a child, come back to (data/outings/temper.grown.content.ts): only once grown, only for a yes
+  if (ageYears(s) >= COMING_OF_AGE) for (const way of Object.keys(GROWN_PATH) as PathWay[]) {
+    const g = GROWN_PATH[way], who = g.npc === 'teacher' ? teacherOf(s) : g.npc;
+    if (who === npc && s.flags[`temper:path:${way}`] && !s.flags[`temper:after:${way}`]) add(`path_${way}`, g.label, `ou_path_${way}`);
+  }
+  const shelf = shelfDue(o, npc); if (shelf) add(`shelf_${shelf}`, 'See what they made of your finds', `ou_shelf_${shelf}`);
   return out;
 }
 
@@ -89,10 +99,11 @@ export function asks(s: RunState, npc: string): Ask[] {
 export const ventureReady = (s: RunState, o: OutingState) => ageYears(s) >= VENTURE_AGE && !!o.den.friend && here(s, o.den.friend);
 
 /** The scene looking at this spot opens now, if any. Pure. */
+/** a seasonal find lies at a spot only when nothing else is to be done there (a hint that something comes at another hour can wait) */
 export function lookScene(s: RunState, spot: string): string | undefined {
   const got = outingScene(s, spot);
   // a matter of the town’s waits behind anything in hand, but not behind a leaving, a sighting or a stone that will still be there tomorrow
-  return got && !/^ou_(left_|see_|hint_|den_left|stone_|find_)/.test(got) ? got : sitLook(s, read(s), spot) ?? customLook(s, read(s), spot) ?? got;
+  return got && !/^ou_(left_|see_|hint_|den_left|stone_|find_)/.test(got) ? got : sitLook(s, read(s), spot) ?? customLook(s, read(s), spot) ?? (got && !got.startsWith('ou_hint_') ? got : wildLook(s, read(s), spot) ?? got);
 }
 function outingScene(s: RunState, spot: string): string | undefined {
   const carter = hennaLook(s, read(s), spot); if (carter) return carter;
@@ -151,6 +162,8 @@ function take(s: RunState, step: string, ctx: Ctx) {
   const helped = (npc: string) => { s.flags[`outing:helped:${SHORT[npc] ?? 'odo'}`] = true; };   // they talk to a grown helper differently
   const xp = (n: number) => gainCharXp(s, n, 'exploration');
   const wait = (min: number) => advanceMinutes(s, min);
+  /** What a grown New Life hero gains in themselves from town life, on top of skills. Every use is limited by a season or by once a life, so it cannot be farmed. */
+  const grow = (n: number) => { if (child || !isOpeningLife(s)) return; xp(n); ctx.notes.push(`+${n} experience`); };
   /** grown heroes only: what the doing taught them (practice.ts) */
   const learn = ([system, n]: readonly [string, number], how: 'field' | 'once' | 'discovery' = 'field') => {
     if (child) return;
@@ -195,7 +208,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
       if (what === 'do' && w.stage === 1) { wait(30); update(s, u => { u.grown.work.stage = 2; }); }
       if (what === 'report' && w.stage === 2) {
         fx({ op: 'gold', amount: WORK_PAY + (o.grown.ch.hollis === 3 ? WORK_BONUS : 0) }); warm(HOLLIS);
-        learn(PRACTICE.work[WORK[w.n % WORK.length].id as keyof typeof PRACTICE.work]);
+        learn(PRACTICE.work[WORK[w.n % WORK.length].id as keyof typeof PRACTICE.work]); grow(25);
         update(s, u => { u.grown.work = { n: w.n + 1, paid: s.clock.turn }; });
       }
     }
@@ -217,7 +230,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
     if (what === 'gift' && r.cart === 3 && r.gift !== s.clock.turn) {
       fx({ op: 'gold', amount: child ? 1 : 3 });
       if (!child && seasonName(s) === 'spring') fx({ op: 'ingredient', id: 'silverleaf', qty: 1 });
-      learn(PRACTICE.left);
+      learn(PRACTICE.left); grow(10);
       update(s, u => { u.road.gift = s.clock.turn; });
     }
     if (what === 'view' && !r.view) { xp(10); update(s, u => { u.road.view = true; }); }
@@ -358,6 +371,31 @@ function take(s: RunState, step: string, ctx: Ctx) {
     for (const [npc, amount] of Object.entries(c.rel ?? {})) if (here(s, npc)) bond(npc, amount);
     update(s, u => { u.after = { done: { ...u.after?.done, [key]: pick! }, last: s.clock.turn }; });
   };
+  /** a seasonal find: only what lies there now, once */
+  const wildStep = (id: string, to?: string) => {
+    const w = WILD.find(x => x.id === id); if (!w || wildAt(s, o, w.mark) !== w || !to) return;
+    const gift = w.give.find(g => g[0] === to), npc = gift && SHELF[gift[0]].npc;
+    if (to !== 'keep' && (!npc || !here(s, npc))) return;
+    wait(HOUR); xp(30); grow(20);
+    if (npc) { bond(npc, 3); learn([w.craft, 12], 'once'); } else learn([w.craft, 20], 'once');
+    update(s, u => { u.wild = { ...u.wild, got: { ...u.wild?.got, [id]: to } }; });
+  };
+  const pathStep = (way: string, take?: string) => {
+    const g = GROWN_PATH[way as PathWay]; if (!g || child || !s.flags[`temper:path:${way}`] || s.flags[`temper:after:${way}`]) return;
+    const who = g.npc === 'teacher' ? teacherOf(s) : g.npc; if (!who || !here(s, who) || (take !== 'learn' && take !== 'tie')) return;
+    s.flags[`temper:after:${way}`] = take; wait(HOUR); grow(60);
+    if (take === 'learn') learn([g.craft, 60], 'once'); else bond(who, 12);
+  };
+  /** what someone made of the finds they were given: once each */
+  const shelfStep = (who: string) => {
+    const v = SHELF[who as Who]; if (!v || shelfDue(o, v.npc) !== who || !here(s, v.npc)) return;
+    wait(HOUR); bond(v.npc, 8); xp(40); grow(40);
+    if (who === 'wren') fx({ op: 'ingredient', id: 'silverleaf', qty: 3 });
+    else if (who === 'bramble') fx({ op: 'potion', id: 'healing_draught', qty: 1 });
+    else fx({ op: 'gold', amount: who === 'odo' ? 12 : 8 });
+    learn([({ odo: 'smithing', wren: 'alchemy', bramble: 'bond', hollis: 'research' } as const)[who as Who], 40], 'once');
+    update(s, u => { u.wild = { got: u.wild?.got ?? {}, shown: [...(u.wild?.shown ?? []), who] }; });
+  };
   /** a matter that comes back: only the one in front, only a choice open to this hero, once */
   const sitStep = (id: string, pick?: string) => {
     const found = beatById(id); if (!found || o.sit?.cur !== id || o.sit.done[id]) return;
@@ -367,6 +405,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
     if (c.leaves) fx({ op: 'ingredient', id: 'silverleaf', qty: c.leaves });
     if (c.pearl) fx({ op: 'item', id: 'pearl', qty: 1 });
     for (const [key, amount] of Object.entries(c.rel ?? {})) { const npc = tellerNpc(s, key); if (here(s, npc)) bond(npc, amount); }
+    grow(found.n === 2 ? 80 : 30);
     if (found.n === 2) s.flags[`outing:sit:${found.thread.key}`] = c.id;
     update(s, u => { u.sit = { done: { ...u.sit?.done, [id]: { pick: c.id, at: s.clock.turn } }, last: s.clock.turn }; });
     showSit(s);
@@ -377,13 +416,13 @@ function take(s: RunState, step: string, ctx: Ctx) {
     const st = o.custom?.[key], n = st?.n ?? 0;
     if (st && n >= HAND_ON_AT && !st.end) {
       if (pick !== 'give' && pick !== 'keep') return;
-      wait(HOUR); if (pick === 'give' && here(s, u.who)) bond(u.who, 4);
+      wait(HOUR); grow(40); if (pick === 'give' && here(s, u.who)) bond(u.who, 4);
       s.flags[`outing:heard:${key}`] = s.clock.turn;   // last year's remark is not made again
       update(s, x => { x.custom = { ...x.custom, [key]: { ...st, at: s.clock.turn, end: pick === 'give' ? 'given' : 'kept' } }; });
       showSit(s); return;
     }
     const c = u.years[yearOf(n)].choices.find(x => x.id === pick); if (!c) return;
-    wait(HOUR); const who = pleased(u, c.id); if (here(s, who)) bond(who, c.rel);
+    wait(HOUR); grow(30); const who = pleased(u, c.id); if (here(s, who)) bond(who, c.rel);
     update(s, x => { x.custom = { ...x.custom, [key]: { n: n + 1, at: s.clock.turn, pick: c.id, ...(st?.end ? { end: st.end } : {}) } }; });
     showSit(s);
   };
@@ -391,7 +430,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
   const folkStep = (key: string, pick?: string) => {
     const f = FOLK.find(x => x.key === key), c = f?.ask.choices.find(x => x.id === pick), id = s.flags[`folk:${key}`];
     if (!f || !c || typeof id !== 'string' || !folkAsking(s, f)) return;
-    wait(HOUR); s.flags[`folk:${key}:said`] = c.id;
+    wait(HOUR); grow(40); s.flags[`folk:${key}:said`] = c.id;
     if (here(s, id)) bond(id, 4);
     if (here(s, c.also[0])) bond(c.also[0], c.also[1]);
   };
@@ -403,7 +442,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
     if (st && !(st.n === 1 ? way.second : way.third).choices.some(c => c[0] === pick)) return;
     const n = (st?.n ?? 0) + 1;
     wait(HOUR * 3); if (here(s, id)) bond(id, 3);
-    learn([way.practice, [20, 30, 40][n - 1]], 'once');
+    learn([way.practice, [20, 30, 40][n - 1]], 'once'); grow(50);
     update(s, u => { u.train = { ...u.train, [key]: { n, way: way.id, at: s.clock.turn } }; });
   };
   const townStep = (what: string, id?: string) => {
@@ -425,6 +464,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
     learn([j.system, PRACTICE.town * (what === 'third' && j.id === 'shearing' ? 2 : 1)]);
     const first = !o.town.seen.includes(j.id), seen = first ? [...o.town.seen, j.id] : o.town.seen;
     if (first) xp(15);
+    grow(20);
     if (first && seen.length === ALMANAC_AT) {
       fx({ op: 'weapon', id: ALMANAC });
       if (child) s.flags['child_exception:smith_equip'] = s.flags['child_exception:smith_unequip'] = true;
@@ -436,7 +476,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
       if (holds(s, 'wren') && o.regard.draught !== s.clock.turn) { fx({ op: 'potion', id: 'healing_draught', qty: 1 }); warm(WREN); update(s, u => { u.regard.draught = s.clock.turn; }); }
       return;
     case 'goats':
-      if (holds(s, 'bramble') && o.regard.goats !== s.clock.turn) { wait(HOUR); warm(BRAMBLE); learn(PRACTICE.visit); update(s, u => { u.regard.goats = s.clock.turn; }); }
+      if (holds(s, 'bramble') && o.regard.goats !== s.clock.turn) { wait(HOUR); warm(BRAMBLE); learn(PRACTICE.visit); grow(5); update(s, u => { u.regard.goats = s.clock.turn; }); }
       return;
     case 'round.take':
       { const next = roundFor(s, o); if (next && !carrying(s, o) && !paidThisSeason(s, o.round.paid)) update(s, u => { u.round.to = next; u.round.given = false; }); }
@@ -449,7 +489,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
       fx({ op: 'gold', amount: (child ? ROUND_PAY.child : ROUND_PAY.grown) + (o.grown.ch.odo === 3 ? 1 : 0) + (o.wheel.end === 'bound' && o.wheel.step === 6 ? 2 : 0) });   // the second wheel pays, and so does one that runs true
       helped(ODO);
       if (o.round.n === 0) { bond(ODO, 3); xp(15); } else warm(ODO);
-      learn(PRACTICE.round);
+      learn(PRACTICE.round); grow(15);
       update(s, u => { u.round = { n: o.round.n + 1, paid: s.clock.turn }; });
       return;
     }
@@ -465,7 +505,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
       if (o.basket.n === 0) { bond(WREN, 4); xp(15); fx({ op: 'potion', id: 'healing_draught', qty: 1 }); }
       else warm(WREN);
       helped(WREN);
-      learn(PRACTICE.basket);
+      learn(PRACTICE.basket); grow(15);
       update(s, u => { u.basket = { n: o.basket.n + 1, paid: s.clock.turn }; });
       return;
     }
@@ -483,7 +523,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
       update(s, u => { u.wander.stage = 3; });
       return;
     case 'wander.visit':
-      if (o.wander.stage === 3 && !paidThisSeason(s, o.wander.visited)) { warm(BRAMBLE); learn(PRACTICE.visit); update(s, u => { u.wander.visited = s.clock.turn; }); }
+      if (o.wander.stage === 3 && !paidThisSeason(s, o.wander.visited)) { warm(BRAMBLE); learn(PRACTICE.visit); grow(5); update(s, u => { u.wander.visited = s.clock.turn; }); }
       return;
     case 'box.odo': case 'box.hollis': case 'box.kept': {
       if (o.box || o.stones.length !== STONES.length) return;
@@ -517,6 +557,9 @@ function take(s: RunState, step: string, ctx: Ctx) {
       if (verb === 'henna') hennaStep(what, ending);
       if (verb === 'after') afterStep(what, ending);
       if (verb === 'sit') sitStep(what, ending);
+      if (verb === 'wild') wildStep(what, ending);
+      if (verb === 'shelf') shelfStep(what);
+      if (verb === 'path') pathStep(what, ending);
       if (verb === 'custom') customStep(what, ending);
       if (verb === 'folk') folkStep(what, ending);
       if (verb === 'lesson') lessonStep(what, ending);

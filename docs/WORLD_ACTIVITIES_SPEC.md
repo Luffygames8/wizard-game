@@ -122,3 +122,23 @@ whoever is waiting. State: `s.sys.outings.train`, which an apprentice does not i
 Five three-part matters on the same engine, each opening only from something settled before: Nan's red (`folk:nan`), a second mill (`folk:joss`), the Reeve's chair (`folk:hazel`),
 a newcomer (any custom handed on) and your apprentice's own method (a living apprentice). First parts wait for age 36, 38, 42, 46 and 50; ten seasons separate the parts.
 No rewards beyond regard, no deadline, no save change. A successor hears the endings as the predecessor's doing (D21) and is not offered them again.
+
+## What the seasons leave (`src/data/outings/wild.table.ts`)
+Twenty finds, five a season, each at one place, some only at dawn, dusk or night. Found once in a life by going there (New Life heroes only); one missed returns next year.
+Each is given to one of two people, who each make something different of it, or kept (more practice). Four given to one person and they show what they have made of them,
+once, with something back. A find waits behind anything else at its spot. There is no map marker: the diary says only roughly where.
+
+## Character experience from town (grown New Life)
+Testing found that study at the schoolroom desk gave far more character experience than town life. Town now gives it too, only through things limited by a season or by once a life:
+rounds and basket 15 each, town work 25, the season's job 20, visits 5, a yearly custom 30 (the handing-on 40), a later matter 30, 30 and 80, a settled person's question 40, a lesson 50,
+a find 20 (on top of 30), a shelf 40 (on top of 40). Desk study is unchanged. Testing measures the result.
+
+## Who a child is growing into (`src/data/story/temper.ts`)
+Replaces the S5/S8 rule that a warm choice gives +1 closeness and nothing else differs. Every choice in the small and yearly moments leans the child kind, bold, careful or curious;
+a warm one brings that person closer (+3) and leaves one mark, any other leaves two. At six marks of a kind a scene follows once: keep a small thing for good, or grow closer to the guardian.
+The first year's moments now come at a chance of 0.4 a week (was 0.6). New lives call the household adult "your guardian". Counts are flags; no save change.
+
+Seasonal finds also set `scenery:glint_<mark>` while one is lying there (artwork draws a brief glint).
+
+A child who showed a leaning is asked something of it at fourteen (`temper.later.content.ts`: Wren, Odo, the Reeve or the teacher); saying yes brings that person back at sixteen
+with a choice of learning from them or a closer tie (`data/outings/temper.grown.content.ts`). Children may wear what they are given.
