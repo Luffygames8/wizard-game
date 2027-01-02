@@ -18,6 +18,8 @@ import { shelfDue, wildAt, wildLook } from './wild';
 import { HOW } from '../../data/outings/roles.table';
 import { bringer, caseDue, HOW_COIN, workDue } from './roles';
 import { settle, twisted } from './twist';
+import { heirId, newcomerKey } from './heirs';
+import { hasPupil } from './pupil';
 import { TWISTS } from '../../data/outings/twist.table';
 import { backers, HOLLIS_ID, mendFlag, pupilDue, retireDue, trustDue, trustFlag } from './trust';
 import { TIES } from '../../data/outings/trust.table';
@@ -102,6 +104,8 @@ export function asks(s: RunState, npc: string): Ask[] {
   for (const d of trustDue(s, o)) if (d.tie.npc === npc) add(`trust_${d.tie.key}`, d.tie[d.side].label, `ou_trust_${d.tie.key}_${d.side}`);
   for (const p of pupilDue(s, o)) if (p.npc === npc) add(`pupil_${p.key}`, 'Hear what they put by', `ou_pupil_${p.key}_${p.way}`);
   const retired = npc === HOLLIS_ID ? retireDue(s, o) : undefined; if (retired) add('retire', 'Ask about the seal', `ou_retire_${retired}`);
+  const heir = ageYears(s) >= COMING_OF_AGE ? newcomerKey(s, npc) : undefined; if (heir) add(`heir_${heir}`, 'Ask how they are getting on', `ou_heir_${heir}`);
+  if (npc === HOLLIS && s.flags['town:takes_pupil'] && !hasPupil(s)) add('teach', 'Ask about the child at the door', 'ou_pupil_take');
   const shelf = shelfDue(o, npc); if (shelf) add(`shelf_${shelf}`, 'See what they made of your finds', `ou_shelf_${shelf}`);
   return out;
 }
@@ -431,6 +435,13 @@ function take(s: RunState, step: string, ctx: Ctx) {
     else if (way === 'watch') bond(tie.npc, 12);
     else if (way === 'learn') { learn(PRACTICE.story.bramble, 'discovery'); bond(tie.npc, 8); }
   };
+  /** how the one before is spoken of to the one who has their place */
+  const heirStep = (key: string, way?: string) => {
+    const id = heirId(key); if (!id || newcomerKey(s, id) !== key || (way !== 'old' && way !== 'own')) return;
+    wait(2 * HOUR); grow(30); s.flags[`outing:heard:new_${key}`] = way;
+    bond(id, way === 'old' ? 8 : 12);
+    if (way === 'old' && key !== 'bramble') fx(key === 'wren' ? { op: 'potion', id: 'healing_draught', qty: 1 } : { op: 'gold', amount: 20 });
+  };
   /** a complication: its own result, then the job goes on as it would have */
   const twistStep = (key: string, pick?: string) => {
     const t = TWISTS.find(x => x.key === key), w = t?.ways[Number(pick)]; if (!t || !w) return;
@@ -459,7 +470,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
     const ways = { trusted: ['chair', 'keys'], plain: ['help', 'wish'], cool: ['side', 'on'] };
     if (!side || !way || !ways[side].includes(way)) return;
     wait(way === 'help' ? 6 * HOUR : HOUR); s.flags['outing:heard:retire'] = way;
-    if (way === 'chair') { grow(40); bond(HOLLIS_ID, 8); }
+    if (way === 'chair') { grow(40); bond(HOLLIS_ID, 8); s.flags['outing:heard:chair'] = true; }
     else if (way === 'keys') fx({ op: 'gold', amount: 60 });
     else if (way === 'help') { grow(30); bond(HOLLIS_ID, 10); }
     else if (way === 'side') { s.flags[mendFlag('hollis')] = 'amends'; bond(HOLLIS_ID, 20); }
@@ -468,7 +479,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
   const caseStep = (id: string, pick?: string) => {
     const c = caseDue(s, o); if (!c || c.id !== id) return;
     const x = c.choices.find(v => v.id === pick); if (!x) return;
-    wait(HOUR); grow(s.flags['outing:heard:retire'] === 'chair' ? 60 : 45);   // more is brought to the second chair
+    wait(HOUR); grow(s.flags['outing:heard:chair'] ? 60 : 45);   // more is brought to the second chair
     if (x.gold) fx({ op: 'gold', amount: Math.max(x.gold, -s.gold) });   // a light purse pays what it holds
     for (const [npc, amount] of Object.entries(x.rel ?? {})) if (here(s, npc)) bond(npc, amount);
     update(s, u => { u.roles = { ...u.roles, cases: { ...u.roles?.cases, [id]: x.id }, at: s.clock.turn }; });
@@ -677,6 +688,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
       if (verb === 'trust') trustStep(what, ending);
       if (verb === 'pupil') pupilStep(what, ending);
       if (verb === 'twist') twistStep(what, ending);
+      if (verb === 'heir') heirStep(what, ending);
       if (verb === 'retire') retireStep(ending);
       if (verb === 'work') workStep(what, ending);
       if (verb === 'path') pathStep(what, ending);

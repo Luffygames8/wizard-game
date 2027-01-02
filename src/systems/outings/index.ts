@@ -12,6 +12,8 @@ import { littleStanding } from './little';
 import { apply, asks, lookScene } from './rules';
 import { canTake } from './wheel';
 import { able } from './twist';
+import { succeedTown } from './heirs';
+import { askToTeach } from './pupil';
 import { tellTrust } from './trust';
 import type { WheelPath } from './state';
 import { holds, odoWary } from './regard';
@@ -35,7 +37,9 @@ function beside(s: RunState, npc: string): boolean {
 export function install() {
   registerEffect('outing', (s, e, c) => apply(s, (e as { step: string }).step, c), { owner: 'outings', schema: z.object({ op: z.literal('outing'), step: z.string() }).strict() });
   // after ageing, standing and departures have settled for the season
+  registerSeasonHook('outings:heirs', 970, succeedTown);   // before anything asks who is here
   registerSeasonHook('outings:sit', 980, pickSit);
+  registerSeasonHook('outings:pupil', 986, s => askToTeach(s, read(s)));
   registerSeasonHook('outings:trust', 985, s => tellTrust(s, read(s)));
   // so an older save shows what its finished matters left behind at the first thing done, not a season later
   registerPostAction('outings:left', s => { if (s.status === 'active' && Object.keys(s.flags).some(k => k.startsWith('outing:sit:'))) showSit(s); });
