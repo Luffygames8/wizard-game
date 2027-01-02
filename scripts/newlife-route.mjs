@@ -130,8 +130,10 @@ async function route(engine, shape, viewport) {
     check('reload keeps the choice, the gains and the hour', gains(after) === gains(paid) && JSON.stringify(after.clock) === JSON.stringify(paid.clock), `${JSON.stringify(paid.clock)} -> ${JSON.stringify(after.clock)}`);
     await tap(button('Interact (A)'), 900);
     check('the mill wall does not open the same choice again', (await snap()).scene !== 'ou_otter_find', (await snap()).scene);
-    await settle();
+    // something else may lie at the same wall by now (a spring find does); opening it pays nothing, and answering it never pays the otters again
     check('and pays nothing more', gains(await run()) === gains(paid));
+    await settle();
+    check('the otter choice stays as it was made', JSON.stringify((await run()).sys.outings?.otter) === JSON.stringify(paid.sys.outings?.otter));
     await shot('end');
   } catch (e) {
     check('route completed', false, e.message.split('\n').slice(0, 6).join(' '));

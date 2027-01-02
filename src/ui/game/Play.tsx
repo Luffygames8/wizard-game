@@ -25,7 +25,7 @@ import EventModal, { VictoryCard } from './EventModal';
 import { DialogueBox } from '../rpg/dialogue/DialogueBox';
 import { knownPlaces, type Place } from '../rpg/places/goTo';
 import { passedNotice } from './passed';
-import { changes, finished, laterLine, leadLine, noteOffered, offeredLeads, planLead, snapshot, type Snapshot } from '../onboarding/afterPlan';
+import { changes, finished, laterLine, leadLine, noteOffered, offeredLeads, planLead, snapshot, type Snapshot, offerTimes, countOffer, stepOf } from '../onboarding/afterPlan';
 import { before, consequences } from '../onboarding/consequences';
 import { walkFor } from '../rpg/opportunities/walk';
 import { firstDaysGoal } from '../onboarding/firstDays';
@@ -165,6 +165,8 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   const inWorld = mapped && !delve;
   // the action list costs some 10 ms on a desktop and several times that on a phone, so a walking world works it out only when something shows it
   if (!inWorld || menuOpen || page || picker || debtNotice(s)) { try { menuList = actionMenu(s); } catch (e) { console.error(e); } }
+  // read once, by any way in, the news is old
+  useEffect(() => { if (page === 'awakening') setFreshlyAwake(undefined); }, [page]);
   // arriving somewhere new (travel by any route) returns to the game itself
   useEffect(() => { setPage(null); setMenuOpen(false); }, [s.location]);
   useEffect(() => installKeyRouting(), []);
@@ -202,7 +204,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
     told(drive({ kind: 'choice', args: [i] }));
     const r = s.pending?.result;
     // the engine's own notes are not said twice
-    const lines = r && scene ? consequences(was, s, npc?.name).filter(l => !r.notes.includes(l)) : [];
+    const lines = r && scene ? consequences(was, s, npc?.name, r.notes) : [];
     setChanged(lines.length ? { scene: scene!, lines } : undefined);
     // a reply already read, with nothing to report, does not need its page again
     if (scene && r && s.pending?.id === scene && replies.passes(scene, r) && settings.quickReplies) {
@@ -240,8 +242,8 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   const carry = !covered && !s.pending && !s.queue.length && !menuOpen && !page && !picker && !s.flags['plan:held'] && safe(() => routineOpen(s)) ? safe(() => lastRoutine(s)) : undefined;
   /** the card after time has been let pass: a child's plan, or a grown character's season */
   const afterTime = (before: Snapshot) => {
-    const lead = planLead(safe(() => currentOpportunities(s)) ?? [], s.location, offeredLeads(s.runId));
-    if (lead) noteOffered(s.runId, lead.id);
+    const lead = planLead(safe(() => currentOpportunities(s)) ?? [], s.location, offeredLeads(s.runId), offerTimes(s.runId));
+    if (lead) { noteOffered(s.runId, lead.id); countOffer(s.runId, stepOf(lead)); }
     setPlanned({ lines: changes(before, s), leadId: lead?.id });
   };
   const live = (id: 'child_week' | 'child_routine', p: WeekPlan | RoutinePlan) => act(() => {

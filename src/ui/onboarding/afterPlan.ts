@@ -45,13 +45,18 @@ export function finished(before: Opportunity[], after: Opportunity[]): Opportuni
   return after.filter(o => (o.state === 'done' || o.state === 'waiting') && before.some(b => b.id === o.id && (b.state === 'open' || b.state === 'active')));
 }
 
+const TIMES = 2;
+/** A row at its present step. */
+export const stepOf = (o: Opportunity) => `${o.id}|${leadLine(o) ?? o.hint ?? ''}`;
+
 /**
  * One lead. Rows the world marks with a line of their own come first, otherwise whatever can be started or carried on in this town.
  * Among several, the one offered longest ago (or never), so the same one does not come back season after season.
  * `offered` lists ids, oldest first.
  */
-export function planLead(list: Opportunity[], here: string, offered: string[] = []): Opportunity | undefined {
-  const can = ordered(list, here).filter(o => o.place === here && (o.state === 'open' || o.state === 'active'));
+export function planLead(list: Opportunity[], here: string, offered: string[] = [], times: Record<string, number> = {}): Opportunity | undefined {
+  // a suggestion passed over twice is not made again until it has something new to say; the list still holds it
+  const can = ordered(list, here).filter(o => o.place === here && (o.state === 'open' || o.state === 'active') && (times[stepOf(o)] ?? 0) < TIMES);
   const marked = can.filter(leadLine);
   return [...(marked.length ? marked : can)].sort((a, b) => offered.indexOf(a.id) - offered.indexOf(b.id))[0];
 }
@@ -64,4 +69,11 @@ export function offeredLeads(runId: string, store: Store | null = defaultStore()
 }
 export function noteOffered(runId: string, id: string, store: Store | null = defaultStore()) {
   try { store?.setItem(key(runId), JSON.stringify([...offeredLeads(runId, store).filter(x => x !== id), id].slice(-30))); } catch { /* not remembered */ }
+}
+const timesKey = (runId: string) => `arcane.ui.leadtimes.${runId}`;
+export function offerTimes(runId: string, store: Store | null = defaultStore()): Record<string, number> {
+  try { const v: unknown = JSON.parse(store?.getItem(timesKey(runId)) ?? '{}'); return v && typeof v === 'object' ? v as Record<string, number> : {}; } catch { return {}; }
+}
+export function countOffer(runId: string, step: string, store: Store | null = defaultStore()) {
+  try { const t = offerTimes(runId, store); store?.setItem(timesKey(runId), JSON.stringify({ ...t, [step]: (t[step] ?? 0) + 1 })); } catch { /* not remembered */ }
 }

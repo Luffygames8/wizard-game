@@ -26,6 +26,29 @@ By hand, against the unchanged routine (2536 XP, 87.5 gold, 0 items, 63 relation
 (the keepsakes and a potion), 389 relationship, 211 distinct scenes**, for 65,925 taps against 328. The extra over the first outings is
 about 60 XP, two items and 7 scenes. Adult figures are unchanged. Same script, 20 seeds; the same limits apply.
 
+## Update 3: grown life to 45, with the new content (world `d91cc7e` and systems `337715c`, 8 seeds)
+Run with `LATER=1 SEEDS=8 WORKERS=4 npx vite-node scripts/active-vs-passive.ts` (about 13 min). Each life is a walked childhood, then one of five ways to live from 16. "Once a season" is one round of the town, then either one tap to pass or a week at the desk at a time. Means per stretch.
+
+| ages 16-22 / 22-35 / 35-45 | taps | character XP | discipline XP | gold | relationship gained | new scenes |
+|---|---|---|---|---|---|---|
+| pass only | 48 / 104 / 80 | 0 / 0 / 0 | 0 / 0 / 0 | -120 / 0 / 0 | 0 / 94 / 3 | 0 / 0 / 0 |
+| desk only | 648 / 1092 / 1032 | 3331 / 4043 / 3200 | 2573 / 784 / 0 | -120 / 47 / 53 | 0 / 98 / 6 | 2 / 3 / 0 |
+| once a season, then pass | 5395 / 10832 / 7587 | 1267 / 247 / 42 | 1534 / 471 / 79 | 103 / 167 / -170 | 87 / 193 / 41 | 162 / 62 / 14 |
+| once a season, then desk | 5358 / 10334 / 7132 | 4569 / 6731 / 4878 | 2894 / 850 / 144 | 201 / 76 / -73 | 93 / 156 / 44 | 159 / 51 / 12 |
+| town every day | 8574 / 16567 / 11703 | 2691 / 2672 / 947 | 2932 / 1895 / 401 | 960 / 1873 / 1122 | 100 / 257 / 81 | 171 / 68 / 18 |
+
+- **Waiting still wins on character XP and levels** (3, 3, 1 levels at the desk against 1, 0, 0 for a season visitor), at a fraction of the taps. This is the gap, widest after 22.
+- Pure passing earns nothing. The town wins money (daily only; once a season is small and negative after 35), relationships, matters, customs and lessons.
+- New scenes run thin: 160 at 16-22, about 60 at 22-35, about 14 at 35-45.
+- 2 of 8 desk-only lives ended at 23 and 25 with sanity and stamina at 0 (the script never rests them), so their later stretches average 6 lives.
+- Limits: the script walks to everyone and everything, so its taps are a ceiling. Discipline and character XP are different tallies.
+- Five later-life matters (`099df0d`): all reach their third part by 55 in forced states (matters ended, town settled, a custom handed on, an apprentice). Rules only, not touch-played; how often a real hero qualifies is untested.
+
+## Update 4: town experience and seasonal finds (world `6e59c7e`, 8 seeds, same script)
+Character XP per game year (16-22 / 22-35 / 35-45): desk only 555 / 419 / 360; once a season then pass 869 / 456 / 264; once a season then desk 1329 / 956 / 742; town every day 1106 / 583 / 337. A season visitor now out-earns the desk to 35; after 35 the desk alone is still ahead of a visitor who does not also study. Passing time still earns nothing.
+
+**Trap found (also in `claude/spatial-prototype`):** on `millbrook_road`, Henna stands at (32,7) from 08:00 to 19:00, the only way out of the waystation tile (32,6). A hero inside when she appears cannot walk out until she leaves or time is skipped from the menu. It stopped two of the eight daily-town lives.
+
 ## Method (measured)
 `npx vite-node scripts/active-vs-passive.ts`: 20 seeds, families rotating, 3 worker processes, about 4 minutes. Only player actions are used. Adults all start from the same sixteen-year-old as the `child: routine` run of that seed, with no calling taken.
 

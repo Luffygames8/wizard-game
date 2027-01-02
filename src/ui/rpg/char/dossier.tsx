@@ -17,6 +17,9 @@ import { interestsView } from '../../../systems/childhood';
 import { sheetTabBody, type T as SheetTab } from '../../game/CharSheet';
 import { SectionHead } from '../components';
 
+/** The childhood leanings (world: data/story/temper.ts); the marks are plain flags. */
+const TEMPERS = ['kind', 'bold', 'careful', 'curious'] as const, TEMPER_AT = 6;
+
 export const TABS = ['Gifts', 'Abilities', 'Learning', 'Standing', 'Conditions', 'More'] as const;
 export type DossierTab = (typeof TABS)[number];
 const peek = <X,>(s: RunState, key: string) => s.sys[key] as X | undefined;
@@ -32,7 +35,10 @@ function Gifts({ s }: { s: RunState }) {
   const aff = Object.entries(c.affinities).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
   const traits = c.traits.filter(t => !t.hidden);
   const origin: [string, string | undefined, string][] = [['Upbringing', h.background, 'background'], ['Family', h.family, 'family'], ['Gift', h.gift, 'gift'], ['Flaw', h.flaw, 'flaw']];
+  const leans = TEMPERS.flatMap(t => { const n = Number(s.flags[`temper:${t}`] ?? 0); return n > 0 ? [{ t, n }] : []; }).sort((a, b) => b.n - a.n);
   return <>
+    {leans.length > 0 && <><SectionHead>Who you are becoming</SectionHead>
+      {leans.map(({ t, n }) => <Row key={t} k={nice(t)} v={n >= TEMPER_AT ? 'Shown' : `${n} of ${TEMPER_AT}`} />)}</>}
     <SectionHead>Talents</SectionHead>
     {known.length ? known.map(d => <Row key={d} k={disciplineName(d)} v={TALENT_LEVELS[c.talent[d]] ?? c.talent[d]} />) : <Empty text="You have not yet found where your talents lie." />}
     <SectionHead>Affinities</SectionHead>
