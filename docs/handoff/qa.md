@@ -169,3 +169,10 @@ matters; mean of 8 seeds):
 | 50 | 0.9 | 6.9 | 0.0 |
 | 100 | 0.0 | 2.4 | 0.0 |
 | 150 | 0.0 | 1.6 | 0.0 |
+
+## 2027-01-02: recheck of fixes (3ec6156, with 4771ca0 checked separately)
+- Betrayals: townspeople met then neglected, 40 seeds, ten years: 25/40 lives on e9f9bf2, 0/40 on 3ec6156 (30 and 500 gold).
+- Town: named townspeople 4.0 of 4 at 150 years (was 0 by 100). Old save with dead townspeople gets successors.
+- Apprentice from town play to heir: works by touch, reloads kept.
+- Successor memory rows (weir, town seal): gone on 4771ca0.
+- Key moments 18/18 in Chromium on 3ec6156. Still open: quiet years after about 50.
