@@ -153,3 +153,19 @@ Ranked problems (owner in brackets):
 
 Job complications (world 5ce31b5): `twist.test.ts` passes; three met by touch and resolved. One unkept promise: sluice "carry it to Odo" says
 "He will not let you pay for anything all week", and nothing gives that.
+
+### WebKit and town population (8e2775b)
+Key moments 36/36 in Chromium and WebKit, both orientations (Game review run 53301139301, dispatched on 231a13b; includes phone review and the
+New Life route). Playwright's WebKit on Linux, not Safari on a phone. `newlife-route.mjs --both` now runs `keymoments.mjs`, so no workflow edit
+is needed once this is integrated.
+
+Town population, **before** fixes (`scripts/town-population.ts 8 150`: elf hero from 16, seasons only passed, so no settled folk from finished
+matters; mean of 8 seeds):
+
+| years | named (of 4) | everyone living | under 45 |
+|---|---|---|---|
+| 0 | 4.0 | 11.0 | 10.3 |
+| 25 | 2.9 | 9.5 | 4.1 |
+| 50 | 0.9 | 6.9 | 0.0 |
+| 100 | 0.0 | 2.4 | 0.0 |
+| 150 | 0.0 | 1.6 | 0.0 |
