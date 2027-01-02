@@ -470,7 +470,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
     const ways = { trusted: ['chair', 'keys'], plain: ['help', 'wish'], cool: ['side', 'on'] };
     if (!side || !way || !ways[side].includes(way)) return;
     wait(way === 'help' ? 6 * HOUR : HOUR); s.flags['outing:heard:retire'] = way;
-    if (way === 'chair') { grow(40); bond(HOLLIS_ID, 8); }
+    if (way === 'chair') { grow(40); bond(HOLLIS_ID, 8); s.flags['outing:heard:chair'] = true; }
     else if (way === 'keys') fx({ op: 'gold', amount: 60 });
     else if (way === 'help') { grow(30); bond(HOLLIS_ID, 10); }
     else if (way === 'side') { s.flags[mendFlag('hollis')] = 'amends'; bond(HOLLIS_ID, 20); }
@@ -479,7 +479,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
   const caseStep = (id: string, pick?: string) => {
     const c = caseDue(s, o); if (!c || c.id !== id) return;
     const x = c.choices.find(v => v.id === pick); if (!x) return;
-    wait(HOUR); grow(s.flags['outing:heard:retire'] === 'chair' ? 60 : 45);   // more is brought to the second chair
+    wait(HOUR); grow(s.flags['outing:heard:chair'] ? 60 : 45);   // more is brought to the second chair
     if (x.gold) fx({ op: 'gold', amount: Math.max(x.gold, -s.gold) });   // a light purse pays what it holds
     for (const [npc, amount] of Object.entries(x.rel ?? {})) if (here(s, npc)) bond(npc, amount);
     update(s, u => { u.roles = { ...u.roles, cases: { ...u.roles?.cases, [id]: x.id }, at: s.clock.turn }; });

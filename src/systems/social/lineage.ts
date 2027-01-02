@@ -2,7 +2,7 @@
  * Apprentices & lineage tree (§14). The hero is the root ("hero", generation 0). Each lineage member is an NPC with
  * `mentor` and `generation` set and an ApprenticeRec in s.sys.social.appr.
  */
-import {
+import { setNpcAge,
   tracks, rankOf, modded, rint, rand, chance, pick, relation, addRel, addMeter, getMeter, log, endRun, find, type RunState, type NpcRuntime,
 } from '../../core';
 import {
@@ -34,6 +34,8 @@ export const founded = (s: RunState) => typeof s.flags.founded === 'string' && !
 
 /** The town has asked a hero who has served it to teach one of its young (flag set by systems/outings): one apprentice, with no Expert rank needed. */
 export const townAsked = (s: RunState) => !!s.flags['town:takes_pupil'];
+/** the age at which the town's child begins */
+const CHILD_PUPIL = 11;
 /** what such a hero passes on: whatever they are best at */
 function teachable(s: RunState): ExpertTrack[] {
   const ex = expertTracks(s);
@@ -86,6 +88,8 @@ const SIDE_SKILLS = ['martial', 'alchemy', 'smith', 'tamer', 'faith', 'trade', '
 
 /** Can the hero take this NPC (or a fresh recruit when id is omitted)? Returns why not. */
 export function canTake(s: RunState, id?: string): true | string {
+  // without Expert rank it is only ever a child of Millbrook, taken on there
+  if (!expertTracks(s).length && townAsked(s) && (id || s.location !== 'millbrook')) return 'The town asked you to teach one of its own children, in Millbrook';
   if (!teachable(s).length) return 'You must reach Expert in some discipline first';
   if (directApprentices(s).length >= capacity(s)) return 'No room for another apprentice';
   if (id) {
@@ -119,7 +123,7 @@ export function takeApprentice(s: RunState, id?: string, opts: { track?: string 
   delete soc(s).transient[n.id];
   s.stats.apprentices = (s.stats.apprentices ?? 0) + 1;
   // a child of the town taken on this way sleeps and eats at home: no stipend is owed
-  if (!expertTracks(s).length) s.flags[`town:pupil:${n.id}`] = true;
+  if (!expertTracks(s).length) { s.flags[`town:pupil:${n.id}`] = true; setNpcAge(s, n, CHILD_PUPIL); n.young = true; }
   log(s, `${n.name} becomes your apprentice (${track}).`, 'good');
   return n;
 }
@@ -287,6 +291,8 @@ function risks(s: RunState, n: NpcRuntime, r: ApprenticeRec) {
   if (rel.loyalty < 20 && chance(s, ((20 - rel.loyalty) / 100) * 0.5)) { defect(s, n); return; }
   // challenge: a student who equals the master may demand a duel for their independence
   const skill = n.skills[r.track] ?? 0;
+  // a town child does not call out a teacher who never claimed to be a master
+  if (s.flags[`town:pupil:${n.id}`] && !expertTracks(s).length && skill < EXPERT_SKILL) return;
   if (r.challenge === undefined && skill >= heroRank(s, r.track) && (n.personality.includes('proud') || n.personality.includes('ambitious')) && chance(s, 0.15)) {
     r.challenge = s.clock.turn;
     log(s, `${n.name} challenges you to a duel for their independence.`, 'bad');

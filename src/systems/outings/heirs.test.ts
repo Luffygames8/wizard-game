@@ -27,6 +27,13 @@ describe('the town goes on', () => {
     const gold = now.gold; apply(now, 'heir.hollis.old', newCtx({ source: 'test' })); expect(now.gold - gold).toBe(20);
     expect(asks(now, H).map(a => a.id)).not.toContain('heir_hollis');
   });
+  it('comes back in Millbrook at their own work, with an old quarrel left behind and names that alternate', () => {
+    const s = adult(), id = 'hl_miller_odo'; s.sys.outings = { v: 1, sit: { done: { water2: { pick: 'sign', at: 0 } } } } as never;
+    s.npcs[id].role = 'retired'; s.npcs[id].location = 'solmere'; s.flags.custodian = id; die(s, id); season(s); season(s);
+    expect(s.npcs[id]).toMatchObject({ role: 'merchant', location: 'millbrook', name: 'Odo Brakes the Younger' }); expect(s.flags.custodian).toBeUndefined();
+    expect(trustDue(s, read(s)).filter(d => d.side === 'cool' && d.tie.key === 'odo')).toEqual([]);
+    die(s, id); season(s); season(s); expect(s.npcs[id].name).toBe('Odo Brakes');
+  });
   it('old lives keep their dead', () => {
     const s = newRun({ mode: 'custom', seed: 5, class: 'wizard', race: 'human', startAge: 16 }, metaFor('all')); s.location = 'millbrook'; newCtx({ source: 'test' });
     die(s, H); season(s); season(s); season(s); expect(s.npcs[H].alive).toBe(false);
