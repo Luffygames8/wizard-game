@@ -392,8 +392,8 @@ export class ArtScene {
     for (let y = 0; y < m.h; y++) { let x = 0; while (x < m.w) { if (!m.a[y * m.w + x]) { x++; continue; } let e = x; while (e < m.w && m.a[y * m.w + e]) e++; c.fillRect(Math.round(px + m.x + x - cx + l.dir.x * 1.5), Math.round(py + m.y + y - cy + 1), e - x, 1); x = e; } }
   }
   /** Draw the hero at the foot point (px, py) in map pixels. `walk` is the progress through the current tile step (0..1) or null when standing. */
-  drawHero(c: Ctx, cx: number, cy: number, px: number, py: number, facing: string, walk: { f: number; step: number } | null) {
-    const hd = heroTrialKey(facing, walk); if (hd && this.drawTrial(c, cx, cy, px, py, hd)) return;
+  drawHero(c: Ctx, cx: number, cy: number, px: number, py: number, facing: string, walk: { f: number; step: number } | null, young = false) {
+    const hd = heroTrialKey(facing, walk, young); if (hd && this.drawTrial(c, cx, cy, px, py, hd)) return;
     const id = heroFrameId(facing, walk);
     const f = this.pack.hero.doc.frames[id]; if (!f) return;
     this.drawActorShadow(c, cx, cy, px, py);

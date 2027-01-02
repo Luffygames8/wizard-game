@@ -22,8 +22,22 @@ const heroUrls = Object.fromEntries(Object.entries(HERO_FILES).map(([path, url])
 /** the logical cell and feet anchor every trial sprite is drawn into */
 export const CELL = { w: 32, h: 48, ax: 16, ay: 46 } as const;
 const URLS = { martha: marthaUrl, odo: odoUrl, bramble: brambleUrl, wren: wrenUrl, teacher: teacherUrl, curious: curiousUrl, cheerful: cheerfulUrl, ...heroUrls };
-export type TrialKey = keyof typeof URLS;
+export type TrialKey = keyof typeof URLS | `child_${HeroKey}`;
 export type TrialArt = Record<TrialKey, CanvasImageSource>;
+
+/** Source rows taken out to make the hero a child: chest, skirt hem and shins. Nothing is resampled, and the face and feet are the adult's, pixel for pixel. */
+export const CHILD_CUT: readonly (readonly [number, number])[] = [[86, 92], [112, 115], [118, 121], [126, 129]];
+/** The parts of the 144-row frame a child keeps, as [source row, rows, destination row]; the feet stay on their line. */
+export function childRows(h = 144): [number, number, number][] {
+  let dy = CHILD_CUT.reduce((n, [a, b]) => n + b - a, 0), sy = 0; const out: [number, number, number][] = [];
+  for (const [a, b] of [...CHILD_CUT, [h, h] as const]) { out.push([sy, a - sy, dy]); dy += a - sy; sy = b; }
+  return out;
+}
+function childFrame(img: HTMLImageElement): HTMLCanvasElement {
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d')!;
+  for (const [sy, n, dy] of childRows(img.height)) x.drawImage(img, 0, sy, img.width, n, 0, dy, img.width, n);
+  return c;
+}
 
 /** 'layer' (the normal way): only the characters are drawn sharp, on their own canvas. 'full' (?hd=full): the first method, the whole picture at device resolution. */
 export type TrialMode = 'layer' | 'full';
@@ -43,14 +57,16 @@ export function trialKey(n: Villager): TrialKey | null {
 }
 
 /** The hero's frame, in the normal rhythm: one step a tile, a contact frame for the first half of it (alternating feet), then standing. */
-export function heroTrialKey(facing: string, walk: { f: number; step: number } | null): TrialKey | null {
+export function heroTrialKey(facing: string, walk: { f: number; step: number } | null, young = false): TrialKey | null {
   if (facing !== 's' && facing !== 'w' && facing !== 'e' && facing !== 'n') return null;
-  return `hero_${facing}_${!walk || walk.f >= 0.5 ? 'idle' : walk.step % 2 ? 'stepB' : 'stepA'}`;
+  const key = `hero_${facing}_${!walk || walk.f >= 0.5 ? 'idle' : walk.step % 2 ? 'stepB' : 'stepA'}` as const;
+  return young ? `child_${key}` : key;
 }
 
 export async function loadTrial(): Promise<TrialArt | null> {
   try {
     const list = await Promise.all(Object.entries(URLS).map(([k, url]) => new Promise<[string, HTMLImageElement]>((res, rej) => { const i = new Image(); i.onload = () => res([k, i]); i.onerror = () => rej(new Error(`image failed: ${url}`)); i.src = url; })));
-    return Object.fromEntries(list) as unknown as TrialArt;
+    const children = list.filter(([k]) => k.startsWith('hero_')).map(([k, i]) => [`child_${k}`, childFrame(i)] as const);
+    return Object.fromEntries([...list, ...children]) as unknown as TrialArt;
   } catch (e) { console.warn('trial sprites unavailable:', e); return null; }
 }

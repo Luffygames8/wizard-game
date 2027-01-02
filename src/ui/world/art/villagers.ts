@@ -1,6 +1,6 @@
 /**
  * Stand-in looks for villagers until their own artwork arrives (docs/ART_BACKLOG.md, brief 1): the hero's sprite with the tunic and hair recoloured,
- * and whole pixel rows or columns repeated to make a grown-up taller or a big man broader. No resampling, so the pixels stay crisp. PRESENTATION ONLY.
+ * and whole pixel rows or columns repeated to make a grown-up taller or a big man broader (rows left out for a child). No resampling, so the pixels stay crisp. PRESENTATION ONLY.
  */
 import type { ViewNpc } from '../../../systems/spatial';
 import { paletteFor } from '../sprites';
@@ -22,7 +22,7 @@ export function lookFor(n: Villager): Look {
   if (NAMED[n.id]) return NAMED[n.id];
   let k = 0; for (const c of n.id) k = (k * 31 + c.charCodeAt(0)) | 0;
   const grown = n.young === false || (n.young === undefined && n.role === 'scholar');
-  return { dye: n.role === 'scholar' && grown ? '#34467e' : paletteFor(n.role).body, hair: HAIR[Math.floor(hash(k, 1, 51) * HAIR.length)], tall: grown ? 5 : 0, wide: 0 };
+  return { dye: n.role === 'scholar' && grown ? '#34467e' : paletteFor(n.role).body, hair: HAIR[Math.floor(hash(k, 1, 51) * HAIR.length)], tall: grown ? 5 : n.young === true ? -5 : 0, wide: 0 };
 }
 
 /** Rows of the 48-row hero cell that can be repeated without breaking the face, belt or feet: legs first, then torso. */
@@ -41,8 +41,8 @@ export function villagerPixels(d: Uint8ClampedArray, w: number, h: number, look:
     if (tunic) for (let k = 0; k < 3; k++) src[i + k] = dye[k] * (lum / 95);
     else if (onHead) for (let k = 0; k < 3; k++) src[i + k] = hair[k] * (lum / 85);
   }
-  const rows: number[] = [], cols: number[] = []; const extraRows = new Set(TALL_ROWS.slice(0, look.tall)), extraCols = new Set(WIDE_COLS.slice(0, look.wide));
-  for (let y = 0; y < h; y++) { rows.push(y); if (extraRows.has(y)) rows.push(y); }
+  const rows: number[] = [], cols: number[] = []; const extraRows = new Set(TALL_ROWS.slice(0, Math.max(0, look.tall))), cutRows = new Set(TALL_ROWS.slice(0, Math.max(0, -look.tall))), extraCols = new Set(WIDE_COLS.slice(0, look.wide));
+  for (let y = 0; y < h; y++) { if (cutRows.has(y)) continue; rows.push(y); if (extraRows.has(y)) rows.push(y); }
   for (let x = 0; x < w; x++) { cols.push(x); if (extraCols.has(x)) cols.push(x); }
   const out = new Uint8ClampedArray(rows.length * cols.length * 4);
   rows.forEach((sy, y) => cols.forEach((sx, x) => out.set(src.subarray((sy * w + sx) * 4, (sy * w + sx) * 4 + 4), (y * cols.length + x) * 4)));
