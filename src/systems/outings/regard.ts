@@ -5,6 +5,7 @@
  */
 import type { RunState } from '../../core';
 import type { OutingState } from './state';
+import { coolWith } from './trust';
 
 export const PERKS = ['odo', 'henna', 'hollis', 'wren', 'bramble'] as const;
 export type Perk = (typeof PERKS)[number];
@@ -30,7 +31,7 @@ export function regardAsks(s: RunState, o: OutingState, npc: string): { id: stri
   const out: { id: string; label: string; scene: string }[] = [];
   for (const k of PERKS) if (PERK_FROM[k] === npc && !holds(s, k) && EARNED[k](o) && !(k === 'odo' && odoWary(o))) out.push({ id: `regard_${k}`, label: k === 'henna' ? 'Ask about the carter' : 'Hear them out', scene: `ou_regard_${k}` });
   if (npc === 'hl_reeve_hollis' && !holds(s, 'own') && PERKS.filter(k => holds(s, k)).length >= OWN_NEEDS) out.push({ id: 'regard_own', label: 'Answer the Reeve’s summons', scene: `ou_own_${s.hero.class || 'none'}` });
-  if (npc === 'hl_herbalist_wren' && holds(s, 'wren') && o.regard.draught !== s.clock.turn) out.push({ id: 'draught', label: 'Take this season’s draught', scene: 'ou_draught' });
-  if (npc === 'hl_tamer_bramble' && holds(s, 'bramble') && o.regard.goats !== s.clock.turn) out.push({ id: 'goats', label: 'Help with the goats', scene: 'ou_goats' });
+  if (npc === 'hl_herbalist_wren' && holds(s, 'wren') && o.regard.draught !== s.clock.turn && !coolWith(s, o, 'wren')) out.push({ id: 'draught', label: 'Take this season’s draught', scene: 'ou_draught' });
+  if (npc === 'hl_tamer_bramble' && holds(s, 'bramble') && o.regard.goats !== s.clock.turn && !coolWith(s, o, 'bramble')) out.push({ id: 'goats', label: 'Help with the goats', scene: 'ou_goats' });
   return out;
 }

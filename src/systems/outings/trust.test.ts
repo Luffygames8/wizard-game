@@ -85,3 +85,14 @@ describe('pupils and a retirement', () => {
   });
   it('nothing is said while she holds office', () => { const s = adult(); expect(retireDue(s, read(s))).toBeUndefined(); });
 });
+
+describe('what a deed costs', () => {
+  it.each([['odo', 'hl_miller_odo', 'water2', 'sign'], ['hollis', 'hl_reeve_hollis', 'water2', 'sign'], ['bramble', 'hl_tamer_bramble', 'eyes1', 'wren']] as const)('%s holds it against you until amends', (key, npc, beat, pick) => {
+    const s = adult(); s.sys.outings = { v: 1, sit: { done: { [beat]: { pick, at: 0 } } } } as never;
+    expect(rows(s, npc)).toEqual([`ou_trust_${key}_cool`]); go(s, `trust.${key}.amends`); expect(rows(s, npc)).toEqual([]);
+  });
+  it.each([['wren', 'hl_herbalist_wren', 'draught'], ['bramble', 'hl_tamer_bramble', 'goats']] as const)('%s keeps back their gift meanwhile', (key, npc, gift) => {
+    const s = adult(); s.flags[`town:${key}`] = true; expect(asks(s, npc).map(a => a.id)).toContain(gift);
+    feel(s, npc, -10); expect(asks(s, npc).map(a => a.id)).not.toContain(gift); go(s, `trust.${key}.amends`); expect(asks(s, npc).map(a => a.id)).toContain(gift);
+  });
+});

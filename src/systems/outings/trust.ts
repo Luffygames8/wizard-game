@@ -16,8 +16,13 @@ export const mendFlag = (key: Tie['key']) => `outing:heard:mend_${key}`;
 /** a deed that stands against you with this person, until put right */
 function wronged(s: RunState, o: OutingState, t: Tie): boolean {
   if ((s.relations[t.npc]?.value ?? 0) <= COOL_AT) return true;
-  return t.key === 'wren' && (o.otter?.pick === 'flush' || o.sit?.done.bridge2?.pick === 'beech');
+  return (DEEDS[t.key] ?? []).some(([beat, pick]) => o.sit?.done[beat]?.pick === pick) || (t.key === 'wren' && o.otter?.pick === 'flush');
 }
+/** choices in the town's matters that a person holds against you (data/outings/sit.table.ts) */
+const DEEDS: Record<Tie['key'], readonly (readonly [string, string])[]> = {
+  odo: [['water2', 'sign']], hollis: [['water2', 'sign']], wren: [['bridge2', 'beech']], bramble: [['eyes1', 'wren']] };
+/** someone who is having it out with you keeps back what they would have given freely, until it is settled */
+export function coolWith(s: RunState, o: OutingState, key: Tie['key']) { return standingWith(s, o, TIES.find(t => t.key === key)!) === 'cool'; }
 /** help actually given: a high number from gifts and greetings alone is not trust */
 const helpedBy = (s: RunState, o: OutingState, key: Tie['key']) => !!s.flags[`outing:helped:${key}`]
   || (key === 'odo' ? o.round.n >= 3 : key === 'wren' ? o.basket.n >= 3 : key === 'bramble' ? o.wander.stage === 3 : o.grown.work.n >= 2);
