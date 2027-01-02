@@ -4,7 +4,9 @@
  */
 import type { ArtProp } from './artMaps';
 
-export type SceneryKey = 'holt' | 'slide' | 'den_flag' | 'waystation_camp' | 'waystation_crates' | 'story_pies' | 'custom_bridge_lamps' | EndKey;
+export type SceneryKey = 'holt' | 'slide' | 'den_flag' | 'waystation_camp' | 'waystation_crates' | 'story_pies' | 'custom_bridge_lamps' | WorkKey | EndKey;
+/** public works seen through (`work_<id>_<pick>`). Not drawn, for want of an honest piece or open tiles: the second crossing (all three), school room and shelf, hall with a hearth. */
+type WorkKey = 'work_school_yard' | 'work_well_deep' | 'work_well_cistern' | 'work_well_pipe' | 'work_orchard_apple' | 'work_orchard_herb' | 'work_orchard_wild' | 'work_hall_porch' | 'work_hall_shed';
 /** how a town story ended (`end_<thread>_<ending>`); endings not listed leave the map as it was */
 type EndKey = 'end_bridge_toll' | 'end_bridge_name' | 'end_marget_rig' | 'end_field_city' | 'end_field_common' | 'end_friend_here' | 'end_friend_buy' | 'end_friend_wren'
   | 'end_cures_work' | 'end_cures_nurse' | 'end_pies_both' | 'end_pies_feed' | 'end_ring_bread' | 'end_water_maps'
@@ -17,6 +19,7 @@ const at = (tx: number, ty: number) => (frame: string, ox = 0, oy = 0, atlas?: '
 type SceneryProp = ArtProp & { mark?: string };
 export const SCENERY: Record<SceneryKey, { map: string; parts: SceneryProp[] }> = (() => {
   const town = (...parts: SceneryProp[]) => ({ map: 'millbrook', parts });
+  const orchard = (...parts: SceneryProp[]) => ({ map: 'millbrook_orchard', parts });
   const cloths = town(at(29, 35)('drying_rack'));
   const cures = town(at(3, 18)('counter', 0, 0, 'interior'), at(3, 18)('goods_potions', 0, -22));
   const pies = town({ ...at(0, 0)('goods_bread', 13, -14), layer: 'overhead', mark: 'hollow_log' });
@@ -58,6 +61,16 @@ export const SCENERY: Record<SceneryKey, { map: string; parts: SceneryProp[] }> 
     end_pupil_argue: town(at(23, 44)('bench')),
     // the lamps chosen on bridge day: one at each bank; like every lamp they light as it gets dark
     custom_bridge_lamps: town(at(23, 20)('lamp_post', 8, 4), at(27, 20)('lamp_post', -6, 4)),
+    // public works: what was built stays
+    work_school_yard: town(at(9, 35)('shelter'), at(9, 35)('bench', 0, -6)),
+    work_well_deep: town(at(13, 18)('well')),
+    work_well_cistern: town(at(20, 8)('barrel_water'), at(20, 9)('barrel_water'), at(20, 9)('trough', 0, 10)),
+    work_well_pipe: town(at(5, 11)('trough'), at(8, 34)('trough')),
+    work_orchard_apple: orchard(at(5, 9)('tree_apple'), at(8, 9)('tree_apple'), at(11, 9)('tree_apple')),
+    work_orchard_herb: orchard(at(5, 9)('soil_box'), at(7, 9)('soil_box'), at(9, 9)('soil_box'), at(6, 9)('plant_broad', 0, -4, 'terrain')),
+    work_orchard_wild: orchard(at(6, 9)('bush_small'), at(9, 11)('flowers_white'), at(9, 11)('fern', 13, 0), at(11, 8)('bush_flowering_white'), at(5, 11)('clump')),
+    work_hall_porch: town(at(20, 25)('shelter'), at(20, 25)('bench', 0, -6)),
+    work_hall_shed: town(at(20, 25)('woodshed', -8, 0), at(20, 25)('hay_bale', 18, 2)),
     // the pie story: a small trestle with its baking, on the open grass by the orchard wall (the trees south of the wall itself would hide it)
     story_pies: { map: 'millbrook', parts: [{ ...at(0, 0)('table_round', 96, -32, 'interior'), mark: 'orchard_wall' }, { ...at(0, 0)('goods_bread', 96, -45), mark: 'orchard_wall' }] },
   };
