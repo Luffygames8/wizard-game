@@ -141,6 +141,8 @@ body:has(.rpg-start) .toasts { visibility: hidden; }
 .world-arrival b { font: 700 17px/1.15 'Pixelify Sans', ui-monospace, monospace; letter-spacing: .03em; text-shadow: 0 2px 0 #0b1c11; }
 .world-arrival small { font: 400 12px/1.2 'Atkinson Hyperlegible', system-ui, sans-serif; color: #d9e6b8; }
 @keyframes banner { 0% { opacity: 0; transform: translate(-50%, -8px); } 14% { opacity: 1; transform: translate(-50%, 0); } 76% { opacity: 1; } 100% { opacity: 0; } }
+/* the map's name plate shows for a moment on arrival: the hint waits under it, not across it */
+.world-screen:has(.world-arrival) .world-prompt { top: calc(max(env(safe-area-inset-top), 10px) + 60px); }
 .world-prompt { position: absolute; left: max(env(safe-area-inset-left), 10px); top: calc(max(env(safe-area-inset-top), 10px)); max-width: calc(100% - 96px); padding: 4px 10px; border-radius: 6px;
   background: #1b1530d0; color: #f4f0ff; font-size: 14px; line-height: 1.25; pointer-events: none; z-index: 3; }
 /* overlay controls: no panel behind them; --ctl-alpha is a device preference, --ctl-scale reserved for the size setting */

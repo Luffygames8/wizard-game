@@ -145,3 +145,9 @@ Measured in Chromium with world 723e280 merged (568x320, 320x568, 664x390, 844x3
 - After practice, a season or planned weeks, the notice says what the discipline now stands at toward its next rank; Character > Abilities shows a bar for each.
 - "How the fight ended" lists what changed (gold, items, closeness, level, discipline). Nothing is listed if the start of the fight was not seen.
 - Boards and person menus fold three or more refusals behind "Show N you cannot do yet".
+
+## Twenty-eighth slice
+- Character screen: portrait and figure are drawn from the town artwork (they follow the hero sheet when it changes).
+- Opportunities: what can be acted on first; "Later and finished" behind one line. Town screens and pickers fold three or more refusals.
+- The "A:" hint waits under the map's name plate instead of crossing it.
+- Figma rules: `docs/UI_FIGMA.md`.

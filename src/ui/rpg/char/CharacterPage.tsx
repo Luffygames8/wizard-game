@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ageYears, find, type RunState } from '../../../core';
 import { previewEquip, type HeroSlot, type EquipChange } from '../../../systems/smithing';
-import { Gold, PageFrame, PixIcon } from '../components';
+import { Gold, PageFrame } from '../components';
 import { pushInputHandler } from '../input';
 import HeroSprite from './HeroSprite';
 import { ALL_SLOTS, SLOT_META } from './gear';
@@ -56,7 +56,7 @@ export default function CharacterPage({ s, onBack, perform }: { s: RunState; onB
       <div className={`rpg-char${selecting ? ' selecting' : ''}`}>
         <div className="rpg-char-top">
           <section className="rpg-char-id" aria-label="Identity">
-            <div className="rpg-portrait" role="img" aria-label="Portrait (placeholder)"><PixIcon name="character" size={96} /></div>
+            <div className="rpg-portrait"><HeroSprite scale={4} bust /></div>
             <div className="rpg-nameplate"><b>{s.hero.name}</b></div>
             <div className="rpg-idlines"><span>{race} {cls}</span><span>Age {ageYears(s)}</span></div>
           </section>

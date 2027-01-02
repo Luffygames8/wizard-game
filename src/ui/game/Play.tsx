@@ -27,6 +27,7 @@ import { knownPlaces, type Place } from '../rpg/places/goTo';
 import { passedNotice } from './passed';
 import { changes, finished, movedOn, laterLine, leadLine, noteOffered, offeredLeads, planLead, snapshot, type Snapshot, offerTimes, countOffer, stepOf } from '../onboarding/afterPlan';
 import { before, consequences } from '../onboarding/consequences';
+import { foldRefused } from '../world/Panels';
 import { walkFor } from '../rpg/opportunities/walk';
 import { firstDaysGoal } from '../onboarding/firstDays';
 import { talentLine } from '../rpg/talentLine';
@@ -410,8 +411,11 @@ function ActionsPanel({ list, actTab, setActTab, onAction }: { list: ActionMenuE
   const known = new Set(ACTION_TABS.flatMap(t => t.cats));
   const tabOf = (cat: string) => ACTION_TABS.find(t => t.cats.includes(cat))?.id ?? 'main';
   const visible = usable.filter(a => tabOf(a.category) === actTab || (!known.has(a.category) && actTab === 'main'));
-  const cats = [...new Set(visible.map(a => a.category))];
   const order = (a: ActionMenuEntry) => (a.ok ? 0 : 1);
+  const [allOf, setAllOf] = useState<string>();
+  const refused = visible.filter(a => !a.ok);
+  const fold = allOf !== actTab && refused.length >= 3 && refused.length < visible.length;
+  const cats = [...new Set(visible.filter(a => !fold || a.ok).map(a => a.category))];
   return (
     <section className="stack-s">
       <div className="seg small-seg">
@@ -425,7 +429,7 @@ function ActionsPanel({ list, actTab, setActTab, onAction }: { list: ActionMenuE
       {cats.map(cat => (
         <div key={cat} className="stack-s">
           <h3 className="cat-head">{CATEGORY_NAMES[cat] ?? nice(cat)}</h3>
-          {visible.filter(a => a.category === cat).sort((a, b) => order(a) - order(b)).map(a => (
+          {visible.filter(a => a.category === cat && (!fold || a.ok)).sort((a, b) => order(a) - order(b)).map(a => (
             <button key={a.id} className={`action-row ${a.ok ? '' : 'blocked'}`} onClick={() => onAction(a)} aria-disabled={!a.ok}>
               <div className="row between gap">
                 <b>{a.name}{a.hasOptions && a.options?.length ? '...' : ''}</b>
@@ -437,6 +441,7 @@ function ActionsPanel({ list, actTab, setActTab, onAction }: { list: ActionMenuE
           ))}
         </div>
       ))}
+      {fold && <button className="btn" onClick={() => setAllOf(actTab)}>Show {refused.length} you cannot do yet</button>}
     </section>
   );
 }
@@ -448,15 +453,17 @@ function Picker({ entry, onPick, onBare, onClose }: { entry: ActionMenuEntry; on
   const [filter, setFilter] = useState('');
   const shown = opts.filter(o => !filter || o.label.toLowerCase().includes(filter.toLowerCase()));
   type Row = MenuEntry & { opt?: ActionOptionView };
-  const rows: Row[] = [
+  const [all, setAll] = useState(false);
+  const listed: Row[] = [
     ...(hasBare ? [{ id: 'bare', label: 'Just do it', hint: 'Let the game pick sensible defaults' } as Row] : []),
     ...[...shown].sort((a, b) => Number(b.ok) - Number(a.ok)).map((o, i): Row => ({ id: `${i}:${o.label}`, label: o.label, hint: [o.group, o.hint].filter(Boolean).join(' · ') || undefined, meta: o.minutes > 0 ? formatDuration(o.minutes) : undefined, disabled: !o.ok, why: o.why, opt: o })),
   ];
+  const rows = foldRefused<Row & { go: () => void }>(listed.map(r => ({ ...r, go: () => undefined })), all || !!filter, () => setAll(true));
   return (
     <BottomPanel title={entry.name} onClose={onClose}>
       {entry.desc && <p className="rpg-sub">{entry.desc}</p>}
       {opts.length > 12 && <input className="filter" placeholder="Filter" value={filter} onChange={e => setFilter(e.target.value)} />}
-      <ChoiceRows key={filter} items={rows} onCancel={onClose} onPick={e => { const r = e as Row; if (r.opt) onPick(r.opt); else onBare(); }} />
+      <ChoiceRows key={filter} items={rows} onCancel={onClose} onPick={e => { const r = e as Row; if (r.id === 'show-refused') setAll(true); else if (r.opt) onPick(r.opt); else onBare(); }} />
       {!opts.length && !hasBare && <p className="rpg-info">No choices right now.</p>}
     </BottomPanel>
   );
