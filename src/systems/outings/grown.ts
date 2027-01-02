@@ -54,7 +54,7 @@ export function grownAsks(s: RunState, o: OutingState, npc: string): { id: strin
   const out: { id: string; label: string; scene: string }[] = [];
   const c = CHAPTERS.find(x => npcOf(x.key) === npc);
   // the later chapter follows the childhood story, whenever that was finished
-  if (c && o.story[c.key] === 3) {
+  if (c && o.story[c.key] === 3 && !(chapterStage(o, c.key) === 0 && s.flags[`outing:heard:new_${c.key}`])) {
     const at = chapterStage(o, c.key); const ending = String(s.flags[`outing:story:${c.key}`]);
     if (at === 0) out.push({ id: `chapter_${c.key}`, label: c.ask, scene: `ou_ch_${c.key}_${ending}` });
     if (at === 2) out.push({ id: `chapter_${c.key}`, label: 'Tell them what you found', scene: `ou_ch_${c.key}_end` });
