@@ -43,7 +43,9 @@ export function decay(s: RunState) {
     if (rel.value > 0) {
       const step = n.personality.includes('loyal') ? Math.ceil(DECAY_POS / 2) : DECAY_POS;
       rel.value = Math.max(0, rel.value - step);
-      rel.loyalty = Math.max(0, rel.loyalty - 1);
+      // neighbours in the home town drift apart without turning disloyal; only deeds take them below their own measure
+      const floor = isOpeningLife(s) && n.location === 'millbrook' ? Math.min(rel.loyalty, baseLoyalty(n)) : 0;
+      rel.loyalty = Math.max(floor, rel.loyalty - 1);
     } else if (rel.value < 0 && !n.personality.includes('vengeful')) rel.value = Math.min(0, rel.value + DECAY_NEG);
   }
 }

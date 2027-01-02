@@ -6,7 +6,7 @@ import {
 } from '../../core';
 import { world, mk, setRel } from './helpers.test-util';
 import { soc } from './state';
-import { betrayChance, betrayalRoll, hostileDecks } from './bonds';
+import { betrayChance, betrayalRoll, decay, hostileDecks } from './bonds';
 import { meetsTier } from './tiers';
 import { companionStats } from './index';
 
@@ -191,6 +191,13 @@ describe('relationship dynamics', () => {
     s.gold = 5000;
     const n = s.npcs.mira, kind = { ...n, personality: ['honest'] };
     expect(betrayChance(s, kind)).toBe(0);
+  });
+  it('neglect alone never makes a home-town neighbour disloyal', () => {
+    const s = mk(); s.flags['opening:life'] = true; s.npcs.mira.location = 'millbrook'; s.npcs.mira.personality = ['greedy']; s.gold = 5000;
+    setRel(s, 'mira', 60, 27); s.clock.turn += 40;
+    for (let i = 0; i < 30; i++) decay(s);
+    expect(s.relations.mira.loyalty).toBe(25);
+    expect(betrayChance(s, s.npcs.mira)).toBe(0);
   });
   it('betrayal is deterministic and needs low loyalty plus incentive', () => {
     const s = mk(); setRel(s, 'mira', 30, 80);
