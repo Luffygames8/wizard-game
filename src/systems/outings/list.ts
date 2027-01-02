@@ -62,7 +62,7 @@ export function opportunities(s: RunState): Opportunity[] {
     add({ id: 'round', kind: 'job', title: 'Odo’s rounds', reward: `${isChild(s) ? `${ROUND_PAY.child} gold and goodwill` : `${ROUND_PAY.grown} gold, goodwill${isOpeningLife(s) ? ' and exploration practice' : ''}`}, once a season`,
       where: held && !round.given ? `Take the parcel to ${person(to).name}` : 'At his stall',
       state: held ? 'active' : paidThisSeason(s, round.paid) ? 'waiting' : 'open',
-      hint: held ? (round.given ? 'Tell Odo it arrived' : `Carry it to ${person(to).name}`) : paidThisSeason(s, round.paid) ? 'Nothing more to carry this season' : 'Ask Odo for something to carry' }, ODO);
+      hint: held ? (round.given ? 'Tell Odo it is delivered' : `Carry it to ${person(to).name}`) : paidThisSeason(s, round.paid) ? 'Nothing more to carry this season' : 'Ask Odo for something to carry' }, ODO);
   }
   if (basket.n || basket.want || openly) {
     add({ id: 'basket', kind: 'gathering', title: 'Wren’s basket', reward: isChild(s) ? 'Wren’s goodwill, once a season' : `Silverleaf${isOpeningLife(s) ? ', alchemy practice' : ''} and goodwill, once a season`,

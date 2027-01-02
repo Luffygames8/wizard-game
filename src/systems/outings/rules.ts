@@ -22,6 +22,7 @@ import { heirId, newcomerKey } from './heirs';
 import { hasPupil } from './pupil';
 import { bringerOf, lateAnswered, lateDue } from './late';
 import { innAsks, innStep } from './inn';
+import { remarkAsk, remarkStep } from './remarks';
 import { schoolAsks, schoolStep } from './school';
 import { eyeLook, eyeStep } from './eye';
 import { threadAsks, threadLook, threadStep } from './thread';
@@ -113,6 +114,7 @@ export function asks(s: RunState, npc: string): Ask[] {
   if (npc === HOLLIS && s.flags['town:takes_pupil'] && !hasPupil(s)) add('teach', 'Ask about the child at the door', 'ou_pupil_take');
   const late = lateDue(s); if (late && bringerOf(s, late) === npc) add(`late_${late.id}`, late.title, `ou_late_${late.id}`);
   for (const t of [...threadAsks(s, npc), ...innAsks(s, npc), ...schoolAsks(s, npc)]) add(t.id, t.label, t.scene);
+  const said = remarkAsk(s, npc); if (said) add(said.id, said.label, said.scene);
   const shelf = shelfDue(o, npc); if (shelf) add(`shelf_${shelf}`, 'See what they made of your finds', `ou_shelf_${shelf}`);
   return out;
 }
@@ -732,6 +734,7 @@ function take(s: RunState, step: string, ctx: Ctx) {
         if (g === 'pearl') fx({ op: 'item', id: 'pearl', qty: 1 });
         if (g === 'practice') learn(['research', 40], 'once');
       } });
+      if (verb === 'say') remarkStep(s, what, npc => { if (here(s, npc)) warm(npc); });
       if (verb === 'thread') threadStep(s, what, ending, step.split('.')[3], { bond: (npc, by) => { if (here(s, npc)) bond(npc, by); }, grow, gold: n => { if (n) fx({ op: 'gold', amount: n }); }, note: line => ctx.notes.push(line) });
       if (verb === 'retire') retireStep(ending);
       if (verb === 'work') workStep(what, ending);

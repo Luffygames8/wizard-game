@@ -120,6 +120,10 @@ New Life, grown. One of six children is still in the schoolroom each season from
 discipline the hero has, or only listen. What they were shown most sets who they grow into; seven years later they visit grown and bring something,
 and a successor meets them too. Nothing is graded or missed. Code: `src/systems/outings/school.ts`, `src/data/outings/school.*.ts`.
 
+## What the four remember
+New Life. After something real (a work built, the clerk settled, a pupil's path, an evening at the inn, a finished trail) the one it concerns has one
+remark to make about it, once. Code: `src/systems/outings/remarks.ts`, `src/data/outings/remarks.*.ts`.
+
 ## Yearly town customs
 
 Each of the twelve matters, once finished, leaves one occasion a year in its season (`src/data/outings/custom.table.ts` and `custom.more.ts`,
