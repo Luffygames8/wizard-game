@@ -49,6 +49,18 @@ Character XP per game year (16-22 / 22-35 / 35-45): desk only 555 / 419 / 360; o
 
 **Trap found (also in `claude/spatial-prototype`):** on `millbrook_road`, Henna stands at (32,7) from 08:00 to 19:00, the only way out of the waystation tile (32,6). A hero inside when she appears cannot walk out until she leaves or time is skipped from the menu. It stopped two of the eight daily-town lives.
 
+### Update 4 figures per season, per 100 taps and per minute
+Character XP, from the same eight-life run (a season is 90 game days). Per 100 taps = XP / taps x 100. Minutes are **not measured**: they assume 2 s a tap and no walking animation, which flatters the town rows.
+
+| strategy | per season 16-22 / 22-35 / 35-45 | per 100 taps | per minute (assumed) |
+|---|---|---|---|
+| desk only | 139 / 105 / 90 | 514 / 401 / 348 | 154 / 120 / 104 |
+| town day each season, then pass | 217 / 114 / 66 | 81 / 45 / 29 | 24 / 14 / 9 |
+| town day each season, then desk | 353 / 239 / 186 | 135 / 101 / 88 | 41 / 30 / 26 |
+| town every day | 283 / 165 / 84 | 68 / 44 / 25 | 20 / 13 / 8 |
+
+Passing the season earns no character XP. Town play also earns goodwill, items and matters that the desk does not.
+
 ## Method (measured)
 `npx vite-node scripts/active-vs-passive.ts`: 20 seeds, families rotating, 3 worker processes, about 4 minutes. Only player actions are used. Adults all start from the same sixteen-year-old as the `child: routine` run of that seed, with no calling taken.
 
