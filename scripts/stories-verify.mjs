@@ -82,6 +82,8 @@ try {
   await ask('hl_reeve_hollis', /what you found/, /as it is/);
 
   await openMenu(p); await row(/Opportunities/).click(); await sleep(500);
+  // finished pursuits sit folded under the usable ones: open them as a player would
+  for (const h of await p.locator('details.rpg-finished:not([open]) > summary').all()) { await h.click(); await sleep(150); }
   const journal = await p.locator('body').innerText();
   check('all four are listed as finished', (journal.match(/You have their keepsake/g) ?? []).length === 4, journal);
   await p.screenshot({ path: `${OUT}/1_opportunities.png` });
