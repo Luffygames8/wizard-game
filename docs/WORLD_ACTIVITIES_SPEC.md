@@ -105,6 +105,11 @@ settle it (read aloud, ask each child first, help place one, talk him round, cha
 letter-office. The town keeps what was done (`org:*`); a successor hears it without credit. Deliberately open for creative review: the organisation's
 name, leader, creed and ending. Code: `src/systems/outings/thread.ts`, `src/data/outings/thread.*.ts`.
 
+## Evenings at the inn
+New Life, age 11 and up. One of eight travellers lodges each season, in from five in the evening. Each has one trouble with two or three answers (some only
+for a hero with that gift), and passes through once more, at least six seasons later, with what came of it. Going round is fixed by the seed, and one not
+yet met comes again, so staying away loses nothing. Finite: sixteen evenings. Code: `src/systems/outings/inn.ts`, `src/data/outings/inn.*.ts`.
+
 ## Yearly town customs
 
 Each of the twelve matters, once finished, leaves one occasion a year in its season (`src/data/outings/custom.table.ts` and `custom.more.ts`,
