@@ -115,6 +115,11 @@ New Life, grown. Five trails (ward ring, old watch, river keeper, millwright, ph
 in that discipline and after the one before, at a fixed place, so training done elsewhere is a reason to walk the town again. Practice each time, something
 kept at the end. No expiry, no chance. Code: `src/systems/outings/eye.ts`, `src/data/outings/eye.*.ts`.
 
+## The one who stays behind
+New Life, grown. One of six children is still in the schoolroom each season from three to seven. Up to three afternoons each: show a little of a
+discipline the hero has, or only listen. What they were shown most sets who they grow into; seven years later they visit grown and bring something,
+and a successor meets them too. Nothing is graded or missed. Code: `src/systems/outings/school.ts`, `src/data/outings/school.*.ts`.
+
 ## Yearly town customs
 
 Each of the twelve matters, once finished, leaves one occasion a year in its season (`src/data/outings/custom.table.ts` and `custom.more.ts`,

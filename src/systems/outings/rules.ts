@@ -22,6 +22,7 @@ import { heirId, newcomerKey } from './heirs';
 import { hasPupil } from './pupil';
 import { bringerOf, lateAnswered, lateDue } from './late';
 import { innAsks, innStep } from './inn';
+import { schoolAsks, schoolStep } from './school';
 import { eyeLook, eyeStep } from './eye';
 import { threadAsks, threadLook, threadStep } from './thread';
 import { TWISTS } from '../../data/outings/twist.table';
@@ -111,7 +112,7 @@ export function asks(s: RunState, npc: string): Ask[] {
   const heir = ageYears(s) >= COMING_OF_AGE ? newcomerKey(s, npc) : undefined; if (heir) add(`heir_${heir}`, 'Ask how they are getting on', `ou_heir_${heir}`);
   if (npc === HOLLIS && s.flags['town:takes_pupil'] && !hasPupil(s)) add('teach', 'Ask about the child at the door', 'ou_pupil_take');
   const late = lateDue(s); if (late && bringerOf(s, late) === npc) add(`late_${late.id}`, late.title, `ou_late_${late.id}`);
-  for (const t of [...threadAsks(s, npc), ...innAsks(s, npc)]) add(t.id, t.label, t.scene);
+  for (const t of [...threadAsks(s, npc), ...innAsks(s, npc), ...schoolAsks(s, npc)]) add(t.id, t.label, t.scene);
   const shelf = shelfDue(o, npc); if (shelf) add(`shelf_${shelf}`, 'See what they made of your finds', `ou_shelf_${shelf}`);
   return out;
 }
@@ -722,6 +723,14 @@ function take(s: RunState, step: string, ctx: Ctx) {
         learn([key, [20, 35, 50][n - 1]], 'once'); grow([15, 30, 60][n - 1]);
         if (n === 2) fx(key === 'alchemy' ? { op: 'ingredient', id: 'silverleaf', qty: 3 } : { op: 'potion', id: 'healing_draught', qty: 1 });
         if (n === 3) { if (here(s, who)) bond(who, 10); fx({ op: 'gold', amount: 60 }); }
+      } });
+      // an afternoon with the child who stays behind (school.ts); what they bring back grown is a real thing
+      if (verb === 'school') schoolStep(s, what, ending, { warm: npc => { if (s.npcs[npc]) bond(npc, 5); }, grow, gift: g => {
+        if (g === 'potion') fx({ op: 'potion', id: 'healing_draught', qty: 3 });
+        if (g === 'silverleaf') fx({ op: 'ingredient', id: 'silverleaf', qty: 3 });
+        if (g === 'gold') fx({ op: 'gold', amount: 45 });
+        if (g === 'pearl') fx({ op: 'item', id: 'pearl', qty: 1 });
+        if (g === 'practice') learn(['research', 40], 'once');
       } });
       if (verb === 'thread') threadStep(s, what, ending, step.split('.')[3], { bond: (npc, by) => { if (here(s, npc)) bond(npc, by); }, grow, gold: n => { if (n) fx({ op: 'gold', amount: n }); }, note: line => ctx.notes.push(line) });
       if (verb === 'retire') retireStep(ending);
