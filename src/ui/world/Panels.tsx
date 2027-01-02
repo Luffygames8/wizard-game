@@ -54,11 +54,12 @@ export const onlyTalk = (inter: Extract<Interaction, { kind: 'talk' }>) => talkR
 
 function TalkPanel({ tag, inter, onClose, onTalk, perform }: { tag: string; inter: Extract<Interaction, { kind: 'talk' }>; onClose: () => void; onTalk: (npc: string) => void; perform: Perform }) {
   const more = talkRows(inter, perform); const folded = more.folded;
-  const rows: (MenuEntry & { go: () => void })[] = [{ id: 'talk', label: 'Talk', go: () => onTalk(inter.npc.id) }, ...more.rows];
+  const [all, setAll] = useState(false);
+  const rows = foldRefused<MenuEntry & { go: () => void }>([{ id: 'talk', label: 'Talk', go: () => onTalk(inter.npc.id) }, ...more.rows], all, () => setAll(true));
   return (
     <BottomPanel title={inter.npc.name} tag={tag} onClose={onClose}>
       {inter.bark && <p className="rpg-quote">&ldquo;{inter.bark}&rdquo;</p>}
-      <ChoiceRows items={rows} onCancel={onClose} onPick={e => (e as (typeof rows)[number]).go()} />
+      <ChoiceRows items={rows} onCancel={onClose} onPick={e => (e as MenuEntry & { go: () => void }).go()} />
       {folded > 0 && <p className="rpg-sub">Some things wait until you are older.</p>}
     </BottomPanel>
   );
@@ -124,10 +125,18 @@ function MerchantPanel({ s, title, onClose, perform }: { s: RunState; title: str
   );
 }
 
+/** Refusals worth folding: three or more, beside at least one thing that can be done. Their reasons are one tap away. */
+export function foldRefused<R extends MenuEntry & { go: () => void }>(rows: R[], all: boolean, show: () => void): (R | (MenuEntry & { go: () => void }))[] {
+  const can = rows.filter(r => !r.disabled), cannot = rows.filter(r => r.disabled);
+  if (all || cannot.length < 3 || !can.length) return [...can, ...cannot];
+  return [...can, { id: 'show-refused', label: `Show ${cannot.length} you cannot do yet`, go: show }];
+}
+
 /** Anything else a facility offers: the engine's entries, each option a row. */
 function GenericFacility({ inter, onClose, perform }: { inter: Extract<Interaction, { kind: 'facility' }>; onClose: () => void; perform: Perform }) {
-  // what can be done now comes first; a long board of refusals reads after it
-  const rows = entryRows(inter.entries, perform).sort((a, b) => Number(!!a.disabled) - Number(!!b.disabled));
+  // what can be done now comes first; a long board of refusals is folded behind one row until asked for
+  const [all, setAll] = useState(false);
+  const rows = foldRefused(entryRows(inter.entries, perform), all, () => setAll(true));
   return (
     <BottomPanel title={inter.facility.label ?? inter.facility.name} tag={inter.facility.name} onClose={onClose}>
       {inter.facility.note && <p className="rpg-info">{inter.facility.note}</p>}

@@ -120,7 +120,7 @@ export function RoundScreen({ view, send }: { view: FightView; send: (c: Command
   );
 }
 
-export function FightReport({ fights, onClose }: { fights: LastFight[]; onClose: () => void }) {
+export function FightReport({ fights, gains, onClose }: { fights: LastFight[]; /** what it brought, when the start of the fight was seen */ gains?: string[]; onClose: () => void }) {
   const rows: Row[] = [{ id: 'continue', label: 'Continue', run: onClose }];
   const [at] = usePad(rows, onClose);
   return (
@@ -130,6 +130,7 @@ export function FightReport({ fights, onClose }: { fights: LastFight[]; onClose:
           <section key={i}>
             <h3>{f.outcome === 'won' ? `You defeated ${f.enemyName}` : f.outcome === 'fled' ? `You got away from ${f.enemyName}` : f.died ? `${f.enemyName} killed you` : `${f.enemyName} beat you`}</h3>
             <p className="small">{f.rounds} round{f.rounds === 1 ? '' : 's'} · health {Math.round(f.healthBefore)} → {Math.round(f.healthAfter)}{f.injury ? ' · you carry a lasting wound' : ''}</p>
+            {i === fights.length - 1 && !!gains?.length && <div className="fight-gains" aria-label="What changed"><b>What changed:</b>{gains.map(g => <p key={g}>{g}</p>)}</div>}
             {f.companions?.map((l, j) => <p key={`c${j}`} className="fight-cue">{l}</p>)}
             {f.log.slice(-10).map((l, j) => <p key={j} className="small">{l}</p>)}
           </section>

@@ -48,3 +48,6 @@
 @media (prefers-reduced-motion: reduce) { .fight-delta { animation: none; } }
 /* drawn by CSS so the passing figure is not part of the screen's text */
 .fight-delta::after { content: attr(data-d); }
+
+.fight-gains { padding: 6px 10px; border: 2px solid #c9a95c; border-radius: 3px; }
+.fight-gains p { margin: 3px 0 0; }
