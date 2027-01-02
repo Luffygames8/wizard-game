@@ -1,17 +1,20 @@
 /**
  * S8 "The years between" (opening-test lives only; docs/S8_SPEC.md). Moments that open up as the child gets older, chosen by the morning system, never drawn from a pool.
- * A choice may be remembered by the person it was said to; a later moment with `_<value>` variants speaks from that memory. A warm choice adds at most +1 routine time.
+ * A choice may be remembered by the person it was said to; a later moment with `_<value>` variants speaks from that memory. A warm choice brings that person closer; every choice also leans the child one way (temper.ts).
  */
 import { content } from '../schemas';
 import type { Cond, Effect } from '../schemas';
+import { leanOf } from './temper';
 
-const WARM: Effect = { op: 'routineRel', amount: 1 };
+const WARM: Effect = { op: 'routineRel', amount: 3 };
+/** every choice leans one way (temper.ts); a warm one leaves one mark and brings them closer, any other leaves two */
+const lean = (id: string, i: number, warm?: boolean): Effect[] => { const way = leanOf(id, i); return way ? [{ op: 'temper', way, step: warm ? 1 : 2 } as unknown as Effect] : []; };
 /** say, reply, warm, value to remember */
 type Way = [string, string, boolean?, string?];
 type M = { id: string; title: string; text: string; ways: Way[]; key?: string };
 const scene = (m: M) => ({
   id: m.id, title: m.title, text: m.text, decks: ['opening:story'], kind: 'npc' as const,
-  choices: m.ways.map(([say, reply, warm, value]) => ({ text: say, outcomes: [{ text: reply, effects: [...(warm ? [WARM] : []), ...(value && m.key ? [{ op: 'remember', key: m.key, value } as Effect] : [])] }] })),
+  choices: m.ways.map(([say, reply, warm, value], i) => ({ text: say, outcomes: [{ text: reply, effects: [...(warm ? [WARM] : []), ...lean(m.id, i, warm), ...(value && m.key ? [{ op: 'remember', key: m.key, value } as Effect] : [])] }] })),
 });
 /** one scene per remembered value, and one (`_none`) for when nothing was kept */
 const recall = (id: string, title: string, ways: Way[], texts: Record<string, string>) => Object.entries(texts).map(([v, text]) => scene({ id: `${id}_${v}`, title, text, ways }));
@@ -116,7 +119,7 @@ const PROBLEMS: P[] = [
 const PRACTISED_MIN = 10;
 const problems = PROBLEMS.map(p => {
   const base = scene({ id: p.id, title: p.title, text: p.text, ways: p.ways });
-  return { ...base, choices: [...base.choices, ...p.skilled.map(([d, say, reply]) => ({ text: say, show: { practised: { discipline: d, min: PRACTISED_MIN } } as Cond, outcomes: [{ text: reply, effects: [WARM] }] }))] };
+  return { ...base, choices: [...base.choices, ...p.skilled.map(([d, say, reply]) => ({ text: say, show: { practised: { discipline: d, min: PRACTISED_MIN } } as Cond, outcomes: [{ text: reply, effects: [WARM, ...lean(p.id, 0, true)] }] }))] };
 });
 
 export default content('event', [...PLAIN.map(scene), ...LATER, ...problems]);

@@ -22,6 +22,17 @@ export default function End({ run: s, onDone, onLegacy, onSucceed }: { run: RunS
           <h1>{r?.kind === 'win' ? 'A legend is made' : 'A life ends'}</h1>
           <p className="event-text">{r?.text}</p>
         </div>
+        {heirs.length > 0 && (
+          <div className="card stack">
+            <h3>Succession</h3>
+            {heirs.map(n => (
+              <button key={n.id} className="btn" onClick={() => onSucceed(succeed(s, n.id, meta))}>
+                Continue as {n.name}, {nameOf('race', n.race)}, age {npcAge(s, n)} · {Object.entries(n.skills).filter(([, v]) => v > 0).map(([k, v]) => `${k.replace(/^\w+:/, '')} ${v}`).join(', ')}
+              </button>
+            ))}
+            <p className="small muted">A grown apprentice can take up the work in this same world. They keep their own name and skills, and inherit the institution, the businesses, the estate and half the gold, but not your ranks or your standing in full.</p>
+          </div>
+        )}
         <div className="card small">
           <div><b>{s.hero.name}</b>, {nameOf('race', s.hero.race)} {nameOf('class', s.hero.class)}</div>
           <div>Age {r?.ageYears ?? Math.floor(s.hero.ageSeasons / 4)} · {s.clock.turn} seasons lived · {s.gold} gold</div>
@@ -36,17 +47,6 @@ export default function End({ run: s, onDone, onLegacy, onSucceed }: { run: RunS
           <p className="small muted">{awarded ? `Added to your Legacy. You now have ${meta.legacy} to spend.` : 'Already recorded.'}</p>
           {store.held(META_KEY) && <p className="small bad">This Legacy is held in memory only: it is lost when this page closes, and the text export of a life does not include it.</p>}
         </div>
-        {heirs.length > 0 && (
-          <div className="card stack">
-            <h3>Succession</h3>
-            <p className="small muted">A grown apprentice can take up the work in this same world. They keep their own name and skills, and inherit the institution, the businesses, the estate and half the gold, but not your ranks or your standing in full.</p>
-            {heirs.map(n => (
-              <button key={n.id} className="btn" onClick={() => onSucceed(succeed(s, n.id, meta))}>
-                Continue as {n.name}, {nameOf('race', n.race)}, age {npcAge(s, n)} · {Object.entries(n.skills).filter(([, v]) => v > 0).map(([k, v]) => `${k.replace(/^\w+:/, '')} ${v}`).join(', ')}
-              </button>
-            ))}
-          </div>
-        )}
         <button className="btn primary big" onClick={onLegacy}>Spend Legacy</button>
         <button className="btn" onClick={onDone}>Back to title</button>
       </div>

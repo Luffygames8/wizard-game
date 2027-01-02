@@ -42,8 +42,13 @@ export function talkRows(inter: Extract<Interaction, { kind: 'talk' }>, perform:
     else if (!e.ok && e.why === CHILD_REFUSAL) folded++;
     else rows.push({ id: e.id, label: e.name, meta: cost(e.minutes) || undefined, disabled: !e.ok, why: e.why, go: () => perform(e.id) });
   }
-  return { rows, folded };
+  // gifts come last, and one that cannot be afforded is left off while another can
+  const gift = (r: { id: string }) => r.id.startsWith('social_gift');
+  const canGive = rows.some(r => gift(r) && !r.disabled);
+  return { rows: [...rows.filter(r => !gift(r)), ...rows.filter(r => gift(r) && !(canGive && r.disabled))], folded };
 }
+/** Gifts are the only other thing on offer: someone who set out to speak to this person can be taken straight to it. */
+export const onlyGifts = (inter: Extract<Interaction, { kind: 'talk' }>) => talkRows(inter, () => undefined).rows.every(r => r.id.startsWith('social_gift'));
 /** Nothing to choose but talking: a menu with one button is only an extra tap. */
 export const onlyTalk = (inter: Extract<Interaction, { kind: 'talk' }>) => talkRows(inter, () => undefined).rows.length === 0;
 
@@ -121,7 +126,8 @@ function MerchantPanel({ s, title, onClose, perform }: { s: RunState; title: str
 
 /** Anything else a facility offers: the engine's entries, each option a row. */
 function GenericFacility({ inter, onClose, perform }: { inter: Extract<Interaction, { kind: 'facility' }>; onClose: () => void; perform: Perform }) {
-  const rows = entryRows(inter.entries, perform);
+  // what can be done now comes first; a long board of refusals reads after it
+  const rows = entryRows(inter.entries, perform).sort((a, b) => Number(!!a.disabled) - Number(!!b.disabled));
   return (
     <BottomPanel title={inter.facility.label ?? inter.facility.name} tag={inter.facility.name} onClose={onClose}>
       {inter.facility.note && <p className="rpg-info">{inter.facility.note}</p>}

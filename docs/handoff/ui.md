@@ -94,3 +94,49 @@
 ## Fifteenth slice (pennant under the controls)
 - Where a control covers a waiting pennant (camera stopped at a map edge), that control turns see-through; nothing on the map moves. `rpg/places/marker.ts` mirrors the offset in world/art/scenery.ts, with a test. A tap on a covered pennant still presses the control.
 - Checked: screenshots and class check at orchard wall (right arrow) and waystation (Go to, landscape) both ways up; tests, opening, s18, smoke, touch walkthroughs. Chromium only.
+
+## Sixteenth slice (what an answer changed)
+- A "What changed" note under a reply: story ending (world `data/outings/outcomes.ts`, picked up by glob once present), gold, things, closeness, interests, newly open diary rows, who has something new. `onboarding/consequences.ts`; nothing saved. Quick replies put it in the notice.
+- Checked: unit tests, phone-size screenshots both ways up on one scene, opening, s18, smoke walkthroughs (run before the ending-sentence change). Chromium only; touch and full verify not run.
+
+## Seventeenth slice (walk buttons for named places)
+- Diary rows for most calling finds, the ward ring, the tally search and the three sightings named a place the walk table did not know, so they had no Walk button. Added to `rpg/opportunities/walk.ts`; walk.test checks finds and wheel steps against their marks. Unit tests only, not tapped through.
+
+## Eighteenth slice (wait and walk)
+- A row whose place or person is only there later today offers "Wait until HH:00 and walk there". Checked by touch: nine new walk buttons and three waiting sightings reach and open their scene, both ways up (Chromium).
+
+## Nineteenth slice (choices that close a path)
+- Warning above the choices on a lesson offer and a custom hand-on (`onboarding/stakes.ts`, by scene id). Shorter speaker head in short landscape. Checked by touch with world d91cc7e merged in a scratch worktree: walked to all four teachers, opened each offer, both ways up (one "Not today" needs a scroll). Hand-on warning by unit test only.
+
+## Twentieth slice (from a played new life, ages 10 to 13)
+- The after-time suggestion is made twice for a row and then left to the list (it repeated the same one for years). A change the reply already states is not said again. The awakening chip clears once the page is read by any way in; caption capitalised; the planning page no longer says to meet a teacher already met.
+- Found by touch on a simulated phone (Chromium, portrait only). Fixes checked by tests and walkthroughs, not replayed.
+
+## Twenty-first slice
+- Character, Gifts tab shows childhood leanings from the `temper:*` flags (6 is the mark; flags from world da0d978). Older New Life saves show "(your guardian)" instead of "(your parent)" in dialogue, change lines, People and the awakening page; display only. Unit tests and build; not looked at on screen.
+
+## Twenty-second slice (from a grown hero played by touch)
+- Filing labels (npc, class, social) no longer show as scene tags; a long action says what it gave beside the days; a place lists what can be done before what cannot; gold already in the reply is not repeated under it.
+- Found on a simulated phone (Chromium, portrait). Fixes checked by tests and walkthroughs, not replayed.
+
+## Twenty-third slice (ended life with an apprentice)
+- QA: the auto slot was cleared when a life ended, so a reload on the end screen lost the apprentice. It is now kept while there is a successor: Continue and Load open the end screen. Unit test only.
+
+## Twenty-fourth slice: fewer taps in a town day
+- Work just taken on, or moved to its next step, shows the "Next" card with a walk button where the hero stands (before: Start, Opportunities, the row's walk). The goal toast is not said on top of it.
+- A walk asked for to a person (card, Opportunities, Go to) speaks to them on arrival when gifts are the only other thing on offer.
+- One errand round by touch (Odo, Wren, Odo): 12 taps, against 16 going through Opportunities and 14 using Go to.
+- Left alone: desk study, XP, the menu when a person has work to hand over or take, reply pages that report a change.
+
+## Twenty-fifth slice: small and sideways screens
+Measured in Chromium with world 723e280 merged (568x320, 320x568, 664x390, 844x390).
+- Conversations: the 70 longest scenes show every choice without scrolling on small phones (very short landscape splits text and answers into two columns).
+- A long answer keeps Continue on screen.
+- End of life: who carries on sits right under the cause of death (it was below the fold at every size).
+- Walk card, warning line and person menus were sound. The Start menu and Saved lives scroll as lists.
+
+## Twenty-sixth slice: testing's whole-life findings (interface part)
+- "Take a promising youngster as apprentice" is in the Start menu when the engine allows it (still needs Expert rank, which is balance and not changed here).
+- The "Sixteen" hint is only for the young; each "Next:" goal is announced once per life, also across reloads.
+- Person menus list gifts last and leave off an unaffordable one while another can be given.
+- World's: diary hints worded differently from the menu row they point at.

@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { actionMenu, doAction } from '../../core/actions';
+import { WILD } from '../../data/outings/wild.table';
 import { all, allItems, applyEffects, canSellItem } from '../../core';
 import { boot } from '../../core/boot';
 import { current } from './after';
@@ -39,6 +40,8 @@ const pick = (s: S, text: string) => { const c = choiceViews(s).find(v => v.text
 const until = (s: S, hour: number) => advanceMinutes(s, ((hour - calendar(s).hour + 24) % 24 || 24) * HOUR - s.clock.minute % 60);
 
 /** A hero of this age in Millbrook at ten in the morning, on the map. */
+/** these are about what else is at a spot: the seasons’ finds are already had (wild.test.ts covers them) */
+const noFinds = (s: S) => { s.sys.outings = { v: 1, wild: { got: Object.fromEntries(WILD.map(w => [w.id, 'keep'])) } } as never; return s; };
 function hero(age: 10 | 16, seed = 7): S {
   const s = age === 10 ? newOpeningRun({ seed }, metaFor('all')) : newRun({ mode: 'custom', seed, class: 'wizard', race: 'human', startAge: 16 }, metaFor('all'));
   s.location = 'millbrook'; until(s, 10); finish(s); ensureSpatial(s);
@@ -112,7 +115,7 @@ describe.each([10, 16] as const)('at age %i', age => {
     }
   });
   it('the millers’ stones: four lines in any order, then the wall gives up its box, once', () => {
-    const s = hero(age);
+    const s = noFinds(hero(age));
     expect(look(s, 'mill_wall')).toBe('sign');
     for (const spot of ['carved_tree', 'stone_west', 'stone_north', 'stone_east']) { expect(look(s, spot), spot).toBe('look'); pick(s, 'Remember'); expect(look(s, spot)).toBe('sign'); }
     expect(look(s, 'mill_wall')).toBe('look'); expect(s.pending!.id).toBe(age === 10 ? 'ou_box_child' : 'ou_box_grown');
@@ -123,7 +126,7 @@ describe.each([10, 16] as const)('at age %i', age => {
     ask(s, ODO, 'tally'); expect(s.pending!.id).toBe('ou_tally_odo');
   });
   it('sightings: a hint at the wrong hour, the creature at the right one, then someone to tell', () => {
-    const s = hero(age);
+    const s = noFinds(hero(age));
     for (const [spot, hour, say] of [['heron_reeds', 6, 'Watch'], ['bridge_shallows', 18, 'Count'], ['orchard_wall', 22, 'Sit where']] as const) {
       expect(look(s, spot)).toBe('look'); expect(s.pending!.id).toMatch(/^ou_hint_/); pick(s, 'Remember');
       expect(look(s, spot)).toBe('sign');

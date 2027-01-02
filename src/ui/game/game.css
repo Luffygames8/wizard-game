@@ -108,6 +108,8 @@
 /* end */
 .end-banner { text-align: center; padding: 24px 10px; border-radius: var(--radius); display: flex; flex-direction: column; gap: 10px; }
 .end-banner.win { background: radial-gradient(ellipse at top, #f0c41933, transparent 70%); }
+/* held sideways, who carries on must be reachable without hunting for it */
+@media (max-height: 520px) { .end-banner { padding: 8px 10px; gap: 4px; } .end-banner h1 { margin: 0; font-size: 22px; } .end-banner p { margin: 0; } }
 .end-banner.loss { background: radial-gradient(ellipse at top, #a0204033, transparent 70%); }
 
 /* toasts */
@@ -220,3 +222,16 @@ body:has(.toasts .toast) .left-chips .lead-card { visibility: hidden; }
 .rpg-goal { margin: 0 0 6px; padding: 6px 8px; font-size: 14px; line-height: 1.3; border-left: 3px solid #c9a64a; }
 .hint-chip { white-space: normal; text-align: left; line-height: 1.25; }
 .hint-chip::after { content: " \25B8"; }
+
+/* what an answer changed, under its reply */
+.rpg-changed { margin: 8px 0 4px; padding: 6px 10px; border-left: 3px solid #b8923f; font-size: 14px; }
+@media (orientation: landscape) and (max-height: 480px) { .rpg-changed { margin: 4px 0; padding-block: 2px; font-size: 13px; } }
+/* before a choice that closes another */
+.rpg-stakes { margin: 8px 0; padding: 6px 10px; border-left: 3px solid #a0522d; font-size: 14px; font-weight: 600; }
+/* short landscape: a smaller speaker head and tighter rows, so the choices are on screen with the words */
+@media (orientation: landscape) and (max-height: 480px) {
+  .rpg-dlg .rpg-portrait { width: 32px; height: 32px; min-height: 0; font-size: 16px; }
+  .rpg-dlg .rpg-dlg-head { margin-bottom: 4px; }
+  .rpg-dlg .rpg-dialogue-text { margin: 4px 0; line-height: 1.35; }
+  .rpg-stakes { margin: 4px 0; padding-block: 2px; font-size: 13px; }
+}

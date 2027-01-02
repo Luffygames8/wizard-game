@@ -6,6 +6,7 @@ import {
 import { boot } from '../../core/boot';
 import { continueSlot, loadSlot, describeSlots, ACTIVE_KEY } from './saves';
 import { formatDuration, SLOT_MINUTES } from '../../core/clock';
+import { successors } from '../../systems/succession';
 
 export const bootIssues = boot();
 export const store = browserStorage();
@@ -24,7 +25,7 @@ export const getActiveSlot = () => activeSlot;
 export const setActiveSlot = (slot: Slot) => { activeSlot = slot; store.keep(ACTIVE_KEY, slot); };
 
 export function hasContinue(): boolean { return !!continueSlot(store); }
-export function continueSummary() { const c = continueSlot(store); return c && { name: c.name!, race: c.race!, className: c.className!, ageYears: c.ageYears!, slot: c.slot }; }
+export function continueSummary() { const c = continueSlot(store); return c && { name: c.name!, race: c.race!, className: c.className!, ageYears: c.ageYears!, slot: c.slot, heirs: !!c.heirs }; }
 /** Loads the slot Continue points at and makes it the active slot. */
 export function loadAuto(): RunState | null { const c = continueSlot(store); if (!c) return null; const s = loadSlot(store, c.slot); setActiveSlot(c.slot); return s; }
 /** Loads a chosen slot and makes it the active slot. Throws a readable error and changes nothing if it cannot be loaded. */
@@ -37,10 +38,10 @@ const nothingStored = () => store.health() === 'unavailable';
 /** Returns whether the moment reached the browser. When it did not, it is held in memory and the storage notice says so. */
 export function autosave(s: RunState): boolean {
   try {
-    // A finished life clears the autosave; in a manual slot the ended state is written, so the dead life shows as ended and cannot be continued.
+    // A finished life clears the autosave unless an apprentice can still carry it on (the end screen is where that is chosen); in a manual slot the ended state is written, so the dead life shows as ended and cannot be continued.
     const saved = store.keep(slotKey(activeSlot), serialize(s));
     // only once the browser is known to be accepting writes: otherwise the last saved moment stays where it is
-    return s.status === 'ended' && activeSlot === 'auto' && (saved || nothingStored()) ? store.discard(slotKey('auto')) : saved;
+    return s.status === 'ended' && activeSlot === 'auto' && !successors(s).length && (saved || nothingStored()) ? store.discard(slotKey('auto')) : saved;
   } catch (e) { console.error(e); return false; }
 }
 /** Writes the current moment to a manual slot as a checkpoint; the active slot does not change. Returns an error text, or null on success. */
@@ -51,7 +52,7 @@ export function saveToSlot(s: RunState, slot: Slot): string | null {
 export function finishLife(s: RunState): number {
   const n = recordRun(meta, s);
   // the autosave goes only once the Legacy it earned is safely stored
-  if ((persistMeta() || nothingStored()) && activeSlot === 'auto') store.discard(slotKey('auto'));
+  if ((persistMeta() || nothingStored()) && activeSlot === 'auto' && !successors(s).length) store.discard(slotKey('auto'));
   return n;
 }
 

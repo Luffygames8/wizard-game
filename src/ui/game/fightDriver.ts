@@ -8,12 +8,12 @@ import { chooseRoom } from '../../systems/dungeons';
 import type { LastFight } from '../../systems/combat/resolve';
 import type { View } from '../rpg/FightScreen';
 
-export interface Driven { ok: boolean; msg?: string }
+export interface Driven { ok: boolean; msg?: string; notes?: string[] }
 export interface FightState { view?: View; index: number; report?: LastFight[] }
 const commanded = (s: RunState) => !!s.flags['combat:command'];
 
 const direct = (s: RunState, t: Trigger): Driven => {
-  if (t.kind === 'action') { const r = doAction(s, t.args[0] as string, t.args[1]); return { ok: r.ok, msg: r.msg }; }
+  if (t.kind === 'action') { const r = doAction(s, t.args[0] as string, t.args[1]); return { ok: r.ok, msg: r.msg, notes: r.ctx?.notes }; }
   if (t.kind === 'choice') choose(s, t.args[0] as number); else chooseRoom(s, t.args[0] as number);
   return { ok: true };
 };

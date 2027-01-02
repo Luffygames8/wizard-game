@@ -2,9 +2,10 @@
  * Relationship dynamics (§13): NPCs react to the meters they value, neglected bonds drift toward 0, low-loyalty
  * NPCs may betray you, debts sour friendships, and hostile NPCs act against you each season.
  */
-import { find, getMeter, addMeter, chance, pick, relation, log, applyEffects, REG, newCtx, all, householdSupports, type RunState, type NpcRuntime } from '../../core';
+import { find, getMeter, addMeter, chance, pick, relation, log, applyEffects, REG, newCtx, all, isOpeningLife, householdSupports, type RunState, type NpcRuntime } from '../../core';
 import { NEGLECT_SEASONS, DECAY_POS, DECAY_NEG, BETRAY_LOYALTY, BETRAY_MAX_P, DEBT_GRACE, COMPANION_UPKEEP } from './config';
 import { soc } from './state';
+import { baseLoyalty } from './npcs';
 import { tierOf, meetsTier } from './tiers';
 import { defect, killMember } from './lineage';
 
@@ -42,7 +43,9 @@ export function decay(s: RunState) {
     if (rel.value > 0) {
       const step = n.personality.includes('loyal') ? Math.ceil(DECAY_POS / 2) : DECAY_POS;
       rel.value = Math.max(0, rel.value - step);
-      rel.loyalty = Math.max(0, rel.loyalty - 1);
+      // neighbours in the home town drift apart without turning disloyal; only deeds take them below their own measure
+      const floor = isOpeningLife(s) && n.location === 'millbrook' ? Math.min(rel.loyalty, baseLoyalty(n)) : 0;
+      rel.loyalty = Math.max(floor, rel.loyalty - 1);
     } else if (rel.value < 0 && !n.personality.includes('vengeful')) rel.value = Math.min(0, rel.value + DECAY_NEG);
   }
 }
@@ -62,8 +65,10 @@ export function incentive(s: RunState, n: NpcRuntime): number {
 }
 export function betrayChance(s: RunState, n: NpcRuntime): number {
   const rel = relation(s, n.id);
-  if (rel.loyalty >= BETRAY_LOYALTY || rel.tags.includes('betrayed') || rel.value < 6) return 0;
-  return Math.max(0, Math.min(BETRAY_MAX_P, (incentive(s, n) - rel.loyalty) / 300));
+  // goodwill earned without ever "meeting" someone (an errand, a town matter) leaves loyalty unset at 0: that is not disloyalty
+  const loyalty = isOpeningLife(s) && rel.loyalty === 0 && !rel.tags.includes('met') ? baseLoyalty(n) : rel.loyalty;   // older lives keep their rules
+  if (loyalty >= BETRAY_LOYALTY || rel.tags.includes('betrayed') || rel.value < 6) return 0;
+  return Math.max(0, Math.min(BETRAY_MAX_P, (incentive(s, n) - loyalty) / 300));
 }
 /** Season hook: at most one betrayal per season, deterministic on the run RNG. */
 export function betrayalRoll(s: RunState) {

@@ -103,3 +103,53 @@ Note: a child's planned time always ends at 06:00, so the route reaches midnight
 - bb10e39 (nine more): 1904 tests passed; by rules one custom a season, none crowded out. Two alternate endings were misstated (Joss "stay", Hazel "leave"). Both fixed in a1a7aa3 (merged on 382ad2b: build and 1904 tests passed).
 - 925ac4d (controls over a waiting pennant turn see-through; merged on 382ad2b: 1890 tests passed): orchard wall (Move right, both orientations, press still moves) and waystation (Go to, 664x390) behave as described. Minor: at 24% opacity with no background the "Go to" label is very hard to see.
 - Not run: WebKit, verify.mjs, physical device.
+
+## Customs by touch, and old saves (2027-01-01, on 353b5ec, emulated only)
+- `node scripts/customs-route.mjs [--both]`: all twelve customs, portrait and landscape. Chromium 192/192 (about 6 min). The matter's ending is set by hand; everything after is tapped.
+- `scripts/compat.qa.test.ts` (in `npm test`, about 35 s): saves written by a39566f, c189354 and 4c720af (`scripts/qa-saves`) load with nothing lost, live twenty more years, reload every season to the same values, and run all twelve customs. 18/18.
+- World b309acf (town residents): build and 1914 tests; with the compat test merged, 18/18 after it was changed to compare saved values (an NPC with an undefined faction writes that key in a new place after reload; not a game fault). Nan, Joss, Aldous and Hazel met, asked and answered by touch from a c189354 save (portrait), met in landscape. Successor carry-over checked by code read only. Notes sent to World: they show as "Stranger"; on an old save they appear after the next season.
+- World d91cc7e merged with Systems f46bb9c: build, 1947 tests. The compat test now answers the custom hand-over (it had stopped on it: 18/18 after). By touch: all four lesson chains (three steps each, Nan and Joss portrait, Aldous and Hazel landscape) and both hand-over answers pass. Remarks: a diary walk to a lesson ends on the person's menu, so one more tap on Talk; portrait landscape coverage is split, not doubled.
+- Open: WebKit for customs-route.mjs (needs adding to .github/workflows/game-review.yml, the integrator's file).
+
+## 2027-01-02: callbacks, season cutoff, succession (`claude/spatial-prototype` f0ab59a, Chromium, iPhone 13 portrait viewport)
+- Custom callback (Bridge day "boards", Odo): chosen by touch, reload, heard once, no closeness from hearing it (2 to 2; the next visit's ordinary Talk added 1), no repeat on the following visits. A scene with one answer already read on the device passes as a toast (intended, `seenReplies.ts`).
+- Cutoff (season of the choice set by hand): heard at 3 seasons old, not at 4 or 5.
+- Succession, **bug A**: a hero with no calling cannot be succeeded. `succeed()` (`src/systems/succession`) passes class `''` to `newRun`, which throws "Choose a class"; the "Continue as" button does nothing. Repro: any opening life without a calling, take an apprentice, end the life.
+- Succession, **bug B**: `autosave` (`src/ui/game/engine.ts`) discards the auto slot when a life ends. Closing or reloading on the end screen leaves no Continue and no load button, so the heir can no longer be chosen. A manual slot keeps the ended life but cannot load it either (`saves.ts`).
+- With a calling: successor keeps the ended matter, is told it was the predecessor's, drops `town:` perks and custom history. Seen once by touch.
+
+## 2027-01-02: bridge outcomes (world `a601118`) and the heir fix (systems `eb0a62a`), Chromium, portrait
+- Boards: bridge choice by touch, then the old mark is there at once (A at the shallows). "Not today" keeps it, it survives reload, answering it (showed the Reeve, Hollis +6) ends it for good.
+- Lamps: by day the shallows give the frog hint; at 18:00 the moth walk with Wren. "Not today", reload and reload with the scene open all keep it; answered once (learn), gone after reload.
+- Neither change draws anything: `scenery:bridge_mended` and `scenery:custom_bridge_lamps` have no entry in `src/ui/world/art/scenery.ts`. Neither has a row in Opportunities or any pointer to it.
+- Heir fix: with a calling, ended life keeps Continue and Load across two reloads, Legacy is counted once, and the heir can be chosen and survives reload. No apprentice: slot still cleared. Without a calling, choosing still throws "Choose a class" (bug A, open).
+- Cosmetic: a classless life reads "Human , age 19".
+- Not covered: the other answer in each new scene, landscape, WebKit.
+
+## 2027-01-02: world `b7f4428`/`723e280`, Chromium
+- Grown hero, no errands, 18-35, 8 seeds: no season without an open row, before or after. Seasons in a row with nothing new (no new row, no spoken notice): up to 67 on `f0ab59a`, at most 2 on `b7f4428`.
+- Trust: all 8 scenes (Odo, Wren, Hollis, Bramble; warm and cool) by touch, one answer each, reload, gone. A distrusted person still offers the same work and gifts; only the confrontation is added (borrow/invite follow closeness). Outside Wren (otter flush, beech) I found nothing in event data or outings rules that sours them.
+- Built works: tiles block; a hero saved on any of them is moved out and can reach town (the three verifier walks that stopped used the drawn map, not `asBuilt`). They are drawn only with art `345d6a9`; without it they are invisible walls. Art and world conflict in `src/ui/world/art/scenery.ts` (type line and added entries: take both).
+- Pupil and retirement scenes: 14 of 14 (8 pupil ways, 6 retirement answers), portrait and landscape, reload, not offered again.
+- Succession without a calling works with `56998f9` plus systems `6fb2ea2`, both by touch. `56998f9` alone still lacks the heir-slot fix.
+- Not covered: second answers in trust scenes, WebKit, winter "after" pupil lines.
+
+## 2027-01-02: one whole life by touch on 1e89f2c (Chromium, not a physical phone)
+
+Creation, childhood, adulthood, natural death at 241, heir chosen, heir's first year, reload checks along the way (all unchanged, no page errors).
+`scripts/keymoments.mjs` (old save; end of life; app closed; heir chosen; reload) passes 18/18 in Chromium, both orientations.
+**Not run in WebKit:** it is not installed here. Ask: add `node scripts/keymoments.mjs --both` to `game-review.yml` after the build.
+
+Ranked problems (owner in brackets):
+1. [integration: social + world trust] Townspeople betray a grown hero at random (Odo at 16, Wren at 17; `betrayalRoll`, any relation >= 6 with
+   loyalty < 25). Relation drops to <= -45, so `trust.wronged` then treats the hero as the wrongdoer ("You know what you did").
+2. [world] The town dies and is not replaced (Hollis ~26, all four long before the elf's death; town work ends with Hollis), yet "Word in Millbrook"
+   keeps announcing the dead (Nan's dye works, next Reeve) every few seasons for about 150 years.
+3. [world] Dull stretches: after about 35, little but "Let the season pass"; 11 to 15 offered one errand only.
+4. [ui + integration] Apprenticeship and so succession is out of reach from town play: 19 years of errands gave rank 1; apprentices need 4 or 5;
+   "Take an apprentice" is not in the Millbrook menu. (An apprentice added by hand sent assassins repeatedly over an unpaid stipend.)
+5. [ui] Confusions: the 29-year-old heir gets the "Sixteen" hint; "Next: Meet your teacher" repeats for years and after reloads; diary wording
+   differs from the menu row; 8 to 10 row menus.
+
+Job complications (world 5ce31b5): `twist.test.ts` passes; three met by touch and resolved. One unkept promise: sluice "carry it to Odo" says
+"He will not let you pay for anything all week", and nothing gives that.

@@ -47,7 +47,7 @@ export function newOpeningRun(o: OpeningOpts = {}, meta?: MetaState): RunState {
     : `Your family came to ${find('location', s.location)!.name} from ${born.name} before you can remember.`), 'info');
     // the guardian: the parent the birth step generated, re-aged from a derived stream so a ten-year-old never gets an 18-year-old parent (the household record is the childhood system's `family` list)
   const household = ((s.sys.childhood as { family?: string[] } | undefined)?.family ?? []).filter(id => s.npcs[id]);
-  for (const id of household) { const g = s.npcs[id]; g.location = s.location; const extra = withDerivedRng(s, `opening:guardian:${id}`, () => rint(s, 0, 22)); g.bornTurn = (s.clock.turn - s.hero.ageSeasons) - 4 * (18 + extra); g.young = false; }   // at least 18 years older than the hero
+  for (const id of household) { const g = s.npcs[id]; g.location = s.location; const extra = withDerivedRng(s, `opening:guardian:${id}`, () => rint(s, 0, 22)); g.bornTurn = (s.clock.turn - s.hero.ageSeasons) - 4 * (18 + extra); g.young = false; g.name = g.name.replace('(your parent)', '(your guardian)'); }   // every scene here calls them guardian   // at least 18 years older than the hero
   // the cohort: peers born in the same year, each with a derived birth season
   const peers: string[] = [];
   for (let i = 0; i < OPENING_PEERS; i++) {

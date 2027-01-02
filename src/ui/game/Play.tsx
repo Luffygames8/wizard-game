@@ -25,11 +25,12 @@ import EventModal, { VictoryCard } from './EventModal';
 import { DialogueBox } from '../rpg/dialogue/DialogueBox';
 import { knownPlaces, type Place } from '../rpg/places/goTo';
 import { passedNotice } from './passed';
-import { changes, finished, laterLine, leadLine, noteOffered, offeredLeads, planLead, snapshot, type Snapshot } from '../onboarding/afterPlan';
-import { ARRIVE, walkFor } from '../rpg/opportunities/walk';
+import { changes, finished, movedOn, laterLine, leadLine, noteOffered, offeredLeads, planLead, snapshot, type Snapshot, offerTimes, countOffer, stepOf } from '../onboarding/afterPlan';
+import { before, consequences } from '../onboarding/consequences';
+import { walkFor } from '../rpg/opportunities/walk';
 import { firstDaysGoal } from '../onboarding/firstDays';
 import { talentLine } from '../rpg/talentLine';
-import { currentGoal } from '../onboarding/goal';
+import { currentGoal, firstTelling } from '../onboarding/goal';
 import { replyMemory, soleAnswer } from '../rpg/dialogue/seenReplies';
 import Sheet, { Bar } from './Sheet';
 import { foldChildRefusals } from './childActions';
@@ -41,7 +42,7 @@ import { MapPage } from '../rpg/map/MapPage';
 import { JournalPage } from '../rpg/journal/JournalPage';
 import RecordsPage from '../rpg/RecordsPage';
 import OpportunitiesPage from '../rpg/opportunities/OpportunitiesPage';
-import { currentOpportunities, type Opportunity } from '../rpg/opportunities/source';
+import { currentOpportunities, rowPerson, type Opportunity } from '../rpg/opportunities/source';
 import { installKeyRouting } from '../rpg/input';
 import { BottomPanel, ChoiceRows, type MenuEntry } from '../rpg/components';
 import { useToast } from './App';
@@ -61,8 +62,8 @@ type Page = null | StartPage;
 const SUMMED_UP = ['end_season', 'come_of_age'];
 
 /** Start-menu entries that run an ordinary action, for opening-test lives in the walking world. */
-const FROM_MENU = { apply: 'academy_send_application', trial: 'academy_trial', accept_offer: 'academy_set_out', decline: 'academy_decline', travel_back: 'academy_travel_back', calling: 'come_of_age', deliver: 'career_deliver', visit: 'career_visit', lead: 'career_lead', conclude: 'career_conclude', drop: 'career_drop', rest: 'rest', season: 'end_season', repay: 'repay_debt', spar: 'child_spar' } as const;
-const FROM_MENU_LABELS: Record<keyof typeof FROM_MENU, string> = { apply: 'Apply to an academy', trial: 'Sit an academy’s trial', decline: 'Turn down an offer', accept_offer: 'Accept an offer of a place', travel_back: 'Travel back to the academy', calling: 'Take up a calling', deliver: 'Deliver work you were asked for', visit: 'Work with the animal in your care', lead: 'Follow a lead', conclude: 'Give your answer', drop: 'Give up a piece of work', rest: 'Rest', season: 'Let the season pass', repay: 'Repay what you owe', spar: 'Spar under watch' };
+const FROM_MENU = { apply: 'academy_send_application', trial: 'academy_trial', accept_offer: 'academy_set_out', decline: 'academy_decline', travel_back: 'academy_travel_back', calling: 'come_of_age', deliver: 'career_deliver', visit: 'career_visit', lead: 'career_lead', conclude: 'career_conclude', drop: 'career_drop', rest: 'rest', season: 'end_season', repay: 'repay_debt', spar: 'child_spar', apprentice: 'appr_take' } as const;
+const FROM_MENU_LABELS: Record<keyof typeof FROM_MENU, string> = { apply: 'Apply to an academy', trial: 'Sit an academy’s trial', decline: 'Turn down an offer', accept_offer: 'Accept an offer of a place', travel_back: 'Travel back to the academy', calling: 'Take up a calling', deliver: 'Deliver work you were asked for', visit: 'Work with the animal in your care', lead: 'Follow a lead', conclude: 'Give your answer', drop: 'Give up a piece of work', rest: 'Rest', season: 'Let the season pass', repay: 'Repay what you owe', spar: 'Spar under watch', apprentice: 'Take a promising youngster as apprentice' };
 
 export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunState; onEnd: (s: RunState) => void; onQuit: () => void; onLoadRun: (run: RunState) => void }) {
   const [, force] = useReducer((x: number) => x + 1, 0);
@@ -132,6 +133,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
     // learnt by doing: the hint about getting about has nothing left to say once someone or something has been walked up to
     if ((id === 'spatial_talk' || id === 'spatial_look') && !settings.seenHints.includes('move')) changeSettings({ ...settings, seenHints: [...settings.seenHints, 'move'] });
     const before = activitySeq(s); const earlier = id === 'end_season' ? snapshot(s) : undefined; const from = { minutes: totalMinutes(s), season: calendar(s).season };
+    const had = safe(() => currentOpportunities(s)) ?? [];
     const r = drive({ kind: 'action', args: [id, params] });
     if (!r) { setPicker(null); return; }
     if (!r.ok) { toast(r.msg ?? 'You cannot do that now.', 'bad'); return; }
@@ -144,10 +146,11 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
       else { const said = passedNotice({ msg: r.msg, stored: false, minutes: totalMinutes(s) - from.minutes, seasonBefore: from.season, season: calendar(s).season }); if (said) toast(said, 'info'); }
     } else {
       // days can go by inside one action (tales, drill, a week of study): say what came of it and how long it took
-      const said = passedNotice({ msg: r.msg, stored: r.stored || !!s.pending, minutes: totalMinutes(s) - from.minutes, seasonBefore: from.season, season: calendar(s).season });
+      const said = passedNotice({ msg: r.msg, notes: r.notes, stored: r.stored || !!s.pending, minutes: totalMinutes(s) - from.minutes, seasonBefore: from.season, season: calendar(s).season });
       if (said) toast(said, 'info');
     }
     if (earlier) afterTime(earlier);
+    else if (!s.pending) offerNext(had, (params as { npc?: string } | undefined)?.npc);
     setPicker(null);
   });
   const onAction = (a: ActionMenuEntry) => {
@@ -164,6 +167,8 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   const inWorld = mapped && !delve;
   // the action list costs some 10 ms on a desktop and several times that on a phone, so a walking world works it out only when something shows it
   if (!inWorld || menuOpen || page || picker || debtNotice(s)) { try { menuList = actionMenu(s); } catch (e) { console.error(e); } }
+  // read once, by any way in, the news is old
+  useEffect(() => { if (page === 'awakening') setFreshlyAwake(undefined); }, [page]);
   // arriving somewhere new (travel by any route) returns to the game itself
   useEffect(() => { setPage(null); setMenuOpen(false); }, [s.location]);
   useEffect(() => installKeyRouting(), []);
@@ -194,13 +199,18 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
     const only = soleAnswer(choiceViews(s), get('event', s.pending.id).text);
     return only && { ...only, event: `scene:${s.pending.id}` };
   };
+  const [changed, setChanged] = useState<{ scene: string; lines: string[] }>();
   const answer = (i: number) => act(() => {
     const scene = s.pending?.id; const npc = s.pending?.npc ? s.npcs[s.pending.npc] : undefined;
+    const was = before(s);
     told(drive({ kind: 'choice', args: [i] }));
     const r = s.pending?.result;
+    // the engine's own notes are not said twice
+    const lines = r && scene ? consequences(was, s, npc?.name, r.notes) : [];
+    setChanged(lines.length ? { scene: scene!, lines } : undefined);
     // a reply already read, with nothing to report, does not need its page again
     if (scene && r && s.pending?.id === scene && replies.passes(scene, r) && settings.quickReplies) {
-      closeEvent(s); toast(`${npc?.name ?? get('event', scene).title}: ${r.text}`, 'info'); resumeTerm();
+      closeEvent(s); toast(`${npc?.name ?? get('event', scene).title}: ${[r.text, ...lines].join(' ')}`, 'info'); resumeTerm();
     }
   });
   // a scene with one possible answer, read and answered before in the same words, answers itself
@@ -212,30 +222,39 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   });
   // while the first days are still being found, skipping time and leaving for an academy are not the first things offered
   const later = (id: string) => (id === 'week' || id === 'apply') && !!safe(() => firstDaysGoal(s));
+  // an outing is finished inside its scenes: compare the list before the first of them with the list once they are all closed
+  const scene = useRef<{ before: Snapshot; rows: Opportunity[]; npc?: string }>();
+  useEffect(() => {
+    if (s.pending) { scene.current ??= { before: snapshot(s), rows: safe(() => currentOpportunities(s)) ?? [], npc: s.pending.npc }; return; }
+    const was = scene.current; scene.current = undefined;
+    const done = was && finished(was.rows, safe(() => currentOpportunities(s)) ?? [])[0];
+    if (was && !done) offerNext(was.rows, was.npc);
+    if (was && done) { const after = laterLine(done); setPlanned({ title: `${done.state === 'done' ? 'Finished' : 'Done for now'}: ${done.title}`, lines: [...changes(was.before, s), ...(after ? [after] : [])] }); }
+  }, [s.pending, s]);
   // a new goal is announced once, when the screen is free; the Start menu keeps it in view
   const goal = safe(() => currentGoal(s, opportunities));
   const told_goal = useRef<string | undefined>(undefined);
+  /** set while a card offering the next walk is up */
+  const offering = useRef(false);
   useEffect(() => {
     // not over an open menu or page, where it would sit on the way out (the menu shows the goal itself)
     if (s.pending || covered || menuOpen || page || picker || goal === told_goal.current) return;
     told_goal.current = goal;
-    if (goal) toast(`Next: ${goal}`, 'info');
+    if (goal && !offering.current && firstTelling(s.runId, goal)) toast(`Next: ${goal}`, 'info');   // not said twice: the card with its walk button says it
   }, [goal, s.pending, covered, menuOpen, page, picker, s, toast]);
-  // an outing is finished inside its scenes: compare the list before the first of them with the list once they are all closed
-  const scene = useRef<{ before: Snapshot; rows: Opportunity[] }>();
-  useEffect(() => {
-    if (s.pending) { scene.current ??= { before: snapshot(s), rows: safe(() => currentOpportunities(s)) ?? [] }; return; }
-    const was = scene.current; scene.current = undefined;
-    const done = was && finished(was.rows, safe(() => currentOpportunities(s)) ?? [])[0];
-    if (was && done) { const after = laterLine(done); setPlanned({ title: `${done.state === 'done' ? 'Finished' : 'Done for now'}: ${done.title}`, lines: [...changes(was.before, s), ...(after ? [after] : [])] }); }
-  }, [s.pending, s]);
   const hint = settings.hints && !covered && !s.pending && !s.queue.length && !menuOpen && !page && !picker ? safe(() => nextHint(s, settings.seenHints)) : undefined;
+  /** work just taken on, or moved to its next step, offers the walk where the hero stands (not back to whoever they are with) */
+  function offerNext(had: Opportunity[], with_?: string) {
+    const next = movedOn(had, safe(() => currentOpportunities(s)) ?? []);
+    offering.current = !!next && !!walkTarget(next) && rowPerson(s, next)?.id !== with_;
+    if (offering.current) setPlanned({ title: 'Next', lines: [], leadId: next!.id });
+  }
   // one tap to go on with the routine last chosen; it stops for the same things and answers nothing
   const carry = !covered && !s.pending && !s.queue.length && !menuOpen && !page && !picker && !s.flags['plan:held'] && safe(() => routineOpen(s)) ? safe(() => lastRoutine(s)) : undefined;
   /** the card after time has been let pass: a child's plan, or a grown character's season */
   const afterTime = (before: Snapshot) => {
-    const lead = planLead(safe(() => currentOpportunities(s)) ?? [], s.location, offeredLeads(s.runId));
-    if (lead) noteOffered(s.runId, lead.id);
+    const lead = planLead(safe(() => currentOpportunities(s)) ?? [], s.location, offeredLeads(s.runId), offerTimes(s.runId));
+    if (lead) { noteOffered(s.runId, lead.id); countOffer(s.runId, stepOf(lead)); }
     setPlanned({ lines: changes(before, s), leadId: lead?.id });
   };
   const live = (id: 'child_week' | 'child_routine', p: WeekPlan | RoutinePlan) => act(() => {
@@ -248,9 +267,9 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
   const knowsWhere = (id: string) => knownPlaces(s.runId).some(k => k.kind === 'npc' && k.id === id);
   const target = lead ? walkTarget(lead) : undefined;
   /** set off for a place, waiting out the small hours first where the walk is meant for the morning */
-  const setOff = (place: Place, wait?: boolean) => { if (wait) perform('spatial_wait', { until: ARRIVE }); setWalkTo(place); };
+  const setOff = (place: Place, until?: number) => { if (until !== undefined) perform('spatial_wait', { until }); setWalkTo(place); };
   /** where one tap takes them, if going would do something now */
-  function walkTarget(row: Opportunity): { place: Place; label: string; wait?: true } | undefined {
+  function walkTarget(row: Opportunity): { place: Place; label: string; until?: number } | undefined {
     const walk = inWorld ? walkFor(s, row, knowsWhere) : undefined;
     return walk && 'place' in walk ? walk : undefined;
   }
@@ -262,7 +281,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
       {planned.lines.map(line => <p key={line}>{line}</p>)}
       {lead && <>
         <p><b>{lead.title}</b>{leadLine(lead) ?? lead.hint ? `: ${leadLine(lead) ?? lead.hint}` : ''}</p>
-        <button className="btn small" onClick={() => { setPlanned(undefined); if (target) setOff(target.place, target.wait); else setPage('opportunities'); }}>{target ? target.label : 'See where'}</button>
+        <button className="btn small" onClick={() => { setPlanned(undefined); if (target) setOff(target.place, target.until); else setPage('opportunities'); }}>{target ? target.label : 'See where'}</button>
       </>}
     </aside>
   );
@@ -340,7 +359,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
       {!covered && page === 'character' && <CharacterPage s={s} onBack={backToMenu} perform={perform} />}
       {!covered && page === 'bag' && <BagPage s={s} onBack={backToMenu} perform={perform} view={settings.bagView} onView={v => { const next = { ...settings, bagView: v }; setSettings(next); saveSettings(next); }} />}
       {!covered && page === 'map' && <MapPage s={s} menu={menuList} mapped={inWorld} onTravel={(id, p) => perform(id, p)} onBack={backToMenu} />}
-      {!covered && page === 'opportunities' && <OpportunitiesPage s={s} list={opportunities} onBack={backToMenu} met={new Set(knownPlaces(s.runId).flatMap(k => (k.kind === 'npc' ? [k.id] : [])))} onWalk={inWorld ? (place, wait) => { closeAll(); setOff(place, wait); } : undefined} />}
+      {!covered && page === 'opportunities' && <OpportunitiesPage s={s} list={opportunities} onBack={backToMenu} met={new Set(knownPlaces(s.runId).flatMap(k => (k.kind === 'npc' ? [k.id] : [])))} onWalk={inWorld ? (place, until) => { closeAll(); setOff(place, until); } : undefined} />}
       {!covered && page === 'journal' && <JournalPage s={s} onBack={backToMenu} />}
       {!covered && page === 'records' && <RecordsPage s={s} onBack={backToMenu} />}
       {!covered && page === 'save' && <SavePage s={s} onBack={backToMenu}
@@ -351,7 +370,7 @@ export default function Play({ run: s, onEnd, onQuit, onLoadRun }: { run: RunSta
 
       {!covered && picker && <Picker entry={picker.id === 'come_of_age' ? { ...picker, desc: [picker.desc, talentLine(s)].filter(Boolean).join(' ') } : picker} onPick={o => perform(picker.id, o.params)} onBare={() => perform(picker.id)} onClose={() => setPicker(null)} />}
       {!covered && s.victoryChoice && !s.pending && s.victory && <VictoryCard text={s.victory.text} onEnd={() => perform('victory_end')} onContinue={() => perform('victory_continue')} />}
-      {!covered && <EventModal s={s}
+      {!covered && <EventModal s={s} changed={changed && s.pending?.result && s.pending.id === changed.scene ? changed.lines : undefined}
         onChoose={i => { const only = sole(); if (only) replies.passes(only.event, { text: only.key, notes: [] }); answer(i); }}
         onClose={() => act(() => { closeEvent(s); resumeTerm(); })}
         onDecline={() => act(() => declineEvent(s))}

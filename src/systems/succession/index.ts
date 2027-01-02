@@ -56,7 +56,7 @@ export function succeed(prev: RunState, npcId: string, meta?: MetaState): RunSta
   const race = find('race', n.race) ? n.race : prev.hero.race;
   const age = npcAge(old, n);
   // a fresh adult of their own race and calling: their own attributes, resources and starting kit
-  const s = newRun({ mode: 'custom', class: cls, race, name: n.name, seed: `${prev.seed}:succession:${npcId}`, startAge: age, startYear: prev.clock.startYear }, meta);
+  const s = newRun({ mode: 'custom', class: cls || undefined, noCalling: !cls, race, name: n.name, seed: `${prev.seed}:succession:${npcId}`, startAge: age, startYear: prev.clock.startYear }, meta);
   s.runId = `${prev.runId}~${npcId}`;
   s.hero.ageSeasons = age * 4;
   s.hero.birthplace = n.location;
@@ -69,9 +69,9 @@ export function succeed(prev: RunState, npcId: string, meta?: MetaState): RunSta
   for (const k of Object.keys(s.flags)) if (PERSONAL_DEEDS.test(k)) delete s.flags[k];
   // local help and stories (systems/outings) were given to the mentor; townspeople must not thank or tease the successor for them
   // the same holds for the lasting perks the town gave the mentor (`town:`): prices, a bed and a place among its own are not inherited (D21)
-  for (const k of Object.keys(s.flags)) if (/^(outing:(story|chapter|helped|heard)|town):/.test(k)) delete s.flags[k];
+  for (const k of Object.keys(s.flags)) if (/^(outing:(story|chapter|helped|heard)|town):/.test(k) && !k.startsWith("town:pupil:")) delete s.flags[k];   // a town child being taught stays a child of the town
   // the map keeps showing only what is carried below (the otters); the mentor's den flag and waystation go with the progress that made them
-  for (const k of Object.keys(s.flags)) if (/^scenery:(den_flag|waystation_|matter_|story_)/.test(k)) delete s.flags[k];
+  for (const k of Object.keys(s.flags)) if (/^(temper:|scenery:(den_flag|waystation_|matter_|story_|glint_))/.test(k)) delete s.flags[k];
   s.flags.life_from = old.clock.turn;
   s.flags.successor_of = prev.hero.name;
   s.flags.succession = Number(old.flags.succession ?? 0) + 1;
@@ -97,7 +97,7 @@ export function succeed(prev: RunState, npcId: string, meta?: MetaState): RunSta
 
   // ---- people: the successor leaves the NPC list; the mentor's other students now look to them
   s.npcs = old.npcs; delete s.npcs[npcId];
-  for (const x of Object.values(s.npcs)) if (x.mentor === npcId) x.mentor = 'hero';
+  for (const x of Object.values(s.npcs)) { if (x.mentor === npcId) x.mentor = 'hero'; x.name = x.name.replace(/ \(your (parent|guardian)\)$/, ''); }   // the mentor's family is not the successor's
   const soc = s.sys.social as { appr?: Record<string, unknown>; companions?: string[] } | undefined;
   if (soc?.appr) delete soc.appr[npcId];
   if (soc) soc.companions = (soc.companions ?? []).filter(id => id !== npcId);

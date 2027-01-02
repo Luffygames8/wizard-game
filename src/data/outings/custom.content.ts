@@ -1,6 +1,7 @@
 /** Scenes for custom.table.ts: one per custom, year and opening. */
 import { content } from '../schemas';
 import type { Effect } from '../schemas';
+import { HAND_ON } from './custom.handon';
 import { AFTERWARDS } from './custom.after';
 import { CUSTOMS, type Custom, type CustomChoice } from './custom.table';
 
@@ -20,7 +21,13 @@ const said = CUSTOMS.flatMap(u => Object.entries(AFTERWARDS[u.key] ?? {}).map(([
   choices: [{ text: 'Stay a moment', outcomes: [{ text: 'You do. It is easy company.', effects: [{ op: 'outing', step: `heard.${u.key}` } as unknown as Effect] }] }],
 })));
 
-export default content('event', [...said, ...CUSTOMS.flatMap(u => [
+const handOn = CUSTOMS.map(u => { const [text, give, given, keep] = HAND_ON[u.key];
+  const pick = (say: string, reply: string, step: string) => ({ text: say, outcomes: [{ text: reply, effects: [{ op: 'outing', step: `custom.${u.key}.${step}` } as unknown as Effect] }] });
+  return { id: `ou_custom_${u.key}_handon`, title: u.title, text, decks: ['outing:scene'], kind: 'social' as const,
+    choices: [pick(give, given, 'give'), pick(keep, 'Then it is yours a while longer.', 'keep'), { text: 'Not today', outcomes: [{ text: 'There is always next year.', effects: [] }] }] };
+});
+
+export default content('event', [...said, ...handOn, ...CUSTOMS.flatMap(u => [
   ...u.years.flatMap((y, n) => [...Object.entries(y.openings), ...Object.entries(y.before ?? {}).map(([k, t]) => [`before_${k}`, t] as const)]
     .map(([k, text]) => scene(u, `ou_custom_${u.key}_${n}_${k}`, text, y.choices))),
   // years on: its own words, the choices of whichever year it stands in (5th, 6th, 7th time = years two, three, four)

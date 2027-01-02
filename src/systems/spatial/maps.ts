@@ -1,4 +1,5 @@
 /** Map compilation: expand a template, place the marks, build the collision grid. Pure functions over content. */
+import { BUILT } from '../../data/spatial/built';
 import { all, find } from '../../core';
 import type { MapDef, MapMarkDef } from '../../data/schemas';
 import type { CompiledMap, CompiledMark, Facing, Placement, Pos } from './types';
@@ -94,6 +95,13 @@ export function arrivalAt(m: CompiledMap, mark: CompiledMark): Placement {
 export function spawnOf(m: CompiledMap): Placement {
   const sp = m.marks.find(k => k.type === 'spawn');
   return sp ? { x: sp.x, y: sp.y, facing: 's' } : { x: 1, y: 1, facing: 's' };
+}
+/** The map as it stands in this life: what the town has since built is solid too. The drawn map (rows, marks) is unchanged. */
+export function asBuilt(m: CompiledMap, flags: Record<string, unknown>): CompiledMap {
+  const tiles = Object.entries(BUILT).flatMap(([flag, b]) => (b.map === m.id && flags[flag] ? b.tiles : []));
+  if (!tiles.length) return m;
+  const solid = m.solid.slice(); for (const [x, y] of tiles) if (inBounds(m, x, y)) solid[key(m.width, x, y)] = 1;
+  return { ...m, solid };
 }
 /** The nearest walkable tile to `p` (breadth-first), used when an arrival tile is blocked. */
 export function nearestWalkable(m: CompiledMap, p: Pos): Pos {

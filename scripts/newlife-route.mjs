@@ -2,6 +2,7 @@
 // usage: npm run build && node scripts/newlife-route.mjs [--both] [--webkit]    (CHROME_PATH for a preinstalled Chromium)
 // `window.__arcane.snapshot()` and the autosave are only READ; every input is a tap on a visible control.
 import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { preview } from 'vite';
 const req = createRequire(import.meta.url);
@@ -130,8 +131,10 @@ async function route(engine, shape, viewport) {
     check('reload keeps the choice, the gains and the hour', gains(after) === gains(paid) && JSON.stringify(after.clock) === JSON.stringify(paid.clock), `${JSON.stringify(paid.clock)} -> ${JSON.stringify(after.clock)}`);
     await tap(button('Interact (A)'), 900);
     check('the mill wall does not open the same choice again', (await snap()).scene !== 'ou_otter_find', (await snap()).scene);
-    await settle();
+    // something else may lie at the same wall by now (a spring find does); opening it pays nothing, and answering it never pays the otters again
     check('and pays nothing more', gains(await run()) === gains(paid));
+    await settle();
+    check('the otter choice stays as it was made', JSON.stringify((await run()).sys.outings?.otter) === JSON.stringify(paid.sys.outings?.otter));
     await shot('end');
   } catch (e) {
     check('route completed', false, e.message.split('\n').slice(0, 6).join(' '));
@@ -152,4 +155,8 @@ try {
   await new Promise(done => server.httpServer.close(done));
 }
 console.log(`${results.filter(r => r.ok).length} passed, ${failed} failed`);
+// QA: the key moments (old save, end of life, heir after reload) run in the same engines, so CI covers them in WebKit too
+if (process.argv.includes('--both')) {
+  try { execFileSync('node', [new URL('./keymoments.mjs', import.meta.url).pathname, '--both'], { stdio: 'inherit' }); } catch { failed++; }
+}
 process.exit(failed ? 1 : 0);

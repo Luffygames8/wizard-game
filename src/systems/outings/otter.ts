@@ -9,7 +9,7 @@ import type { Opportunity } from './types';
 
 const ODO = 'hl_miller_odo', WREN = 'hl_herbalist_wren';
 /** where the otters can be watched at dusk, by what was chosen: a tile for Wren, and another if the hero is on it */
-const WATCH: Partial<Record<OtterPick, readonly [readonly [number, number], readonly [number, number]]>> = { holt: [[24, 12], [22, 12]], move: [[30, 34], [30, 35]] };
+export const WATCH: Partial<Record<OtterPick, readonly [readonly [number, number], readonly [number, number]]>> = { holt: [[24, 12], [22, 12]], move: [[30, 34], [30, 35]] };
 export const DUSK = [17, 21] as const;
 
 /** The hero has done the town a turn already, or has lived here long enough since the first morning to have heard the talk: not on the first day. */

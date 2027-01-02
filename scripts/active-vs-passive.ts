@@ -36,7 +36,7 @@ const DAY = 24 * 60;
 // ------------------------------------------------------------------ one life and its counters
 interface Life { s: RunState; taps: number; walk: number; opened: number; ids: Set<string>; chosen: Map<string, number>; fights: number; stuck: Record<string, number>; by: Record<string, number>; looking?: boolean; replies?: ReturnType<typeof memory>; known: Set<string> }
 const life = (s: RunState): Life => ({ s, known: new Set(), replies: CUTS ? memory() : undefined, taps: 0, walk: 0, opened: 0, ids: new Set(), chosen: new Map(), fights: 0, stuck: {}, by: {} });
-const REFUSE = /^(Not |No,|I have to go|See you|Let me think)|Still thinking/;
+const REFUSE = /^(Not |No,|I have to go|See you|Let me think|Leave it for now|Another time)|Still thinking/;
 type Answer = 'explore' | 'plain';
 
 /** Answer whatever is open: one tap per choice, one per Continue. `explore` takes the least-taken answer that is not a refusal; `plain` the simulator driver's neutral answer. */
@@ -70,7 +70,7 @@ function settle(l: Life, mode: Answer, mine?: string) {
 const pos = (s: RunState) => { ensureSpatial(s); return spatial(s)!; };
 function walkTo(l: Life, x: number, y: number): boolean {
   const s = l.s, map = pos(s).map;
-  for (let hop = 0; hop < 8; hop++) {
+  for (let hop = 0; hop < 20; hop++) {
     const p = pos(s), m = mapById(p.map)!;
     const left = Math.max(0, Math.min(m.width - VIEW.w, p.x - VIEW.w / 2)), top = Math.max(0, Math.min(m.height - VIEW.h, p.y - VIEW.h / 2));
     const onScreen = x >= left && x < left + VIEW.w && y >= top && y < top + VIEW.h;
@@ -108,7 +108,7 @@ function goMap(l: Life, to: string): boolean {
   }
   return pos(l.s).map === to;
 }
-const MAPS = ['millbrook', 'millbrook_school', 'millbrook_inn'];
+const MAPS = ['millbrook', 'millbrook_school', 'millbrook_inn', 'millbrook_road'];
 /** Who can be spoken to now, without moving anyone. */
 function people(s: RunState): { id: string; map: string }[] { ensureSpatial(s); return MAPS.flatMap(map => npcsOnMap(s, map).map(n => ({ id: n.id, map }))); }
 /** Walk up to a person (tap on them), then tap Talk. */
@@ -315,7 +315,9 @@ function measure(l: Life, a: ReturnType<typeof snap>, phase: 'child' | 'adult'):
 }
 
 // ------------------------------------------------------------------ adulthood, 16 to 22, from the same sixteen-year-old
-const UNTIL = 22;
+let UNTIL = 22;
+/** LATER=1: the same grown hero followed to 22, 35 and 45, counting each stretch by itself */
+const LATER = process.env.LATER === '1';
 const grown = (s: RunState) => ageYears(s) < UNTIL && s.status === 'active' && s.location === 'millbrook';
 const okOption = (s: RunState, action: string, n: number) => { const o = listActionOptions(s, action).filter(x => x.ok); return o.length ? o[n % o.length] : undefined; };
 function seasonAdult(l: Life, action: 'end_season' | 'rest') {
@@ -367,6 +369,56 @@ function activeAdult(l: Life, town = false) {
   settle(l, 'explore');
 }
 
+/** One day of town each season (everyone, every spot, the board once), then let the season pass: what a player who looks in would do. */
+function visitAdult(l: Life, study: boolean) {
+  const s = l.s;
+  for (let q = 0; q < 200 && grown(s); q++) {
+    const season = Math.floor(totalMinutes(s) / (90 * DAY));
+    settle(l, 'explore');
+    while (grown(s) && calendar(s).hour < 10) if (!use(l, 'millbrook', 'bench', 'spatial_wait', { hours: 1 }, 'explore')) break;
+    for (const p of people(s)) if (grown(s)) talk(l, p.id, 'explore');
+    for (const until of [0, 6, 18]) {
+      if (!grown(s) || (until && !use(l, 'millbrook', 'bench', 'spatial_wait', { until }, 'explore'))) continue;
+      townErrands(l, () => grown(s));
+    }
+    // then the rest of the season: a week at the desk at a time, or one tap
+    for (let i = 0; i < 20 && grown(s) && study && Math.floor(totalMinutes(s) / (90 * DAY)) === season; i++) {
+      settle(l, 'plain');
+      const weeks = listActionOptions(s, 'study').filter(o => o.ok && (o.params as { span: string }).span === 'week');
+      const w = weeks.find(o => !tracks(s)[(o.params as { key: string }).key]?.ready) ?? weeks[0];
+      const exam = okOption(s, 'take_examination', 0);
+      if (exam && use(l, 'millbrook_school', 'school_seat', 'take_examination', exam.params, 'plain')) continue;
+      if (!w || !use(l, 'millbrook_school', 'school_seat', 'study', w.params, 'plain')) break;
+    }
+    settle(l, 'plain');
+    if (grown(s) && Math.floor(totalMinutes(s) / (90 * DAY)) === season) menu(l, 'end_season', undefined, 'plain');
+  }
+  settle(l, 'plain');
+}
+const STAGES = [22, 35, 45];
+function later(seed: number) {
+  const walked = activeChild(seed, 'weekly'), at16 = JSON.stringify(walked.s);
+  const plans: [string, (l: Life) => void][] = [
+    ['pass the season only', l => seasonAdult(l, 'end_season')],
+    ['desk only', deskAdult],
+    ['a town day each season, then pass', l => visitAdult(l, false)],
+    ['a town day each season, then desk', l => visitAdult(l, true)],
+    ['town every day', l => activeAdult(l, true)],
+  ];
+  for (const [name, f] of plans) {
+    if (name === 'town every day' && process.env.DAILY === '0') continue;
+    const l = life(JSON.parse(at16) as RunState);
+    for (let i = 0; i < STAGES.length; i++) {
+      UNTIL = STAGES[i];
+      const before = snap(l);
+      try { f(l); } catch (e) { notes.push(`seed ${seed} ${name} to ${UNTIL}: ${(e as Error).message}`); }
+      const o = (l.s.sys.outings ?? {}) as { sit?: { done?: object }; train?: Record<string, { n: number }>; custom?: Record<string, { n: number }> };
+      push(`${name} | ${i ? STAGES[i - 1] : 16}-${STAGES[i]}`, { ...measure(l, before, 'adult'), matters: Object.keys(o.sit?.done ?? {}).length, customs: Object.values(o.custom ?? {}).reduce((a, c) => a + c.n, 0), lessons: Object.values(o.train ?? {}).reduce((a, c) => a + c.n, 0), finds: Object.keys((o as { wild?: { got?: object } }).wild?.got ?? {}).length });
+      if (ageYears(l.s) < UNTIL) { notes.push(`seed ${seed} ${name}: stopped at ${ageYears(l.s)} (${l.s.status}, ${l.s.location})`); break; }
+    }
+  }
+}
+
 // ------------------------------------------------------------------ run and print
 const results: Record<string, Row[]> = {};
 const notes: string[] = [];
@@ -388,6 +440,7 @@ async function farm() {
   notes.sort();
 }
 function runSeeds(seeds: number[]) { for (const seed of seeds) {
+  if (LATER) { later(seed); if (process.env.VERBOSE) console.error(`seed ${seed} ${((Date.now() - t0) / 1000).toFixed(0)}s`); continue; }
   const base = newChild(seed), a = snap(base);
   const routine = routineChild(seed, true);
   push('child: routine', measure(routine, a, 'child'));
@@ -426,6 +479,15 @@ function runSeeds(seeds: number[]) { for (const seed of seeds) {
 const COLS: [string, string][] = [['days', 'days'], ['taps', 'taps'], ['walk', 'walk taps'], ['disc', 'discipline'], ['xp', 'char XP'], ['level', 'levels'], ['gold', 'gold'], ['items', 'items'], ['rel', 'relation gained'], ['net', 'relation net'], ['people', 'people'], ['scenes', 'scenes'], ['distinct', 'distinct']];
 const ORDER = ['child: idle', 'child: routine', 'child: active', 'child: active daily 30d', 'adult: season', 'adult: rest', 'adult: wait', 'adult: desk', 'adult: active', 'adult: town', 'adult: town, walked childhood'];
 function report() {
+if (LATER) {
+  const mean = (rows: Row[], k: string) => rows.reduce((a, r) => a + r[k], 0) / rows.length;
+  const cols = ['days', 'taps', 'disc', 'xp', 'level', 'gold', 'items', 'rel', 'net', 'distinct', 'matters', 'customs', 'lessons', 'finds'];
+  console.log(`\n${SEEDS.length} seeds. Means per stretch; matters, customs and lessons are running totals since birth.\n`);
+  console.log(`| strategy | ages | ${cols.join(' | ')} | lives |\n|${'---|'.repeat(cols.length + 3)}`);
+  for (const k of Object.keys(results).sort((a, b) => a.split(' | ')[1].localeCompare(b.split(' | ')[1]))) console.log(`| ${k} | ${cols.map(c => Math.round(mean(results[k], c))).join(' | ')} | ${results[k].length} |`);
+  console.log(`\nNotes: ${notes.length ? notes.slice(0, 20).join('\n- ') : 'none'}`);
+  return;
+}
 const fmt = (n: number) => (Math.abs(n) >= 100 ? String(Math.round(n)) : String(Math.round(n * 10) / 10));
 const table = () => ORDER.filter(n => results[n]).map(n => [n, results[n]] as const);
 const mean = (rows: Row[], k: string) => rows.reduce((a, r) => a + r[k], 0) / rows.length;
