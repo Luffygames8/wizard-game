@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { heroTrialKey, trialKey, trialRequested, villagerTrial } from './trial96';
+import { CHILD_CUT, childRows, heroTrialKey, trialKey, trialRequested, villagerTrial } from './trial96';
 import type { Villager } from './villagers';
 
 const npc = (id: string, role: string, young?: boolean): Villager => ({ id, name: id, role, x: 0, y: 0, facing: 's', young });
@@ -22,5 +22,13 @@ describe('the 96x144 characters', () => {
       expect([0, 1].flatMap(step => [0.2, 0.8].map(f => heroTrialKey(d, { f, step })))).toEqual([`hero_${d}_stepA`, `hero_${d}_idle`, `hero_${d}_stepB`, `hero_${d}_idle`]);
     }
     expect(heroTrialKey('x', null)).toBeNull();
+    expect(heroTrialKey('w', null, true)).toBe('child_hero_w_idle');
+  });
+  it('makes a child frame from the adult one by leaving rows out, never resampling, with the feet where they were', () => {
+    const parts = childRows(144), cut = CHILD_CUT.reduce((n, [a, b]) => n + b - a, 0);
+    expect(cut).toBe(15);   // five logical pixels
+    expect(parts.reduce((n, p) => n + p[1], 0)).toBe(144 - cut);
+    const last = parts[parts.length - 1]; expect(last[2] + last[1]).toBe(144);
+    for (let i = 1; i < parts.length; i++) expect(parts[i][2]).toBe(parts[i - 1][2] + parts[i - 1][1]);
   });
 });
