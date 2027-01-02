@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [codex/mobile-review-kit, claude/spatial-prototype]
-    paths: ['src/**', 'tools/review/**', 'scripts/newlife-route.mjs', 'scripts/customs-route.mjs', 'scripts/make-customs-saves.ts', '.github/workflows/game-review.yml', 'package*.json', 'tests/**']
+    paths: ['src/**', 'tools/review/**', 'scripts/newlife-route.mjs', 'scripts/keymoments.mjs', 'scripts/customs-route.mjs', 'scripts/make-customs-saves.ts', '.github/workflows/game-review.yml', 'package*.json', 'tests/**']
 permissions:
   contents: read
 concurrency:
@@ -29,6 +29,8 @@ jobs:
       - run: npm run build
       - run: tools/review/node_modules/.bin/playwright install --with-deps chromium webkit
       - run: node tools/review/phone.mjs --both 2>&1 | tee tools/review/reports/browser.log
+        shell: bash
+      - run: node scripts/keymoments.mjs --both 2>&1 | tee tools/review/reports/keymoments.log
         shell: bash
       - run: node scripts/newlife-route.mjs --both 2>&1 | tee tools/review/reports/newlife.log
         shell: bash
