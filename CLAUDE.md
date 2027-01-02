@@ -83,6 +83,37 @@ The coordinator sets each thread's model when it starts it; the routing below go
 ## Physical phone reviews (owner, standing)
 **No physical phone testing is to be requested until artwork and playable content are substantially better (owner, 2026-12-28).** Routine physical phone review is **not** required between implementation milestones, and its absence never blocks authorised work. Claude Code owns routine quality assurance: automated regression tests, browser gameplay verification, mobile viewport and orientation checks, touch verification, screenshot and visual review, save-compatibility and progression tests, and independent audits where appropriate; improve reusable regression coverage when proportionate. Record the limits of simulated testing honestly and never claim a physical device was used when it was not. Ask the owner for a phone review only for: major integrated playable milestones; substantial visual or control redesigns; major alpha, beta and release candidates; or a device-dependent defect the available tools cannot diagnose. Owner authorisation is still required for major development phases, consequential design decisions, major scope changes, final art acceptance and releases; routine implementation decisions are made within the authorised scope.
 
+## Development workflow (owner, 2027-01-02; supersedes conflicting workflow rules)
+Applies to every current and future session, including automatic continuations and restarted work. Approval restrictions, game design
+requirements and quality standards are unchanged.
+- **Build first.** The owner's Claude usage goes to building and integrating the game. Management conversations stay minimal (target: under 5%
+  of Claude usage) and do not routinely poll, inspect or summarise work.
+- **The lead development session** owns the approved queue, assignments, implementation, testing, fixes and routine decisions. Carry the next
+  approved item forward without waiting for a management round trip. One owner per task. Keep specialist agents where they help.
+- **Substantial batches.** Run focused checks on newly implemented work and the full verification once per integrated batch, not once per small
+  slice. Do not rerun completed checks or repeat audits and simulations already covered. CI (the Game review workflow), save compatibility,
+  independent review of high-risk changes and the other safeguards stay.
+- **ChatGPT** handles independent technical review, comprehensive milestone testing where supported, research and benchmarking, balance analysis,
+  design advice, development oversight, long-term simulation analysis and visual quality review. Send it one short update per meaningful
+  checkpoint or genuine blocker on GitHub issue #2: commit, changes, test evidence (link what exists), unresolved risks, next step. Continue
+  independent work while waiting; silence is not approval.
+- **Report to the project chat** only for a finished milestone, a failure that cannot be cleared, or a decision only the owner can make.
+
+## Owner decisions of 2027-01-02
+- **Hero V8** is adopted as the standard hero artwork and movement template (keep its proportions, appearance and animation).
+- **The repository stays public (settled, owner, 2027-01-02).** The owner accepts public access to source code, original artwork and
+  development materials. Do not recommend making it private, do not ask again, and do not delay or restrict any approved work (V8 and new
+  artwork included) because of visibility. This supersedes every earlier instruction to keep new artwork private or unpublished. Never change
+  visibility without the owner's explicit authorisation. Keep protecting credentials, API keys, personal information and other genuinely
+  sensitive data (including save contents and private build links), and keep GitHub protections in place. Raise it again only if the owner
+  does, or for a new, specific security vulnerability.
+- **Interior artwork (Brief 2, inn and schoolroom):** integrate, evaluate independently and report visual defects.
+- **Antagonist organisation, first limited implementation authorised:** a small local operation connected to Millbrook; one identifiable agent
+  with personal motivations; evidence discoverable through ordinary exploration; several ways to investigate or respond; a consequence that
+  persists; a connection to a larger organisation elsewhere. No doom clock, no mandatory participation, no failure through inactivity, no story
+  lost by ageing, no automatic morality; leave room for infiltration, cooperation, betrayal and opposition, and keep apprentice succession and
+  indefinite play. Do **not** define the whole organisation, its leader, ideology or final storyline without further creative review.
+
 ## Parallel development (owner, 2026-12-28)
 
 Four project threads work on their own branches: art (`claude/art-development`), world (`claude/world-development`), systems and interface
