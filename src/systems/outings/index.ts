@@ -15,6 +15,7 @@ import { able } from './twist';
 import { succeedTown } from './heirs';
 import { askToTeach } from './pupil';
 import { pickLate } from './late';
+import { keepClerk, threadStanding, threadTalk } from './thread';
 import { tellTrust } from './trust';
 import type { WheelPath } from './state';
 import { holds, odoWary } from './regard';
@@ -39,6 +40,7 @@ export function install() {
   registerEffect('outing', (s, e, c) => apply(s, (e as { step: string }).step, c), { owner: 'outings', schema: z.object({ op: z.literal('outing'), step: z.string() }).strict() });
   // after ageing, standing and departures have settled for the season
   registerSeasonHook('outings:heirs', 970, succeedTown);   // before anything asks who is here
+  registerSeasonHook('outings:thread', 975, keepClerk);
   registerSeasonHook('outings:sit', 980, pickSit);
   registerSeasonHook('outings:late', 987, s => pickLate(s, read(s)));
   registerSeasonHook('outings:pupil', 986, s => askToTeach(s, read(s)));
@@ -66,6 +68,7 @@ export function install() {
     const season = seasonName(s), odd = season === 'spring' || season === 'autumn';
     // every other season the talk turns on what the hero did; the rest of the year it is the weather and their own business
     if (npc === o.carter?.id) return `ou_talk_henna_${odd && o.carter.done ? (o.carter.back ? 'back' : 'stayed') : season}`;
+    const clerk = threadTalk(s, npc); if (clerk) return clerk;
     if (npc !== o.den.littleId) return folkTalk(s, o, npc) ?? customSaid(s, o, npc);
     return `ou_talk_little_${o.den.little && season !== 'winter' ? o.den.little : odd && o.den.kind ? o.den.kind : season}`;
   });
@@ -73,7 +76,7 @@ export function install() {
   registerPresenceProvider('outings', (s, mapId) => {
     if (s.location !== 'millbrook' || (mapId !== 'millbrook' && mapId !== 'millbrook_road')) return [];
     const o = read(s), sp = spatial(s);
-    const standing = mapId === 'millbrook' ? [otterWatcher(s, o), littleStanding(s, o), ...folkStanding(s)] : [hennaStanding(s, o)];
+    const standing = mapId === 'millbrook' ? [otterWatcher(s, o), littleStanding(s, o), ...folkStanding(s)] : [hennaStanding(s, o), threadStanding(s)];
     return standing.flatMap(w => {
       if (!w) return [];
       const [a, b] = w.at, [x, y] = sp?.map === mapId && sp.x === a[0] && sp.y === a[1] ? b : a, n = s.npcs[w.id];

@@ -9,13 +9,14 @@ import { newOpeningRun } from '../awakening/opening';
 import { metaFor } from '../../sim/sim';
 import { ensureSpatial, reconcile, worldView } from '../spatial';
 import { HALT } from './henna';
+import { CLERK_AT } from './thread';
 import { BY_DEN } from './little';
 import { WATCH } from './otter';
 
 beforeAll(() => { expect(boot()).toEqual([]); });
 // (Wren’s second otter watch is on the water’s edge, a tile nobody can walk on: it can shut nothing)
 const town = [...FOLK.flatMap(f => f.at), ...BY_DEN, ...Object.values(WATCH).flat().filter(([x, y]) => !(x === 30 && y === 34))];
-it.each([['millbrook', town, 'east_road'], ['millbrook_road', [...HALT], 'town_end']] as const)('%s', (id, standing, door) => {
+it.each([['millbrook', town, 'east_road'], ['millbrook_road', [...HALT, ...CLERK_AT], 'town_end']] as const)('%s', (id, standing, door) => {
   const m = mapById(id)!, from = m.byId.get(door)!;
   // one from each person can be there at once: each pair is where they stand, and where they move to if the hero is on the first
   const reach = (blocked: string[]) => { const seen = new Set([`${from.x},${from.y}`]), q = [[from.x, from.y]];

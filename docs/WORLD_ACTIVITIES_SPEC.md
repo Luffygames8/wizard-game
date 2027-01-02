@@ -96,7 +96,14 @@ a time, chosen as the season turns from its own seeded stream; left for three se
 answer leaves a line that a townsperson says afterwards. A hero who never touched an outing gets nothing made for them. State: `s.sys.outings.sit`
 (additive; save version unchanged). Measured headlessly, a hero who answers each one gets a new scene in 30 of 40 seasons from age 10 and never waits
 more than one season; six of the 36 tellings remain after ten years. Finite by design: the twelve threads do not repeat. Not included: anything about the
-antagonist organisation, which has no code and is not authorised.
+antagonist organisation (its first local piece is described below).
+
+## A careful hand (first local piece of the antagonist organisation, DJ 2027-01-02)
+A courteous clerk at the east-road waystation pays small debts in exchange for notes about children. New Life, age 11 and up. Quiet until looked into;
+nothing is timed. Any three of five clues (milestone, west stone, lookout, miller, gardener) bring him; up to four ways to look closer; five ways to
+settle it (read aloud, ask each child first, help place one, talk him round, change the page). One matter a year later; one thread to Aldermere's
+letter-office. The town keeps what was done (`org:*`); a successor hears it without credit. Deliberately open for creative review: the organisation's
+name, leader, creed and ending. Code: `src/systems/outings/thread.ts`, `src/data/outings/thread.*.ts`.
 
 ## Yearly town customs
 
