@@ -151,3 +151,8 @@ Measured in Chromium with world 723e280 merged (568x320, 320x568, 664x390, 844x3
 - Opportunities: what can be acted on first; "Later and finished" behind one line. Town screens and pickers fold three or more refusals.
 - The "A:" hint waits under the map's name plate instead of crossing it.
 - Figma rules: `docs/UI_FIGMA.md`.
+
+## Twenty-ninth slice: large text and small screens
+- The Settings text size also applies to fights, notices, the walk card, the Start menu and the Character details.
+- Held sideways, the Start menu shows in two columns; on a 320-wide phone with large text it uses the width, and the Character title is no longer cut off.
+- The walk card hides while a person or counter is open. "Martial level" now reads "Standing in arms".

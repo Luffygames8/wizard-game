@@ -232,7 +232,7 @@
 .rpg-ring { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 6px; align-items: start; justify-content: center; }
 .rpg-ring-col { display: flex; flex-direction: column; gap: 4px; }
 .rpg-ring-figure { align-self: center; justify-self: center; display: grid; place-items: center; padding: 6px 0; border-radius: 50%; background: radial-gradient(ellipse at 50% 85%, #00000030 0 35%, transparent 36%); }
-.rpg-hero-sprite { image-rendering: pixelated; display: block; }
+.rpg-hero-sprite, .rpg-hero-bust { image-rendering: pixelated; display: block; }
 .rpg-eqslot { position: relative; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; cursor: pointer; border: 3px solid var(--rim, #6a5a3a); border-radius: 4px; background: #3b2a14 radial-gradient(circle at 30% 25%, #5a4226, #2a1c0c); box-shadow: 0 0 0 1px #1a1008, inset 0 0 0 1px #0006; }
 .rpg-eqslot.empty { border-style: dashed; }
 .rpg-eqslot .ghost { opacity: .3; filter: grayscale(.6); }
@@ -455,3 +455,24 @@
 /* how far a discipline is toward its next rank */
 .rpg-track-bar { height: 5px; margin: -2px 0 4px; border: 1px solid #c9a95c; border-radius: 3px; background: #fbf3d8; overflow: hidden; }
 .rpg-track-bar > i { display: block; height: 100%; background: var(--good); }
+/* the text size chosen in Settings also reaches what is said outside the pages: fights, notices, the walk card, the Start menu and the dossier */
+.app[data-text="large"] :is(.fight-head, .fight-log, .fight-foot, .fight-rows.fight-scroll, .rpg-start .rpg-body, .lead-card, .rpg-char-lower) { zoom: 1.15; }
+.app[data-text="larger"] :is(.fight-head, .fight-log, .fight-foot, .fight-rows.fight-scroll, .rpg-start .rpg-body, .lead-card, .rpg-char-lower) { zoom: 1.3; }
+body:has(.app[data-text="large"]) .toast { zoom: 1.15; }
+body:has(.app[data-text="larger"]) .toast { zoom: 1.3; }
+/* held sideways, the whole Start menu shows at once, read down one column and then the next */
+@media (orientation: landscape) and (max-height: 520px) {
+  .rpg-start { width: min(72vw, 440px); }
+  .rpg-start .rpg-list { display: block; columns: 2; column-gap: 4px; }
+  .rpg-start .rpg-list > li { break-inside: avoid; margin-bottom: 3px; }
+}
+/* the walk card stands aside while a person or a counter is open */
+body:has(.world-screen .rpg-sheet-back) .lead-card:not(.inline) { visibility: hidden; }
+/* larger letters need a wider menu, and a narrow phone a smaller page title, so neither is cut off */
+.app:is([data-text="large"], [data-text="larger"]) .rpg-start { width: min(78vw, 320px); }
+.app:is([data-text="large"], [data-text="larger"]) .rpg-start .rpg-item-label { overflow-wrap: anywhere; }
+@media (orientation: landscape) and (max-height: 520px) { .app:is([data-text="large"], [data-text="larger"]) .rpg-start { width: min(86vw, 520px); } }
+@media (max-width: 340px) {
+  .rpg-pagebar { gap: 4px; padding-left: 6px; padding-right: 6px; } .rpg-pagebar h1 { font-size: 15px; letter-spacing: 0; gap: 4px; } .rpg-pagebar h1 > :first-child:not(:only-child) { display: none; }
+  .app:is([data-text="large"], [data-text="larger"]) .rpg-start { width: calc(100vw - 20px); right: 10px; }
+}
