@@ -16,6 +16,8 @@ const BY: Record<Late['by'], string> = { odo: 'hl_miller_odo', hollis: 'hl_reeve
 const pupils = (s: RunState) => Object.values(s.npcs).filter(n => n.alive && n.mentor === 'hero' && !(s.sys.social as { appr?: Record<string, { defected?: boolean }> } | undefined)?.appr?.[n.id]?.defected);
 const has = (s: RunState, ...flags: string[]) => flags.some(f => !!s.flags[f]);
 /** what in the hero's own history each matter grows from */
+/** the youngest age each may come at, so a long life does not spend them all before eighty */
+const FROM: Record<string, number> = { firstone: 60, seed: 65, ledger: 80, memoir: 70, marker: 90, round: 115, elders: 135, tree: 165, stay: 200 };
 const ROOT: Record<string, (s: RunState, o: OutingState) => boolean> = {
   bridge: s => has(s, 'outing:work:bridge'),
   schoolname: s => has(s, 'outing:work:school'),
@@ -25,10 +27,14 @@ const ROOT: Record<string, (s: RunState, o: OutingState) => boolean> = {
   firstone: s => has(s, 'outing:heard:new_wren', 'outing:heard:new_odo', 'outing:heard:new_hollis', 'outing:heard:new_bramble'),
   ledger: (s, o) => has(s, 'outing:heard:chair') || s.flags['outing:heard:trust_hollis'] === 'debts' || o.grown.work.n >= 6,
   seed: (s, o) => has(s, 'outing:heard:trust_wren') || o.basket.n >= 6,
-  memoir: s => ageYears(s) >= 70,
+  memoir: () => true,
   reader: s => has(s, lateFlag('memoir')),
   marker: (s, o) => has(s, 'town:own') || Object.keys(o.roles?.cases ?? {}).length >= 8,
-  round: (s, o) => ageYears(s) >= 100 && o.round.n >= 1,
+  round: (_s, o) => o.round.n >= 1 || o.town.seen.length >= 1,
+  // the oldest matters need only a life the town has been part of
+  elders: s => has(s, 'outing:heard:new_wren', 'outing:heard:new_odo', 'outing:heard:new_hollis', 'outing:heard:new_bramble'),
+  tree: s => LATE.some(m => s.flags[lateFlag(m.id)]),
+  stay: s => LATE.some(m => s.flags[lateFlag(m.id)]),
 };
 const mix = (t: string) => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return h >>> 0; };
 /** someone to bring it: whoever it belongs to, or the Reeve */
@@ -46,7 +52,7 @@ export function lateAnswered(s: RunState, id: string, way: string) {
 export function pickLate(s: RunState, o: OutingState) {
   if (s.status !== 'active' || !s.sys.outings || !isOpeningLife(s) || ageYears(s) < LATE_FROM || lateDue(s) || s.clock.turn < Number(s.flags[NEXT] ?? 0)) return;
   // one that follows from an earlier answer comes before a new one; among the rest, the draw is fixed by the seed
-  const open = LATE.filter(m => !s.flags[lateFlag(m.id)] && ROOT[m.id](s, o) && bringerOf(s, m))
+  const open = LATE.filter(m => !s.flags[lateFlag(m.id)] && ageYears(s) >= (FROM[m.id] ?? LATE_FROM) && ROOT[m.id](s, o) && bringerOf(s, m))
     .sort((a, b) => Number(['return', 'reader'].includes(b.id)) - Number(['return', 'reader'].includes(a.id)) || mix(`${s.seed}:late:${a.id}`) - mix(`${s.seed}:late:${b.id}`));
   if (!open.length) return;
   s.flags[CUR] = open[0].id;
