@@ -142,3 +142,8 @@ Seasonal finds also set `scenery:glint_<mark>` while one is lying there (artwork
 
 A child who showed a leaning is asked something of it at fourteen (`temper.later.content.ts`: Wren, Odo, the Reeve or the teacher); saying yes brings that person back at sixteen
 with a choice of learning from them or a closer tie (`data/outings/temper.grown.content.ts`). Children may wear what they are given.
+
+## The settled years (`src/data/outings/roles.table.ts`)
+For a New Life hero of 33 or more whom the town has reason to know. Cases: a villager brings a matter to decide, every other season, 18 reachable in a life (some follow from an earlier ruling).
+Works: five public works (bridge, schoolroom, water, orchard, meeting roof), each planned, built (paid, by hand, or with the neighbours) and opened over separate seasons; what is built sets
+`scenery:work_<id>_<plan>` and `outing:work:<id>`, which a successor inherits. Nothing expires; whoever is left brings the matter if the first is gone. Desk study is unchanged.

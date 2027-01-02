@@ -1,6 +1,7 @@
 /** The list the interface shows: only what the hero has come across, with the next thing to do. Pure. */
 import { find, isOpeningLife, seasonName, type RunState } from '../../core';
 import { ventureReady, BRAMBLE, ODO, paidThisSeason, ROUND_PAY, roundFor, carrying, SIGHTINGS, STONES, WREN, isChild } from './rules';
+import { bringer, caseDue, workDue } from './roles';
 import { lying, WHEN, WHERE } from './wild';
 import { WILD } from '../../data/outings/wild.table';
 import { read, type OutingState } from './state';
@@ -128,6 +129,10 @@ export function opportunities(s: RunState): Opportunity[] {
   const wheel = wheelRow(s, o); if (wheel) add(wheel, wheel.where === 'At his stall' ? 'hl_miller_odo' : undefined);
   const job = townRow(s, o, spot => SPOT_NAMES[spot] ?? 'Around town'); if (job) add(job.row, job.npc);
   const wild = wildRow(s, o); if (wild) add(wild);
+  const asked = caseDue(s, o), from = asked && bringer(s, asked.by);
+  if (asked && from) add({ id: 'case', kind: 'errand', title: asked.title, reward: 'Your ruling', where: SPOT_OF[from] ?? 'Around town', state: 'open', hint: `${person(from).name} wants your ruling`, ...(s.location === 'millbrook' ? { lead: `${person(from).name} wants your ruling`, at: { npc: from } } : {}) }, from);
+  const work = workDue(s, o), reeve = bringer(s, 'hl_reeve_hollis');
+  if (work && reeve) add({ id: 'works', kind: 'job', title: work.work.title, reward: 'Something that stays', where: SPOT_OF[reeve] ?? 'Around town', state: work.ready ? 'open' : 'active', hint: work.ready ? `${person(reeve).name} is waiting on you` : 'Wait for the season to turn', ...(work.ready && s.location === 'millbrook' ? { lead: `About ${work.work.title.toLowerCase()}`, at: { npc: reeve } } : {}) }, reeve);
   const pool = otterRow(s, o); if (pool) add(pool.row, pool.npc);
   // a matter of the town's: led to only when going there would really open it (something in hand at the same spot comes first)
   const matter = o.sit?.cur ? beatById(o.sit.cur)?.beat : undefined;
