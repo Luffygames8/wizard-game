@@ -4,7 +4,7 @@
  * Nothing is timed out or lost: a matter left alone for a few seasons steps back so another can come forward, and returns later as it was.
  * A matter settled before this hero took over (its flag without their own record) is not told again.
  */
-import { rint, seasonName, withDerivedRng, type RunState } from '../../core';
+import { ageYears, COMING_OF_AGE, isOpeningLife, log, rint, seasonName, withDerivedRng, type RunState } from '../../core';
 import { THREADS, type Beat, type Gate, type Thread } from '../../data/outings/sit.table';
 import { current } from './after';
 import { CUSTOMS } from '../../data/outings/custom.table';
@@ -69,7 +69,9 @@ export function pool(s: RunState, o: OutingState): { beat: Beat; weight: number 
 /** Put the next matter in front, if it is time and nothing else is waiting. Never creates the outings block: a hero the town does not know has none. */
 export function pickSit(s: RunState) {
   if (s.status !== 'active') return;
-  if (!s.sys.outings) return showSit(s);
+  // a grown New Life hero living in Millbrook is known to the town whether or not they have run an errand yet
+  const known = s.location === 'millbrook' && isOpeningLife(s) && ageYears(s) >= COMING_OF_AGE;
+  if (!s.sys.outings && !known) return showSit(s);
   const o = read(s), st = o.sit ?? { done: {} };
   const held = st.cur && !st.done[st.cur] ? beatById(st.cur) : undefined;
   const stillHeld = held && tellerHere(s, held.thread) && gate(s, o, held.beat.when) ? held : undefined;
@@ -86,6 +88,8 @@ export function pickSit(s: RunState) {
   }
   // nothing else to offer: what was in front stays there
   cur ??= stillHeld?.beat.id;
+  // said once, when it comes up, so a season passed at a distance from the map does not hide it
+  if (cur && cur !== st.cur && known) log(s, `Word in Millbrook: ${beatById(cur)!.beat.lead}.`, 'info');
   if (cur !== st.cur) update(s, u => { u.sit = { ...u.sit, done: u.sit?.done ?? {}, ...(cur ? { cur, since: s.clock.turn } : {}) }; if (!cur) { delete u.sit.cur; delete u.sit.since; } });
   showSit(s);
 }

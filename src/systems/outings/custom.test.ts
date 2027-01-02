@@ -113,7 +113,7 @@ describe('what bridge day leaves to be seen', () => {
     s.flags['outing:sit:bridge'] = 'toll'; s.sys.outings = { v: 1, custom: { bridge: pick === 'boards' ? { n: 0, at: -9 } : { n: 1, at: -9, pick: 'boards' } } } as never; const u = CUSTOMS[0];
     for (let i = 0; i < 16 && !customScene(s, read(s), u); i++) season(s);
     apply(s, `custom.bridge.${pick}`, newCtx({ source: 'test' })); expect(s.flags[flag]).toBe(true);
-    advanceMinutes(s, ((hour - calendar(s).hour + 24) % 24) * HOUR); expect(lookScene(s, 'bridge_shallows')).toBe(scene);
+    advanceMinutes(s, ((hour - calendar(s).hour + 24) % 24) * HOUR); expect(lookScene(s, 'bridge_shallows')).toBe(scene); expect(s.log.some(l => (pick === 'lamps' ? /turns up to them once it is dusk/ : /cut on the underside/).test(l.text))).toBe(true);
     apply(s, `bridge.${step}`, newCtx({ source: 'test' })); expect(lookScene(s, 'bridge_shallows')).not.toBe(scene);
   });
 });

@@ -149,3 +149,6 @@ Works: five public works (bridge, schoolroom, water, orchard, meeting roof), eac
 `scenery:work_<id>_<plan>` and `outing:work:<id>`, which a successor inherits. Nothing expires; whoever is left brings the matter if the first is gone. Desk study is unchanged.
 
 Bridge day leaves things to see: after the lamps choice, `scenery:custom_bridge_lamps` stays and at dusk there are moths with Wren; after mending the boards, `scenery:bridge_mended` and an old mark to find. Each once.
+
+## How you have treated people
+Each of Odo, Wren, Hollis and Bramble can, once, show a grown New Life hero something they keep for those they trust (standing 30 and help actually given), with two different results. Someone wronged (standing -5 or lower; for Wren also flushing the otters or felling the beech) has it out instead: amends take a day and clear it; standing by the deed means trust later needs standing 50. Two who have let you in turn out for a public work: half the price or half the hours.

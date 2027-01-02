@@ -3,7 +3,7 @@
  * It changes only the hero's tile (`s.sys.spatial`). Everything with a gameplay consequence goes through doAction / choose.
  */
 import { REG, actionMenu, actionView, calendar, find, isOpeningLife, type ActionMenuEntry, type RunState, ageYears, COMING_OF_AGE } from '../../core';
-import { arrivalAt, compileMap, inBounds, isSolid, mapById, mapDef, markAt, nearestWalkable } from './maps';
+import { arrivalAt, asBuilt, compileMap, inBounds, isSolid, mapById, mapDef, markAt, nearestWalkable } from './maps';
 import { bark, hourOf, npcsOnMap } from './presence';
 import { ensureSpatial, spatial } from './state';
 import type { CompiledMap, Facing, Interaction, Placement, StepResult, TapPlan, ViewNpc, WorldView } from './types';
@@ -36,8 +36,9 @@ export function face(s: RunState, dir: Facing) { ensureSpatial(s).facing = dir; 
 export function step(s: RunState, dir: Facing): StepResult {
   const st = ensureSpatial(s);
   if (isLocked(s)) return { kind: 'locked' };
-  const m = mapById(st.map);
-  if (!m || m.location !== s.location) return { kind: 'locked' };
+  const drawn = mapById(st.map);
+  if (!drawn || drawn.location !== s.location) return { kind: 'locked' };
+  const m = asBuilt(drawn, s.flags);
   st.facing = dir;
   const d = DIRS[dir]; const nx = st.x + d.dx, ny = st.y + d.dy;
   if (!inBounds(m, nx, ny)) return { kind: 'blocked', by: 'edge' };
@@ -48,7 +49,7 @@ export function step(s: RunState, dir: Facing): StepResult {
   if (mk?.def.type === 'door') {
     const dest = mapById(mk.def.to.map); const door = dest?.byId.get(mk.def.to.door);
     if (dest && door) {
-      const a = arrivalAt(dest, door); const w = nearestWalkable(dest, a);
+      const a = arrivalAt(dest, door); const w = nearestWalkable(asBuilt(dest, s.flags), a);
       st.map = dest.id; st.x = w.x; st.y = w.y; st.facing = a.facing;
       for (const h of REG.mapArrivals) h.fn(s, dest.id);
       return { kind: 'warped', map: dest.id };
@@ -101,8 +102,9 @@ export function planTap(s: RunState, x: number, y: number): TapPlan | null { con
 /** Why a tap cannot be planned: `invalid` (off the map or this place has no map), `inert` (a solid tile that is not a person or a thing: a wall, water, decoration), `boxed` (a person or thing with no free tile beside it), `unreachable` (no walkable way there). */
 export type TapFailure = 'invalid' | 'inert' | 'boxed' | 'unreachable';
 export function explainTap(s: RunState, x: number, y: number): { plan: TapPlan } | { fail: TapFailure } {
-  const st = ensureSpatial(s); const m = mapById(st.map);
-  if (!m || m.location !== s.location || !inBounds(m, x, y)) return { fail: 'invalid' };
+  const st = ensureSpatial(s); const drawn = mapById(st.map);
+  if (!drawn || drawn.location !== s.location || !inBounds(drawn, x, y)) return { fail: 'invalid' };
+  const m = asBuilt(drawn, s.flags);
   const npcs = npcsOnMap(s, m.id);
   const occupied = (cx: number, cy: number) => isSolid(m, cx, cy) || !!npcAt(npcs, cx, cy);
   const mk = markAt(m, x, y);
